@@ -33,13 +33,14 @@
 #include "scriptpt.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "inputstate.h"
+#include "menukeys.h"
 #include "menustate.h"
 #include "util.h"
 #include "button.h"
 #include "menuparse.h"
 #include "group.h"
-#include "stacklst.h"
 #include "stack.h"
 #include "card.h"
 #include "graphics_util.h"
@@ -301,7 +302,7 @@ public:
 					t_key = MCS_tolower(p_menuitem -> accelerator);
 				else
 					t_key = p_menuitem -> accelerator;
-				MCstacks -> addaccelerator(m_button, m_button -> getstack(), t_key, p_menuitem -> modifiers);
+				MCMenuKeysAdd(m_button, m_button -> getstack(), t_key, p_menuitem -> modifiers);
 			}
 			else
 				t_item_accelerator = kMCPlatformAcceleratorNone;
@@ -623,7 +624,7 @@ void MCScreenDC::updatemenubar(Boolean force)
 			break;
         
 		// Remove any menu shortcuts for the current button.
-		MCstacks -> deleteaccelerator(t_menu_button, t_menu_button -> getstack());
+		MCMenuKeysRemove(t_menu_button, t_menu_button -> getstack());
 		
 		// Get the menu title.
         MCStringRef t_menu_title;
@@ -898,8 +899,8 @@ void MCPlatformHandleMenuUpdate(MCPlatformMenuRef p_menu)
 	// If the menu is the icon menu, send an 'iconMenuOpening' message.
 	if (((MCScreenDC *)MCscreen) -> isiconmenu(p_menu))
 	{
-		if (MCdefaultstackptr)
-			MCdefaultstackptr -> getcard() -> message(MCM_icon_menu_opening);
+		if (MCDefaultStackGet() != nil)
+			MCDefaultStackGet() -> getcard() -> message(MCM_icon_menu_opening);
 		return;
 	}
 	
@@ -959,7 +960,7 @@ void MCPlatformHandleMenuUpdate(MCPlatformMenuRef p_menu)
             if (s_menubar_targets[i].IsValid())
             {
                 MCButton *t_button = s_menubar_targets[i];
-                MCstacks -> deleteaccelerator(t_button, t_button -> getstack());
+                MCMenuKeysRemove(t_button, t_button -> getstack());
                 populate_menubar_menu_from_button(s_menubar, i, t_menu, t_button);
             }
         }
@@ -1020,8 +1021,8 @@ void MCPlatformHandleMenuSelect(MCPlatformMenuRef p_menu, uindex_t p_item_index)
 	{
 		if (((MCScreenDC *)MCscreen) -> isiconmenu(t_last_menu))
 		{
-			if (MCdefaultstackptr)
-				MCdefaultstackptr -> getcard() -> message_with_valueref_args(MCM_icon_menu_pick, *t_result);
+			if (MCDefaultStackGet() != nil)
+				MCDefaultStackGet() -> getcard() -> message_with_valueref_args(MCM_icon_menu_pick, *t_result);
 		}
 		else
 		{

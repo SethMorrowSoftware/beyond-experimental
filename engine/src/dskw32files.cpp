@@ -40,6 +40,7 @@
 #include "exec.h"
 #include "files-settings.h"
 #include "globals.h"
+#include "scriptresult.h"
 #include "startup.h"
 #include "osspec.h"
 #include "util.h"
@@ -122,7 +123,7 @@ struct MCStdioFileHandle: public MCSystemFileHandle
 		m_handle = p_handle;
 		m_is_eof = false;
 		m_is_pipe = p_is_pipe;
-		m_putback = -1;
+		m_putback_count = 0;
 	}
 
 	virtual void Close(void)
@@ -157,8 +158,12 @@ struct MCStdioFileHandle: public MCSystemFileHandle
 		{
 			// See how much data is available - if this fails then return eof or an error
 			// depending on 'GetLastError()'.
+			// OXT-Beyond: but not before what was put back is read. The last char
+			//   of what a program wrote was lost when it came after a CR.
 			uint32_t t_available;
-			if (!PeekNamedPipe(m_handle, NULL, 0, NULL, (DWORD *)&t_available, NULL))
+			t_available = 0;
+			if (!PeekNamedPipe(m_handle, NULL, 0, NULL, (DWORD *)&t_available, NULL) &&
+				m_putback_count == 0)
 			{
 				r_read = 0;
 
@@ -176,25 +181,17 @@ struct MCStdioFileHandle: public MCSystemFileHandle
 				return false;
 			}
 
-			// Adjust for putback
-			int32_t t_adjust;
-			t_adjust = 0;
-			if (m_putback != -1)
-				t_adjust = 1;
+			// Copy in the putback chars if any
+			uint32_t t_adjust;
+			t_adjust = TakePutBack(sptr, p_byte_size);
+
+			uint1 *t_dst_ptr;
+			t_dst_ptr = (uint1*)sptr + t_adjust;
 
 			// Calculate how many elements we can read, and how much we need to read
 			// to make them.
 			uint32_t t_byte_count;
 			t_byte_count = MCU_min((t_available + t_adjust), p_byte_size);
-
-			// Copy in the putback char if any
-			uint1 *t_dst_ptr;
-			t_dst_ptr = (uint1*)sptr;
-			if (m_putback != -1)
-			{
-				*t_dst_ptr++ = (uint1)m_putback;
-				m_putback = -1;
-			}
 
 			// Now read all the data we can - here we check for EOF also.
 			uint32_t t_amount_read;
@@ -232,19 +229,19 @@ struct MCStdioFileHandle: public MCSystemFileHandle
 			return true;
 		}
 
-		if (m_putback != -1)
+		if (m_putback_count != 0)
 		{
-			*((uint1 *)sptr) = (uint1)m_putback;
-			m_putback = -1;
+			uint32_t t_adjust;
+			t_adjust = TakePutBack(sptr, p_byte_size);
 			
-			if (!ReadFile(m_handle, (LPVOID)((char *)sptr + 1), (DWORD)p_byte_size - 1, &nread, NULL))
+			if (!ReadFile(m_handle, (LPVOID)((char *)sptr + t_adjust), (DWORD)p_byte_size - t_adjust, &nread, NULL))
 			{
 				MCS_seterrno(GetLastError());
-				r_read = (nread + 1);
+				r_read = (nread + t_adjust);
 				return false;
 			}
 			
-			nread += 1;
+			nread += t_adjust;
 		}
 		else
 		{
@@ -309,6 +306,8 @@ struct MCStdioFileHandle: public MCSystemFileHandle
 		if (m_handle == NULL)
 			return false;
 
+		GoBackToPutBack();
+
 		if (!WriteFile(m_handle, (LPVOID)p_buffer, (DWORD)p_length,
 					   (LPDWORD)&t_written, NULL))
 		{
@@ -323,6 +322,8 @@ struct MCStdioFileHandle: public MCSystemFileHandle
 
 	virtual bool Seek(int64_t p_offset, int p_dir)
 	{
+		GoBackToPutBack();
+
 		LONG high_offset;
 		high_offset = (LONG)(p_offset >> 32);
 		DWORD fp;
@@ -338,6 +339,8 @@ struct MCStdioFileHandle: public MCSystemFileHandle
 	
 	virtual bool Truncate(void)
 	{
+		GoBackToPutBack();
+
 		if (!SetEndOfFile(m_handle))
 			return false;
 
@@ -346,6 +349,8 @@ struct MCStdioFileHandle: public MCSystemFileHandle
 
 	virtual bool Sync(void)
 	{
+		GoBackToPutBack();
+
 		//get the current file position pointer
 		LONG fph;
 		fph = 0;
@@ -372,16 +377,18 @@ struct MCStdioFileHandle: public MCSystemFileHandle
 	
 	virtual bool PutBack(char p_char)
 	{
-		if (m_putback != -1)
+		if (m_putback_count == sizeof(m_putback))
 			return false;
-			
-		m_putback = p_char;
-		
+
+		m_putback[m_putback_count++] = (byte_t)p_char;
+
 		return true;
 	}
 	
 	virtual int64_t Tell(void)
 	{
+		GoBackToPutBack();
+
 		DWORD low;
 		LONG high;
 		high = 0;
@@ -410,8 +417,36 @@ struct MCStdioFileHandle: public MCSystemFileHandle
 	}
 
 private:
+	// Moves what was put back to p_buffer, as much of it as fits, and says how
+	// many bytes those were.
+	uint32_t TakePutBack(void *p_buffer, uint32_t p_size)
+	{
+		uint32_t t_count;
+		for (t_count = 0; t_count < p_size && m_putback_count > 0; t_count++)
+			((byte_t *)p_buffer)[t_count] = m_putback[--m_putback_count];
+		return t_count;
+	}
+
+	// OXT-Beyond: a file goes back to where what was put back is, so that what
+	//   comes next starts there. It did not: "read ... at" began with the char
+	//   that was put back, and a write went one char too far.
+	void GoBackToPutBack(void)
+	{
+		if (m_putback_count == 0 || GetFileType(m_handle) != FILE_TYPE_DISK)
+			return;
+
+		int64_t t_count;
+		t_count = m_putback_count;
+		m_putback_count = 0;
+		Seek(-t_count, 0);
+	}
+
 	MCWinSysHandle m_handle;
-	int m_putback;
+	// OXT-Beyond: what was put back, the byte that is read next last. There was
+	//   room for one, and none for a 255, which stood for nothing at all; a
+	//   char has as many as four (exec-files.cpp).
+	byte_t m_putback[8];
+	uint32_t m_putback_count;
 	// MW-2012-09-10: [[ Bug 10230 ]] If true, it means this IO handle is a pipe.
 	bool m_is_pipe;
 	bool m_is_eof;
@@ -671,7 +706,7 @@ Boolean MCWindowsFiles::ResolveAlias(MCStringRef p_target, MCStringRef& r_dest)
     {
         MCS_seterrno(GetLastError());
         //return MCStringCreateWithCString("can't get", r_error);
-		MCresult -> sets("can't get");
+		MCScriptResultSet("can't get");
 		return false;
     }
 }
@@ -1005,7 +1040,7 @@ IO_handle MCWindowsFiles::OpenFile(MCStringRef p_path, intenum_t p_mode, Boolean
 		{
 			MCS_seterrno(GetLastError());
 			CloseHandle(t_file_handle);
-			MCresult->sets("SetCommState error");
+			MCScriptResultSet("SetCommState error");
 			return NULL;
 		}
 		COMMTIMEOUTS timeout;         //set timeout to prevent blocking
@@ -1016,7 +1051,7 @@ IO_handle MCWindowsFiles::OpenFile(MCStringRef p_path, intenum_t p_mode, Boolean
 		{
 			MCS_seterrno(GetLastError());
 			CloseHandle(t_file_handle);
-			MCresult->sets("SetCommTimeouts error");
+			MCScriptResultSet("SetCommTimeouts error");
 			return NULL;
 		}
 		p_map = False;

@@ -2047,24 +2047,22 @@ void MCMutableImageRep::pasteimage(MCImageBitmap *p_bitmap)
 
 bool MCMutableImageRep::saveundo()
 {
-	MCundos->freestate();
+	MCUndoForget();
 
-	Ustruct *us = new (nothrow) Ustruct;
-	us->type = UT_PAINT;
-	us->ud.picture = nil;
+	Ustruct *us = new (nothrow) Ustruct(UT_PAINT);
 
 	MCImageHandle t_owner = m_owner->GetHandle();
 	Retain();
 
 	Lock();
-	MCundos->savestate(m_owner, us);
+	MCUndoSave(m_owner, us);
 	Unlock();
 
 	bool t_still_there = t_owner.IsValid() && t_owner->getrep() == this;
 	if (t_still_there)
 	{
 		// (Unless the handler has done something else that can be undone)
-		us = MCundos->getobject() == m_owner ? MCundos->getstate() : nil;
+		us = MCUndoGetState(m_owner);
 		if (us != nil && us->type == UT_PAINT)
 		{
 			MCImageFreeBitmap(us->ud.picture);

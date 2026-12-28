@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -23,10 +27,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "scriptpt.h"
 
 #include "param.h"
-#include "mcerror.h"
-#include "util.h"
-
-#include "globals.h"
 
 Parse_stat MCParameter::parse(MCScriptPoint &sp)
 {
@@ -34,7 +34,7 @@ Parse_stat MCParameter::parse(MCScriptPoint &sp)
 	pos = sp.getpos();
 	if (sp.parseexp(False, False, &exp) != PS_NORMAL)
 	{
-		MCperror->add(PE_PARAM_BADEXP, line, pos);
+		sp.adderror(PE_PARAM_BADEXP, line, pos);
 		return PS_ERROR;
 	}
 	return PS_NORMAL;

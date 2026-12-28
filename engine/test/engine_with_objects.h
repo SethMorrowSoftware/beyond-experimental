@@ -47,30 +47,32 @@ protected:
 		if (MCsystem == nil)
 			MCS_preinit();
 		X_clear_globals();
-		MCundos = new MCUndolist;
+		MCUndoInitialize();
 		MCeerror = new MCError;
 		MCperror = new MCError;
-		MCscreen = new MCUIDC;
+		MCScreenReplace(new MCUIDC);
 		MCDeletedObjectsSetup();
-		MCdispatcher = new MCDispatch;
+		MCDispatcherOpen();
 		MCTemplatesOpen();
 	}
 
 	void TearDown() override
 	{
+		// (a message starts the engine's timer, whose signal ends a program that
+		// does not wait for it)
+		MCS_alarm(0.0);
 		MCTemplatesClose();
 		delete MCdispatcher;
-		MCdispatcher = nil;
+		MCDispatcherInitialize();
 		MCDeletedObjectsTeardown();
 		MCRecentCardsFinalize();
 		delete MCscreen;
-		MCscreen = nil;
+		MCScreenReplace(nil);
 		delete MCperror;
 		MCperror = nil;
 		delete MCeerror;
 		MCeerror = nil;
-		delete MCundos;
-		MCundos = nil;
+		MCUndoFinalize();
 		MCFinalize();
 	}
 

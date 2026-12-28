@@ -33,15 +33,19 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "license.h"
 #include "util.h"
 #include "mcerror.h"
+#include "scriptcontexts.h"
 #include "osspec.h"
+#include "scriptflow.h"
 #include "globals.h"
+#include "messagepath.h"
+#include "scriptresult.h"
+#include "currentstacks.h"
 #include "object.h"
 #include "mccontrol.h"
 #include "notify.h"
 #include "stack.h"
 #include "card.h"
 #include "eventqueue.h"
-#include "debug.h"
 
 #include "external.h"
 #include "externalv1.h"
@@ -53,7 +57,28 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // the license fail API to mark the external's was_licensed member as false.
 static MCExternalV1 *s_current_external = nil;
 
+// MW-2014-01-22: [[ CompatV1 ]] This global holds the current handlers it-shim.
+static MCExternalVariable *s_external_v1_current_it = nil;
+// MW-2014-01-22: [[ CompatV1 ]] This global holds the result-shim.
+static MCExternalVariable *s_external_v1_result = nil;
+static MCContainer *s_external_v1_result_container = nil;
+
 ////////////////////////////////////////////////////////////////////////////////
+
+// What the script that has called the external has set: its numberFormat, its
+// caseSensitive and so on. If nobody has called it, as in a callback that it runs later on
+// the engine's thread, that is what every handler begins with. (The engine crashed there)
+class MCExternalCallerSettings
+{
+public:
+	const MCExecContext *operator -> (void) const
+	{
+		return MCScriptCaller::Get() != nil ? MCScriptCaller::Get() : &m_none;
+	}
+
+private:
+	MCExecContext m_none;
+};
 
 static bool number_to_string(double p_number, MCExternalValueOptions p_options, MCStringRef &r_buffer)
 {
@@ -62,8 +87,11 @@ static bool number_to_string(double p_number, MCExternalValueOptions p_options, 
 	switch(p_options & kMCExternalValueOptionNumberFormatMask)
 	{
 		case kMCExternalValueOptionDefaultNumberFormat:
-            t_success = MCU_r8tos(p_number, MCECptr -> GetNumberFormatWidth(), MCECptr -> GetNumberFormatTrailing(), MCECptr -> GetNumberFormatForce(), r_buffer);
+		{
+			MCExternalCallerSettings t_caller;
+			t_success = MCU_r8tos(p_number, t_caller -> GetNumberFormatWidth(), t_caller -> GetNumberFormatTrailing(), t_caller -> GetNumberFormatForce(), r_buffer);
 			break;
+		}
 		case kMCExternalValueOptionDecimalNumberFormat:
 			t_success = MCStringFormat(r_buffer, "%f", p_number);
 			break;
@@ -83,7 +111,7 @@ static bool options_get_convert_octals(MCExternalValueOptions p_options)
 	switch(p_options & kMCExternalValueOptionConvertOctalsMask)
 	{
 		case kMCExternalValueOptionDefaultConvertOctals:
-			return MCECptr -> GetConvertOctals();
+			return MCExternalCallerSettings() -> GetConvertOctals();
 		case kMCExternalValueOptionConvertOctals:
 			return true;
 		case kMCExternalValueOptionDoNotConvertOctals:
@@ -932,6 +960,10 @@ bool MCExternalV1::ListHandlers(MCExternalListHandlersCallback p_callback, void 
 
 Exec_stat MCExternalV1::Handle(MCObject *p_context, Handler_type p_type, uint32_t p_index, MCParameter *p_parameters)
 {
+	// OXT-Beyond: also for a message that no script has sent, for which the
+	// engine crashed
+	MCMessageCaller t_caller(MCMessagePathGetTarget() ? static_cast<MCObject *>(MCMessagePathGetTarget()) : p_context);
+	
 	MCExternalHandlerType t_type;
 	if (p_type == HT_FUNCTION)
 		t_type = kMCExternalHandlerTypeFunction;
@@ -997,13 +1029,17 @@ Exec_stat MCExternalV1::Handle(MCObject *p_context, Handler_type p_type, uint32_
 		// MW-2014-01-22: [[ CompatV1 ]] Make a reference var to hold it (should it be needed).
 		//   We then store the previous global value of the it extvar, and set this one.
 		//   As external calls are recursive, this should be fine :)
+		//   (Where no script is, there is no "it" either, and the external has one of its own)
+        MCTransientExternalVariable t_own_it(kMCEmptyString);
         MCContainer t_it_container;
-        MCECptr->GetIt()->evalcontainer(*MCECptr, t_it_container);
 		MCReferenceExternalVariable t_it(t_it_container);
+        MCVarref *t_it_ref = t_caller . GetContext() . GetIt();
+        if (t_it_ref != nil)
+            t_it_ref -> evalcontainer(t_caller . GetContext(), t_it_container);
         
-		MCReferenceExternalVariable *t_old_it;
+		MCExternalVariable *t_old_it;
 		t_old_it = s_external_v1_current_it;
-		s_external_v1_current_it = &t_it;
+		s_external_v1_current_it = t_it_ref != nil ? static_cast<MCExternalVariable *>(&t_it) : &t_own_it;
 		
 		// CW-2016-06-21: [[ Bug 17891 ]] Make sure the 'was_licensed' instance var is true,
 		//   to avoid detecting a previous license check failure.
@@ -1031,7 +1067,7 @@ Exec_stat MCExternalV1::Handle(MCObject *p_context, Handler_type p_type, uint32_
 		}
 		else if (t_success)
 		{
-			MCresult -> setvalueref(t_result . GetValueRef());
+			MCScriptResultSetValue(t_result . GetValueRef());
 		}
 		else
 		{
@@ -1194,8 +1230,12 @@ static MCExternalError MCExternalContextQuery(MCExternalContextQueryTag op, MCEx
     {
         case kMCExternalContextQueryMe:
         {
+            MCExecContext *t_caller = MCScriptCaller::Get();
+            if (t_caller == nil || t_caller -> GetObject() == nil)
+                return kMCExternalErrorNoObject;
+            
             MCObjectHandle t_handle;
-            t_handle = MCECptr -> GetObject() -> GetHandle();
+            t_handle = t_caller -> GetObject() -> GetHandle();
             if (!t_handle)
                 return kMCExternalErrorOutOfMemory;
             
@@ -1204,45 +1244,52 @@ static MCExternalError MCExternalContextQuery(MCExternalContextQueryTag op, MCEx
             break;
         case kMCExternalContextQueryTarget:
         {
-            if (!MCtargetptr)
+            if (!MCMessagePathGetTarget())
                 return kMCExternalErrorNoObject;
             
-            *(static_cast<MCExternalObjectRef*>(result)) = MCtargetptr.ExternalRetain();
+            MCObjectHandle t_handle = MCMessagePathGetTarget();
+            *(static_cast<MCExternalObjectRef*>(result)) = t_handle.ExternalRetain();
         }
             break;
         case kMCExternalContextQueryResult:
             // MW-2014-01-22: [[ CompatV1 ]] If the result shim hasn't been made, make it.
             if (s_external_v1_result == nil)
             {
-                s_external_v1_result_container = new (nothrow) MCContainer(MCresult);
+                s_external_v1_result_container = new (nothrow) MCContainer(MCScriptResultGetVariable());
                 s_external_v1_result = new (nothrow) MCReferenceExternalVariable(*s_external_v1_result_container);
             }
+            // OXT-Beyond: who asks for it releases it, as LCContextResult and
+            // LCContextIt do. Without this one that was its end, and the engine's
+            s_external_v1_result -> Retain();
             *(MCExternalVariableRef *)result = s_external_v1_result;
             break;
         case kMCExternalContextQueryIt:
         {
             // MW-2014-01-22: [[ CompatV1 ]] Use the current it shim (initialized before
             //   a new handler is invoked).
+            if (s_external_v1_current_it == nil)
+                return kMCExternalErrorNoVariable;
+            s_external_v1_current_it -> Retain();
             *(MCExternalVariableRef *)result = s_external_v1_current_it;
         }
             break;
         case kMCExternalContextQueryCaseSensitive:
-            *(bool *)result = MCECptr -> GetCaseSensitive();
+            *(bool *)result = MCExternalCallerSettings() -> GetCaseSensitive();
             break;
         case kMCExternalContextQueryConvertOctals:
-            *(bool *)result = MCECptr -> GetConvertOctals();
+            *(bool *)result = MCExternalCallerSettings() -> GetConvertOctals();
             break;
             // MW-2013-06-13: [[ ExternalsApiV5 ]] Implementation of 'the wholeMatches' query.
         case kMCExternalContextQueryWholeMatches:
-            *(bool *)result = MCECptr -> GetWholeMatches();
+            *(bool *)result = MCExternalCallerSettings() -> GetWholeMatches();
             break;
         case kMCExternalContextQueryDefaultStack:
         {
-            if (!MCdefaultstackptr)
+            if (MCDefaultStackGet() == nil)
                 return kMCExternalErrorNoDefaultStack;
             
             MCObjectHandle t_handle;
-            t_handle = MCdefaultstackptr -> GetHandleAs<MCObject>();
+            t_handle = MCDefaultStackGet() -> GetHandleAs<MCObject>();
             if (!t_handle)
                 return kMCExternalErrorOutOfMemory;
             
@@ -1251,11 +1298,11 @@ static MCExternalError MCExternalContextQuery(MCExternalContextQueryTag op, MCEx
             break;
         case kMCExternalContextQueryDefaultCard:
         {
-            if (!MCdefaultstackptr)
+            if (MCDefaultStackGet() == nil)
                 return kMCExternalErrorNoDefaultStack;
             
             MCObjectHandle t_handle;
-            t_handle = MCdefaultstackptr -> getcurcard() -> GetHandleAs<MCObject>();
+            t_handle = MCDefaultStackGet() -> getcurcard() -> GetHandleAs<MCObject>();
             if (!t_handle)
                 return kMCExternalErrorOutOfMemory;
             
@@ -1265,13 +1312,13 @@ static MCExternalError MCExternalContextQuery(MCExternalContextQueryTag op, MCEx
             
             // SN-2015-01-26: [[ Bug 14057 ]] Delimiters query can now return more types than a C-char
         case kMCExternalContextQueryItemDelimiter:
-            return MCExternalConvertStringToValueType(MCECptr -> GetItemDelimiter(), p_option, result);
+            return MCExternalConvertStringToValueType(MCExternalCallerSettings() -> GetItemDelimiter(), p_option, result);
         case kMCExternalContextQueryLineDelimiter:
-            return MCExternalConvertStringToValueType(MCECptr -> GetLineDelimiter(), p_option, result);
+            return MCExternalConvertStringToValueType(MCExternalCallerSettings() -> GetLineDelimiter(), p_option, result);
         case kMCExternalContextQueryColumnDelimiter:
-            return MCExternalConvertStringToValueType(MCECptr -> GetColumnDelimiter(), p_option, result);
+            return MCExternalConvertStringToValueType(MCExternalCallerSettings() -> GetColumnDelimiter(), p_option, result);
         case kMCExternalContextQueryRowDelimiter:
-            return MCExternalConvertStringToValueType(MCECptr -> GetRowDelimiter(), p_option, result);
+            return MCExternalConvertStringToValueType(MCExternalCallerSettings() -> GetRowDelimiter(), p_option, result);
 			
 		case kMCExternalContextQueryHasLicenseCheck:
 			*(bool *)result = true;
@@ -1289,16 +1336,16 @@ static MCExternalError MCExternalContextQueryLegacy(MCExternalContextQueryTag op
     switch(op)
     {
         case kMCExternalContextQueryItemDelimiter:
-            *(char *)result = MCStringGetNativeCharAtIndex(MCECptr -> GetItemDelimiter(), 0);
+            *(char *)result = MCStringGetNativeCharAtIndex(MCExternalCallerSettings() -> GetItemDelimiter(), 0);
             break;
         case kMCExternalContextQueryLineDelimiter:
-            *(char *)result = MCStringGetNativeCharAtIndex(MCECptr -> GetLineDelimiter(), 0);
+            *(char *)result = MCStringGetNativeCharAtIndex(MCExternalCallerSettings() -> GetLineDelimiter(), 0);
             break;
         case kMCExternalContextQueryColumnDelimiter:
-            *(char *)result = MCStringGetNativeCharAtIndex(MCECptr -> GetColumnDelimiter(), 0);
+            *(char *)result = MCStringGetNativeCharAtIndex(MCExternalCallerSettings() -> GetColumnDelimiter(), 0);
             break;
         case kMCExternalContextQueryRowDelimiter:
-            *(char *)result = MCStringGetNativeCharAtIndex(MCECptr -> GetRowDelimiter(), 0);
+            *(char *)result = MCStringGetNativeCharAtIndex(MCExternalCallerSettings() -> GetRowDelimiter(), 0);
             break;
             // Back up to the legacy context query if we are something which can be a string.
         default:
@@ -1315,15 +1362,19 @@ MCExternalError MCExternalContextEvaluate(const char *p_expression, unsigned int
 	if (!MCStringCreateWithBytes((byte_t*)p_expression, strlen(p_expression), kMCStringEncodingUTF8, false, &t_expr))
 		return kMCExternalErrorOutOfMemory;
 	
+	MCExecContext *t_caller = MCScriptCaller::Get();
+	if (t_caller == nil)
+		return kMCExternalErrorFailed;
+	
 	MCAutoValueRef t_value;
     // SN-2015-06-03: [[ Bug 11277 ]] MCHandler::eval refactored
-    MCECptr -> eval(*MCECptr, *t_expr, &t_value);
-	if (MCECptr -> HasError())
+    t_caller -> eval(*t_caller, *t_expr, &t_value);
+	if (t_caller -> HasError())
 	{	
-		if (MCECptr -> GetExecStat() == ES_ERROR)
+		if (t_caller -> GetExecStat() == ES_ERROR)
 			return kMCExternalErrorFailed;
 	
-		if (MCECptr -> GetExecStat() == ES_EXIT_ALL)
+		if (t_caller -> GetExecStat() == ES_EXIT_ALL)
 			return kMCExternalErrorExited;
 	}
 	
@@ -1340,13 +1391,17 @@ MCExternalError MCExternalContextExecute(const char *p_commands, unsigned int p_
 	if (!MCStringCreateWithBytes((byte_t*)p_commands, strlen(p_commands), kMCStringEncodingUTF8, false, &t_expr))
 		return kMCExternalErrorOutOfMemory;
 	
-    MCECptr -> doscript(*MCECptr, *t_expr, 0, 0);
-	if (MCECptr -> HasError())
+	MCExecContext *t_caller = MCScriptCaller::Get();
+	if (t_caller == nil)
+		return kMCExternalErrorFailed;
+	
+    t_caller -> doscript(*t_caller, *t_expr, 0, 0);
+	if (t_caller -> HasError())
 	{	
-		if (MCECptr -> GetExecStat() == ES_ERROR)
+		if (t_caller -> GetExecStat() == ES_ERROR)
 			return kMCExternalErrorFailed;
 		
-		if (MCECptr -> GetExecStat() == ES_EXIT_ALL)
+		if (t_caller -> GetExecStat() == ES_EXIT_ALL)
 			return kMCExternalErrorExited;
 	}
 	
@@ -2156,7 +2211,7 @@ static bool MCExternalIsCaseSensitive(MCExternalValueOptions p_options)
 	switch(intenum_t(p_options) & kMCExternalValueOptionCaseSensitiveMask)
     {
         case kMCExternalValueOptionDefaultCaseSensitive:
-            return MCECptr -> GetCaseSensitive();
+            return MCExternalCallerSettings() -> GetCaseSensitive();
         case kMCExternalValueOptionCaseSensitive:
             return true;
         case kMCExternalValueOptionNotCaseSensitive:
@@ -2321,22 +2376,22 @@ static MCExternalError MCExternalObjectResolve(const char *p_long_id, MCExternal
 	// Attempt to parse a chunk. We also check that there is no 'junk' at
 	// the end of the string - if there is, its an error. Note the errorlock
 	// here - it stops parse errors being pushed onto MCperror.
-	Symbol_type t_next_type;
-	MCerrorlock++;
-	if (t_error == kMCExternalErrorNone)
-		if (t_chunk -> parse(sp, False) != PS_NORMAL || sp.next(t_next_type) != PS_EOF)
-			t_error = kMCExternalErrorMalformedObjectChunk;
-
-	// Now attempt to evaluate the object reference - this will only succeed
-	// if the object exists.
-	MCExecContext ep2(*MCECptr);
 	MCObject *t_object;
-	uint32_t t_part_id;
-	if (t_error == kMCExternalErrorNone)
-		if (t_chunk -> getobj(ep2, t_object, t_part_id, False) != ES_NORMAL)
-			t_error = kMCExternalErrorCouldNotResolveObject;
+	{
+		MCErrorsLocked t_locked;
+		Symbol_type t_next_type;
+		if (t_error == kMCExternalErrorNone)
+			if (t_chunk -> parse(sp, False) != PS_NORMAL || sp.next(t_next_type) != PS_EOF)
+				t_error = kMCExternalErrorMalformedObjectChunk;
 
-	MCerrorlock--;
+		// Now attempt to evaluate the object reference - this will only succeed
+		// if the object exists.
+		MCExecContext ep2 = MCScriptCaller::Get() != nil ? MCExecContext(*MCScriptCaller::Get()) : MCExecContext();
+		uint32_t t_part_id;
+		if (t_error == kMCExternalErrorNone)
+			if (t_chunk -> getobj(ep2, t_object, t_part_id, False) != ES_NORMAL)
+				t_error = kMCExternalErrorCouldNotResolveObject;
+	}
 
 	// If we found the object, attempt to create a handle.
 	if (t_error == kMCExternalErrorNone)
@@ -2443,7 +2498,7 @@ static MCExternalError MCExternalObjectDispatch(MCExternalObjectRef p_object, MC
 			switch(t_stat)
 			{
 			case ES_NORMAL:
-				*r_status = MCexitall == False ? kMCExternalDispatchStatusHandled : kMCExternalDispatchStatusExit;
+				*r_status = MCExitToTop::IsAsked() ? kMCExternalDispatchStatusExit : kMCExternalDispatchStatusHandled;
 				break;
 			case ES_NOT_HANDLED:
 				*r_status = kMCExternalDispatchStatusNotHandled;

@@ -27,6 +27,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 
 #include "globals.h"
+#include "scriptresult.h"
 #include "socket.h"
 #include "socket_list.h"
 #include "socket_system.h"
@@ -36,11 +37,6 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include <errno.h>
 
 #include <string>
-
-#if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
-// Where the main thread has its error number (the engine's main sets this)
-extern int *g_mainthread_errno;
-#endif
 
 namespace
 {
@@ -57,10 +53,9 @@ protected:
 		if (MCsystem == nil)
 			MCS_preinit();
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
-		g_mainthread_errno = _errno();
+		MCWindowsUseErrnoOfThisThread();
 #endif
-		m_result = MCresult;
-		ASSERT_TRUE(MCVariable::createwithname(MCNAME("result"), MCresult));
+		ASSERT_TRUE(MCScriptResultInitialize());
 		m_a = Name("localhost:80");
 		m_b = Name("localhost:8080");
 		m_c = Name("LocalHost:80");
@@ -73,8 +68,7 @@ protected:
 		MCValueRelease(m_a);
 		MCValueRelease(m_b);
 		MCValueRelease(m_c);
-		delete MCresult;
-		MCresult = m_result;
+		MCScriptResultFinalize();
 		MCFinalize();
 	}
 
@@ -106,7 +100,6 @@ protected:
 	MCNameRef m_a = nullptr;
 	MCNameRef m_b = nullptr;
 	MCNameRef m_c = nullptr;
-	MCVariable *m_result = nullptr;
 };
 
 } // namespace

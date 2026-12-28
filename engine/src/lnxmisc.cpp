@@ -26,6 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "startup.h"
 #include "inputstate.h"
 #include "interface-settings.h"
@@ -36,9 +37,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 
 #include "lnxdc.h"
-#include "lnxgtkthemedrawing.h"
-#include "lnximagecache.h"
-#include "lnxtheme.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -49,46 +47,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //  REFACTORED FROM STACKLST.CPP
 //
 
-void MCStacklist::hidepalettes(Boolean hide)
+void MCOpenStacksShowPalette(MCStack *p_palette, bool p_show)
 {
-	active = !hide;
-	if (stacks == NULL)
-		return;
-	MCStacknode *tptr = stacks;
-
-	// only hide palettes if a non-palette is open
-	Boolean dohide = False;
-	do
-	{
-		MCStack *sptr = tptr->getstack();
-		if (sptr->getrealmode() < WM_PALETTE)
-		{
-			dohide = True;
-			break;
-		}
-		tptr = tptr->next();
-	}
-	while (tptr != stacks);
-	if (!dohide)
+	if (!MCInterfaceWindowSettings() . hide_palettes)
 		return;
 
-	restart = False;
-	tptr = stacks;
-	do
-	{
-		MCStack *sptr = tptr->getstack();
-		if (sptr->getrealmode() == WM_PALETTE && sptr->getflag(F_VISIBLE))
-			if (MCInterfaceWindowSettings() . hide_palettes)
-			{
-				if (hide)
-					MCscreen->closewindow(sptr->getw());
-				else
-					sptr -> openwindow(False);
-			}
-
-		tptr = tptr->next();
-	}
-	while (tptr != stacks);
+	if (p_show)
+		p_palette -> openwindow(False);
+	else
+		MCscreen->closewindow(p_palette->getw());
 }
 
 // OXT-Beyond: the IDE's window class ("livecodecommunity_9_7_1_BeyondEngine")
@@ -144,7 +111,7 @@ void MCLinuxWindowSetTransientFor(GdkWindow* p_window, GdkWindow* p_transient_fo
 // The X atom of that name
 static x11::Atom MCLinuxAtom(const char *p_name)
 {
-	return x11::gdk_x11_atom_to_xatom_for_display(MCdpy, gdk_atom_intern(p_name, FALSE));
+	return x11::gdk_x11_atom_to_xatom_for_display(MCLinuxGetDisplay(), gdk_atom_intern(p_name, FALSE));
 }
 
 // OXT-Beyond: the name the window manager gives itself, empty while none has
@@ -158,7 +125,7 @@ static const char *MCLinuxWindowManagerName(void)
 	if (s_name[0] != '\0')
 		return s_name;
 
-	x11::Display *t_display = x11::gdk_x11_display_get_xdisplay(MCdpy);
+	x11::Display *t_display = x11::gdk_x11_display_get_xdisplay(MCLinuxGetDisplay());
 	x11::Window t_wm_window = 0;
 
 	// The window manager's own window can go away while it is asked
@@ -211,7 +178,7 @@ static bool MCLinuxWindowManagerKnows(x11::Atom p_hint)
 	unsigned long t_count = 0, t_after = 0;
 	unsigned char *t_data = nil;
 	bool t_knows = false;
-	if (x11::XGetWindowProperty(x11::gdk_x11_display_get_xdisplay(MCdpy),
+	if (x11::XGetWindowProperty(x11::gdk_x11_display_get_xdisplay(MCLinuxGetDisplay()),
 	                            x11::gdk_x11_drawable_get_xid(((MCScreenDC*)MCscreen)->getroot()),
 	                            MCLinuxAtom("_NET_SUPPORTED"), 0, 4096, False, t_atom_type,
 	                            &t_actual_type, &t_format, &t_count, &t_after, &t_data) == 0 &&
@@ -228,15 +195,19 @@ static bool MCLinuxWindowManagerKnows(x11::Atom p_hint)
 // frame around p_window would be, a window of the engine's own that is never
 // shown, and it answers that when its turn comes. (Nothing else tells an app how
 // far the window manager is. One that does not know the question is not waited
-// for.)
-void MCLinuxWaitForWindowManager(GdkWindow *p_window)
+// for.) Returns false if there was no answer.
+bool MCLinuxWaitForWindowManager(GdkWindow *p_window)
 {
 	x11::Atom t_question = MCLinuxAtom("_NET_REQUEST_FRAME_EXTENTS");
 	if (!MCLinuxWindowManagerKnows(t_question))
-		return;
+		return false;
 
-	x11::Display *t_display = x11::gdk_x11_display_get_xdisplay(MCdpy);
+	x11::Display *t_display = x11::gdk_x11_display_get_xdisplay(MCLinuxGetDisplay());
 	x11::Window t_window = x11::gdk_x11_drawable_get_xid(p_window);
+
+	// (The answer to an earlier question may still be there)
+	gdk_property_delete(p_window, gdk_atom_intern("_NET_FRAME_EXTENTS", FALSE));
+
 	x11::XEvent t_event;
 	memset(&t_event, 0, sizeof(t_event));
 	t_event.xclient.type = ClientMessage;
@@ -257,9 +228,141 @@ void MCLinuxWaitForWindowManager(GdkWindow *p_window)
 		if (t_data != nil)
 			x11::XFree(t_data);
 		if (t_type != None)
-			return;
+			return true;
 		usleep(1000);
 	}
+	return false;
+}
+
+// The first number of the window's property p_name, 0 if it has none
+static unsigned long MCLinuxWindowGetNumber(x11::Window p_window, const char *p_name)
+{
+	unsigned long t_number = 0;
+	x11::Atom t_type;
+	int t_format = 0;
+	unsigned long t_count = 0, t_after = 0;
+	unsigned char *t_data = nil;
+	if (x11::XGetWindowProperty(x11::gdk_x11_display_get_xdisplay(MCLinuxGetDisplay()), p_window,
+	                            MCLinuxAtom(p_name), 0, 1, False, AnyPropertyType,
+	                            &t_type, &t_format, &t_count, &t_after, &t_data) == 0 &&
+		t_data != nil && t_format == 32 && t_count == 1)
+		t_number = *(unsigned long *)t_data;
+	if (t_data != nil)
+		x11::XFree(t_data);
+	return t_number;
+}
+
+// Has the program that draws GNOME's frames made one for the window p_window
+// that it is not in?
+static bool MCLinuxWindowHasFrameElsewhere(x11::Window p_window)
+{
+	x11::Display *t_display = x11::gdk_x11_display_get_xdisplay(MCLinuxGetDisplay());
+	x11::Window t_root = x11::gdk_x11_drawable_get_xid(((MCScreenDC*)MCscreen)->getroot());
+	x11::Window t_parent = None, *t_windows = nil;
+	unsigned int t_count = 0;
+	bool t_found = false;
+
+	// Any of these windows can go away while it is asked
+	gdk_error_trap_push();
+	if (x11::XQueryTree(t_display, t_root, &t_root, &t_parent, &t_windows, &t_count) && t_windows != nil)
+	{
+		for (unsigned int i = 0; i < t_count && !t_found; i++)
+			t_found = MCLinuxWindowGetNumber(t_windows[i], "_MUTTER_FRAME_FOR") == p_window;
+		x11::XFree(t_windows);
+	}
+	gdk_flush();
+	gdk_error_trap_pop();
+	return t_found;
+}
+
+// Has the window manager let the window p_window go, which was closed?
+static bool MCLinuxWindowIsLetGo(x11::Window p_window)
+{
+	x11::Display *t_display = x11::gdk_x11_display_get_xdisplay(MCLinuxGetDisplay());
+	x11::XWindowAttributes t_attributes;
+	if (x11::XGetWindowAttributes(t_display, p_window, &t_attributes) && t_attributes.map_state != IsUnmapped)
+		return false;
+
+	unsigned long t_state = MCLinuxWindowGetNumber(p_window, "WM_STATE");
+	if (t_state == NormalState || t_state == IconicState)
+		return false;
+
+	x11::Window t_root = None, t_parent = None, *t_children = nil;
+	unsigned int t_count = 0;
+	if (x11::XQueryTree(t_display, p_window, &t_root, &t_parent, &t_children, &t_count) && t_children != nil)
+		x11::XFree(t_children);
+	return t_parent == t_root;
+}
+
+// When a stack's window was last closed
+static real8 s_window_closed_at = 0.0;
+
+void MCLinuxWindowClose(GdkWindow *p_window)
+{
+	gdk_window_hide(p_window);
+	s_window_closed_at = MCS_time();
+}
+
+// OXT-Beyond: the window manager has put the window p_window on the screen.
+// GNOME's can have missed that a script closed the window just then: while it
+// puts a window into its frame, it takes the closing for something of its own.
+// The window then stayed on the screen with its stack closed, so it is told once
+// more. (gdk_window_is_visible says what the engine did last)
+void MCLinuxWindowHasCome(GdkWindow *p_window)
+{
+	if (gdk_window_is_visible(p_window))
+		return;
+
+	x11::XWindowAttributes t_attributes;
+	if (x11::XGetWindowAttributes(x11::gdk_x11_display_get_xdisplay(MCLinuxGetDisplay()), x11::gdk_x11_drawable_get_xid(p_window),
+	                              &t_attributes) && t_attributes.map_state != IsUnmapped)
+		MCLinuxWindowClose(p_window);
+}
+
+// OXT-Beyond: see to it that the window p_window comes on the screen when it is
+// opened again, after a script opened and closed it at once.
+//
+// The window manager gets to such a window when it is closed already. KDE's and
+// others take it up, see that it was closed, and let it go again, which takes it
+// off the screen. A window that a script opened again in the milliseconds
+// between went with it, and stayed away. So where a window has just been closed,
+// the engine waits until the window manager says that it has done all it was
+// told, or, where it cannot be asked (KDE's), until it has let the window go. It
+// waits no longer than a quarter of a second.
+//
+// On GNOME such a window stayed away for good. Since GNOME 44 a program of its
+// own draws the frames. The window manager asks it for one with a property of
+// the window, and shows the window once it has the frame. It takes the property
+// back when it lets a window with a frame go, but not when the window was closed
+// before its frame had come. Then the other program has a frame for the window
+// that nobody uses, and makes none when it is asked again. It drops that frame
+// when the property goes, so the engine takes it back here.
+//
+// But a window that is in its frame is lost with it. So the engine does this
+// only when the window manager has said that it has done all it was told, the
+// closing of this window among that: then it does not put the window into the
+// frame any more. Where it does not say so in time, the window is left alone.
+void MCLinuxWindowOpensAgain(GdkWindow *p_window)
+{
+	x11::Window t_window = x11::gdk_x11_drawable_get_xid(p_window);
+	const bool t_is_asked_for_frame = MCLinuxWindowGetNumber(t_window, "_MUTTER_NEEDS_FRAME") != 0;
+	if (MCS_time() - s_window_closed_at >= 0.25 && !t_is_asked_for_frame)
+		return;
+
+	const bool t_is_done = MCLinuxWaitForWindowManager(((MCScreenDC*)MCscreen)->GetNullWindow());
+	for (int t_tries = 0; t_tries < 250 && !t_is_done && !MCLinuxWindowIsLetGo(t_window); t_tries++)
+		usleep(1000);
+
+	if (!t_is_done || !MCLinuxWindowIsLetGo(t_window) ||
+		MCLinuxWindowGetNumber(t_window, "_MUTTER_NEEDS_FRAME") == 0)
+		return;
+
+	// The frame may still be on its way, and is not dropped before it is there
+	for (int t_tries = 0; t_tries < 250 && !MCLinuxWindowHasFrameElsewhere(t_window); t_tries++)
+		usleep(1000);
+	gdk_property_delete(p_window, gdk_atom_intern("_MUTTER_NEEDS_FRAME", FALSE));
+	for (int t_tries = 0; t_tries < 250 && MCLinuxWindowHasFrameElsewhere(t_window); t_tries++)
+		usleep(1000);
 }
 
 // OXT-Beyond: is the window manager one of the Wayland desktops made with
@@ -307,7 +410,7 @@ static x11::Window MCLinuxWindowGetTransientFor(GdkWindow *p_window)
 	int t_format = 0;
 	unsigned long t_count = 0, t_after = 0;
 	unsigned char *t_data = nil;
-	if (x11::XGetWindowProperty(x11::gdk_x11_display_get_xdisplay(MCdpy),
+	if (x11::XGetWindowProperty(x11::gdk_x11_display_get_xdisplay(MCLinuxGetDisplay()),
 	                            x11::gdk_x11_drawable_get_xid(p_window),
 	                            MCLinuxAtom("WM_TRANSIENT_FOR"), 0, 1, False, MCLinuxAtom("WINDOW"),
 	                            &t_actual_type, &t_format, &t_count, &t_after, &t_data) == 0 &&
@@ -325,14 +428,14 @@ static x11::Window MCLinuxWindowGetTransientFor(GdkWindow *p_window)
 // one it is transient for, so the Property Inspector went behind the stack
 // that was clicked, and the menus it opened, which no window manager places,
 // were in front of everything (LittleNemo, forum p27887). So under labwc each
-// palette is made transient for the stack in use. As MCStacklist::restack
+// palette is made transient for the stack in use. As MCOpenStacksRaisePalettes
 // does, this leaves the palettes alone where the raisePalettes is false.
 //
 // Other window managers are left as they were, and so is the backdrop, which
 // every window is transient for while it is shown.
 static bool MCLinuxPalettesNeedOwner(MCStack *p_owner)
 {
-	if (p_owner == nil || !MCStartupHasUI() || !MCInterfaceWindowSettings() . raise_palettes || MCstacks == nil ||
+	if (p_owner == nil || !MCStartupHasUI() || !MCInterfaceWindowSettings() . raise_palettes ||
 		!p_owner->getopened() || p_owner->getwindow() == nil)
 		return false;
 
@@ -350,17 +453,17 @@ static bool MCLinuxPaletteIsAwayWithOwner(MCStack *p_palette)
 	if (p_palette->getmode() != WM_ICONIC)
 		return false;
 	x11::Window t_owner = MCLinuxWindowGetTransientFor(p_palette->getwindow());
-	GdkWindow *t_window = t_owner == 0 ? nil : x11::gdk_x11_window_lookup_for_display(MCdpy, t_owner);
+	GdkWindow *t_window = t_owner == 0 ? nil : x11::gdk_x11_window_lookup_for_display(MCLinuxGetDisplay(), t_owner);
 	return t_window != nil && MCdispatcher->findstackd(t_window) != NULL;
 }
 
-// MCStacklist::restack makes the palettes a stack's when that stack's window
+// MCOpenStacksRaisePalettes makes the palettes a stack's when that stack's window
 // has been changed. Under labwc that must not take them from the stack in use:
 // the IDE changes its menu bar's window just after a stack is clicked.
 bool MCLinuxPaletteIsKeptFrom(MCStack *p_palette, MCStack *p_stack)
 {
 	return MCLinuxPalettesNeedOwner(p_stack) &&
-		(MCfocusedstackptr != p_stack || MCLinuxPaletteIsAwayWithOwner(p_palette));
+		(MCFocusedStackGet() != p_stack || MCLinuxPaletteIsAwayWithOwner(p_palette));
 }
 
 // Make the palette p_palette the stack p_owner's: called as a palette opens,
@@ -378,7 +481,7 @@ static x11::Window MCLinuxGetFocusWindow(void)
 {
 	x11::Window t_focus = 0;
 	int t_revert;
-	x11::XGetInputFocus(x11::gdk_x11_display_get_xdisplay(MCdpy), &t_focus, &t_revert);
+	x11::XGetInputFocus(x11::gdk_x11_display_get_xdisplay(MCLinuxGetDisplay()), &t_focus, &t_revert);
 	return t_focus;
 }
 
@@ -389,7 +492,7 @@ static x11::Window MCLinuxGetFocusWindow(void)
 // MCLinuxWindowManagerName).
 static void MCLinuxActivateWindow(x11::Window p_window, uint32_t p_time)
 {
-	x11::Display *t_display = x11::gdk_x11_display_get_xdisplay(MCdpy);
+	x11::Display *t_display = x11::gdk_x11_display_get_xdisplay(MCLinuxGetDisplay());
 	x11::XEvent t_event;
 	memset(&t_event, 0, sizeof(t_event));
 	t_event.xclient.type = ClientMessage;
@@ -419,7 +522,7 @@ bool MCLinuxDialogKeepKeyboard(GdkWindow *p_dialog)
 
 	x11::Window t_owner = MCLinuxWindowGetTransientFor(p_dialog);
 	if (t_owner == 0 ||
-		!MCLinuxDialogWouldDragOwner(x11::gdk_x11_window_lookup_for_display(MCdpy, t_owner)))
+		!MCLinuxDialogWouldDragOwner(x11::gdk_x11_window_lookup_for_display(MCLinuxGetDisplay(), t_owner)))
 		return false;
 
 	// The keyboard is in the window itself, or in the small window that GDK has
@@ -432,7 +535,7 @@ bool MCLinuxDialogKeepKeyboard(GdkWindow *p_dialog)
 		unsigned int t_count = 0;
 		// It can go away while it is asked
 		gdk_error_trap_push();
-		if (x11::XQueryTree(x11::gdk_x11_display_get_xdisplay(MCdpy), t_focus,
+		if (x11::XQueryTree(x11::gdk_x11_display_get_xdisplay(MCLinuxGetDisplay()), t_focus,
 		                    &t_root, &t_parent, &t_children, &t_count))
 			t_focus = t_parent;
 		if (t_children != nil)
@@ -483,7 +586,7 @@ bool MCLinuxFocusEventIsForRaise(GdkWindow *p_window, bool p_in)
 		if (s_raise_palette_kept || s_raise_owner_kept)
 			s_raise_owner = 0;
 		// not when another stack has had the keyboard in between
-		return s_raise_owner_kept && MCdispatcher->findstackd(p_window) == MCfocusedstackptr;
+		return s_raise_owner_kept && MCdispatcher->findstackd(p_window) == MCFocusedStackGet();
 	}
 	if (t_window == s_raise_palette)
 	{
@@ -514,10 +617,6 @@ void MCLinuxSetPalettesOwner(MCStack *p_owner)
 	if (!MCLinuxPalettesNeedOwner(p_owner))
 		return;
 
-	MCStacknode *t_top = MCstacks->topnode();
-	if (t_top == nil)
-		return;
-
 	// The keyboard can be elsewhere by the time the engine hears of it: labwc
 	// 0.9.3 passes by the IDE's menu bar on the way to the stack clicked
 	x11::Window t_owner = x11::gdk_x11_drawable_get_xid(p_owner->getwindow());
@@ -530,7 +629,7 @@ void MCLinuxSetPalettesOwner(MCStack *p_owner)
 	unsigned long t_count = 0, t_after = 0;
 	unsigned char *t_data = nil;
 	x11::Window *t_order = nil;
-	if (x11::XGetWindowProperty(x11::gdk_x11_display_get_xdisplay(MCdpy),
+	if (x11::XGetWindowProperty(x11::gdk_x11_display_get_xdisplay(MCLinuxGetDisplay()),
 	                            x11::gdk_x11_drawable_get_xid(((MCScreenDC*)MCscreen)->getroot()),
 	                            MCLinuxAtom("_NET_CLIENT_LIST_STACKING"), 0, 4096, False, MCLinuxAtom("WINDOW"),
 	                            &t_actual_type, &t_format, &t_count, &t_after, &t_data) == 0 &&
@@ -545,10 +644,9 @@ void MCLinuxSetPalettesOwner(MCStack *p_owner)
 	for (unsigned long i = 0; i < t_count; i++)
 		if (t_order[i] == t_owner)
 			t_owner_place = i;
-	MCStacknode *t_node = t_top;
-	do
+	for (uindex_t j = 0; j < MCOpenStacksGetCount(); j++)
 	{
-		MCStack *t_palette = t_node->getstack();
+		MCStack *t_palette = MCOpenStacksGet(j);
 		if (t_palette->getrealmode() == WM_PALETTE && t_palette->getopened() &&
 			t_palette->getwindow() != nil)
 		{
@@ -575,9 +673,7 @@ void MCLinuxSetPalettesOwner(MCStack *p_owner)
 					t_changed = true;
 			}
 		}
-		t_node = t_node->next();
 	}
-	while (t_node != t_top);
 
 	if (t_data != nil)
 		x11::XFree(t_data);

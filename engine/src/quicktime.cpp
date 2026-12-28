@@ -26,12 +26,31 @@
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
-#include "globals.h"
+#include "scriptresult.h"
 #include "osspec.h"
 #include "variable.h"
 
 // What scripts get of QuickTime, which only a 32-bit Mac engine had: no
 // effects, no recording and version 0.0
+
+// The result says that nothing can be recorded, in the words of LiveCode's engines
+static void cannot_record(void)
+{
+#ifdef _MAC_DESKTOP
+    MCScriptResultSet("could not initialize quicktime");
+#else
+    MCScriptResultSet("not supported");
+#endif
+}
+
+// A Mac's engine said so of these too, which it made its recorder for. (It did not
+// for the loudness, and said nothing there)
+static void cannot_make_recorder(void)
+{
+#ifdef _MAC_DESKTOP
+    cannot_record();
+#endif
+}
 
 void MCQTEffectsList(MCStringRef &r_list)
 {
@@ -46,34 +65,38 @@ Boolean MCQTEffectsDialog(MCStringRef &r_value)
 
 void MCQTRecordSound(MCStringRef file)
 {
-    MCresult -> sets("not supported");
+    cannot_record();
 }
 
 void MCQTGetRecordLoudness(integer_t &r_loudness)
 {
-	MCresult -> sets("not supported");
+#ifndef _MAC_DESKTOP
+    cannot_record();
+#endif
     r_loudness = 0;
 }
 
 void MCQTGetRecordCompressionList(MCStringRef &r_compression_list)
 {
-	MCresult -> sets("not supported");
+    cannot_record();
     r_compression_list = MCValueRetain(kMCEmptyString);
 }
 
 intenum_t MCQTGetRecordFormatId(MCStringRef p_string)
 {
+    cannot_make_recorder();
     return 0;
 }
     
 MCStringRef MCQTGetRecordFormatLabel(intenum_t p_id)
 {
+    cannot_make_recorder();
     return kMCEmptyString;
 }
         
 bool MCQTGetRecordFormatList(MCStringRef &r_format_list)
 {
-    MCresult -> sets("not supported");
+    cannot_record();
     r_format_list = MCValueRetain(kMCEmptyString);
     return true;
 }
@@ -84,6 +107,7 @@ void MCQTStopRecording(void)
 
 void MCQTRecordDialog()
 {
+    cannot_make_recorder();
 }
 
 void MCQTRecordPause(void)

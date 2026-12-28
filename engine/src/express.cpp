@@ -25,21 +25,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 
-#include "uidc.h"
 #include "scriptpt.h"
 
-#include "mcerror.h"
 #include "param.h"
-#include "object.h"
-#include "debug.h"
-#include "util.h"
-#include "handler.h"
-#include "parentscript.h"
-#include "osspec.h"
-
-#include "globals.h"
-
-#include "statemnt.h"
+#include "callstack.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -54,13 +43,43 @@ MCExpression::MCExpression()
 
 MCExpression::~MCExpression()
 {
-	delete left;
-	delete right;
+	// OXT-Beyond: The parts are deleted one after the other, not each by the one that it
+	//   is in: a script can make an expression with more of them in each other than there
+	//   is room for on the stack. (Those still to be deleted are linked by their root, which
+	//   says where they are while the expression is parsed.)
+	MCExpression *t_parts = nil;
+	MCExpression *t_part = this;
+	while (t_part != nil)
+	{
+		if (t_part -> left != nil)
+		{
+			t_part -> left -> root = t_parts;
+			t_parts = t_part -> left;
+			t_part -> left = nil;
+		}
+		if (t_part -> right != nil)
+		{
+			t_part -> right -> root = t_parts;
+			t_parts = t_part -> right;
+			t_part -> right = nil;
+		}
+		if (t_part != this)
+			delete t_part;
+
+		t_part = t_parts;
+		if (t_part != nil)
+			t_parts = t_part -> root;
+	}
 }
 
 MCVarref *MCExpression::getrootvarref(void)
 {
 	return NULL;
+}
+
+MCExpression **MCExpression::getfirst(void)
+{
+	return left != nil ? &left : &right;
 }
 
 MCExpression *MCExpression::findnonstatic(void)
@@ -70,7 +89,11 @@ MCExpression *MCExpression::findnonstatic(void)
 
 MCExpression *MCExpression::findnonstaticoperands(void)
 {
+	// OXT-Beyond: no room for as many as there are in each other
 	MCExpression *t_part = nil;
+	if (MCCallStackIsNearlyFull(&t_part))
+		return this;
+
 	if (left != nil)
 		t_part = left -> findnonstatic();
 	if (t_part == nil && right != nil)
@@ -89,8 +112,7 @@ Parse_stat MCExpression::getexps(MCScriptPoint &sp, MCExpression *earray[],
 	initpoint(sp);
 	if (sp.skip_token(SP_FACTOR, TT_LPAREN) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_FACTOR_NOLPAREN, sp);
+		sp.adderror(PE_FACTOR_NOLPAREN);
 		return PS_ERROR;
 	}
 	if (sp.skip_token(SP_FACTOR, TT_RPAREN) != PS_NORMAL)
@@ -101,8 +123,7 @@ Parse_stat MCExpression::getexps(MCScriptPoint &sp, MCExpression *earray[],
 			if (sp.parseexp(False, False, &newexp) != PS_NORMAL)
 			{
 				delete newexp;
-				MCperror->add
-				(PE_FACTOR_BADPARAM, sp);
+				sp.adderror(PE_FACTOR_BADPARAM);
 				return PS_ERROR;
 			}
 			earray[ecount++] = newexp;
@@ -111,14 +132,12 @@ Parse_stat MCExpression::getexps(MCScriptPoint &sp, MCExpression *earray[],
 			Symbol_type type;
 			if (ecount >= MAX_EXP || sp.next(type) != PS_NORMAL)
 			{
-				MCperror->add
-				(PE_FACTOR_NORPAREN, sp);
+				sp.adderror(PE_FACTOR_NORPAREN);
 				return PS_ERROR;
 			}
 			if (type != ST_SEP)
 			{
-				MCperror->add
-				(PE_FACTOR_NOTSEP, sp);
+				sp.adderror(PE_FACTOR_NOTSEP);
 				return PS_ERROR;
 			}
 		}
@@ -153,14 +172,13 @@ Parse_stat MCExpression::gettheparam(MCScriptPoint& sp, Boolean single, MCExpres
 			return PS_NORMAL;
 		else
 		{
-			MCperror->add(PE_FACTOR_NOOF, sp);
+			sp.adderror(PE_FACTOR_NOOF);
 			return PS_ERROR;
 		}
 	}
     if (sp.parseexp(single, False, exp) != PS_NORMAL)
     {
-        MCperror->add
-        (PE_FACTOR_BADPARAM, sp);
+        sp.adderror(PE_FACTOR_BADPARAM);
         return PS_ERROR;
     }
 	return PS_NORMAL;
@@ -385,8 +403,7 @@ Parse_stat MCExpression::getparams(MCScriptPoint &sp, MCParameter **params)
 	initpoint(sp);
 	if (sp.skip_token(SP_FACTOR, TT_LPAREN) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_FACTOR_NOLPAREN, sp);
+		sp.adderror(PE_FACTOR_NOLPAREN);
 		return PS_ERROR;
 	}
 	if (sp.skip_token(SP_FACTOR, TT_RPAREN) == PS_NORMAL)
@@ -403,8 +420,7 @@ Parse_stat MCExpression::getparams(MCScriptPoint &sp, MCParameter **params)
 		}
 		if (pptr->parse(sp) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_FACTOR_BADPARAM, sp);
+			sp.adderror(PE_FACTOR_BADPARAM);
 			return PS_ERROR;
 		}
 		if (sp.skip_token(SP_FACTOR, TT_RPAREN) == PS_NORMAL)
@@ -412,14 +428,12 @@ Parse_stat MCExpression::getparams(MCScriptPoint &sp, MCParameter **params)
 		Symbol_type type;
 		if (sp.next(type) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_FACTOR_NORPAREN, sp);
+			sp.adderror(PE_FACTOR_NORPAREN);
 			return PS_ERROR;
 		}
 		if (type != ST_SEP)
 		{
-			MCperror->add
-			(PE_FACTOR_NOTSEP, sp);
+			sp.adderror(PE_FACTOR_NOTSEP);
 			return PS_ERROR;
 		}
 		if (sp.skip_token(SP_FACTOR, TT_RPAREN) == PS_NORMAL)

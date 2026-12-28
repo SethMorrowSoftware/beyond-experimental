@@ -150,10 +150,16 @@ class Answering(unittest.TestCase):
         with open(name, 'w') as f:
             f.write(text + '\n')
         end = time.monotonic() + 10
-        while not os.path.exists(name + '.done') and time.monotonic() < end:
+        while True:
+            try:
+                with open(name + '.done') as f:
+                    return f.read()
+            except OSError:
+                # Not there yet, or there but closed to others for a moment
+                # more, as Windows has a file that was just renamed
+                if time.monotonic() > end:
+                    raise
             time.sleep(0.01)
-        with open(name + '.done') as f:
-            return f.read()
 
     def test_the_box_is_read_and_answered(self):
         self.start('first', 'second', 'third')

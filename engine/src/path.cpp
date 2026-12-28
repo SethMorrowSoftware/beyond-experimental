@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -27,8 +31,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stack.h"
 #include "util.h"
 #include "variable.h"
-
-#include "globals.h"
 
 #include "path.h"
 
@@ -182,15 +184,16 @@ inline void MCPath::cache(MCPath*& pr_cache, uint4 p_command_count, uint4 p_poin
 	pr_cache -> retain();
 }
 
-MCPath *MCPath::create_path(uint1 *p_commands, uint32_t p_command_count, int4 *p_ordinates, uint32_t p_ordinate_count)
+MCPath *MCPath::create_path(uint1 *p_commands, uint32_t p_command_count, int4 *p_ordinates, uint32_t p_point_count)
 {
 	MCPath *t_path;
-	t_path = allocate(p_command_count, p_ordinate_count);
+	t_path = allocate(p_command_count, p_point_count);
 	if (t_path == NULL)
 		return NULL;
 
 	memcpy(t_path -> f_commands, p_commands, p_command_count);
-	memcpy(t_path -> f_data, p_ordinates, p_ordinate_count * sizeof(int4));
+	// OXT-Beyond: (both ordinates of each point; the second half of them was left out)
+	memcpy(t_path -> f_data, p_ordinates, p_point_count * 2 * sizeof(int4));
 
 	return t_path;
 }
@@ -232,28 +235,6 @@ MCPath *MCPath::create_polyline(MCPoint *points, uint2 count, bool adjust)
 		}
 		
 		PATH_CHECK(t_path, t_count, t_count);
-	PATH_END
-
-	return t_path;
-}
-
-MCPath *MCPath::create_polypolyline(MCLineSegment *segments, uint2 count, bool adjust)
-{
-	MCPath *t_path;
-	uint2 t_count;
-
-	t_count = count;
-	t_path = allocate(t_count * 2, t_count * 2);
-
-	PATH_BEGIN(t_path)
-		while(count-- > 0)
-		{
-			PATH_MOVE_TO_I(segments -> x1, segments -> y1, adjust);
-			PATH_LINE_TO_I(segments -> x2, segments -> y2, adjust);
-			segments++;
-		}
-
-		PATH_CHECK(t_path, t_count * 2, t_count * 2);
 	PATH_END
 
 	return t_path;
@@ -544,35 +525,6 @@ MCPath *MCPath::create_segment(const MCRectangle& rect, uint2 p_start, uint2 p_a
 	return s_segment_cache;
 }
 
-MCPath *MCPath::create_dot(int2 x, int2 y, bool adjust)
-{
-	static Meta::static_ptr_t<MCPath> s_dot_cache;
-	MCPath *t_dot;
-
-	t_dot = s_dot_cache;
-	cache(t_dot, 3, 2);
-	s_dot_cache = t_dot;
-
-	if (t_dot != NULL)
-	{
-		uint1 *t_commands = t_dot -> f_commands;
-		int4 *t_data = t_dot -> f_data;
-		
-		// MW-2012-05-31: [[ Bug ]] Crash caused by failing to terminate path thus
-		//   causing issues if memory block was not zero before hand.
-		*t_commands++ = PATH_COMMAND_MOVE_TO;
-		*t_commands++ = PATH_COMMAND_LINE_TO;
-		*t_commands++ = PATH_COMMAND_END;
-		
-		*t_data++ = ((int4)x << 8) + 127;
-		*t_data++ = ((int4)y << 8) + 128;
-		*t_data++ = ((int4)x << 8) + 129;
-		*t_data++ = ((int4)y << 8) + 128;
-	}
-
-	return s_dot_cache;
-}
-
 MCPath *MCPath::create_empty(void)
 {
 	static Meta::static_ptr_t<MCPath> s_empty_cache;
@@ -614,23 +566,4 @@ void MCPath::get_lengths(uint4 &r_commands, uint4 &r_points)
 		t_commandptr++;
 		r_commands++;
 	}
-}
-
-MCPath *MCPath::copy_scaled(int4 p_scale)
-{
-	MCPath *t_path = new (nothrow) MCPath;
-	t_path->f_references = 0;
-
-	uint4 t_numpoints, t_numcommands;
-
-	get_lengths(t_numpoints, t_numcommands);
-
-	t_path->f_commands = new (nothrow) uint1[t_numcommands];
-	memcpy(t_path->f_commands, f_commands, sizeof(uint1) * t_numcommands);
-
-	t_path->f_data = new (nothrow) int4[t_numpoints * 2];
-	for (uint4 i = 0; i < t_numpoints * 2; i++)
-		t_path->f_data[i] = f_data[i] * p_scale;
-
-	return t_path;
 }

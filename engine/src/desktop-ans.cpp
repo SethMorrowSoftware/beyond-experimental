@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "platform.h"
 
 #include "globdefs.h"
@@ -25,6 +29,8 @@
 
 
 #include "globals.h"
+#include "scriptresult.h"
+#include "currentstacks.h"
 #include "exec.h"
 #include "stack.h"
 #include "ans.h"
@@ -41,11 +47,14 @@ static MCPlatformWindowRef compute_sheet_owner(unsigned int p_options)
         return nil;
     
     MCPlatformWindowRef t_window;
-    t_window = MCdefaultstackptr -> getwindow();
+    t_window = MCDefaultStackGet() -> getwindow();
     if (t_window != nil && MCPlatformIsWindowVisible(t_window))
         return t_window;
     
-    t_window = MCtopstackptr -> getwindow();
+    if (MCTopStackGet() == nil)
+        return nil;
+    
+    t_window = MCTopStackGet() -> getwindow();
     if (t_window != nil && MCPlatformIsWindowVisible(t_window))
         return t_window;
     
@@ -305,11 +314,11 @@ bool MCA_color(MCStringRef p_title, MCColor p_initial, bool as_sheet, bool& r_ch
 	{
         r_chosen_color = t_new_color;
         r_chosen = true;
-		MCresult->clear(False);
+		MCScriptResultClear();
 	}
 	else
 	{
-		MCresult->sets(MCcancelstring);
+		MCScriptResultSet(MCcancelstring);
         r_chosen = false;
 	}
 

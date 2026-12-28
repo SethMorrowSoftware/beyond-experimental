@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -24,6 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "mcerror.h"
 #include "globals.h"
+#include "lockmessages.h"
 #include "exec.h"
 #include "osspec.h"
 
@@ -35,11 +40,8 @@ void MCIdeExecEditScriptOfObject(MCExecContext &ctxt, MCObject *p_object, MCStri
 {
 	// MW-2010-10-13: [[ Bug 7476 ]] Make sure we temporarily turn off lock messages
 	//   before invoking the method - since it requires message sending to work!
-	Boolean t_old_lock;
-	t_old_lock = MClockmessages;
-	MClockmessages = False;
+	MCMessagesUnlocked t_unlocked;
 	p_object->editscript(p_at);
-	MClockmessages = t_old_lock;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

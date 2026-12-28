@@ -29,130 +29,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 
 #include "exec.h"
-#include "files-settings.h"
-#include "network-settings.h"
-#include "player.h"
 #include "osspec.h"
 #include "globals.h"
-#include "processtable.h"
 #include "util.h"
-#include "socket.h"
-#include "socket_list.h"
-#include "uidc.h"
 
 #include "stacksecurity.h"
-
-bool IO_findprocess(MCNameRef p_name, uindex_t& r_index)
-{
-	/* TODO - update processes to use MCNameRef */
-	IO_cleanprocesses();
-	return MCprocesses.Find(p_name, r_index);
-}
-
-void IO_cleanprocesses()
-{
-	MCS_checkprocesses();
-	uindex_t i = 0;
-	while (i < MCprocesses.GetCount())
-		// OXT-Beyond: MCS_eof compares a stream's position with its size,
-		// and a pipe has neither (on Linux and macOS ftell gives -1), so a
-		// process with a stream to read from stayed here after it ended
-		// until "close process", as it has since LiveCode 7 (LiveCode 6
-		// asked feof). On Windows the two come out equal, so such a process
-		// already went once it ended with its output read. Scripts may rely on that (a process ID of 0 says it
-		// ended), so it is kept by default; with the closeEndedProcesses
-		// set, a process goes once a read has taken its output to the end.
-		if (MCprocesses[i].pid == 0
-		        && (MCprocesses[i].ihandle == NULL
-		            || MCS_eof(MCprocesses[i].ihandle)
-		            || (MCFilesProcessSettings() . close_ended_processes && MCprocesses[i].read_to_end)))
-		{
-#ifdef X11
-			if (MCprocesses[i].mode == OM_VCLIP)
-			{
-				MCPlayerHandle t_player(MCPlayer::getplayers());
-				while (t_player.IsValid())
-				{
-					if (MCStringIsEqualToCString(MCNameGetString(MCprocesses[i].name),
-                                                 t_player->getcommand(),
-                                                 kMCCompareExact))
-					{
-						t_player->playstop(); // removes from linked list
-						break;
-					}
-					t_player = t_player->getnextplayer();
-				}
-			}
-#endif
-			if (MCprocesses[i].ihandle != NULL)
-				MCS_close(MCprocesses[i].ihandle);
-			if (MCprocesses[i].ohandle != NULL)
-				MCS_close(MCprocesses[i].ohandle);
-			MCprocesses.Remove(i);
-		}
-		else
-			i++;
-}
-
-real8 IO_cleansockets(real8 ctime)
-{
-	real8 etime = ctime + kMCMaxWait;
-	uindex_t i = 0;
-	while (i < MCsockets.GetCount())
-		if (!MCsockets[i]->waiting && MCsockets[i]->fd == 0
-			&& MCsockets[i]->nread == 0 && MCsockets[i]->resolve_state != kMCSocketStateResolving)
-            MCSocketsRemoveFromSocketList(i);
-		else
-		{
-			MCSocket *s = MCsockets[i++];
-			if (!s->waiting && !s->accepting
-			    && ((!s->connected && ctime > s->timeout)
-			        || (s->wevents != NULL && ctime > s->wevents->timeout)
-			        || (s->revents != NULL && ctime > s->revents->timeout)))
-			{
-				if (!s->connected)
-					s->timeout = ctime  + MCNetworkConnectionSettings() . socket_timeout;
-				if (s->revents != NULL)
-					s->revents->timeout = ctime + MCNetworkConnectionSettings() . socket_timeout;
-				if (s->wevents != NULL)
-					s->wevents->timeout = ctime + MCNetworkConnectionSettings() . socket_timeout;
-                
-                if (s->object.IsValid())
-                    MCscreen->delaymessage(s->object, MCM_socket_timeout, MCNameGetString(s->name));
-			}
-			if (s->wevents != NULL && s->wevents->timeout < etime)
-				etime = s->wevents->timeout;
-			if (s->revents != NULL && s->revents->timeout < etime)
-				etime = s->revents->timeout;
-		}
-	return etime;
-}
-
-bool IO_findsocket(MCNameRef p_name, uindex_t& r_index)
-{
-	IO_cleansockets(MCS_time());
-	return MCsockets.Find(p_name, r_index);
-}
-
-void IO_freeobject(MCObject *o)
-{
-	IO_cleansockets(MCS_time());
-	uindex_t i = 0;
-	while (i < MCsockets.GetCount())
-#if 1
-	{
-		if (!MCsockets[i]->object.IsValid() ||
-            MCsockets[i]->object == o)
-			MCsockets[i]->doclose();
-		i++;
-	}
-#else
-		if (MCsockets[i]->object == o)
-            MCSocketsRemoveFromSocketList(i);
-		else
-			i++;
-#endif
-}
+#include "callstack.h"
 
 IO_stat IO_read(void *ptr, uint4 byte_size, IO_handle stream)
 {
@@ -325,36 +207,6 @@ void IO_translate_text(char *x_text, uint32_t p_length)
 	uint1 *t_text = (uint1 *)x_text;
 	for (uint32_t i = 0; i < p_length; i++)
 		t_text[i] = t_translations[t_text[i]];
-}
-
-MCStringEncoding MCS_file_to_string_encoding(MCFileEncodingType p_encoding)
-{
-    switch(p_encoding)
-    {
-    case kMCFileEncodingUTF8:
-        return kMCStringEncodingUTF8;
-
-    case kMCFileEncodingUTF16:
-        return kMCStringEncodingUTF16;
-
-    case kMCFileEncodingUTF16LE:
-        return kMCStringEncodingUTF16LE;
-
-    case kMCFileEncodingUTF16BE:
-        return kMCStringEncodingUTF16BE;
-            
-    case kMCFileEncodingUTF32:
-        return kMCStringEncodingUTF32;
-            
-    case kMCFileEncodingUTF32BE:
-        return kMCStringEncodingUTF32BE;
-            
-    case kMCFileEncodingUTF32LE:
-        return kMCStringEncodingUTF32LE;
-
-    default:
-        return kMCStringEncodingNative;
-    }
 }
 
 IO_stat IO_read_string_no_translate(char*& string, IO_handle stream, uint1 size)
@@ -785,6 +637,11 @@ enum
 
 IO_stat IO_write_valueref_new(MCValueRef p_value, IO_handle p_stream)
 {
+	// OXT-Beyond: No room for as many arrays as there are in each other
+	char t_here;
+	if (MCCallStackIsNearlyFull(&t_here))
+		return IO_ERROR;
+
 	IO_stat t_stat;
 	switch(MCValueGetTypeCode(p_value))
 	{
@@ -904,6 +761,12 @@ IO_stat IO_write_valueref_new(MCValueRef p_value, IO_handle p_stream)
 
 IO_stat IO_read_valueref_new(MCValueRef& r_value, IO_handle p_stream)
 {
+	// OXT-Beyond: Damage, or made up, when arrays are in each other so deep.
+	//   (Five bytes are enough for each.)
+	char t_here;
+	if (MCCallStackIsNearlyFull(&t_here))
+		return IO_ERROR;
+
 	IO_stat t_stat;
 	t_stat = IO_NORMAL;
 	

@@ -148,7 +148,8 @@ class PluginPackages(unittest.TestCase):
     def test_bridge_carries_the_assistant(self):
         zf = zipfile.ZipFile(io.BytesIO(self.read('org.openxtalk.plugin.mcpbridge')))
         names = zf.namelist()
-        for name in ('xtalkassistant-core.livecodescript', 'xtalkassistant-build.livecodescript', 'xtalk-guide.md'):
+        for name in ('xtalkassistant-core.livecodescript', 'xtalkassistant-build.livecodescript',
+                     'xtalkassistant-scripts.livecodescript', 'xtalk-guide.md'):
             self.assertIn('xtalkassistant/' + name, names)
         bridge = text_of(zf, 'mcpbridge.livecodescript')
         self.assertIn('constant kBundledAssistantFolder = "xtalkassistant"', bridge)
@@ -289,6 +290,17 @@ class PluginPackages(unittest.TestCase):
         self.assertIn('once for each file', asked)
         closing = ' '.join(readme.split('Close a stack when Claude is done', 1)[1].split('\n- ', 1)[0].split())
         self.assertIn('unless you have added a card or a control to it since', closing)
+
+    def test_answers_as_they_are_written_are_the_assistants(self):
+        """The library that shows an answer as it is written is in the
+        assistant's package. The bridge has no use for it, and the core that
+        it carries does without."""
+        part = 'xtalkassistant-stream.livecodescript'
+        zf = zipfile.ZipFile(io.BytesIO(self.read('org.openxtalk.plugin.xtalkassistant')))
+        self.assertIn(part, zf.namelist())
+        self.assertTrue(text_of(zf, part).startswith('script "org.openxtalk.plugin.xtalkassistant-stream"\n'))
+        zf = zipfile.ZipFile(io.BytesIO(self.read('org.openxtalk.plugin.mcpbridge')))
+        self.assertEqual([name for name in zf.namelist() if name.endswith(part)], [])
 
 
 if __name__ == '__main__':

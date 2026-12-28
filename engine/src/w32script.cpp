@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include <objbase.h>
@@ -31,6 +35,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stacklst.h"
 #include "dispatch.h"
 #include "globals.h"
+#include "mode.h"
 #include "util.h"
 
 #include "scriptenvironment.h"
@@ -440,12 +445,10 @@ HRESULT ActiveScriptSite::OnLeaveScript(void)
 
 HRESULT ActiveScriptSite::GetWindow(HWND *r_window)
 {
-	if (MCdefaultstackptr != NULL)
-		*r_window = (HWND)MCdefaultstackptr -> getwindow() -> handle . window;
-	else if (MCtopstackptr != NULL)
-		*r_window = (HWND)MCtopstackptr -> getwindow() -> handle . window;
-	else
-		*r_window = NULL;
+	// The same as for the dialogs of the engine. (A default stack that is closed has none)
+	Window t_window;
+	t_window = MCModeGetParentWindow();
+	*r_window = t_window != NULL ? (HWND)t_window -> handle . window : NULL;
 
 	return S_OK;
 }

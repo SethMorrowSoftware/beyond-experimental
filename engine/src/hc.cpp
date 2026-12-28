@@ -49,7 +49,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "exec-interface.h"
 
+#include "uncaughterror.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "templateobjects.h"
 
 static uint4 maxid;
@@ -3908,11 +3910,7 @@ MCStack *MCHcstak::build()
 		if (hc_string(script, &t_script))
 			sptr->setscript(*t_script);
 		delete[] script;
-		if (sptr->hlist != NULL)
-		{
-			delete sptr->hlist;
-			sptr->hlist = NULL;
-		}
+		sptr->m_script.DeleteHandlers();
 	}
 	name = script = NULL;
 	sptr->rect = rect;
@@ -4322,13 +4320,13 @@ IO_stat hc_import(MCStringRef name, IO_handle stream, MCStack *&sptr)
 	delete hcstak;
 	// Show the import log, if it says anything, only for a stack that was
 	// read: on an error sptr was never set.
-	if (stat == IO_NORMAL && !MClockerrors && MCStringGetLength(s_import_status) != startlen)
+	if (stat == IO_NORMAL && !MCErrorDialogsAreLocked() && MCStringGetLength(s_import_status) != startlen)
 	{
-		MCStack *tptr = MCdefaultstackptr->findstackname(MCN_hcstat);
+		MCStack *tptr = MCDefaultStackGet()->findstackname(MCN_hcstat);
 		if (tptr != NULL)
 		{
 			sptr->open();
-			tptr->openrect(MCdefaultstackptr->getrect(), WM_MODELESS,
+			tptr->openrect(MCDefaultStackGet()->getrect(), WM_MODELESS,
 			               NULL, WP_DEFAULT, OP_NONE);
 		}
 	}

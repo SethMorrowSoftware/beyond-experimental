@@ -21,6 +21,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- at the start of a row was dark grey on nearly black in the dark
 -- appearance, and in the row that is chosen it was the accent colour, a
 -- blue on blue. The button at the end stood on a square of another grey.
+-- And the window beside the name of the stack, above the lists, was dark
+-- grey on a dark grey.
 
 constant kStack = "TestMessageBoxRowPictures"
 constant kBlue = "10,95,244"
@@ -99,6 +101,52 @@ on TestThePictureOfOtherRows
       end repeat
    end repeat
 end TestThePictureOfOtherRows
+
+-- The small window beside the name of the stack that the Message Box works
+-- with, in each of its three sizes: how light its pixels are, 0 to 255
+private function __WindowLightness
+   local tPicture, tPixels, tAlphas, tSum, tCount, i
+   dispatch "positionOpenStacksButton" to stack sBox
+   put the icon of button "Open Stacks" of group "Stacks" of card "Single Line" of stack sBox into tPicture
+   if tPicture > 1000000 then
+      put the long id of image id tPicture of stack "revIDELibrary" into tPicture
+   else
+      put the long id of image id tPicture of stack sBox into tPicture
+   end if
+   put the imageData of tPicture into tPixels
+   put the alphaData of tPicture into tAlphas
+   repeat with i = 1 to the number of bytes of tAlphas
+      if byteToNum(byte i of tAlphas) < 128 then next repeat
+      add byteToNum(byte 4 * i - 2 of tPixels) to tSum
+      add 1 to tCount
+   end repeat
+   return round(tSum / tCount)
+end __WindowLightness
+
+on TestTheWindowBesideTheStacksName
+   local tBefore, tSize, tDark, tShown, tError
+   put revIDEGetPreference("revPaletteFrameSize") into tBefore
+   try
+      repeat for each item tSize in "small,medium,large"
+         revIDESetPreference "revPaletteFrameSize", tSize
+         repeat for each item tDark in "false,true,false"
+            __Dark tDark
+            put __WindowLightness() into tShown
+            TestDiagnostic tSize & ", dark" && tDark & ": the window is" && tShown
+            if tDark then
+               TestAssert tSize & ", dark: the window beside the stack's name is light", tShown > 150
+            else
+               TestAssert tSize & ", light: the window beside the stack's name is dark", tShown < 110
+            end if
+         end repeat
+      end repeat
+   catch tError
+   end try
+   __Dark false
+   revIDESetPreference "revPaletteFrameSize", tBefore
+   dispatch "positionOpenStacksButton" to stack sBox
+   if tError is not empty then throw tError
+end TestTheWindowBesideTheStacksName
 
 -- The buttons at the end of the rows, on the row's own colour
 on TestTheButtonsAtTheEnd

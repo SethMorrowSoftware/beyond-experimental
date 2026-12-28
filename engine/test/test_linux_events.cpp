@@ -155,7 +155,7 @@ TEST_F(LinuxEvents, FlushEventsOfAllKinds)
 TEST_F(LinuxEvents, AClickThatIsTakenIsOver)
 {
 	MCUIDC *t_screen = MCscreen;
-	MCscreen = m_screen;
+	MCScreenReplace(m_screen);
 
 	GdkEvent *t_press = gdk_event_new(GDK_BUTTON_PRESS);
 	t_press->button.button = 3;
@@ -173,7 +173,7 @@ TEST_F(LinuxEvents, AClickThatIsTakenIsOver)
 
 	EXPECT_FALSE(m_screen->getmouseclick(0, t_abort));
 
-	MCscreen = t_screen;
+	MCScreenReplace(t_screen);
 }
 
 TEST_F(LinuxEvents, FlushEventsWithNothingThere)

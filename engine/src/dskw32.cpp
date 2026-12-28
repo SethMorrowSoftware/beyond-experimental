@@ -42,7 +42,9 @@
 
 #include "exec.h"
 #include "globals.h"
+#include "scriptresult.h"
 #include "startup.h"
+#include "alarm.h"
 #include "system.h"
 #include "osspec.h"
 #include "mcerror.h"
@@ -62,6 +64,7 @@
 
 #include "w32dc.h"
 #include "w32dsk-legacy.h"
+#include "socket_events.h"
 #include "dskw32files.h"
 #include "dskw32path.h"
 #include "dskw32process.h"
@@ -85,7 +88,18 @@
 
 //////////////////////////////////////////////////////////////////////////////////
 
-int *g_mainthread_errno;
+// That of the thread or fiber that scripts run on
+static int *s_errno = nullptr;
+
+void MCWindowsUseErrnoOfThisThread(void)
+{
+	s_errno = _errno();
+}
+
+bool MCWindowsHasErrno(void)
+{
+	return s_errno != nullptr;
+}
 
 //////////////////////////////////////////////////////////////////////////////////
 
@@ -100,7 +114,6 @@ typedef LONG (NTAPI* RtlGetVersionPtr)(OSVERSIONINFOEXW*);
 
 //////////////////////////////////////////////////////////////////////////////////
 
-extern bool MCFiltersUrlEncode(MCStringRef p_source, bool p_use_utf8, MCStringRef& r_result);
 extern bool MCStringsSplit(MCStringRef p_string, codepoint_t p_separator, MCStringRef*&r_strings, uindex_t& r_count);
 
 //////////////////////////////////////////////////////////////////////////////////
@@ -114,10 +127,19 @@ uint32_t MCOSVersionGetCurrent(void)
 }
 
 
-// MW-2005-02-22: Make these global for the code of the sockets (socket_*.cpp)
 static Boolean wsainited = False;
-HWND sockethwnd;
-HANDLE g_socket_wakeup;
+static HWND s_socket_window = NULL;
+static HANDLE s_socket_event = NULL;
+
+HWND MCWindowsGetSocketWindow(void)
+{
+	return s_socket_window;
+}
+
+HANDLE MCWindowsGetSocketEvent(void)
+{
+	return s_socket_event;
+}
 
 Boolean wsainit()
 {
@@ -126,7 +148,7 @@ Boolean wsainit()
 		WORD request = MAKEWORD(1,1);
 		WSADATA wsaData;
 		if (WSAStartup(request, (LPWSADATA)&wsaData))
-			MCresult->sets("can't find a usable winsock.dll");
+			MCScriptResultSet("can't find a usable winsock.dll");
 		else
 		{
 			wsainited = True;
@@ -134,19 +156,19 @@ Boolean wsainit()
 			// OK-2009-02-24: [[Bug 7628]]
 			// (Clear, and not an empty text, which counts as set: the first
 			// "open socket" to a host that no server knows said nothing.)
-			MCresult -> clear();
+			MCScriptResultClear();
 #ifdef _WINDOWS_DESKTOP
 			if (MCStartupHasUI())
-				sockethwnd = CreateWindowA(MC_WIN_CLASS_NAME, "MCsocket", WS_POPUP, 0, 0,
+				s_socket_window = CreateWindowA(MC_WIN_CLASS_NAME, "MCsocket", WS_POPUP, 0, 0,
 										   8, 8, NULL, NULL, MChInst, NULL);
 #endif
 			// Without a user interface (-ui, and the server engine) the sockets
 			// signal this event (WSAEventSelect) instead of sending messages
-			// to sockethwnd, and Poll waits for it. Creating it was lost when
+			// to that window, and Poll waits for it. Creating it was lost when
 			// w32spec.cpp was removed in 2016: since then WSAEventSelect failed
 			// on its NULL handle, so accept connections never listened.
-			if (!MCStartupHasUI() && g_socket_wakeup == NULL)
-				g_socket_wakeup = CreateEvent(NULL, FALSE, FALSE, NULL);
+			if (!MCStartupHasUI() && s_socket_event == NULL)
+				s_socket_event = CreateEvent(NULL, FALSE, FALSE, NULL);
 		}
 	}
 	MCS_seterrno(0);
@@ -176,7 +198,7 @@ static MMRESULT tid;
 
 void CALLBACK MCS_tp(UINT id, UINT msg, DWORD_PTR user, DWORD_PTR dw1, DWORD_PTR dw2)
 {
-	MCalarm = True;
+	MCAlarmGoesOff();
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -308,28 +330,28 @@ static void MCS_do_launch(MCStringRef p_document)
 		case SE_ERR_PNF:
 		case SE_ERR_SHARE:
 		case SE_ERR_DLLNOTFOUND:
-			MCresult -> sets("can't open file");
+			MCScriptResultSet("can't open file");
 		break;
 
 		case SE_ERR_ASSOCINCOMPLETE:
 		case SE_ERR_NOASSOC:
-			MCresult -> sets("no association");
+			MCScriptResultSet("no association");
 		break;
 
 		case SE_ERR_DDEBUSY:
 		case SE_ERR_DDEFAIL:
 		case SE_ERR_DDETIMEOUT:
-			MCresult -> sets("request failed");
+			MCScriptResultSet("request failed");
 		break;
 
 		case 0:
 		case SE_ERR_OOM:
-			MCresult -> sets("no memory");
+			MCScriptResultSet("no memory");
 		break;
 		}
 	}
 	else
-		MCresult -> clear();
+		MCScriptResultClear();
 }
 
 //////////////////////////////////////////////////////////////////////////////////
@@ -359,8 +381,6 @@ struct MCWindowsSystemService: public MCWindowsRegistry
     }
 };
 
-// MW-2005-02-22: Make this global for now so it is accesible by socket_io.cpp
-real8 curtime;
 static real8 starttime;
 static DWORD startcount;
 
@@ -498,10 +518,7 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
             if (newcount < startcount)
                 startcount = newcount;
             else
-            {
-                curtime = starttime + (newcount - startcount) / 1000.0;
-                return curtime;
-            }
+                return starttime + (newcount - startcount) / 1000.0;
         }
         struct _timeb timebuffer;
         _ftime(&timebuffer);
@@ -652,14 +669,14 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
     
     virtual int GetErrno(void)
     {
-        return *g_mainthread_errno;
+        return *s_errno;
     }
     
     // MW-2007-12-14: [[ Bug 5113 ]] Slow-down on mathematical operations - make sure
     //   we access errno directly to stop us having to do a thread-local-data lookup.
     virtual void SetErrno(int p_errno)
     {
-        *g_mainthread_errno = p_errno;
+        *s_errno = p_errno;
     }
     
     virtual void LaunchDocument(MCStringRef p_document)
@@ -677,7 +694,7 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
 		MCScriptEnvironment *t_environment;
 		t_environment = MCscreen -> createscriptenvironment(p_language);
 		if (t_environment == NULL)
-			MCresult -> sets("alternate language not found");
+			MCScriptResultSet("alternate language not found");
 		else
 		{
 			MCAutoStringRef t_result;
@@ -686,10 +703,10 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
 
 			if (*t_result != nil)
 			{
-				MCresult -> setvalueref(*t_result);
+				MCScriptResultSetValue(*t_result);
 			}
 			else
-				MCresult -> sets("execution error");
+				MCScriptResultSet("execution error");
 		}
 	}
 

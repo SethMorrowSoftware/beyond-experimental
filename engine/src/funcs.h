@@ -29,7 +29,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "express.h"
 #include "executionerrors.h"
 #include "parseerrors.h"
-#include "mcerror.h"
 
 #include "exec.h"
 #include "param.h"
@@ -82,8 +81,6 @@ protected:
 ////////////////////////////////////////////////////////////////////////////////
 
 // Helper class that simplifies evaluation of functions not taking any arguments.
-extern MCError *MCperror;
-
 template<typename ReturnType, void (*EvalFunction)(MCExecContext&, typename MCExecValueTraits<ReturnType>::out_type)>
 class MCConstantFunctionCtxt: public MCConstantFunction
 {
@@ -113,13 +110,13 @@ public:
     {
         if (sp.is_eol())
         {
-            MCperror -> add(PE_FACTOR_NOOF, sp);
+            sp.adderror(PE_FACTOR_NOOF);
             return PS_ERROR;
         }
 
         if (get1param(sp, &m_expression, the) != PS_NORMAL)
         {
-            MCperror -> add(ParseError, sp);
+            sp.adderror(ParseError);
             return PS_ERROR;
         }
 
@@ -182,7 +179,7 @@ public:
 
         if (getparams(sp, &params) != PS_NORMAL)
         {
-            MCperror->add(ParseError, line, pos);
+            sp.adderror(ParseError, line, pos);
             return PS_ERROR;
         }
         return PS_NORMAL;
@@ -216,6 +213,18 @@ class MCArrayDecode: public MCUnaryFunctionCtxt<MCDataRef, MCArrayRef, MCArraysE
 public:
     MCArrayDecode(){}
     virtual ~MCArrayDecode(){}
+
+    // OXT-Beyond: bytes that arrayEncode did not make can stand for a number,
+    // a text or nothing, and a script gets that. What wants an array of it
+    // ("the keys of arrayDecode(tBytes)") has to see that it is none: it went
+    // through it as if it were one.
+    virtual void eval_ctxt(MCExecContext& ctxt, MCExecValue& r_value)
+    {
+        MCUnaryFunctionCtxt::eval_ctxt(ctxt, r_value);
+        if (!ctxt . HasError() &&
+            MCValueGetTypeCode(r_value . arrayref_value) != kMCValueTypeCodeArray)
+            r_value . type = kMCExecValueTypeValueRef;
+    }
 };
 
 class MCArrayEncode: public MCFunction
@@ -1074,17 +1083,10 @@ public:
 
 // OXT-Beyond: HyperXTalk's "the microseconds", the microseconds since
 // midnight GMT, January 1, 1970 (MCS_microseconds)
+// (Its names are no keywords: MCScriptPoint::token_is_microseconds)
 class MCMicrosecs : public MCConstantFunctionCtxt<double, MCDateTimeEvalMicroseconds>
 {
 public:
-	// Whether the token sp has just read is one of its names: microseconds,
-	// microsecond, microsecs or microsec, as "the milliseconds" has four.
-	// They are no keywords, so that variables, handlers and custom
-	// properties keep them: MCScriptPoint::parseexp ("the microseconds")
-	// and MCProperty::parse ("the long microseconds") read them only after
-	// "the", where the expression failed to parse before, and only where
-	// what holds them did not compile without them (MCNewSyntax)
-	static bool isname(MCScriptPoint &sp);
 };
 
 class MCMonthNames : public MCConstantFunctionCtxt<MCStringRef, MCDateTimeEvalMonthNames>

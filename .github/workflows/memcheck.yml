@@ -1,0 +1,197 @@
+# Copyright (C) 2026 OXT-Beyond contributors.
+#
+# This file is part of OXT-Beyond.
+#
+# OXT-Beyond is free software; you can redistribute it and/or modify it under
+# the terms of the GNU General Public License v3 as published by the Free
+# Software Foundation.
+#
+# OXT-Beyond is distributed in the hope that it will be useful, but WITHOUT ANY
+# WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+# FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more
+# details.
+#
+# You should have received a copy of the GNU General Public License
+# along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
+
+
+# All the LiveCode Script and extension tests under valgrind's memcheck
+# (tools/ci/memcheck_tests.py). A test that passes can still have used a
+# value that was never set: what a script then gets depends on what ran
+# before it and on the compiler that built the engine. AddressSanitizer
+# (asan.yml) does not see that. memcheck does, and it sees the uses of freed
+# memory too, in the engine as it is released. It is also slow: about five
+# seconds to start an engine, and twenty times the time of most of what it
+# runs. So Build (Linux) runs part of the tests under it on every pull
+# request, and this runs them all.
+#
+# It builds nothing: it takes the engine of the newest Build (Linux) run on
+# main (its OXT-Beyond-linux-x86_64-bin), or of the run whose ID is given,
+# and the tests of the commit that run built.
+#
+#   - every night, an hour and a quarter; a test with a report fails the run, and
+#     what every test printed is in the artifact memcheck-log;
+#   - by hand (Run workflow), with a run ID, and the tests to run
+#     (FILE, FILE:HANDLER or FOLDER/, as memcheck_tests.py takes them);
+#   - on a pull request that changes this file, with a few of the tests, to
+#     show that it still runs. (Build (Linux) runs the changed checker, and the
+#     pull request's own tests with its own engine.)
+#
+# The tests run in the container that Build (Linux) builds and tests in,
+# with its packages: the C library, GTK and the others are then the ones
+# that the engine was built with, and memcheck has nothing to say of them.
+# Those that need the internet skip themselves (OXT_TEST_NO_INTERNET): their
+# time limits are for an engine that is not twenty times slower.
+#
+# Permissions: actions: read for the build of another run.
+
+name: Memory check of all tests
+
+on:
+  schedule:
+    # after the night's Linux build of main (nightly.yml starts it at 06:23)
+    - cron: '52 9 * * *'
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Build (Linux) run ID whose x86_64 engine and commit to take (empty for main's newest)
+        required: false
+        default: ''
+      tests:
+        description: Tests to run, FILE, FILE:HANDLER or FOLDER/ (empty for all)
+        required: false
+        default: ''
+  pull_request:
+    branches: [ main ]
+    paths:
+      - .github/workflows/memcheck.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: memcheck-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  memcheck:
+    name: Script tests under memcheck (linux-x86_64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    permissions:
+      actions: read
+    env:
+      IMAGE: mirror.gcr.io/library/ubuntu:20.04
+      # Build (Linux)'s list (some tests start a compiler, Java or Perl), and
+      # valgrind
+      PACKAGES: >-
+        build-essential gcc g++ g++-10 make perl bison flex gawk pkg-config
+        python3 openjdk-11-jdk-headless
+        git curl ca-certificates bzip2 xz-utils zip unzip file binutils
+        libx11-dev libxext-dev libxrender-dev libxft-dev libxinerama-dev
+        libxv-dev libxcursor-dev libfreetype6-dev libfontconfig1-dev
+        libexpat1-dev libgtk2.0-dev libpopt-dev liblcms2-dev xvfb
+        valgrind
+    steps:
+      # First, for its commit
+      - name: Find the build
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          if [ -n "$RUN_ID" ]; then
+            SHA=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID" --jq .head_sha)
+          else
+            found=$(gh api "repos/$GH_REPO/actions/artifacts?name=OXT-Beyond-linux-x86_64-bin&per_page=100" \
+              --jq '[.artifacts[] | select((.expired | not) and .workflow_run.head_branch == "main"
+                      and .workflow_run.head_repository_id == .workflow_run.repository_id)]
+                    | sort_by(.created_at) | last | .workflow_run // empty | "\(.id) \(.head_sha)"')
+            read -r RUN_ID SHA <<< "$found"
+          fi
+          if [ -z "$RUN_ID" ]; then
+            echo "::error::there is no OXT-Beyond-linux-x86_64-bin of main that has not expired"
+            exit 1
+          fi
+          url="$GITHUB_SERVER_URL/$GH_REPO/actions/runs/$RUN_ID"
+          echo "The Linux x86_64 engine of [run $RUN_ID]($url), made from $SHA." | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
+      # (an empty ref is the commit that started the run)
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name != 'pull_request' && steps.find.outputs.sha || '' }}
+          persist-credentials: false
+
+      # A pull request's tests of what it repairs fail with main's engine, which
+      # has the faults still. So the tests are the engine's own here too; this
+      # file, the checker and the tests' runner are the pull request's.
+      - name: Check out the tests of the build
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.find.outputs.sha }}
+          path: of-the-build
+          sparse-checkout: |
+            tests/lcs
+            extensions
+          persist-credentials: false
+
+      - name: Take the tests of the build
+        if: github.event_name == 'pull_request'
+        run: |
+          rm -rf tests/lcs extensions
+          mv of-the-build/tests/lcs tests/lcs
+          mv of-the-build/extensions extensions
+          rm -rf of-the-build
+
+      - name: Download the build
+        uses: actions/download-artifact@v8
+        with:
+          name: OXT-Beyond-linux-x86_64-bin
+          run-id: ${{ steps.find.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/build
+
+      - name: Extract the build
+        run: tar -xJf "$RUNNER_TEMP/build/OXT-Beyond-linux-x86_64-bin.tar.xz"
+
+      - name: Pull the container's image
+        timeout-minutes: 10
+        run: |
+          for i in 1 2 3; do
+            if docker pull "$IMAGE"; then break; fi
+            if [ "$i" = 3 ]; then echo "::error::could not pull $IMAGE"; exit 1; fi
+            sleep 20
+          done
+
+      # --timeout 1800: 25 tests in one engine, the slowest of which take
+      # minutes; a hang ends there, and each of the 25 then runs alone
+      - name: Tests under memcheck
+        env:
+          TESTS: ${{ github.event_name == 'pull_request' && 'core/array/ ext:script-libraries/mobileweb/' || inputs.tests || './ ext:./' }}
+        run: |
+          docker run --rm --init --volume "$PWD:$PWD" --workdir "$PWD" \
+            --env CI --env GITHUB_WORKSPACE --env OXT_TEST_NO_INTERNET=1 --env PACKAGES --env TESTS "$IMAGE" bash -eo pipefail -c '
+              bash "$GITHUB_WORKSPACE/tools/ci/apt-install.sh" $PACKAGES > memcheck-packages.log 2>&1 || {
+                tail -n 40 memcheck-packages.log; exit 1; }
+              python3 tools/ci/memcheck_tests.py --bin linux-x86_64-bin --jobs 4 --together 25 --xvfb \
+                --timeout 1800 --log memcheck.log $TESTS'
+
+      - name: Upload the log
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: memcheck-log
+          path: |
+            memcheck.log
+            memcheck-packages.log
+          if-no-files-found: ignore
+          retention-days: 30

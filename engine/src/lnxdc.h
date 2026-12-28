@@ -23,7 +23,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define	XDC_H
 
 #include "uidc.h"
-#include "lnxflst.h"
 #include "lnx-clipboard.h"
 #include "lnx-selection.h"
 #include "clickcounter.h"
@@ -101,27 +100,6 @@ public:
 	}
 };
 
-/*extern Atom MCstateatom;
-extern Atom MCprotocolatom;
-extern Atom MCtakefocusatom;
-extern Atom MCdeletewindowatom;
-extern Atom MCmwmmessageatom;
-extern Atom MCmwmhintsatom;
-extern Atom MColwinatom;
-extern Atom MColwtotheratom;
-extern Atom MColwtpropatom;
-extern Atom MColadecoratom;
-extern Atom MColddecoratom;
-extern Atom MColresizeatom;
-extern Atom MColheaderatom;
-extern Atom MColcloseatom;
-extern Atom MClayeratom;
-extern Atom MCclipboardatom;*/
-
-extern Atom MCdndselectionatom;
-
-extern Boolean tripleclick;
-
 // OXT-Beyond: [[ HiDPI ]] The desktop's scale (GDK_SCALE, or the desktop's
 // window scaling setting), read when the display is opened, and the factor
 // from logical (stack) coordinates to the screen's pixels: that scale while
@@ -129,8 +107,22 @@ extern Boolean tripleclick;
 // scale, and every conversion then leaves its input as it is.
 void MCLinuxReadDesktopScale(GdkDisplay *p_display);
 
+// The selection that what is dragged from this program is given through
+GdkAtom MCLinuxGetDragSelection(void);
+
 // Initialise GDK as the engine needs it: whoever uses GDK first calls this
 void MCLinuxInitGDK(void);
+
+// Open a display as the engine needs it, instead of with gdk_display_open
+GdkDisplay *MCLinuxOpenDisplay(const char *p_name);
+
+#ifdef _LINUX_GTK3
+// OXT-Beyond: [[ HiDPI ]] What the desktop itself says of its scale, whatever
+// GDK_SCALE is: the factor that GTK 3 programs scale their windows by, and how
+// much larger the desktop's fonts are for a program that does not (such as the
+// engine is for GTK). Both are 1 on a desktop that does not scale.
+void MCLinuxGetDesktopOwnScale(GdkDisplay *p_display, int &r_window_scale, int &r_font_scale);
+#endif
 
 // While one of these is in scope, a TERM signal (a desktop that logs out,
 // kill) is not answered between two statements of a script (dsklnx.cpp). It goes
@@ -152,20 +144,10 @@ MCGFloat MCLinuxGetLogicalToScreenScale(void);
 
 class MCScreenDC : public MCUIDC
 {
-#ifndef _LINUX_GTK3
-	GdkGC* gc = nullptr;		// This is the GC in "Native" (i.e. actual screen) depth
-#endif
-	
 	bool m_application_has_focus = false; // This allows us to track if the application is at the front.
-	
-	Atom statusatom = GDK_NONE;
-	Atom selectionatom = GDK_NONE;
-
-	uint2 destdepth = 0; //
 	
 	Boolean opened = false;
 	
-	Window Xwin = None; //
 	Window NULLWindow = None;
 	
 	MCEventnode *pendingevents = nullptr;
@@ -176,8 +158,6 @@ class MCScreenDC : public MCUIDC
 	// What other programs are being given in pieces of what was copied here
 	MCLinuxSelectionTransfers m_selection_transfers;
 	
-	Boolean ownselection = False;
-	MCString selectiontext;
 	MCClickCounter m_clicks;
 
 	// Whether there are windows to look at again after some time (LookAtWindows)
@@ -185,14 +165,14 @@ class MCScreenDC : public MCUIDC
 
 #ifndef _LINUX_GTK3
 	GdkColormap *cmap = nullptr;			// Native colourmap
-	GdkColormap *cmap32 = nullptr;		// 32-bit colourmap
 #endif
 
 	GdkVisual *vis = nullptr;		// Native visual
-	GdkVisual *vis32 = nullptr;	// 32-bit visual
 
+	// Whether a script has asked for the backdrop, and whether it is away nonetheless, while
+	// another program is in front (the hideBackdrop)
 	bool backdrop_active = false;
-	bool backdrop_hard = false;
+	bool m_backdrop_away = false;
 	Window backdrop = None;
 	MCColor backdropcolor {0, 0, 0};
 	// IM-2014-04-15: [[ Bug 11603 ]] Store converted backdrop pattern pixmap
@@ -213,15 +193,10 @@ class MCScreenDC : public MCUIDC
 
 public:
 	
-	char * syslocale = nullptr;
-	
 	GdkDisplay *dpy = nullptr;
-	Boolean has_composite_wm = false;
-	Drawable dest = None; //
 
 	MCNewAutoNameRef displayname;
 	MCNewAutoNameRef vendorname;
-	uint4 savedpixel = 0; // Move into per-context
 
 	MCScreenDC();
 	virtual ~MCScreenDC();
@@ -229,10 +204,7 @@ public:
 	virtual bool hasfeature(MCPlatformFeature p_feature);
 
 	virtual uint2 getdepth();
-	virtual uint2 getrealdepth(void);
 	
-	virtual void setstatus(MCStringRef status);
-	virtual Drawable getdest();
 	virtual Boolean open();
 	virtual Boolean close(Boolean force);
 	virtual MCNameRef getdisplayname();
@@ -251,7 +223,6 @@ public:
 	virtual void iconifywindow(Window window);
 	virtual void uniconifywindow(Window window);
 	virtual void setname(Window window, MCStringRef newname);
-	virtual void setcmap(MCStack *sptr);
 	// OXT-Beyond: "dark" only while the useDesktopAppearance is true
 	virtual void getsystemappearance(MCSystemAppearance &r_appearance);
 	virtual void sync(Window w);
@@ -261,24 +232,12 @@ public:
 	virtual void freepixmap(Pixmap &pixmap);
 	virtual Pixmap createpixmap(uint2 width, uint2 height,
 	                            uint2 depth, Boolean purge);
-	// GDK 3 has no graphics contexts, colormaps or raster operations, and no
-	// caller in the engine uses what these did with them
-#ifndef _LINUX_GTK3
-	virtual Boolean getpixmapgeometry(Pixmap p, uint2 &w, uint2 &h, uint2 &d);
-
-	virtual void setgraphicsexposures(Boolean on, MCStack *sptr);
-	virtual void copyarea(Drawable source, Drawable dest, int2 depth,
-	                      int2 sx, int2 sy, uint2 sw, uint2 sh,
-	                      int2 dx, int2 dy, uint4 rop);
-#endif
     
 	virtual MCBitmap *createimage(uint2 depth, uint2 width, uint2 height, bool set, uint1 value);
 	virtual void destroyimage(MCBitmap *image);
 #ifndef _LINUX_GTK3
 	virtual void putimage(Drawable dest, MCBitmap *source, int2 sx, int2 sy, int2 dx, int2 dy, uint2 w, uint2 h);
-	virtual MCBitmap *getimage(Drawable pm, int2 x, int2 y, uint2 w, uint2 h);
 #endif
-	virtual void flipimage(MCBitmap *image, int2 byte_order, int2 bit_order);
 	
 	virtual MCColorTransformRef createcolortransform(const MCColorSpaceInfo& info);
 	virtual void destroycolortransform(MCColorTransformRef transform);
@@ -287,9 +246,6 @@ public:
 	MCCursorRef createcursor(MCImageBitmap *p_image, int2 p_xhot, int2 p_yhot);
 	virtual void freecursor(MCCursorRef c);
 
-#ifndef _LINUX_GTK3
-    virtual void setfunction(uint4 rop);
-#endif
 	virtual uintptr_t dtouint(Drawable d);
     virtual Boolean uinttowindow(uintptr_t, Window &w);
     virtual void getbeep(uint4 property, int4& r_value);
@@ -299,20 +255,22 @@ public:
 	virtual Window getroot();
 
 	virtual MCImageBitmap *snapshot(MCRectangle &r, uint4 window, MCStringRef displayname, MCPoint *size);
+	virtual MCImageBitmap *snapshotforscript(MCRectangle &r, uint4 window, MCStringRef displayname, MCPoint *size, MCSnapshotOutcome& r_outcome);
 	
-    //virtual void createbackdrop(MCStringRef color);
 	void destroybackdrop();
 	
 	void createbackdrop_window(void);
 	Window get_backdrop(void) { return backdrop; };
-	// Is it shown? Its window is only hidden when the backdrop is taken away
-	bool isbackdropshown(void) const { return backdrop != DNULL && (backdrop_active || backdrop_hard); }
-	void hidebackdrop(bool p_hide);
+	bool isbackdropshown(void) const { return backdrop != DNULL && backdrop_active && !m_backdrop_away; }
+	void showbackdrop(void);
+	void raisestacks(Window p_active);
 
-	virtual void enablebackdrop(bool p_hard = false);
-	virtual void disablebackdrop(bool p_hard = false);
-	virtual void configurebackdrop(const MCColor& p_colour, MCPatternRef p_pattern, MCImage *p_badge);
+	virtual void enablebackdrop(void);
+	virtual void disablebackdrop(void);
+	virtual void configurebackdrop(const MCColor& p_colour, MCPatternRef p_pattern);
 	virtual void assignbackdrop(Window_mode p_mode, Window p_window);
+	virtual void hidebackdrop(bool p_hide);
+	virtual void placebackdrop(void);
 
 	// IM-2014-01-29: [[ HiDPI ]] Update device_* methods to platform-specific logical coord based methods
 	virtual uint16_t platform_getwidth(void);
@@ -354,7 +312,6 @@ public:
 	virtual Boolean getmouseclick(uint2 button, Boolean& r_abort);
 	virtual Boolean wait(real8 duration, Boolean dispatch, Boolean anyevent);
 	virtual void flushevents(uint2 e);
-	virtual Boolean istripleclick();
 
     virtual MCDragAction dodragdrop(Window w, MCDragActionSet p_allowed_actions, MCImage *p_image, const MCPoint* p_image_offset);
 
@@ -376,17 +333,8 @@ public:
 	// Some utility functions used for ARGB windows and composite window manager stuff.
 	Bool is_composite_wm ( int screen_id ) ;
 	
-	Atom make_atom ( char * p_atom_name ) ;
-	bool check_clipboard_manager(void) ;
-	void make_clipboard_persistant(void) ;
-	
-	
-	// Public acccess functions get get GC's, visuals and cmaps for different depths
 #ifndef _LINUX_GTK3
-	GdkGC* getgc() { return gc; }
-
 	GdkColormap* getcmapnative ( void ) { return cmap ; } ;
-	GdkColormap* getcmap32 ( void ) { return cmap32 ; } ;
 #endif
 
 	
@@ -401,11 +349,6 @@ public:
     bool GetFilteredEvent(event_filter, GdkEvent* &r_event, void *, bool p_may_block = false);
     // The same, for the events that are in the queue already
     bool TakeFilteredEvent(event_filter, GdkEvent* &r_event, void *);
-    
-#ifndef _LINUX_GTK3
-    // Utility function - maps an X drawing operation to the GDK equivalent
-    static GdkFunction XOpToGdkOp(int op);
-#endif
     
     // Queues an event as a pending event
     void EnqueueEvent(GdkEvent *);
@@ -443,7 +386,14 @@ public:
     virtual bool unloadfont(MCStringRef p_path, bool p_globally, void *r_loaded_font_handle);
 
 private:
-    
+
+    // A picture of the screen, for which the user can be asked if r_outcome is not nil, and
+    // the area that they draw for one (lnx-snapshot.cpp)
+    MCImageBitmap *Snapshot(MCRectangle& x_area, uint32_t p_window, MCStringRef p_display_name, const MCPoint *p_size, MCSnapshotOutcome *r_outcome);
+    MCImageBitmap *SnapshotOfDisplay(GdkDisplay *p_display, MCRectangle& x_area, uint32_t p_window, MCSnapshotOutcome *r_outcome);
+    bool LetUserDrawArea(GdkDisplay *p_display, GdkWindow *p_root, MCRectangle& r_area);
+    bool LetUserDrawAreaInWindow(GdkDisplay *p_display, GdkWindow *p_window, bool p_is_screen, MCRectangle& r_area);
+
     // What is done with an event (lnx-events.cpp), and whether it is one that a wait
     // for messages ends with. It can be replaced by a newer one of its kind
     bool HandleEvent(GdkEvent*& x_event, Boolean& x_abort);
@@ -460,6 +410,14 @@ private:
     void HandleSelectionClear(const GdkEventSelection&);
     void DnDClientEvent(GdkEvent*);
 };
+
+// An image of the pixels of that picture, which has 8 bits for each of red, green, blue and
+// alpha; all of the image is opaque (lnximage.cpp)
+bool MCImageBitmapCreateWithGdkPixbuf(GdkPixbuf *p_image, MCImageBitmap *&r_bitmap);
+
+// The window of ours that the keyboard belongs in when the window manager has put it in the
+// backdrop (lnx-backdrop.cpp); nil when no stack is on the screen
+Window MCLinuxGetFocusOfBackdrop(void);
 
 // Whether libgnome is there to open a document or a URL with (LaunchUrl in
 // dsklnx.cpp). An engine without windows does not look for it

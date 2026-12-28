@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -1219,10 +1223,6 @@ void MCGraphicsContext::fillpath(MCPath *path, bool p_evenodd)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGraphicsContext::drawpict(uint1 *data, uint4 length, bool embed, const MCRectangle& drect, const MCRectangle& crect)
-{
-}
-
 void MCGraphicsContext::draweps(real8 sx, real8 sy, int2 angle, real8 xscale, real8 yscale, int2 tx, int2 ty,
 								const char *prolog, const char *psprolog, uint4 psprologlength, const char *ps, uint4 length,
 								const char *fontname, uint2 fontsize, uint2 fontstyle, MCFontStruct *font, const MCRectangle& trect)
@@ -1400,19 +1400,6 @@ void MCGraphicsContext::drawimage(const MCImageDescriptor& p_image, int2 sx, int
 void MCGraphicsContext::drawtheme(MCThemeDrawType p_type, MCThemeDrawInfo* p_info)
 {
 	MCThemeDraw(m_gcontext, p_type, p_info);
-}
-
-MCRegionRef MCGraphicsContext::computemaskregion(void)
-{
-	return NULL;
-}
-
-void MCGraphicsContext::clear(void)
-{
-}
-
-void MCGraphicsContext::clear(const MCRectangle* rect)
-{
 }
 
 void MCGraphicsContext::applywindowshape(MCWindowShape *p_mask, uint4 p_u_width, uint4 p_u_height)

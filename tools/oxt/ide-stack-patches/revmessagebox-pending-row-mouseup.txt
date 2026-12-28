@@ -2,7 +2,8 @@
 # "message" without "of me", so the message a row's buttons cancel or
 # whose script they edit was looked up on the defaultStack's card, not
 # taken from the row clicked (see revmessagebox-pending-row-layout.txt,
-# openxtalk.org p=25450). It is now the row's own.
+# openxtalk.org p=25450). It is now the row's own, whole also where the
+# field has room for its start only (revmessagebox-list-row-words.txt).
 file: Toolset/palettes/message box/revmessagebox.8.rev
 object: button "pendingMessagesRow Behavior" of card "templates"
 replace:
@@ -15,11 +16,11 @@ replace:
 |      case "remove selected"|
 |         cancel item 1 of the text of field "message"|
 with:
-|         put the text of field "message" of me into tMessage|
+|         put lMessage into tMessage|
 |         edit the script of (item 4 of tMessage)|
 |         break|
 |      case "behaviorScriptLines"|
-|         edit the script of the behavior of (item 4 of the text of field "message" of me)|
+|         edit the script of the behavior of (item 4 of lMessage)|
 |         break|
 |      case "remove selected"|
-|         cancel item 1 of the text of field "message" of me|
+|         cancel item 1 of lMessage|

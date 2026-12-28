@@ -94,7 +94,8 @@ const MCObjectHandle& MCDragDropGetCandidate(void)
 
 void MCDragDropSetCandidate(MCObject *p_object)
 {
-	s_drag . candidate = p_object;
+	// (A handler of dragStart may have deleted it)
+	s_drag . candidate = p_object != nil && !p_object -> isdeleted() ? p_object : nil;
 }
 
 const MCObjectHandle& MCDragDropGetSource(void)

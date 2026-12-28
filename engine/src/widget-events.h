@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __MC_WIDGET_EVENTS__
 #define __MC_WIDGET_EVENTS__
 
@@ -21,7 +25,13 @@
 #include "eventqueue.h"
 
 class MCWidgetEventManager;
-extern MCWidgetEventManager* MCwidgeteventmanager;
+
+// What tells the widgets of the mouse, the keys and all else that happens to them. It is there
+// from the start of the engine, before any widget, to its end.
+MCWidgetEventManager *MCWidgetGetEventManager(void);
+
+void MCWidgetEventsInitialize(void);
+void MCWidgetEventsFinalize(void);
 
 enum MCWidgetEventTriggerType
 {

@@ -17,6 +17,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef __MC_SOCKET_LIST__
 #define __MC_SOCKET_LIST__
 
+class MCScriptHost;
 class MCSocket;
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -29,9 +30,13 @@ class MCSocketList
 {
 public:
 	constexpr MCSocketList(void)
-		: m_sockets(nullptr), m_count(0), m_last_number(0)
+		: m_sockets(nullptr), m_count(0), m_last_number(0), m_script_host(nullptr)
 	{
 	}
+
+	// The engine, as far as the sockets need it. It is the caller's
+	void SetScriptHost(MCScriptHost *p_host) { m_script_host = p_host; }
+	MCScriptHost *GetScriptHost(void) const { return m_script_host; }
 
 	uindex_t GetCount(void) const { return m_count; }
 	MCSocket *operator [] (uindex_t p_index) const { return m_sockets[p_index]; }
@@ -63,6 +68,7 @@ private:
 	MCSocket **m_sockets;
 	uindex_t m_count;
 	uint64_t m_last_number;
+	MCScriptHost *m_script_host;
 };
 
 extern MCSocketList MCsockets;

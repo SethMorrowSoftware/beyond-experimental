@@ -390,7 +390,7 @@ class TheSharedDrawing(unittest.TestCase):
             for text in before:
                 self.assertIn('IsNativeGTK()', text[text.rindex('if ('):], name)
                 found.append(name)
-        self.assertEqual(found, ['buttondraw.cpp', 'field.cpp', 'fieldf.cpp'])
+        self.assertEqual(found, ['buttondraw.cpp', 'fieldtext-painting.cpp', 'fieldtext-painting.cpp'])
 
 
 class TheFolders(unittest.TestCase):

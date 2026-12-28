@@ -63,6 +63,22 @@ private:
     // MW-2014-06-20: [[ ClipsToRect ]] If true, group acts like lockLocation set, but can be resized.
     bool m_clips_to_rect : 1;
     
+	// Whether a control is still in the group (after a message)
+	bool holds(const MCControlHandle& p_control) const;
+
+	// The keyboard leaves the control of the group that has it. False when a handler
+	// of what that sends has given it to another one of the group
+	bool losefocus(void);
+
+	// Gives it to a control of the group that takes it, or notes which one is to have it
+	// when the group gets the keyboard. False when a handler has deleted the control
+	Boolean givefocus(const MCControlHandle& p_control, bool p_forward);
+
+	// Moves the keyboard to the first control that takes it, from p_start on to the end
+	// of the group (or to its beginning). A handler of what this sends may delete any
+	// of them, or the group. False when it is for what comes after the group to take it
+	Boolean movefocus(MCControl *p_start, bool p_forward, Boolean p_from_end);
+
 	static uint2 labeloffset;
 	static MCPropertyInfo kProperties[];
 	static MCObjectPropertyTable kPropertyTable;
@@ -162,6 +178,9 @@ public:
     /* The drawselection method of the group recurses to draw all child control
      * selection decorations. */
     virtual void drawselection(MCDC *dc, const MCRectangle& p_dirty);
+	virtual void dirtyhandles(void);
+    
+	virtual void layer_resetattrs(void);
     
 	MCControl *findchildwithid(Chunk_term type, uint4 p_id);
 
@@ -181,10 +200,13 @@ public:
 	void makegroup(MCControl *newcontrols, MCObject *newparent);
 	// (Finds the layer of the group on its card first)
 	MCControl *getcontrols();
+	// OXT-Beyond: Keeps the layer that the group has on its card, for 'makegroup'
+	void savenumber(void);
 	// (Does not)
 	MCControl *getfirstcontrol(void) const { return controls; }
-	// (Neither does this: it only takes the control off the list)
-	MCControl *takefirstcontrol(void) { return controls != NULL ? controls->remove(controls) : NULL; }
+	// (Neither does this: it only takes the control off the list, and the group forgets that it
+	// had the keyboard or the mouse)
+	MCControl *takefirstcontrol(void);
 	// OXT-Beyond: the groups that were ungrouped are kept, for a card that was not open
 	// then can still name one, and the next group to be made is one of them.
 	// (X_clear_globals and X_close call these two)
@@ -195,6 +217,7 @@ public:
 	static MCGroup *takeungroupedornew(void);
 	// Makes it one of them. (Its stack has it no more)
 	void keepasungrouped(void);
+	bool isungrouped(void);
 	// Takes it from there; false if it is not one of those
 	bool takefromungrouped(void);
 	// Makes it one of the stack's again, for it gets something to hold on another
@@ -204,6 +227,9 @@ public:
 	void appendcontrol(MCControl *cptr);
 	void removecontrol(MCControl *cptr, Boolean cf);
 	MCControl *getkfocused();
+	// The control that has the keyboard in a group, or is to get it with the group. Any
+	// other control is the one itself
+	static MCControl *getfocustarget(MCControl *p_control);
 	MCControl *getmfocused();
 	void clearfocus(MCControl *cptr);
 	void radio(uint4 parid, MCControl *focused);
@@ -235,6 +261,10 @@ public:
 	// MW-2012-03-01: [[ Bug 10045 ]] Clear the mfocus setting of the group without
 	//   dispatching any messages.
 	void clearmfocus(void);
+	// The pointer has hold of a control in the group, and so of the group
+	void holdmfocus(MCControl *p_control);
+	// The same as clearmfocus(), for the groups in this one that have the pointer too
+	void dropmfocus(void);
 	
 	// MERG-2013-06-02: [[ GrpLckUpdates ]] Returns the update locking state of the
 	//   group.

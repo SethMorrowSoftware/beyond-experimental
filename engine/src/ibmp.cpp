@@ -89,6 +89,36 @@ static bool MCBMPReadStride(uint32_t p_width, uint32_t p_depth, uint32_t &r_stri
 	return true;
 }
 
+// The numbers in a BMP file have their lowest byte first, unlike those that IO_read_uint4
+// and the others are for.
+static IO_stat bmp_read_uint4(uint32_t *r_value, IO_handle p_stream)
+{
+	IO_stat t_stat = MCS_readfixed(r_value, sizeof(uint32_t), p_stream);
+	if (t_stat != IO_ERROR)
+		*r_value = MCSwapIntLittleToHost(*r_value);
+	return t_stat;
+}
+
+static IO_stat bmp_read_uint2(uint16_t *r_value, IO_handle p_stream)
+{
+	IO_stat t_stat = MCS_readfixed(r_value, sizeof(uint16_t), p_stream);
+	if (t_stat != IO_ERROR)
+		*r_value = MCSwapIntLittleToHost(*r_value);
+	return t_stat;
+}
+
+static IO_stat bmp_write_uint4(uint32_t p_value, IO_handle p_stream)
+{
+	p_value = MCSwapIntHostToLittle(p_value);
+	return MCS_write(&p_value, sizeof(uint32_t), 1, p_stream);
+}
+
+static IO_stat bmp_write_uint2(uint16_t p_value, IO_handle p_stream)
+{
+	p_value = MCSwapIntHostToLittle(p_value);
+	return MCS_write(&p_value, sizeof(uint16_t), 1, p_stream);
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 static void MCBitmapPackRow(uint8_t *p_dst, const uint8_t *p_src, uint32_t p_width, uint32_t p_depth, bool p_msb_first = true)
@@ -330,26 +360,24 @@ bool MCImageEncodeBMP(MCImageBitmap *p_bitmap, IO_handle p_stream, uindex_t &r_b
 	uint32_t t_size = t_data_offset + t_data_size;
 	uint32_t t_reserved_32 = 0;
 
-	MCswapbytes = !MCswapbytes;
 	// write BMP file header
 	t_success = (IO_NORMAL == IO_write("BM", 1, 2, p_stream)) &&
-		(IO_NORMAL == IO_write_uint4(t_size, p_stream)) &&
-		(IO_NORMAL == IO_write_uint4(t_reserved_32, p_stream)) &&
-		(IO_NORMAL == IO_write_uint4(t_data_offset, p_stream));
+		(IO_NORMAL == bmp_write_uint4(t_size, p_stream)) &&
+		(IO_NORMAL == bmp_write_uint4(t_reserved_32, p_stream)) &&
+		(IO_NORMAL == bmp_write_uint4(t_data_offset, p_stream));
 	// write V3 DIB header
 	if (t_success)
-		t_success = (IO_NORMAL == IO_write_uint4(40, p_stream)) &&
-		(IO_NORMAL == IO_write_uint4(t_width, p_stream)) &&
-		(IO_NORMAL == IO_write_uint4(t_height, p_stream)) &&
-		(IO_NORMAL == IO_write_uint2(1, p_stream)) &&
-		(IO_NORMAL == IO_write_uint2(t_depth, p_stream)) &&
-		(IO_NORMAL == IO_write_uint4(0, p_stream)) &&
-		(IO_NORMAL == IO_write_uint4(t_data_size, p_stream)) &&
-		(IO_NORMAL == IO_write_uint4(0, p_stream)) &&
-		(IO_NORMAL == IO_write_uint4(0, p_stream)) &&
-		(IO_NORMAL == IO_write_uint4(t_color_count, p_stream)) &&
-		(IO_NORMAL == IO_write_uint4(0, p_stream));
-	MCswapbytes = !MCswapbytes;
+		t_success = (IO_NORMAL == bmp_write_uint4(40, p_stream)) &&
+		(IO_NORMAL == bmp_write_uint4(t_width, p_stream)) &&
+		(IO_NORMAL == bmp_write_uint4(t_height, p_stream)) &&
+		(IO_NORMAL == bmp_write_uint2(1, p_stream)) &&
+		(IO_NORMAL == bmp_write_uint2(t_depth, p_stream)) &&
+		(IO_NORMAL == bmp_write_uint4(0, p_stream)) &&
+		(IO_NORMAL == bmp_write_uint4(t_data_size, p_stream)) &&
+		(IO_NORMAL == bmp_write_uint4(0, p_stream)) &&
+		(IO_NORMAL == bmp_write_uint4(0, p_stream)) &&
+		(IO_NORMAL == bmp_write_uint4(t_color_count, p_stream)) &&
+		(IO_NORMAL == bmp_write_uint4(0, p_stream));
 
 	uint8_t *t_row_buffer = nil;
 
@@ -446,13 +474,11 @@ bool bmp_read_file_header(IO_handle p_stream, uindex_t &x_bytes_read, uint16_t &
 {
 	bool t_success = true;
 
-	MCswapbytes = !MCswapbytes;
-	t_success = IO_NORMAL == IO_read_uint2(&r_file_type, p_stream) &&
-		IO_NORMAL == IO_read_uint4(&r_file_size, p_stream) &&
-		IO_NORMAL == IO_read_uint2(&r_reserved_1, p_stream) &&
-		IO_NORMAL == IO_read_uint2(&r_reserved_2, p_stream) &&
-		IO_NORMAL == IO_read_uint4(&r_image_offset, p_stream);
-	MCswapbytes = !MCswapbytes;
+	t_success = IO_NORMAL == bmp_read_uint2(&r_file_type, p_stream) &&
+		IO_NORMAL == bmp_read_uint4(&r_file_size, p_stream) &&
+		IO_NORMAL == bmp_read_uint2(&r_reserved_1, p_stream) &&
+		IO_NORMAL == bmp_read_uint2(&r_reserved_2, p_stream) &&
+		IO_NORMAL == bmp_read_uint4(&r_image_offset, p_stream);
 
 	if (t_success)
 		x_bytes_read += BMP_FILE_HEADER_SIZE;
@@ -465,8 +491,7 @@ bool bmp_read_dib_header(IO_handle p_stream, uindex_t &x_bytes_read, MCBitmapHea
 
 	MCMemoryClear(&r_header, sizeof(MCBitmapHeader));
 
-	MCswapbytes = !MCswapbytes;
-	t_success = IO_NORMAL == IO_read_uint4(&r_header.header_size, p_stream);
+	t_success = IO_NORMAL == bmp_read_uint4(&r_header.header_size, p_stream);
 	if (t_success)
 	{
 		switch (r_header.header_size)
@@ -479,32 +504,32 @@ bool bmp_read_dib_header(IO_handle p_stream, uindex_t &x_bytes_read, MCBitmapHea
 			{
 				// Windows BITMAPINFOHEADER
 				if (t_success)
-					t_success = IO_NORMAL == IO_read_uint4(&r_header.width, p_stream) &&
-					IO_NORMAL == IO_read_uint4(&r_header.height, p_stream) &&
+					t_success = IO_NORMAL == bmp_read_uint4(&r_header.width, p_stream) &&
+					IO_NORMAL == bmp_read_uint4(&r_header.height, p_stream) &&
 
-					IO_NORMAL == IO_read_uint2(&r_header.color_planes, p_stream) &&
-					IO_NORMAL == IO_read_uint2(&r_header.bits_per_pixel, p_stream) &&
-					IO_NORMAL == IO_read_uint4(&r_header.compression, p_stream) &&
-					IO_NORMAL == IO_read_uint4(&r_header.image_size, p_stream) &&
-					IO_NORMAL == IO_read_uint4(&r_header.hres, p_stream) &&
-					IO_NORMAL == IO_read_uint4(&r_header.vres, p_stream) &&
-					IO_NORMAL == IO_read_uint4(&r_header.color_count, p_stream) &&
-					IO_NORMAL == IO_read_uint4(&r_header.important_color_count, p_stream);
+					IO_NORMAL == bmp_read_uint2(&r_header.color_planes, p_stream) &&
+					IO_NORMAL == bmp_read_uint2(&r_header.bits_per_pixel, p_stream) &&
+					IO_NORMAL == bmp_read_uint4(&r_header.compression, p_stream) &&
+					IO_NORMAL == bmp_read_uint4(&r_header.image_size, p_stream) &&
+					IO_NORMAL == bmp_read_uint4(&r_header.hres, p_stream) &&
+					IO_NORMAL == bmp_read_uint4(&r_header.vres, p_stream) &&
+					IO_NORMAL == bmp_read_uint4(&r_header.color_count, p_stream) &&
+					IO_NORMAL == bmp_read_uint4(&r_header.important_color_count, p_stream);
 
 				if (r_header.header_size >= BMP_BITMAPV2INFOHEADER_SIZE)
 				{
 					// Windows BITMAPINFOHEADER + rgb bitfield masks
 					if (t_success)
-						t_success = IO_NORMAL == IO_read_uint4(&r_header.red_mask, p_stream) &&
-						IO_NORMAL == IO_read_uint4(&r_header.green_mask, p_stream) &&
-						IO_NORMAL == IO_read_uint4(&r_header.blue_mask, p_stream);
+						t_success = IO_NORMAL == bmp_read_uint4(&r_header.red_mask, p_stream) &&
+						IO_NORMAL == bmp_read_uint4(&r_header.green_mask, p_stream) &&
+						IO_NORMAL == bmp_read_uint4(&r_header.blue_mask, p_stream);
 				}
 
 				if (r_header.header_size >= BMP_BITMAPV3INFOHEADER_SIZE)
 				{
 					// Windows BITMAPV2INFOHEADER + alpha bitfield mask
 					if (t_success)
-						t_success = IO_NORMAL == IO_read_uint4(&r_header.alpha_mask, p_stream);
+						t_success = IO_NORMAL == bmp_read_uint4(&r_header.alpha_mask, p_stream);
 				}
 
 				if (r_header.header_size >= BMP_BITMAPV4HEADER_SIZE)
@@ -527,10 +552,10 @@ bool bmp_read_dib_header(IO_handle p_stream, uindex_t &x_bytes_read, MCBitmapHea
 			{
 				// OS/2 BITMAPCOREHEADER
 				uint16_t t_width, t_height;
-				t_success = IO_NORMAL == IO_read_uint2(&t_width, p_stream) &&
-					IO_NORMAL == IO_read_uint2(&t_height, p_stream) &&
-					IO_NORMAL == IO_read_uint2(&r_header.color_planes, p_stream) &&
-					IO_NORMAL == IO_read_uint2(&r_header.bits_per_pixel, p_stream);
+				t_success = IO_NORMAL == bmp_read_uint2(&t_width, p_stream) &&
+					IO_NORMAL == bmp_read_uint2(&t_height, p_stream) &&
+					IO_NORMAL == bmp_read_uint2(&r_header.color_planes, p_stream) &&
+					IO_NORMAL == bmp_read_uint2(&r_header.bits_per_pixel, p_stream);
 				t_success &= r_header.color_planes == 1;
 				if (t_success)
 				{
@@ -549,7 +574,6 @@ bool bmp_read_dib_header(IO_handle p_stream, uindex_t &x_bytes_read, MCBitmapHea
 			break;
 		}
 	}
-	MCswapbytes = !MCswapbytes;
 
 	if (t_success)
 		x_bytes_read += r_header.header_size;
@@ -991,13 +1015,11 @@ bool bmp_read_rgb_bitfields(IO_handle p_stream, uindex_t &x_bytes_read, uint32_t
 {
 	bool t_success = true;
 
-	MCswapbytes = !MCswapbytes;
 
-	t_success = IO_NORMAL == IO_read_uint4(&r_r_mask, p_stream) &&
-		IO_NORMAL == IO_read_uint4(&r_g_mask, p_stream) &&
-		IO_NORMAL == IO_read_uint4(&r_b_mask, p_stream);
+	t_success = IO_NORMAL == bmp_read_uint4(&r_r_mask, p_stream) &&
+		IO_NORMAL == bmp_read_uint4(&r_g_mask, p_stream) &&
+		IO_NORMAL == bmp_read_uint4(&r_b_mask, p_stream);
 
-	MCswapbytes = !MCswapbytes;
 
 	if (t_success)
 		x_bytes_read += 3 * sizeof(uint32_t);
@@ -3007,8 +3029,7 @@ bool MCXWDImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
                     255);
                 break;
             case 32:
-                if (MCswapbytes)
-                    swap_uint4(&fourptr[x]);
+                swap_uint4(&fourptr[x]);
                 *dptr++ = MCGPixelPackNative(
                     (fourptr[x] >> 24) & 0xFF,
                     (fourptr[x] >> 16) & 0xFF,

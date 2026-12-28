@@ -4,10 +4,13 @@ script "stack_Message_Box_button_id_10974"
 -- Made from the stack by tools/oxt/stack-scripts.sh; the stack holds
 -- the script that runs, so change it there, not here.
 
+-- OXT-Beyond: the whole name; the field may have room for its start only
+local lName
+
 on FillInData pDataA, pRow
    local tScriptLines
    
-   put pDataA["library stack"] into field "stack name" of me
+   put pDataA["library stack"] into lName
    
    put pDataA["script lines"] into tScriptLines
    if tScriptLines is empty 
@@ -31,7 +34,7 @@ on LayoutControl pControlRect
    
    set the rect of graphic "background" of me to pControlRect
    
-   set the width of field "stack name" of me to the formattedWidth of field "stack name" of me
+   -- OXT-Beyond: (the name's width: below, when the numbers have their places)
    set the width of field "scriptLines" of me to the formattedWidth of field "scriptLines" of me
    set the width of field "behaviorScriptLines" of me to the formattedWidth of field "behaviorScriptLines" of me
    set the width of button "remove selected" of me to the formattedWidth of button "remove selected" of me
@@ -45,10 +48,14 @@ on LayoutControl pControlRect
    set the loc of field "scriptLines" of me to tLoc
    set the loc of field "behaviorScriptLines" of me to tLoc
    
-   set the left of field "stack name" of me to item 1 of tLoc + tMargin
    set the right of button "remove selected" of me to item 3 of pControlRect - tMargin
-   set the right of field "scriptLines" of me to the left of button "remove selected" - the tPadding of me
+   set the right of field "scriptLines" of me to the left of button "remove selected" of me - tPadding
    set the right of field "behaviorScriptLines" of me to the left of field "scriptLines" of me - 2
+   -- OXT-Beyond: the name ends before the first of the two numbers
+   local tNumber
+   put "scriptLines" into tNumber
+   if the visible of field "behaviorScriptLines" of me then put "behaviorScriptLines" into tNumber
+   fitRowText the long id of field "stack name" of me, lName, item 1 of tLoc + tMargin, the left of field tNumber of me
 end LayoutControl
 
 getProp dvRowControl
@@ -82,13 +89,13 @@ end dvHilite
 on mouseUp
    switch the short name of the target
       case "scriptLines"
-         edit the script of stack (the text of field "stack name" of me)
+         edit the script of stack lName
          break
       case "behaviorScriptLines"
-         edit the script of the behavior of stack (the text of field "stack name" of me)
+         edit the script of the behavior of stack lName
          break
       case "remove selected"
-         stop using stack (the text of field "stack name" of me)
+         stop using stack lName
          revIDEUpdateStacksInUse
          break
       default

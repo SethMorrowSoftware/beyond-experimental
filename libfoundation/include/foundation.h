@@ -818,8 +818,9 @@ template <class T, class U> inline T MCMax(T a, U b) { return a > b ? a : T(b); 
 //  ABSOLUTE VALUE FUNCTIONS
 //
 
-inline uint32_t MCAbs(int32_t a) { return uint32_t(a < 0 ? -a : a); }
-inline uint64_t MCAbs(int64_t a) { return uint64_t(a < 0 ? -a : a); }
+// (In the unsigned type, as the lowest number has no positive one in its own.)
+inline uint32_t MCAbs(int32_t a) { return a < 0 ? 0 - uint32_t(a) : uint32_t(a); }
+inline uint64_t MCAbs(int64_t a) { return a < 0 ? 0 - uint64_t(a) : uint64_t(a); }
 inline float MCAbs(float a) { return fabsf(a); }
 inline double MCAbs(double a) { return fabs(a); }
 
@@ -1144,6 +1145,14 @@ template <typename T> void inline MCMemoryReinit(T& p_object)
     new (&p_object) T();
 }
 
+// OXT-Beyond: whether a tool watches what the program does with its memory:
+// valgrind's memcheck, or AddressSanitizer in a program that was built with
+// it. Such a tool sees a use of a freed block only when the block was given
+// back to the system. So what keeps freed blocks for the next ones of their
+// kind (the pools of values, the engine's frames) keeps none when this is
+// true.
+bool MCMemoryIsWatched(void);
+
 extern "C" {
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1293,6 +1302,14 @@ bool MCMemoryNewArray(uindex_t count, size_t size, void*& r_array);
 // Note that a block (re-)allocated with ResizeArray must be freed with DeleteArray.
 bool MCMemoryResizeArray(uindex_t new_count, size_t size, void*& x_array, uindex_t& x_count);
 
+// OXT-Beyond: Make an array longer that is filled bit by bit. As ResizeArray,
+// but an array that gets longer again gets room for half as many elements more
+// than it has, so that it isn't copied for each one that is added.
+// x_room belongs to the array as x_count does: it is the number of elements
+// that there is room for, or 0 when nobody knows, as for an array that is new
+// or was changed by anything else. The elements behind the last one are zero.
+bool MCMemoryExtendArray(uindex_t new_count, size_t size, void*& x_array, uindex_t& x_count, uindex_t& x_room);
+
 // This method deallocates an array that was allocated or reallocated using the
 // previous two methods.
 void MCMemoryDeleteArray(void *array);
@@ -1343,6 +1360,18 @@ template<typename T> inline bool MCMemoryResizeArray(uindex_t p_new_count, T*& x
 	void *t_array;
 	t_array = x_array;
 	if (MCMemoryResizeArray(p_new_count, sizeof(T), t_array, x_count))
+	{
+		x_array = static_cast<T *>(t_array);
+		return true;
+	}
+	return false;
+}
+
+template<typename T> inline bool MCMemoryExtendArray(uindex_t p_new_count, T*& x_array, uindex_t& x_count, uindex_t& x_room)
+{
+	void *t_array;
+	t_array = x_array;
+	if (MCMemoryExtendArray(p_new_count, sizeof(T), t_array, x_count, x_room))
 	{
 		x_array = static_cast<T *>(t_array);
 		return true;
@@ -1782,8 +1811,15 @@ MC_DLLEXPORT MCValueRef MCTypeInfoGetDefault(MCTypeInfoRef typeinfo);
 struct MCResolvedTypeInfo
 {
     bool is_optional : 1;
+    // (This is nil if the type has no name)
     MCTypeInfoRef named_type;
     MCTypeInfoRef type;
+    
+    // The type to give to a value of it: the named one, if there is one.
+    MCTypeInfoRef GetTypeForValue(void) const
+    {
+        return named_type != nil ? named_type : type;
+    }
 };
 
 // Resolves the given typeinfo to the base typeinfo (either a bound named typeinfo,
@@ -2455,6 +2491,9 @@ const MCCharChunkType kMCDefaultCharChunkType = kMCCharChunkTypeGrapheme;
 
 MC_DLLEXPORT bool MCStringMapIndices(MCStringRef, MCCharChunkType, MCRange p_char_range, MCRange &r_codeunit_range);
 MC_DLLEXPORT bool MCStringUnmapIndices(MCStringRef, MCCharChunkType, MCRange p_codeunit_range, MCRange &r_char_range);
+
+// OXT-Beyond: Returns how many chars there are in a range of code units, which begins where one of them does.
+MC_DLLEXPORT uindex_t MCStringCountChars(MCStringRef, MCCharChunkType, MCRange p_codeunit_range);
 
 /////////
 

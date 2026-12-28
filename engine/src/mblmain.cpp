@@ -28,8 +28,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "mcerror.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "messagepath.h"
 #include "engine-settings.h"
+#include "exec.h"
 #include "variable.h"
 #include "util.h"
 #include "mode.h"
@@ -38,6 +40,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dispatch.h"
 #include "stacklst.h"
 #include "stack.h"
+#include "closedstacks.h"
 #include "card.h"
 #include "tooltip.h"
 #include "osspec.h"
@@ -72,12 +75,6 @@ static void create_var(uint4 p_v)
 	MCVariable *tvar;
 	/* UNCHECKED */ MCVariable::ensureglobal(MCNAME("$#"), tvar);
 	tvar->setnvalue(p_v);
-}
-
-static Boolean byte_swapped()
-{
-	uint2 test = 1;
-	return *((uint1 *)&test);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -128,11 +125,6 @@ bool X_init(const X_init_options& p_options)
 	
 	////	
 	
-	MCswapbytes = byte_swapped();
-	MCtruemcstring = MCtruestring;
-	MCfalsemcstring = MCfalsestring;
-	MCnullmcstring = MCnullmcstring;
-	
 	MCS_init();
 	
     X_initialize_mccmd(p_options);
@@ -160,11 +152,7 @@ bool X_init(const X_init_options& p_options)
     
 	////
 	
-    // Create the basic locale and the system locale
-    if (!MCLocaleCreateWithName(MCSTR("en_US"), kMCBasicLocale))
-        return false;
-    kMCSystemLocale = MCS_getsystemlocale();
-    if (kMCSystemLocale == nil)
+    if (!MCStringsInitialize())
         return false;
     
 	// Create the $<n> variables.
@@ -180,7 +168,7 @@ bool X_init(const X_init_options& p_options)
 
 bool X_main_loop_iteration(void)
 {
-	if (!MCscreen->hasmessages() && MCstacks->isempty() && MCsockets.GetCount() == 0)
+	if (!MCscreen->hasmessages() && MCOpenStacksGetCount() == 0 && MCsockets.GetCount() == 0)
 	{
 		MCEngineQuit();
 		return false;
@@ -190,19 +178,15 @@ bool X_main_loop_iteration(void)
 	// MW-2011-08-26: [[ Redraw ]] Make sure we flush any updates.
 	MCRedrawUpdateScreen();
 	MCEngineEndAbort();
-	if (MCtracedobject)
-	{
-		MCtracedobject->message(MCM_trace_done);
-		MCtracedobject = nil;
-	}
-	if (!MCtodestroy -> isempty())
+	MCDebugger::NoneRuns();
+	if (MCClosedStacksIsWaiting())
     {
-        MCtooltip -> cleartip();
-        MCtodestroy -> destroy();
+        MCTooltipClear();
+        MCClosedStacksDestroy();
     }
 	MCMessagePathClean();
 	MCscreen->siguser();
-	MCdefaultstackptr = MCstaticdefaultstackptr;
+	MCDefaultStackReset();
 	MCS_alarm(0.0);
 	
 	if (MCEngineIsQuitting())

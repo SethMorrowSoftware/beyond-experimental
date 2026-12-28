@@ -25,16 +25,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
-#include "mcio.h"
 
-#include "globals.h"
-#include "handler.h"
+#include "mcerror.h"
 
 #include "scriptpt.h"
 #include "util.h"
-#include "chunk.h"
 
-#include "exec.h"
+#include "exec-strings.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -54,26 +51,26 @@ void MCStringsCountChunksInRange(MCExecContext& ctxt, Chunk_term p_chunk_type, M
         return;
     }
     
-    MCChunkType t_type;
-    t_type = MCChunkTypeFromChunkTerm(p_chunk_type);
-    
-    // When the string doesn't contain combining characters or surrogate
-    // pairs, we can shortcut.
-    t_type = MCChunkTypeSimplify(p_string, t_type);
-        
-    if (t_type == kMCChunkTypeCodeunit)
+    // OXT-Beyond: the string knows, or finds out, how many it has.
+    switch (p_chunk_type)
     {
-        // AL-2015-03-23: [[ Bug 15045 ]] Clamp range correctly
-        r_count = MCU_min(MCStringGetLength(p_string) - p_range . offset, p_range . length);
-        return;
+        case CT_CHARACTER:
+            r_count = MCStringCountChars(p_string, kMCCharChunkTypeGrapheme, p_range);
+            return;
+        case CT_CODEPOINT:
+            r_count = MCStringCountChars(p_string, kMCCharChunkTypeCodepoint, p_range);
+            return;
+        case CT_CODEUNIT:
+            r_count = MCStringCountChars(p_string, kMCCharChunkTypeCodeunit, p_range);
+            return;
+        default:
+            break;
     }
 
     MCAutoPointer<MCTextChunkIterator> tci;
     tci = MCStringsTextChunkIteratorCreateWithRange(ctxt, p_string, p_range, p_chunk_type);
     
     r_count = tci -> CountChunks();
-    
-    return;
 }
 
 void MCStringsCountChunks(MCExecContext& ctxt, Chunk_term p_chunk_type, MCStringRef p_string, uinteger_t& r_count)
@@ -174,21 +171,6 @@ void MCStringsGetExtentsByRangeInRange(MCExecContext& ctxt, Chunk_term p_chunk_t
 }
 
 // AL-2015-02-10: [[ Bug 14532 ]] Allow chunk extents to be counted in a given range, to prevent substring copying in text chunk resolution.
-void MCStringsGetExtentsByExpressionInRange(MCExecContext& ctxt, Chunk_term p_chunk_type, integer_t p_first, MCStringRef p_string, MCRange *p_range, uinteger_t& r_first, uinteger_t& r_chunk_count)
-{
-    if (MCValueGetTypeCode(p_string) == kMCValueTypeCodeData)
-        MCChunkGetExtentsOfByteChunkByExpressionInRange((MCDataRef)p_string, p_range, p_first, false, false, false, r_first, r_chunk_count);
-    else if (p_chunk_type == CT_CODEUNIT)
-        MCChunkGetExtentsOfCodeunitChunkByExpressionInRange((MCStringRef)p_string, p_range, p_first, false, false, false, r_first, r_chunk_count);
-    else
-    {
-        MCChunkCountState t_state;
-        t_state . string = (MCStringRef)p_string;
-        t_state . chunk = p_chunk_type;
-        t_state . ctxt = &ctxt;
-        MCChunkGetExtentsByExpressionInRange(false, false, false, p_first, MCStringsCountChunkCallback, &t_state, p_range, r_first, r_chunk_count);
-    }
-}
 
 // AL-2015-02-10: [[ Bug 14532 ]] Allow chunk marking in a given range, to prevent substring copying in text chunk resolution.
 void MCStringsMarkTextChunkInRange(MCExecContext& ctxt, MCStringRef p_string, MCRange p_range, Chunk_term p_chunk_type, integer_t p_first, integer_t p_count, integer_t& r_start, integer_t& r_end, bool p_whole_chunk, bool p_further_chunks, bool p_include_chars, integer_t& r_add)
@@ -359,9 +341,9 @@ void MCStringsMarkTextChunkInRange(MCExecContext& ctxt, MCStringRef p_string, MC
             MCRange t_range, t_cu_range;
             t_range = MCRangeMake(p_first, p_count);
             if (p_chunk_type == CT_SENTENCE)
-                /* UNCHECKED */ MCStringMapSentenceIndices(*t_string, kMCBasicLocale, t_range, t_cu_range);
+                /* UNCHECKED */ MCStringMapSentenceIndices(*t_string, kMCLocaleBasic, t_range, t_cu_range);
             else
-                /* UNCHECKED */ MCStringMapTrueWordIndices(*t_string, kMCBasicLocale, t_range, t_cu_range);
+                /* UNCHECKED */ MCStringMapTrueWordIndices(*t_string, kMCLocaleBasic, t_range, t_cu_range);
                 
             r_start = t_offset + t_cu_range.offset;
             r_end = t_offset + t_cu_range.offset + t_cu_range.length;
@@ -421,7 +403,7 @@ void MCStringsMarkTextChunkInRange(MCExecContext& ctxt, MCStringRef p_string, MC
                 t_string = p_string;
             
             MCScriptPoint sp(*t_string);
-            MCerrorlock++;
+            MCErrorsLocked t_locked;
             
             Parse_stat ps = sp.nexttoken();
             
@@ -435,7 +417,6 @@ void MCStringsMarkTextChunkInRange(MCExecContext& ctxt, MCStringRef p_string, MC
                 ps = sp.nexttoken();
             
             r_end = sp . getindex() + MCStringGetLength(sp.gettoken_stringref()) + t_offset;
-            MCerrorlock--;
         }
             break;
             
@@ -476,378 +457,6 @@ void MCStringsMarkTextChunkInRange(MCExecContext& ctxt, MCStringRef p_string, MC
     r_end = MCU_min(r_end, integer_t(t_length));
 }
 
-void MCStringsMarkTextChunk(MCExecContext& ctxt, MCStringRef p_string, Chunk_term p_chunk_type, integer_t p_first, integer_t p_count, integer_t& r_start, integer_t& r_end, bool p_whole_chunk, bool p_further_chunks, bool p_include_chars, integer_t& r_add)
-{
-    MCStringsMarkTextChunkInRange(ctxt, p_string, MCRangeMake(0, MCStringGetLength(p_string)), p_chunk_type, p_first, p_count, r_start, r_end, p_whole_chunk, p_further_chunks, p_include_chars, r_add);
-}
-
-void MCStringsGetTextChunk(MCExecContext& ctxt, MCStringRef p_source, Chunk_term p_chunk_type, integer_t p_first, integer_t p_count, bool p_eval_mutable, MCStringRef& r_result)
-{
-    // if there are no chunks then the string should be empty.
-    if (p_count == 0)
-    {
-        r_result = MCValueRetain(kMCEmptyString);
-        return;
-    }
-    
-    // otherwise, calculate the substring.
-    integer_t t_start;
-    integer_t t_end;
-    integer_t t_add;
-    MCStringsMarkTextChunk(ctxt, p_source, p_chunk_type, p_first, p_count, t_start, t_end, false, false, true, t_add);
-    
-    if (!p_eval_mutable)
-    {
-        MCStringCopySubstring(p_source, MCRangeMakeMinMax(t_start, t_end), r_result);
-    }
-    else
-    {
-        MCStringMutableCopySubstring(p_source, MCRangeMakeMinMax(t_start, t_end), r_result);
-    }
-}
-
-void MCStringsSetTextChunk(MCExecContext& ctxt, MCStringRef p_source, Preposition_type p_type, Chunk_term p_chunk_type, integer_t p_first, integer_t p_count, MCStringRef& x_target)
-{
-    integer_t t_start;
-    integer_t t_end;
-    integer_t t_add;
-    
-    MCStringsMarkTextChunk(ctxt, x_target, p_chunk_type, p_first, p_count, t_start, t_end, false, false, true, t_add);
-    
-    if (t_add && (p_chunk_type == CT_ITEM || p_chunk_type == CT_LINE))
-    {
-        MCStringRef t_delimiter;
-        t_delimiter = p_chunk_type == CT_LINE ? ctxt . GetLineDelimiter() : ctxt . GetItemDelimiter();
-        while (t_add--)
-        {
-            MCStringPrepend(x_target, t_delimiter);
-        }
-    }
-    
-    switch (p_type)
-    {
-        case PT_BEFORE:
-            MCStringInsert(x_target, t_start, p_source);
-            break;
-        case PT_INTO:
-            MCStringReplace(x_target, MCRangeMakeMinMax(t_start, t_end), p_source);
-            break;
-        case PT_AFTER:
-            MCStringInsert(x_target, t_end, p_source);
-            break;
-        default:
-            fprintf(stderr, "MCChunk: ERROR bad prep in gets\n");
-            break;
-    }
-    
-}
-
-void MCStringsEvalTextChunkByRange(MCExecContext& ctxt, MCStringRef p_source, Chunk_term p_chunk_type, integer_t p_first, integer_t p_last, bool p_eval_mutable, MCStringRef& r_result)
-{
-    uinteger_t t_first, t_chunk_count;
-    MCStringsGetExtentsByRangeInRange(ctxt, p_chunk_type, p_first, p_last, p_source, nil, t_first, t_chunk_count);
-    
-    MCStringsGetTextChunk(ctxt, p_source, p_chunk_type, t_first, t_chunk_count, p_eval_mutable, r_result);
-}
-
-void MCStringsEvalTextChunkByExpression(MCExecContext& ctxt, MCStringRef p_source, Chunk_term p_chunk_type, integer_t p_first, bool p_eval_mutable, MCStringRef& r_result)
-{
-    uinteger_t t_first, t_chunk_count;
-    MCStringsGetExtentsByExpressionInRange(ctxt, p_chunk_type, p_first, p_source, nil, t_first, t_chunk_count);
-    
-    MCStringsGetTextChunk(ctxt, p_source, p_chunk_type, t_first, t_chunk_count, p_eval_mutable, r_result);
-}
-
-void MCStringsEvalTextChunkByOrdinal(MCExecContext& ctxt, MCStringRef p_source, Chunk_term p_chunk_type, Chunk_term p_ordinal_type, bool p_eval_mutable, MCStringRef& r_result)
-{
-    uinteger_t t_first, t_chunk_count;
-    MCStringsGetExtentsByOrdinalInRange(ctxt, p_chunk_type, p_ordinal_type, p_source, nil, t_first, t_chunk_count);
-    
-    MCStringsGetTextChunk(ctxt, p_source, p_chunk_type, t_first, t_chunk_count, p_eval_mutable, r_result);
-}
-
-void MCStringsSetTextChunkByRange(MCExecContext& ctxt, MCStringRef p_source, Preposition_type p_type, Chunk_term p_chunk_type, integer_t p_first, integer_t p_last, MCStringRef& x_target)
-{
-    uinteger_t t_first, t_chunk_count;
-    MCStringsGetExtentsByRangeInRange(ctxt, p_chunk_type, p_first, p_last, x_target, nil, t_first, t_chunk_count);
-    MCStringsSetTextChunk(ctxt, p_source, p_type, p_chunk_type, t_first, t_chunk_count, x_target);
-}
-
-void MCStringsSetTextChunkByExpression(MCExecContext& ctxt, MCStringRef p_source, Preposition_type p_type, Chunk_term p_chunk_type, integer_t p_first, MCStringRef& x_target)
-{
-    uinteger_t t_first, t_chunk_count;
-    MCStringsGetExtentsByExpressionInRange(ctxt, p_chunk_type, p_first, x_target, nil, t_first, t_chunk_count);
-    MCStringsSetTextChunk(ctxt, p_source, p_type, p_chunk_type, t_first, t_chunk_count, x_target);
-}
-
-void MCStringsSetTextChunkByOrdinal(MCExecContext& ctxt, MCStringRef p_source, Preposition_type p_type, Chunk_term p_chunk_type, Chunk_term p_ordinal_type, MCStringRef& x_target)
-{
-    uinteger_t t_first, t_chunk_count;
-    MCStringsGetExtentsByOrdinalInRange(ctxt, p_chunk_type, p_ordinal_type, x_target, nil, t_first, t_chunk_count);
-    MCStringsSetTextChunk(ctxt, p_source, p_type, p_chunk_type, t_first, t_chunk_count, x_target);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-void MCStringsEvalMutableLinesOfTextByRange(MCExecContext& ctxt, MCStringRef p_source, integer_t p_first, integer_t p_last, MCStringRef& r_result)
-{
-    MCStringsEvalTextChunkByRange(ctxt, p_source, CT_LINE, p_first, p_last, true, r_result);
-}
-
-void MCStringsEvalMutableLinesOfTextByExpression(MCExecContext& ctxt, MCStringRef p_source, integer_t p_line, MCStringRef& r_result)
-{
-    MCStringsEvalTextChunkByExpression(ctxt, p_source, CT_LINE, p_line, true, r_result);
-}
-
-void MCStringsEvalMutableLinesOfTextByOrdinal(MCExecContext& ctxt, MCStringRef p_source, Chunk_term p_ordinal_type, MCStringRef& r_result)
-{
-    MCStringsEvalTextChunkByOrdinal(ctxt, p_source, CT_LINE, p_ordinal_type, true, r_result);
-}
-
-void MCStringsEvalMutableItemsOfTextByRange(MCExecContext& ctxt, MCStringRef p_source, integer_t p_first, integer_t p_last, MCStringRef& r_result)
-{
-    MCStringsEvalTextChunkByRange(ctxt, p_source, CT_ITEM, p_first, p_last, true, r_result);
-}
-
-void MCStringsEvalMutableItemsOfTextByExpression(MCExecContext& ctxt, MCStringRef p_source, integer_t p_item, MCStringRef& r_result)
-{
-    MCStringsEvalTextChunkByExpression(ctxt, p_source, CT_ITEM, p_item, true, r_result);
-}
-
-void MCStringsEvalMutableItemsOfTextByOrdinal(MCExecContext& ctxt, MCStringRef p_source, Chunk_term p_ordinal_type, MCStringRef& r_result)
-{
-    MCStringsEvalTextChunkByOrdinal(ctxt, p_source, CT_ITEM, p_ordinal_type, true, r_result);
-}
-
-void MCStringsEvalMutableWordsOfTextByRange(MCExecContext& ctxt, MCStringRef p_source, integer_t p_first, integer_t p_last, MCStringRef& r_result)
-{
-    MCStringsEvalTextChunkByRange(ctxt, p_source, CT_WORD, p_first, p_last, true, r_result);
-}
-
-void MCStringsEvalMutableWordsOfTextByExpression(MCExecContext& ctxt, MCStringRef p_source, integer_t p_word, MCStringRef& r_result)
-{
-    MCStringsEvalTextChunkByExpression(ctxt, p_source, CT_WORD, p_word, true, r_result);
-}
-
-void MCStringsEvalMutableWordsOfTextByOrdinal(MCExecContext& ctxt, MCStringRef p_source, Chunk_term p_ordinal_type, MCStringRef& r_result)
-{
-    MCStringsEvalTextChunkByOrdinal(ctxt, p_source, CT_WORD, p_ordinal_type, true, r_result);
-}
-
-void MCStringsEvalMutableTokensOfTextByRange(MCExecContext& ctxt, MCStringRef p_source, integer_t p_first, integer_t p_last, MCStringRef& r_result)
-{
-    MCStringsEvalTextChunkByRange(ctxt, p_source, CT_TOKEN, p_first, p_last, true, r_result);
-}
-
-void MCStringsEvalMutableTokensOfTextByExpression(MCExecContext& ctxt, MCStringRef p_source, integer_t p_token, MCStringRef& r_result)
-{
-    MCStringsEvalTextChunkByExpression(ctxt, p_source, CT_TOKEN, p_token, true, r_result);
-}
-
-void MCStringsEvalMutableTokensOfTextByOrdinal(MCExecContext& ctxt, MCStringRef p_source, Chunk_term p_ordinal_type, MCStringRef& r_result)
-{
-    MCStringsEvalTextChunkByOrdinal(ctxt, p_source, CT_TOKEN, p_ordinal_type, true, r_result);
-}
-
-void MCStringsExecSetLinesOfTextByRange(MCExecContext& ctxt, MCStringRef p_source, Preposition_type p_type, integer_t p_first, integer_t p_last, MCStringRef& r_result)
-{
-    MCStringsSetTextChunkByRange(ctxt, p_source, p_type, CT_LINE, p_first, p_last, r_result);
-}
-
-void MCStringsExecSetLinesOfTextByExpression(MCExecContext& ctxt, MCStringRef p_source, Preposition_type p_type, integer_t p_line, MCStringRef& r_result)
-{
-    MCStringsSetTextChunkByExpression(ctxt, p_source, p_type, CT_LINE, p_line, r_result);
-}
-
-void MCStringsExecSetLinesOfTextByOrdinal(MCExecContext& ctxt, MCStringRef p_source, Preposition_type p_type, Chunk_term p_ordinal_type, MCStringRef& r_result)
-{
-    MCStringsSetTextChunkByOrdinal(ctxt, p_source, p_type, CT_LINE, p_ordinal_type, r_result);
-}
-
-void MCStringsExecSetItemsOfTextByRange(MCExecContext& ctxt, MCStringRef p_source, Preposition_type p_type, integer_t p_first, integer_t p_last, MCStringRef& r_result)
-{
-    MCStringsSetTextChunkByRange(ctxt, p_source, p_type, CT_ITEM, p_first, p_last, r_result);
-}
-
-void MCStringsExecSetItemsOfTextByExpression(MCExecContext& ctxt, MCStringRef p_source, Preposition_type p_type, integer_t p_item, MCStringRef& r_result)
-{
-    MCStringsSetTextChunkByExpression(ctxt, p_source, p_type, CT_ITEM, p_item, r_result);
-}
-
-void MCStringsExecSetItemsOfTextByOrdinal(MCExecContext& ctxt, MCStringRef p_source, Preposition_type p_type, Chunk_term p_ordinal_type, MCStringRef& r_result)
-{
-    MCStringsSetTextChunkByOrdinal(ctxt, p_source, p_type, CT_ITEM, p_ordinal_type, r_result);
-}
-
-void MCStringsExecSetWordsOfTextByRange(MCExecContext& ctxt, MCStringRef p_source, Preposition_type p_type, integer_t p_first, integer_t p_last, MCStringRef& r_result)
-{
-    MCStringsSetTextChunkByRange(ctxt, p_source, p_type, CT_WORD, p_first, p_last, r_result);
-}
-
-void MCStringsExecSetWordsOfTextByExpression(MCExecContext& ctxt, MCStringRef p_source, Preposition_type p_type, integer_t p_word, MCStringRef& r_result)
-{
-    MCStringsSetTextChunkByExpression(ctxt, p_source, p_type, CT_WORD, p_word, r_result);
-}
-
-void MCStringsExecSetWordsOfTextByOrdinal(MCExecContext& ctxt, MCStringRef p_source, Preposition_type p_type, Chunk_term p_ordinal_type, MCStringRef& r_result)
-{
-    MCStringsSetTextChunkByOrdinal(ctxt, p_source, p_type, CT_WORD, p_ordinal_type, r_result);
-}
-
-void MCStringsExecSetTokensOfTextByRange(MCExecContext& ctxt, MCStringRef p_source, Preposition_type p_type, integer_t p_first, integer_t p_last, MCStringRef& r_result)
-{
-    MCStringsSetTextChunkByRange(ctxt, p_source, p_type, CT_TOKEN, p_first, p_last, r_result);
-}
-
-void MCStringsExecSetTokensOfTextByExpression(MCExecContext& ctxt, MCStringRef p_source, Preposition_type p_type, integer_t p_token, MCStringRef& r_result)
-{
-    MCStringsSetTextChunkByExpression(ctxt, p_source, p_type, CT_TOKEN, p_token, r_result);
-}
-
-void MCStringsExecSetTokensOfTextByOrdinal(MCExecContext& ctxt, MCStringRef p_source, Preposition_type p_type, Chunk_term p_ordinal_type, MCStringRef& r_result)
-{
-    MCStringsSetTextChunkByOrdinal(ctxt, p_source, p_type, CT_TOKEN, p_ordinal_type, r_result);
-}
-
-void MCStringsExecSetCharsOfTextByRange(MCExecContext& ctxt, MCStringRef p_source, Preposition_type p_type, integer_t p_first, integer_t p_last, MCStringRef& r_result)
-{
-    MCStringsSetTextChunkByRange(ctxt, p_source, p_type, CT_CHARACTER, p_first, p_last, r_result);
-}
-
-void MCStringsExecSetCharsOfTextByExpression(MCExecContext& ctxt, MCStringRef p_source, Preposition_type p_type, integer_t p_char, MCStringRef& r_result)
-{
-    MCStringsSetTextChunkByExpression(ctxt, p_source, p_type, CT_CHARACTER, p_char, r_result);
-}
-
-void MCStringsExecSetCharsOfTextByOrdinal(MCExecContext& ctxt, MCStringRef p_source, Preposition_type p_type, Chunk_term p_ordinal_type, MCStringRef& r_result)
-{
-    MCStringsSetTextChunkByOrdinal(ctxt, p_source, p_type, CT_CHARACTER, p_ordinal_type, r_result);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-void MCStringsGetTextChunk(MCExecContext& ctxt, MCStringRef p_source, integer_t p_start, integer_t p_end, MCStringRef& r_result)
-{
-    MCStringCopySubstring(p_source, MCRangeMakeMinMax(p_start, p_end), r_result);
-}
-
-void MCStringsEvalTextChunkByRange(MCExecContext& ctxt, MCStringRef p_source, Chunk_term p_chunk_type, integer_t p_first, integer_t p_last, integer_t& x_start, integer_t& x_end, MCStringRef& r_result)
-{
-    uinteger_t t_first, t_chunk_count;
-    MCStringsGetExtentsByRangeInRange(ctxt, p_chunk_type, p_first, p_last, p_source, nil, t_first, t_chunk_count);
-    
-    int4 t_add;
-    int4 t_start, t_end;
-    MCStringsMarkTextChunk(ctxt, p_source, p_chunk_type, t_first, t_chunk_count, t_start, t_end, false, false, true, t_add);
-    MCStringsGetTextChunk(ctxt, p_source, t_start, t_end, r_result);
-
-    x_end = x_start + t_end;
-    x_start += t_start;
-}
-
-void MCStringsEvalTextChunkByExpression(MCExecContext& ctxt, MCStringRef p_source, Chunk_term p_chunk_type, integer_t p_first, integer_t& x_start, integer_t& x_end, MCStringRef& r_result)
-{
-    uinteger_t t_first, t_chunk_count;
-    MCStringsGetExtentsByExpressionInRange(ctxt, p_chunk_type, p_first, p_source, nil, t_first, t_chunk_count);
-    
-    int4 t_add;
-    int4 t_start, t_end;
-    MCStringsMarkTextChunk(ctxt, p_source, p_chunk_type, t_first, t_chunk_count, t_start, t_end, false, false, true, t_add);
-    MCStringsGetTextChunk(ctxt, p_source, t_start, t_end, r_result);
-    
-    x_end = x_start + t_end;
-    x_start += t_start;
-}
-
-void MCStringsEvalTextChunkByOrdinal(MCExecContext& ctxt, MCStringRef p_source, Chunk_term p_chunk_type, Chunk_term p_ordinal_type, integer_t& x_start, integer_t& x_end, MCStringRef& r_result)
-{
-    uinteger_t t_first, t_chunk_count;
-    MCStringsGetExtentsByOrdinalInRange(ctxt, p_chunk_type, p_ordinal_type, p_source, nil, t_first, t_chunk_count);
-    
-    int4 t_add;
-    int4 t_start, t_end;
-    MCStringsMarkTextChunk(ctxt, p_source, p_chunk_type, t_first, t_chunk_count, t_start, t_end, false, false, true, t_add);
-    MCStringsGetTextChunk(ctxt, p_source, t_start, t_end, r_result);
-    
-    x_end = x_start + t_end;
-    x_start += t_start;
-}
-
-void MCStringsEvalLinesOfTextByRange(MCExecContext& ctxt, MCStringRef p_source, integer_t p_first, integer_t p_last, integer_t& x_start, integer_t& x_end, MCStringRef& r_result)
-{
-    MCStringsEvalTextChunkByRange(ctxt, p_source, CT_LINE, p_first, p_last, x_start, x_end, r_result);
-}
-
-void MCStringsEvalLinesOfTextByExpression(MCExecContext& ctxt, MCStringRef p_source, integer_t p_line, integer_t& x_start, integer_t& x_end, MCStringRef& r_result)
-{
-    MCStringsEvalTextChunkByExpression(ctxt, p_source, CT_LINE, p_line, x_start, x_end, r_result);
-}
-
-void MCStringsEvalLinesOfTextByOrdinal(MCExecContext& ctxt, MCStringRef p_source, Chunk_term p_ordinal_type, integer_t& x_start, integer_t& x_end, MCStringRef& r_result)
-{
-    MCStringsEvalTextChunkByOrdinal(ctxt, p_source, CT_LINE, p_ordinal_type, x_start, x_end, r_result);
-}
-
-void MCStringsEvalItemsOfTextByRange(MCExecContext& ctxt, MCStringRef p_source, integer_t p_first, integer_t p_last, integer_t& x_start, integer_t& x_end, MCStringRef& r_result)
-{
-    MCStringsEvalTextChunkByRange(ctxt, p_source, CT_ITEM, p_first, p_last, x_start, x_end, r_result);
-}
-
-void MCStringsEvalItemsOfTextByExpression(MCExecContext& ctxt, MCStringRef p_source, integer_t p_item, integer_t& x_start, integer_t& x_end, MCStringRef& r_result)
-{
-    MCStringsEvalTextChunkByExpression(ctxt, p_source, CT_ITEM, p_item, x_start, x_end, r_result);
-}
-
-void MCStringsEvalItemsOfTextByOrdinal(MCExecContext& ctxt, MCStringRef p_source, Chunk_term p_ordinal_type, integer_t& x_start, integer_t& x_end, MCStringRef& r_result)
-{
-    MCStringsEvalTextChunkByOrdinal(ctxt, p_source, CT_ITEM, p_ordinal_type, x_start, x_end, r_result);
-}
-
-void MCStringsEvalWordsOfTextByRange(MCExecContext& ctxt, MCStringRef p_source, integer_t p_first, integer_t p_last, integer_t& x_start, integer_t& x_end, MCStringRef& r_result)
-{
-    MCStringsEvalTextChunkByRange(ctxt, p_source, CT_WORD, p_first, p_last, x_start, x_end, r_result);
-}
-
-void MCStringsEvalWordsOfTextByExpression(MCExecContext& ctxt, MCStringRef p_source, integer_t p_word, integer_t& x_start, integer_t& x_end, MCStringRef& r_result)
-{
-    MCStringsEvalTextChunkByExpression(ctxt, p_source, CT_WORD, p_word, x_start, x_end, r_result);
-}
-
-void MCStringsEvalWordsOfTextByOrdinal(MCExecContext& ctxt, MCStringRef p_source, Chunk_term p_ordinal_type, integer_t& x_start, integer_t& x_end, MCStringRef& r_result)
-{
-    MCStringsEvalTextChunkByOrdinal(ctxt, p_source, CT_WORD, p_ordinal_type, x_start, x_end, r_result);
-}
-
-void MCStringsEvalTokensOfTextByRange(MCExecContext& ctxt, MCStringRef p_source, integer_t p_first, integer_t p_last, integer_t& x_start, integer_t& x_end, MCStringRef& r_result)
-{
-    MCStringsEvalTextChunkByRange(ctxt, p_source, CT_TOKEN, p_first, p_last, x_start, x_end, r_result);
-}
-
-void MCStringsEvalTokensOfTextByExpression(MCExecContext& ctxt, MCStringRef p_source, integer_t p_token, integer_t& x_start, integer_t& x_end, MCStringRef& r_result)
-{
-    MCStringsEvalTextChunkByExpression(ctxt, p_source, CT_TOKEN, p_token, x_start, x_end, r_result);
-}
-
-void MCStringsEvalTokensOfTextByOrdinal(MCExecContext& ctxt, MCStringRef p_source, Chunk_term p_ordinal_type, integer_t& x_start, integer_t& x_end, MCStringRef& r_result)
-{
-    MCStringsEvalTextChunkByOrdinal(ctxt, p_source, CT_TOKEN, p_ordinal_type, x_start, x_end, r_result);
-}
-
-void MCStringsEvalCharsOfTextByRange(MCExecContext& ctxt, MCStringRef p_source, integer_t p_first, integer_t p_last, integer_t& x_start, integer_t& x_end, MCStringRef& r_result)
-{
-    MCStringsEvalTextChunkByRange(ctxt, p_source, CT_CHARACTER, p_first, p_last, x_start, x_end, r_result);
-}
-
-void MCStringsEvalCharsOfTextByExpression(MCExecContext& ctxt, MCStringRef p_source, integer_t p_char, integer_t& x_start, integer_t& x_end, MCStringRef& r_result)
-{
-    MCStringsEvalTextChunkByExpression(ctxt, p_source, CT_CHARACTER, p_char, x_start, x_end, r_result);
-}
-
-void MCStringsEvalCharsOfTextByOrdinal(MCExecContext& ctxt, MCStringRef p_source, Chunk_term p_ordinal_type, integer_t& x_start, integer_t& x_end, MCStringRef& r_result)
-{
-    MCStringsEvalTextChunkByOrdinal(ctxt, p_source, CT_CHARACTER, p_ordinal_type, x_start, x_end, r_result);
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 void MCStringsAddChunks(MCExecContext& ctxt, Chunk_term p_chunk_type, uindex_t p_to_add, MCMarkedText& x_text)
@@ -856,15 +465,21 @@ void MCStringsAddChunks(MCExecContext& ctxt, Chunk_term p_chunk_type, uindex_t p
         return;
 
     MCStringRef t_delimiter;
-    MCAutoStringRef t_string;
-    /* UNCHECKED */ MCStringMutableCopyAndRelease((MCStringRef)x_text . text, &t_string);
     t_delimiter = p_chunk_type == CT_LINE ? ctxt . GetLineDelimiter() : ctxt . GetItemDelimiter();
-    uindex_t t_count = p_to_add;
     
-    while (t_count--)
-        /* UNCHECKED */ MCStringInsert(*t_string, x_text . finish, t_delimiter);
+    // OXT-Beyond: all of them go in at once. One after the other, each moves
+    // what is behind it again, and "put 1 into line 1000000 of tText" took ten
+    // seconds.
+    MCAutoStringRef t_string;
+    if (!MCStringMutableCopy((MCStringRef)x_text . text, &t_string) ||
+        !MCStringPad(*t_string, x_text . finish, p_to_add, t_delimiter) ||
+        !t_string . MakeImmutable())
+    {
+        ctxt . Throw();
+        return;
+    }
     
-    /* UNCHECKED */ MCStringCopy(*t_string, (MCStringRef&)x_text . text);
+    MCValueAssign(x_text . text, (MCValueRef)*t_string);
     
     // SN-2014-09-03: [[ Bug 13314 ]] The line delimiter might be more than 1 character-long
     x_text . start += MCStringGetLength(t_delimiter) * p_to_add;
@@ -1165,14 +780,15 @@ MCTextChunkIterator_Tokenized::~MCTextChunkIterator_Tokenized()
 
 bool MCTextChunkIterator_Tokenized::Next()
 {
-    MCerrorlock++;
+    Parse_stat ps;
+    {
+        MCErrorsLocked t_locked;
+        ps = m_sp -> nexttoken();
+    }
     
     bool t_found = true;
-    Parse_stat ps = m_sp -> nexttoken();
     if (ps == PS_ERROR || ps == PS_EOF)
         t_found = false;
-    
-    MCerrorlock--;
     
     if (t_found)
     {
@@ -1183,6 +799,38 @@ bool MCTextChunkIterator_Tokenized::Next()
     return t_found;
 }
 
+////////////////////////////////////////////////////////////////////////////////
+
+MCChunkType MCChunkTypeFromChunkTerm(Chunk_term p_chunk_term)
+{
+    switch (p_chunk_term)
+    {
+        case CT_LINE:
+            return kMCChunkTypeLine;
+        case CT_PARAGRAPH:
+            return kMCChunkTypeParagraph;
+        case CT_SENTENCE:
+            return kMCChunkTypeSentence;
+        case CT_ITEM:
+            return kMCChunkTypeItem;
+        case CT_TRUEWORD:
+            return kMCChunkTypeTrueWord;
+        case CT_WORD:
+            return kMCChunkTypeWord;
+        case CT_TOKEN:
+            return kMCChunkTypeToken;
+        case CT_CHARACTER:
+            return kMCChunkTypeCharacter;
+        case CT_CODEPOINT:
+            return kMCChunkTypeCodepoint;
+        case CT_CODEUNIT:
+            return kMCChunkTypeCodeunit;
+        case CT_BYTE:
+            return kMCChunkTypeByte;
+        default:
+            MCUnreachableReturn(kMCChunkTypeLine);
+    }
+}
 
 MCTextChunkIterator *MCStringsTextChunkIteratorCreate(MCExecContext& ctxt, MCStringRef p_text, Chunk_term p_chunk_type)
 {

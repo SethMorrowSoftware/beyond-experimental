@@ -33,6 +33,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 #include "globals.h"
 #include "engine-settings.h"
+#include "dskw32.h"
+#include "mainloop.h"
 #include "startup.h"
 #include "diagnostics.h"
 #include "callstack.h"
@@ -44,7 +46,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 HINSTANCE MChInst;
-MCStringRef MCcmdline;
+// (the name of the program is left out)
+static MCStringRef s_command_line;
+
+MCStringRef MCWindowsGetCommandLine(void)
+{
+	return s_command_line;
+}
 
 // MW-2008-09-15: [[ Bug 7148 ]] Increase the maximum limit on the number of arguments to
 //   256 - should hopefully be enough for most people's applications!
@@ -52,28 +60,14 @@ MCStringRef MCcmdline;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// Respring support — defined in dskmain.cpp, set by respring.cpp in development builds
-extern Boolean (*MCRespringIsPendingPtr)(void);
-extern Boolean (*MCRespringDoRespringPtr)(void);
-extern Boolean MCRespringInProgress;
-
 void X_main_loop(void)
 {
 	for (;;)
 	{
-		while (!MCEngineIsQuitting() || MCRespringInProgress)
+		while (!MCEngineIsQuitting() || MCMainLoopIsInRespring())
 		{
-			// Check for respring before each iteration (development builds only)
-			if (MCRespringIsPendingPtr != nil && MCRespringIsPendingPtr())
-			{
-				MCRespringInProgress = True;
-				MCRespringDoRespringPtr();
-				MCRespringInProgress = False;
-				// The engine goes on after a respring
-				MCEngineCancelQuit();
-				MCexitall = False;
+			if (MCMainLoopRunRespring())
 				continue;
-			}
 			if (MCEngineIsQuitting())
 				break;
 			X_main_loop_iteration();
@@ -91,9 +85,6 @@ void X_main_loop(void)
 
 // This is the main thread's principal fiber (running WinMain).
 static void *s_main_fiber = nil;
-
-// This is the errno pointer (from w32spec.cpp)
-extern int *g_mainthread_errno;
 
 struct InitializeFiberContext
 {
@@ -134,7 +125,7 @@ static void CALLBACK InitializeFiberRoutine(void *p_context)
 	InitializeFiberContext *context;
 	context = (InitializeFiberContext *)p_context;
 
-	g_mainthread_errno = _errno();
+	MCWindowsUseErrnoOfThisThread();
 
 #ifdef _DEBUG
 	_CrtSetDbgFlag(_CRTDBG_CHECK_ALWAYS_DF|_CRTDBG_DELAY_FREE_MEM_DF|_CRTDBG_CHECK_CRT_DF);
@@ -156,11 +147,45 @@ static void CALLBACK LoopFiberRoutine(void *p_parameter)
 	void *t_bottom;
 	MCCallStackBegin(&t_bottom);
 
-	g_mainthread_errno = _errno();
+	MCWindowsUseErrnoOfThisThread();
 	
 	X_main_loop();
 
 	SwitchToFiber(s_main_fiber);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+// MW-2014-04-22: [[ Bug 12237 ]] Attempt to attach to a console if available.
+//   This shouldn't have any adverse consequences on anything as if the engine
+//   isn't launched from the console (i.e. run from the desktop) it will be as
+//   before; and if it is launched from the console then it will probably do
+//   what is expected.
+static void attach_to_console(void)
+{
+	// Attaching to the console makes Windows replace the standard handles that
+	// the engine inherited without STARTF_USESTDHANDLES, as cmd.exe passes
+	// them, with the console's: output redirected to a file or a pipe
+	// (standalone.exe > log.txt, or shell() in another program) went to the
+	// console instead, and input from a file was not read. Such handles are
+	// put back after attaching.
+	static const DWORD kStdHandleIds[3] = { STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE };
+	HANDLE t_redirected[3];
+	for (int i = 0; i < 3; i++)
+	{
+		HANDLE t_handle = GetStdHandle(kStdHandleIds[i]);
+		DWORD t_type = FILE_TYPE_UNKNOWN;
+		if (t_handle != NULL && t_handle != INVALID_HANDLE_VALUE)
+			t_type = GetFileType(t_handle);
+		t_redirected[i] = (t_type == FILE_TYPE_DISK || t_type == FILE_TYPE_PIPE) ? t_handle : NULL;
+	}
+
+	if (AttachConsole(ATTACH_PARENT_PROCESS))
+	{
+		for (int i = 0; i < 3; i++)
+			if (t_redirected[i] != NULL)
+				SetStdHandle(kStdHandleIds[i], t_redirected[i]);
+	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -173,7 +198,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 	if (strncmp(lpCmdLine, "-elevated-slave", 15) == 0 && strlen(lpCmdLine) == 23)
 		return MCS_windows_elevation_bootstrap_main(hInstance, hPrevInstance, lpCmdLine, nCmdShow);
 
-	MCModePreMain();
+	attach_to_console();
 
 	int argc = 0;
 	int envc = 0;
@@ -227,7 +252,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 	}
 
 	// SN-2014-11-19: [[ Bug 14058 ]] GetCommandLineW returns the executable name and the arguments, 
-	// but we do not want to include the former in MCcmdline
+	// but we do not want to include the former in s_command_line
 	csptr = lpWCmdLine;
 	if (*csptr == '"')
 	{
@@ -257,7 +282,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 	
     // Ensure the command line variable gets set
 	// SN-2014-11-19: [[ Bug 14058 ]] We use the updated command line (a nil pointer is fine)
-    /* UNCHECKED */ MCStringCreateWithWString(csptr, MCcmdline);
+    /* UNCHECKED */ MCStringCreateWithWString(csptr, s_command_line);
     
 	// Convert the WStrings (UTF-16) into StringRefs
     LPWSTR *lpWargv = CommandLineToArgvW(lpWCmdLine, &argc);
@@ -356,10 +381,10 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 	void *t_bottom;
 	MCCallStackBegin(&t_bottom);
 	
-	g_mainthread_errno = _errno();
+	MCWindowsUseErrnoOfThisThread();
 	int r = X_close();
     
-    MCValueRelease(MCcmdline);
+    MCValueRelease(s_command_line);
     
     MCScriptFinalize();
 	MCFinalize();

@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "system.h"
@@ -26,6 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "printer.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "dispatch.h"
 #include "stack.h"
 #include "card.h"
@@ -33,13 +38,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "player.h"
 #include "param.h"
 #include "eventqueue.h"
-#include "debug.h"
 
 #include "mblandroid.h"
 #include "mblandroidutil.h"
 #include "mblsyntax.h"
-
-extern MCAndroidDeviceConfiguration s_device_configuration;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -152,10 +154,11 @@ static MCAndroidDisplayOrientation s_landscape_display_map[] = {
 
 static MCAndroidDisplayOrientation android_display_orientation_from_rotation(MCAndroidDisplayFormat p_format, int p_rotation)
 {
-	if (s_device_configuration.have_orientation_map)
+	const int *t_map = MCAndroidGetOrientationMap();
+	if (t_map != nullptr)
 	{
 		for (uint32_t i = 0; i < 4; i++)
-			if (s_device_configuration.orientation_map[i] == p_rotation)
+			if (t_map[i] == p_rotation)
 				return (MCAndroidDisplayOrientation) i;
 	}
     
@@ -176,10 +179,11 @@ static MCAndroidDisplayOrientation android_device_orientation_from_rotation(MCAn
 	if (p_rotation == -1)
 		return kMCDisplayOrientationFaceUp;
 
-	if (s_device_configuration.have_orientation_map)
+	const int *t_map = MCAndroidGetOrientationMap();
+	if (t_map != nullptr)
 	{
 		for (uint32_t i = 0; i < 4; i++)
-			if (s_device_configuration.orientation_map[i] == p_rotation)
+			if (t_map[i] == p_rotation)
 				return (MCAndroidDisplayOrientation) i;
 	}
 
@@ -205,7 +209,7 @@ struct MCOrientationChangedEvent: public MCCustomEvent
 	
 	void Dispatch(void)
 	{
-		MCdefaultstackptr -> getcurcard() -> message(MCM_orientation_changed);
+		MCDefaultStackGet() -> getcurcard() -> message(MCM_orientation_changed);
 
 		if (s_orientation_lock > 0)
 			return;

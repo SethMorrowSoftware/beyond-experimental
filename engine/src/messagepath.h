@@ -17,6 +17,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef __MC_MESSAGE_PATH__
 #define __MC_MESSAGE_PATH__
 
+#include "object.h"
+
 // A message goes to the scripts that were inserted into the front, then to the object
 // that it is for and to those that this one is in, then to the stacks in use and at
 // last to the scripts that were inserted into the back. What is in this path besides
@@ -59,6 +61,82 @@ void MCMessagePathStopUsing(MCStack *p_stack);
 // (the last one is the one that came into use last)
 uindex_t MCMessagePathCountStacksInUse(void);
 MCStack *MCMessagePathGetStackInUse(uindex_t p_index);
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The dynamic path, from HyperCard. A handler in a stack whose dynamicPaths is true can go
+// to another card, and what it calls or dispatches from then on goes to that card too, in
+// place of the stack that it has come up to (MCStack::handle).
+//
+// The card that was gone to last, or nil. It is forgotten when no script runs
+// (MCU_resetprops).
+MCCard *MCMessagePathGetDynamicCard(void);
+void MCMessagePathSetDynamicCard(MCCard *p_card);
+
+// Whether the message that is on its way has yet to go to that card. It has not if the
+// card has been deleted meanwhile
+bool MCMessagePathIsDynamic(void);
+// It goes there now
+void MCMessagePathEndDynamic(void);
+
+// For as long as one of these is there, a message is on its way. What a script calls or
+// dispatches goes to that card, if there is one. What the engine sends does not, nor does
+// what a script sends. After that, the message that was on its way before goes on as it
+// did.
+class MCMessagePathStart
+{
+public:
+	explicit MCMessagePathStart(bool p_to_dynamic_card);
+	~MCMessagePathStart(void);
+
+private:
+	bool m_before;
+
+	MCMessagePathStart(const MCMessagePathStart&) = delete;
+	MCMessagePathStart& operator = (const MCMessagePathStart&) = delete;
+};
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The target: the object that the message was sent to, which a script gets as "the target".
+// It stays that one while the message goes on to other objects. Nil when no message is on
+// its way, and when the object has been deleted.
+const MCObjectPartHandle& MCMessagePathGetTarget(void);
+
+// For as long as one of these is there, or until it gives back the one from before,
+// another object is the target.
+class MCMessageTarget
+{
+public:
+	explicit MCMessageTarget(const MCObjectPartHandle& p_target);
+	// (nullptr: it stays the one that it is)
+	explicit MCMessageTarget(MCObject *p_target);
+	~MCMessageTarget(void);
+
+	void giveback(void);
+
+private:
+	MCObjectPartHandle m_before;
+	bool m_is_back;
+
+	MCMessageTarget(const MCMessageTarget&) = delete;
+	MCMessageTarget& operator = (const MCMessageTarget&) = delete;
+};
+
+////////////////////////////////////////////////////////////////////////////////
+
+// "the messageMessages": as long as it is true, the object that a message is for is told of
+// each handler that runs for it (messageHandled), and that a message has found none
+// (messageNotHandled). The IDE's Message Watcher shows them.
+class MCMessageWatcher
+{
+public:
+	static bool IsTold(void) { return s_is_told; }
+	static void SetIsTold(bool p_is_told) { s_is_told = p_is_told; }
+
+private:
+	static bool s_is_told;
+};
 
 ////////////////////////////////////////////////////////////////////////////////
 

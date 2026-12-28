@@ -26,10 +26,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "literal.h"
 #include "scriptpt.h"
-#include "mcerror.h"
-
-#include "globals.h"
-#include "exec.h"
 
 Parse_stat MCLiteral::parse(MCScriptPoint &sp, Boolean the)
 {
@@ -48,7 +44,8 @@ void MCLiteral::eval_ctxt(MCExecContext& ctxt, MCExecValue& r_value)
 MCArrayLiteral::MCArrayLiteral(bool p_keyed)
 	: m_keyed(p_keyed),
 	  m_elements(nil),
-	  m_count(0)
+	  m_count(0),
+	  m_room(0)
 {
 }
 
@@ -97,16 +94,16 @@ Parse_stat MCArrayLiteral::parseelements(MCScriptPoint &sp)
 		sp . setkeycolon(false);
 		if (sp . next(t_type) != PS_NORMAL)
 		{
-			MCperror -> add(PE_ARRAYLITERAL_NOEND, sp);
+			sp.adderror(PE_ARRAYLITERAL_NOEND);
 			return PS_ERROR;
 		}
 		if (t_type == t_end)
 			return PS_NORMAL;
 		sp . backup();
 
-		if (!MCMemoryResizeArray(m_count + 1, m_elements, m_count))
+		if (!MCMemoryExtendArray(m_count + 1, m_elements, m_count, m_room))
 		{
-			MCperror -> add(PE_OUTOFMEMORY, sp);
+			sp.adderror(PE_OUTOFMEMORY);
 			return PS_ERROR;
 		}
 		Element &t_element = m_elements[m_count - 1];
@@ -119,13 +116,13 @@ Parse_stat MCArrayLiteral::parseelements(MCScriptPoint &sp)
 			if (MCArrayLiteralAtComma(sp) ||
 				sp . parseexp(False, False, &t_element . key) != PS_NORMAL)
 			{
-				MCperror -> add(PE_ARRAYLITERAL_BADKEY, sp);
+				sp.adderror(PE_ARRAYLITERAL_BADKEY);
 				return PS_ERROR;
 			}
 			if (sp . next(t_type) != PS_NORMAL || t_type != ST_OP ||
 				!sp . token_is_cstring(":"))
 			{
-				MCperror -> add(PE_ARRAYLITERAL_NOCOLON, sp);
+				sp.adderror(PE_ARRAYLITERAL_NOCOLON);
 				return PS_ERROR;
 			}
 			sp . setkeycolon(false);
@@ -134,21 +131,21 @@ Parse_stat MCArrayLiteral::parseelements(MCScriptPoint &sp)
 		if (MCArrayLiteralAtComma(sp) ||
 			sp . parseexp(False, False, &t_element . value) != PS_NORMAL)
 		{
-			MCperror -> add(PE_ARRAYLITERAL_BADVALUE, sp);
+			sp.adderror(PE_ARRAYLITERAL_BADVALUE);
 			return PS_ERROR;
 		}
 
 		// A comma, and another element or the end, or the end
 		if (sp . next(t_type) != PS_NORMAL)
 		{
-			MCperror -> add(PE_ARRAYLITERAL_NOEND, sp);
+			sp.adderror(PE_ARRAYLITERAL_NOEND);
 			return PS_ERROR;
 		}
 		if (t_type == t_end)
 			return PS_NORMAL;
 		if (t_type != ST_SEP)
 		{
-			MCperror -> add(PE_ARRAYLITERAL_NOEND, sp);
+			sp.adderror(PE_ARRAYLITERAL_NOEND);
 			return PS_ERROR;
 		}
 	}

@@ -54,7 +54,8 @@ also be <import|imported> (but they cannot be displayed on <Unix> or
 <Windows|Windows systems>). Importing an EPS file creates an EPS object
 on the current card. Importing an audioClip or videoClip file creates an
 audio clip or video clip in the current stack. Audio files can be in
-WAV, AIFF, or AU format. Video files can be in <QuickTime>, <AVI>, or
+WAV, AIFF, or AU format. An audio file that is cut off gives the part of
+its sound that is there. Video files can be in <QuickTime>, <AVI>, or
 <MPEG> <format>.
 
 >*Note:* The <import> <command> places the data in the <stack file>

@@ -53,6 +53,14 @@ extern void MCS_init();
 extern void MCS_shutdown();
 extern void MCS_seterrno(int value);
 extern int MCS_geterrno(void);
+#if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
+// MCS_geterrno and MCS_seterrno go to the errno of one thread or fiber directly, as looking for
+// the right one each time would make arithmetic slow. So this has to be called whenever scripts
+// begin to run on another one.
+extern void MCWindowsUseErrnoOfThisThread(void);
+// Whether that was done
+extern bool MCWindowsHasErrno(void);
+#endif
 extern uint32_t MCS_getsyserror(void);
 extern void MCS_alarm(real8 secs);
 extern void MCS_launch_document(MCStringRef docname);
@@ -63,6 +71,9 @@ extern void MCS_closeprocess(uint2 index);
 extern void MCS_kill(int4 pid, int4 sig);
 extern void MCS_killall();
 extern real8 MCS_time();
+// What MCS_time gave last, without another look at the clock. What comes for a
+// socket counts from it
+extern real8 MCS_lasttime();
 extern void MCS_reset_time();
 extern void MCS_sleep(real8);
 extern bool MCS_getenv(MCStringRef name, MCStringRef& r_result);
@@ -98,6 +109,8 @@ extern Boolean MCS_noperm(MCStringRef path);
 extern Boolean MCS_exists(MCStringRef p_path, bool p_is_file);
 /* LEGACY */ extern Boolean MCS_exists(const char *path, Boolean file);
 
+// Runs a command, and gives what it wrote and its exit code. MCS_runcmd leaves the code in the result.
+extern bool MCS_shell(MCStringRef p_command, MCStringRef& r_output, int& r_exit_code);
 extern IO_stat MCS_runcmd(MCStringRef p_command, MCStringRef& r_output);
 extern Boolean MCS_chmod(MCStringRef path, uint2 mask);
 extern int4 MCS_getumask();
@@ -111,6 +124,28 @@ extern bool MCS_getmachine(MCStringRef& r_string);
 extern bool MCS_getprocessor(MCStringRef& r_string);
 extern real8 MCS_getfreediskspace(void);
 extern bool MCS_getsystemversion(MCStringRef& r_string);
+
+// How the reading or writing of a whole file went
+enum MCSWholeFileOutcome
+{
+	kMCSWholeFileDone,
+	// It has more bytes than a value has room for, and what came is its start
+	kMCSWholeFilePartRead,
+	// Nothing can have that path
+	kMCSWholeFileNoPath,
+	// There is no such file or no right to it, or the scripts have none to the disk
+	kMCSWholeFileNotOpened,
+	kMCSWholeFileNotRead,
+	kMCSWholeFileNotWritten,
+};
+
+// Read and write a whole file, as the URLs of files do, and give how it went. The functions after
+// them do the same and leave it in the result (MCS_savetextfile with the script's textLineEndings).
+extern MCSWholeFileOutcome MCS_readtextfile(MCStringRef p_filename, MCStringRef& r_text);
+extern MCSWholeFileOutcome MCS_readbinaryfile(MCStringRef p_filename, MCDataRef& r_data);
+extern MCSWholeFileOutcome MCS_writetextfile(MCStringRef p_filename, MCStringRef p_string, MCStringLineEndingStyle p_line_endings);
+extern MCSWholeFileOutcome MCS_writebinaryfile(MCStringRef p_filename, MCDataRef p_data);
+
 extern bool MCS_loadtextfile(MCStringRef p_filename, MCStringRef& r_text);
 extern bool MCS_loadbinaryfile(MCStringRef p_filename, MCDataRef& r_data);
 
@@ -188,8 +223,6 @@ extern bool MCS_processtypeisforeground(void);
 extern bool MCS_changeprocesstype(bool to_foreground);
 
 extern bool MCS_isinteractiveconsole(int);
-extern bool MCS_isnan(double p_value);
-extern bool MCS_isfinite(double p_number);
 
 extern bool MCS_mcisendstring(MCStringRef p_command, MCStringRef& r_result, bool& r_error);
 

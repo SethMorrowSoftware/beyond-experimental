@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __MC_REGION__
 #define __MC_REGION__
 
@@ -44,10 +48,6 @@ bool MCRegionTransform(MCRegionRef p_region, const MCGAffineTransform &p_transfo
 
 typedef bool (*MCRegionForEachRectCallback)(void *context, const MCRectangle& rect);
 bool MCRegionForEachRect(MCRegionRef region, MCRegionForEachRectCallback callback, void *context);
-
-#ifdef _WINDOWS_DESKTOP
-bool MCRegionConvertToDeviceAndClip(MCRegionRef region, MCSysContextHandle dc);
-#endif
 
 #ifdef _MAC_DESKTOP
 bool MCRegionConvertToCGRects(MCRegionRef region, void*& r_cgrects, uint32_t& r_cgrect_count);

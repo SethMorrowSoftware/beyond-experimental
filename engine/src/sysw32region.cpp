@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -163,34 +167,6 @@ bool MCWin32MCGRegionToHRGN(MCGRegionRef p_region, HRGN &r_region)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-bool MCRegionConvertToDeviceAndClip(MCRegionRef p_region, MCSysContextHandle p_dc)
-{
-	HRGN t_hrgn;
-	t_hrgn = nil;
-	/* UNCHECKED */ MCWin32MCGRegionToHRGN((MCGRegionRef)p_region, t_hrgn);
-
-	DWORD t_size;
-	t_size = GetRegionData(t_hrgn, 0, NULL);
-	
-	RGNDATA *t_buffer;
-	t_buffer = (RGNDATA *)new uint8_t[t_size];
-		
-	GetRegionData(t_hrgn, t_size, t_buffer);
-
-	LPtoDP((HDC)p_dc, (POINT *)&t_buffer -> rdh . rcBound, (t_buffer -> rdh . nCount + 1) * 2);
-
-	HRGN t_device_rgn;
-	t_device_rgn = ExtCreateRegion(NULL, t_size, t_buffer);
-	SelectClipRgn((HDC)p_dc, t_device_rgn);
-	DeleteObject(t_device_rgn);
-
-	DeleteObject(t_hrgn);
-
-	delete t_buffer;
-
-	return true;
-}
 
 bool MCRegionSetAsWindowShape(HRGN p_region, MCSysWindowHandle p_window)
 {

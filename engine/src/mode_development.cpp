@@ -57,6 +57,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 
 #include "globals.h"
+#include "scriptresult.h"
+#include "currentstacks.h"
+#include "lockmessages.h"
 #include "startup.h"
 #include "engine-settings.h"
 #include "license.h"
@@ -69,22 +72,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "resolution.h"
 #include "group.h"
 
-#if defined(_WINDOWS_DESKTOP)
-#include "w32dc.h"
-#include "w32compat.h"
-
-#include <process.h>
-
-// MW-2013-04-18: [[ Bug ]] Temporarily undefine 'GetObject' so that the reference
-//   to the GetObject() parentscript object method works. (Platform-specific stuff
-//   needs to move into separate files!)
-#undef GetObject
-
-#elif defined(_MAC_DESKTOP)
-#include "osxprefix.h"
-#elif defined(_LINUX_DESKTOP)
+#if defined(TARGET_PLATFORM_MACOS_X) || defined(TARGET_PLATFORM_LINUX)
 #include <unistd.h>
 #endif
+
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -184,12 +175,15 @@ public:
 
 static MCStringRef s_command_path = nil;
 
+#if defined(TARGET_PLATFORM_WINDOWS)
+// (mode_development_w32.cpp)
+extern void MCModeStartEngineAgain(MCStringRef p_path);
+#endif
+
 static void restart_livecode(void)
 {
 #if defined(TARGET_PLATFORM_WINDOWS)
-    MCAutoStringRefAsUTF8String t_command_path;
-    t_command_path . Lock(s_command_path);
-	_spawnl(_P_NOWAIT, *t_command_path, *t_command_path, NULL);
+	MCModeStartEngineAgain(s_command_path);
 #elif defined(TARGET_PLATFORM_MACOS_X) || defined(TARGET_PLATFORM_LINUX)
 	if (fork() == 0)
 	{
@@ -219,7 +213,7 @@ Parse_stat MCRevRelicense::parse(MCScriptPoint& sp)
 
 void MCRevRelicense::exec_ctxt(MCExecContext& ctxt)
 {
-	switch(MCdefaultstackptr -> getcard() -> message(MCM_shut_down_request))
+	switch(MCDefaultStackGet() -> getcard() -> message(MCM_shut_down_request))
 	{
 	case ES_PASS:
 	case ES_NOT_HANDLED:
@@ -300,17 +294,17 @@ IO_stat MCDispatch::startup(void)
 	MCStack *sptr;
 	if (loadfile(MCSTR(kMCEmscriptenIDEHomeStack), sptr) != IO_NORMAL)
 	{
-		MCresult -> sets("failed to read the IDE's home stack " kMCEmscriptenIDEHomeStack);
+		MCScriptResultSet("failed to read the IDE's home stack " kMCEmscriptenIDEHomeStack);
 		return IO_ERROR;
 	}
 
-	MCModeResetCursors();
+	MCscreen -> resetcursors();
 	MCImage::init();
 
 	// As the desktop IDE does once its environment stack has run
 	MCEngineChangeAllowInterrupts(true);
 	sptr -> setparent(this);
-	MCdefaultstackptr = MCstaticdefaultstackptr = stacks;
+	MCDefaultStackSetForGood(stacks);
 	send_startup_message(false);
 	if (!MCEngineIsQuitting())
 		sptr -> open();
@@ -351,7 +345,7 @@ IO_stat MCDispatch::startup(void)
     {
         if (MCdispatcher -> loadfile(MCStartupGetStack(0), sptr) != IO_NORMAL)
         {
-            MCresult -> setvalueref(MCSTR("failed to read stackfile"));
+            MCScriptResultSetValue(MCSTR("failed to read stackfile"));
             return IO_ERROR;
         }
         
@@ -359,7 +353,7 @@ IO_stat MCDispatch::startup(void)
     }
     else if (!MCStartupHasUI())
     {
-        MCresult -> setvalueref(MCSTR("cannot run in command line mode"));
+        MCScriptResultSetValue(MCSTR("cannot run in command line mode"));
         return IO_ERROR;
     }
     else
@@ -380,7 +374,7 @@ IO_stat MCDispatch::startup(void)
             if (MCStartupCountStacks() == 0 ||
                 MCdispatcher -> loadfile(MCStartupGetStack(0), sptr) != IO_NORMAL)
             {
-                MCresult -> sets("failed to read stackfile");
+                MCScriptResultSet("failed to read stackfile");
                 return IO_ERROR;
             }
             
@@ -393,21 +387,16 @@ IO_stat MCDispatch::startup(void)
                              MCDataGetLength(*t_decompressed));
 
         // Temporary fix to make sure environment stack doesn't get lost behind everything.
-    #if defined(_MACOSX)
-            ProcessSerialNumber t_psn = { 0, kCurrentProcess };
-            SetFrontProcess(&t_psn);
-    #elif defined(_WINDOWS)
-            SetForegroundWindow(((MCScreenDC *)MCscreen) -> getinvisiblewindow());
-    #endif
+        MCscreen -> bringprogramtofront();
 
-        MCenvironmentactive = True;
+        MCLicenseSetEnvironmentActive(true);
         sptr -> setfilename(MCStartupGetEnginePath());
-        MCdefaultstackptr = MCstaticdefaultstackptr = stacks;
+        MCDefaultStackSetForGood(stacks);
 
         {
-            MCdefaultstackptr -> setextendedstate(true, ECS_DURING_STARTUP);
-            MCdefaultstackptr -> message(MCM_start_up, nil, False, True);
-            MCdefaultstackptr -> setextendedstate(false, ECS_DURING_STARTUP);
+            MCDefaultStackGet() -> setextendedstate(true, ECS_DURING_STARTUP);
+            MCDefaultStackGet() -> message(MCM_start_up, nil, False, True);
+            MCDefaultStackGet() -> setextendedstate(false, ECS_DURING_STARTUP);
         }
         
         if (!MCEngineIsQuitting())
@@ -417,7 +406,7 @@ IO_stat MCDispatch::startup(void)
             t_valueref = nil;
             MCValueRef t_valueref2;
             t_valueref2 = nil;
-            MCresult -> eval(ctxt, t_valueref);
+            MCScriptResultCopy(t_valueref);
             
             if (MCValueIsEmpty(t_valueref))
             {
@@ -425,7 +414,7 @@ IO_stat MCDispatch::startup(void)
                 MCImage::init();
                 
                 X_main_loop();
-                MCresult -> eval(ctxt, t_valueref2);
+                MCScriptResultCopy(t_valueref2);
                 if (MCValueIsEmpty(t_valueref2))
                 {
                     MCValueRelease(t_valueref);
@@ -442,9 +431,9 @@ IO_stat MCDispatch::startup(void)
             //	memset(sptr -> getscript(), 0, strlen(sptr -> getscript()));
 
             destroystack(sptr, True);
-            MCtopstackptr = nil;
+            MCTopStackSet(nil);
             MCEngineCancelQuit();
-            MCenvironmentactive = False;
+            MCLicenseSetEnvironmentActive(false);
             
             send_relaunch();
             MCNewAutoNameRef t_name;
@@ -475,7 +464,7 @@ IO_stat MCDispatch::startup(void)
 		// it now ends with this error, as it does for a file it cannot read.
 		if (sptr == nullptr)
 		{
-			MCresult -> setvalueref(MCSTR("file is not a stack (a script-only stack's first line is script \"name\")"));
+			MCScriptResultSetValue(MCSTR("file is not a stack (a script-only stack's first line is script \"name\")"));
 			return IO_ERROR;
 		}
 
@@ -483,7 +472,7 @@ IO_stat MCDispatch::startup(void)
 		// regardless of what the environment stack may have set it to.
 		MCEngineChangeAllowInterrupts(true);
 		sptr -> setparent(this);
-		MCdefaultstackptr = MCstaticdefaultstackptr = stacks;
+		MCDefaultStackSetForGood(stacks);
 		send_startup_message(false);
 		if (!MCEngineIsQuitting())
 			sptr -> open();
@@ -505,12 +494,10 @@ void MCStack::mode_load(void)
 	// a custom property 'ideOverride' with value true.
 	if (props != NULL)
 	{
-        bool t_old_lock = MClockmessages;
-		MClockmessages = true;
+        MCMessagesLocked t_locked;
         MCExecValue t_value;
         MCExecContext ctxt(nil, nil, nil);
         getcustomprop(ctxt, kMCEmptyName, MCNAME("ideOverride"), nil, t_value);
-		MClockmessages = t_old_lock;
 
 		bool t_treat_as_ide;
         MCExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value, kMCExecValueTypeBool, &t_treat_as_ide);
@@ -568,22 +555,6 @@ void MCStack::mode_constrain(MCRectangle& rect)
 {
 }
 
-#ifdef _WINDOWS
-// A stack that has never been opened has no window, and without a user
-// interface (-ui) no stack has one; callers (players, native layers, launch)
-// get nil instead of a crash.
-MCSysWindowHandle MCStack::getrealwindow(void)
-{
-	if (window == nil)
-		return nil;
-	return window->handle.window;
-}
-
-MCSysWindowHandle MCStack::getqtwindow(void)
-{
-	return getrealwindow();
-}
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////
 //
@@ -666,21 +637,10 @@ bool MCModeCanSetObjectScript(uint4 obj_id)
 	return true;
 }
 
-// In development mode, we don't check the old CANT_STANDALONE flag.
-bool MCModeShouldCheckCantStandalone(void)
-{
-	return false;
-}
-
 bool MCModeHandleRelaunch(MCStringRef & r_id)
 {
 	r_id = MCSTR("LiveCodeTools");
 	return true;
-}
-
-const char *MCModeGetStartupStack(void)
-{
-	return NULL;
 }
 
 bool MCModeCanLoadHome(void)
@@ -708,26 +668,16 @@ MCExpression *MCModeNewFunction(int2 which)
 
 bool MCModeShouldQueueOpeningStacks(void)
 {
-	return MCscreen == NULL || MCenvironmentactive;
-}
-
-bool MCModeShouldPreprocessOpeningStacks(void)
-{
-	return true;
+	return MCscreen == NULL || MCLicenseIsEnvironmentActive();
 }
 
 Window MCModeGetParentWindow(void)
 {
 	Window t_window;
-	t_window = MCdefaultstackptr -> getwindow();
-	if (t_window == NULL && MCtopstackptr)
-		t_window = MCtopstackptr -> getwindow();
+	t_window = MCDefaultStackGet() -> getwindow();
+	if (t_window == NULL && MCTopStackGet() != nil)
+		t_window = MCTopStackGet() -> getwindow();
 	return t_window;
-}
-
-bool MCModeCanAccessDomain(MCStringRef p_name)
-{
-	return false;
 }
 
 void MCModeQueueEvents(void)
@@ -746,17 +696,6 @@ void MCModeQueueEvents(void)
 #endif
 }
 
-Exec_stat MCModeExecuteScriptInBrowser(MCStringRef p_script)
-{
-	MCeerror -> add(EE_ENVDO_NOTSUPPORTED, 0, 0);
-	return ES_ERROR;
-}
-
-bool MCModeMakeLocalWindows(void)
-{
-	return true;
-}
-
 void MCModeActivateIme(MCStack *p_stack, bool p_activate)
 {
 	MCscreen -> activateIME(p_activate);
@@ -768,19 +707,6 @@ void MCModeConfigureIme(MCStack *p_stack, bool p_enabled, int32_t x, int32_t y)
 		MCscreen -> clearIME(p_stack -> getwindow());
     else
         MCscreen -> configureIME(x, y);
-}
-
-void MCModeShowToolTip(int32_t x, int32_t y, uint32_t text_size, uint32_t bg_color, MCStringRef text_font, MCStringRef message)
-{
-}
-
-void MCModeHideToolTip(void)
-{
-}
-
-void MCModeResetCursors(void)
-{
-	MCscreen -> resetcursors();
 }
 
 bool MCModeCollectEntropy(void)
@@ -803,178 +729,6 @@ void MCModeFinalize(void)
 //
 //  Implementation of remote dialog methods
 //
-
-void MCRemoteFileDialog(MCStringRef p_title, MCStringRef p_prompt, MCStringRef *p_types, uint32_t p_type_count, MCStringRef p_initial_folder, MCStringRef p_initial_file, bool p_save, bool p_files, MCStringRef &r_value)
-{
-}
-
-void MCRemoteColorDialog(MCStringRef p_title, uint32_t p_red, uint32_t p_green, uint32_t p_blue, bool& r_chosen, MCColor& r_chosen_color)
-{
-}
-
-void MCRemoteFolderDialog(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_initial, MCStringRef &r_value)
-{
-}
-
-void MCRemotePrintSetupDialog(MCDataRef p_config_data, MCDataRef &r_reply_data, uint32_t &r_result)
-{
-}
-
-void MCRemotePageSetupDialog(MCDataRef p_config_data, MCDataRef &r_reply_data, uint32_t &r_result)
-{
-}
-
-////////////////////////////////////////////////////////////////////////////////
-//
-//  Implementation of Windows-specific mode hooks for DEVELOPMENT mode.
-//
-
-#ifdef TARGET_PLATFORM_WINDOWS
-
-#include <dbghelp.h>
-
-typedef BOOL (WINAPI *MiniDumpWriteDumpPtr)(HANDLE, DWORD, HANDLE, MINIDUMP_TYPE, PMINIDUMP_EXCEPTION_INFORMATION, PMINIDUMP_USER_STREAM_INFORMATION, PMINIDUMP_CALLBACK_INFORMATION);
-
-LONG WINAPI unhandled_exception_filter(struct _EXCEPTION_POINTERS *p_exception_info)
-{
-	if (MCcrashreportfilename == NULL)
-		return EXCEPTION_EXECUTE_HANDLER;
-
-	HMODULE t_dbg_help_module = NULL;
-	t_dbg_help_module = LoadLibraryA("dbghelp.dll");
-
-	MiniDumpWriteDumpPtr t_write_minidump = NULL;
-	if (t_dbg_help_module != NULL)
-		t_write_minidump = (MiniDumpWriteDumpPtr)GetProcAddress(t_dbg_help_module, "MiniDumpWriteDump");
-
-    HANDLE t_file = nullptr;
-    if (t_write_minidump != nullptr)
-    {
-        MCAutoStringRef t_path;
-        MCAutoStringRefAsWString t_path_w32;
-        if (MCS_resolvepath(MCcrashreportfilename, &t_path) &&
-            t_path_w32.Lock(*t_path))
-        {
-            t_file = CreateFileW(*t_path_w32, GENERIC_WRITE, 0, nullptr,
-                                 CREATE_ALWAYS, 0, nullptr);
-        }
-    }
-
-	BOOL t_minidump_written = FALSE;
-	if (t_file != NULL)
-	{
-		MINIDUMP_EXCEPTION_INFORMATION t_info;
-		t_info . ThreadId = GetCurrentThreadId();
-		t_info . ExceptionPointers = p_exception_info;
-		t_info . ClientPointers = FALSE;
-		t_minidump_written = t_write_minidump(GetCurrentProcess(), GetCurrentProcessId(), t_file, MCcrashreportverbose ? MiniDumpWithDataSegs : MiniDumpNormal, &t_info, NULL, NULL);
-	}
-
-	if (t_file != NULL)
-		CloseHandle(t_file);
-
-	if (t_dbg_help_module != NULL)
-		FreeLibrary(t_dbg_help_module);
-
-	return EXCEPTION_EXECUTE_HANDLER;
-}
-
-void MCModeSetupCrashReporting(void)
-{
-	SetUnhandledExceptionFilter(unhandled_exception_filter);
-}
-
-bool MCModeHandleMessage(LPARAM lparam)
-{
-	return false;
-}
-
-typedef BOOL (WINAPI *AttachConsolePtr)(DWORD id);
-void MCModePreMain(void)
-{
-	// Attaching to the console makes Windows replace the standard handles that
-	// the engine inherited without STARTF_USESTDHANDLES, as cmd.exe passes
-	// them, with the console's: output redirected to a file or a pipe
-	// (standalone.exe > log.txt, or shell() in another program) went to the
-	// console instead, and input from a file was not read. Such handles are
-	// put back after attaching.
-	static const DWORD kStdHandleIds[3] = { STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE };
-	HANDLE t_redirected[3];
-	for (int i = 0; i < 3; i++)
-	{
-		HANDLE t_handle = GetStdHandle(kStdHandleIds[i]);
-		DWORD t_type = FILE_TYPE_UNKNOWN;
-		if (t_handle != NULL && t_handle != INVALID_HANDLE_VALUE)
-			t_type = GetFileType(t_handle);
-		t_redirected[i] = (t_type == FILE_TYPE_DISK || t_type == FILE_TYPE_PIPE) ? t_handle : NULL;
-	}
-
-	HMODULE t_kernel;
-	t_kernel = LoadLibraryA("kernel32.dll");
-	if (t_kernel != nil)
-	{
-		void *t_attach_console;
-		t_attach_console = GetProcAddress(t_kernel, "AttachConsole");
-		if (t_attach_console != nil)
-		{
-			if (((AttachConsolePtr)t_attach_console)(-1))
-			{
-				for (int i = 0; i < 3; i++)
-					if (t_redirected[i] != NULL)
-						SetStdHandle(kStdHandleIds[i], t_redirected[i]);
-			}
-			return;
-		}
-	}
-}
-
-// Pixel scaling can be enabled in Development mode
-bool MCModeCanEnablePixelScaling()
-{
-	return true;
-}
-
-// IM-2014-08-08: [[ Bug 12372 ]] Allow IDE pixel scaling to be enabled / disabled
-// on startup depending on the usePixelScaling registry value
-bool MCModeGetPixelScalingEnabled()
-{
-    MCAutoStringRef t_type, t_error;
-    MCAutoValueRef t_value;
-	MCS_query_registry(MCSTR("HKEY_CURRENT_USER\\Software\\LiveCode\\IDE\\usePixelScaling"), &t_value, &t_type, &t_error);
-
-	if (!MCresult->isempty())
-	{
-		MCresult->clear();
-		return true;
-	}
-
-	// IM-2014-08-14: [[ Bug 12372 ]] PixelScaling is enabled by default.
-	if (MCValueIsEmpty(*t_value))
-        return true;
-    
-    bool t_result;
-    MCExecContext ctxt(nil, nil, nil);
-    if (!ctxt . ConvertToBool(*t_value, t_result))
-        return false;
-    
-    return t_result;
-}
-
-#endif
-
-////////////////////////////////////////////////////////////////////////////////
-//
-//  Implementation of Mac OS X-specific mode hooks for DEVELOPMENT mode.
-//
-
-#ifdef _MACOSX
-
-bool MCModePreWaitNextEvent(Boolean anyevent)
-{
-	return false;
-}
-
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////
 //

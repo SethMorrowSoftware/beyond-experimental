@@ -28,6 +28,7 @@
 #include "stack.h"
 #include "styledtext.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "templateobjects.h"
 
 
@@ -1447,7 +1448,7 @@ MCDataRef MCClipboard::ConvertStyledTextArrayToStyledText(MCArrayRef p_styles)
     
     // Create a new styled text object and give it these paragraphs
     MCStyledText t_styled_text;
-    t_styled_text . setparent(MCdefaultstackptr);
+    t_styled_text . setparent(MCDefaultStackGet());
     t_styled_text . setparagraphs(t_paragraphs);
     
     // Serialise the styled text

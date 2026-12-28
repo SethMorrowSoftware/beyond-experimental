@@ -30,6 +30,7 @@
 #include "objdefs.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "stack.h"
 #include "card.h"
 #include "resolution.h"
@@ -94,8 +95,10 @@ void MCPlatformHandleScreenParametersChanged(void)
 	t_changed = false;
 	MCscreen->updatedisplayinfo(t_changed);
 	
+	MCscreen -> placebackdrop();
+	
 	// Post a desktop changed message.
-	MCscreen -> delaymessage(MCdefaultstackptr -> getcurcard(), MCM_desktop_changed);
+	MCscreen -> delaymessage(MCDefaultStackGet() -> getcurcard(), MCM_desktop_changed);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -134,5 +137,5 @@ MCGFloat MCResPlatformGetUIDeviceScale(void)
 void MCResPlatformHandleScaleChange(void)
 {
 	// Global use-pixel-scaling value has been updated, so now we just need to reopen any open stack windows
-	MCstacks->reopenallstackwindows();
+	MCOpenStacksReopenWindows();
 }

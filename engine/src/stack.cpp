@@ -54,7 +54,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 #include "region.h"
 #include "redraw.h"
+#include "uncaughterror.h"
 #include "globals.h"
+#include "currentstacks.h"
+#include "lockmessages.h"
 #include "mctheme.h"
 #include "inputstate.h"
 #include "menustate.h"
@@ -85,157 +88,6 @@ uint2 MCStack::ibeam;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCPropertyInfo MCStack::kProperties[] =
-{
-	DEFINE_RW_OBJ_PROPERTY(P_FULLSCREEN, Bool, MCStack, Fullscreen)
-	DEFINE_RO_OBJ_PROPERTY(P_NUMBER, UInt16, MCStack, Number)
-	DEFINE_RO_OBJ_PROPERTY(P_LAYER, Int16, MCStack, Layer)
-	DEFINE_RW_OBJ_NON_EFFECTIVE_PROPERTY(P_FILE_NAME, OptionalString, MCStack, FileName)
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_FILE_NAME, OptionalString, MCStack, FileName)
-	DEFINE_RW_OBJ_PROPERTY(P_SAVE_COMPRESSED, Bool, MCStack, SaveCompressed)
-	DEFINE_RW_OBJ_PROPERTY(P_CANT_ABORT, Bool, MCStack, CantAbort)
-	DEFINE_RW_OBJ_PROPERTY(P_CANT_DELETE, Bool, MCStack, CantDelete)
-	DEFINE_RW_OBJ_ENUM_PROPERTY(P_STYLE, InterfaceStackStyle, MCStack, Style)
-	DEFINE_RW_OBJ_PROPERTY(P_CANT_MODIFY, Bool, MCStack, CantModify)
-	DEFINE_RW_OBJ_PROPERTY(P_CANT_PEEK, Bool, MCStack, CantPeek)
-	DEFINE_RW_OBJ_PROPERTY(P_DESTROY_STACK, Bool, MCStack, DestroyStack)
-	DEFINE_RW_OBJ_PROPERTY(P_DESTROY_WINDOW, Bool, MCStack, DestroyWindow)
-    DEFINE_RW_OBJ_PROPERTY(P_DYNAMIC_PATHS, Bool, MCStack, DynamicPaths)
-	DEFINE_RW_OBJ_PROPERTY(P_ALWAYS_BUFFER, Bool, MCStack, AlwaysBuffer)
-	DEFINE_RW_OBJ_PROPERTY(P_LABEL, String, MCStack, Label)
-	DEFINE_RW_OBJ_PROPERTY(P_UNICODE_LABEL, BinaryString, MCStack, UnicodeLabel)
-
-	DEFINE_RW_OBJ_PROPERTY(P_CLOSE_BOX, Bool, MCStack, CloseBox)
-	DEFINE_RW_OBJ_PROPERTY(P_ZOOM_BOX, Bool, MCStack, ZoomBox)
-	DEFINE_RW_OBJ_PROPERTY(P_DRAGGABLE, Bool, MCStack, Draggable)
-	DEFINE_RW_OBJ_PROPERTY(P_COLLAPSE_BOX, Bool, MCStack, CollapseBox)
-	DEFINE_RW_OBJ_PROPERTY(P_LIVE_RESIZING, Bool, MCStack, LiveResizing)
-	DEFINE_RW_OBJ_PROPERTY(P_SYSTEM_WINDOW, Bool, MCStack, SystemWindow)
-	DEFINE_RW_OBJ_PROPERTY(P_METAL, Bool, MCStack, Metal)
-	DEFINE_RW_OBJ_PROPERTY(P_SHADOW, Bool, MCStack, WindowShadow)
-	DEFINE_RW_OBJ_PROPERTY(P_RESIZABLE, Bool, MCStack, Resizable)
-
-    // AL-2014-05-26: [[ Bug 12510 ]] Stack decoration synonyms not implemented in 7.0
-    DEFINE_RW_OBJ_PROPERTY(P_MAXIMIZE_BOX, Bool, MCStack, ZoomBox)
-	DEFINE_RW_OBJ_PROPERTY(P_MINIMIZE_BOX, Bool, MCStack, CollapseBox)
-    
-	DEFINE_RW_OBJ_PROPERTY(P_MIN_WIDTH, UInt16, MCStack, MinWidth)
-	DEFINE_RW_OBJ_PROPERTY(P_MAX_WIDTH, UInt16, MCStack, MaxWidth)
-	DEFINE_RW_OBJ_PROPERTY(P_MIN_HEIGHT, UInt16, MCStack, MinHeight)
-	DEFINE_RW_OBJ_PROPERTY(P_MAX_HEIGHT, UInt16, MCStack, MaxHeight)
-
-	DEFINE_RO_OBJ_PROPERTY(P_RECENT_NAMES, String, MCStack, RecentNames)
-	DEFINE_RO_OBJ_PROPERTY(P_RECENT_CARDS, String, MCStack, RecentCards)
-
-	DEFINE_RW_OBJ_PROPERTY(P_ICONIC, Bool, MCStack, Iconic)
-	DEFINE_RW_OBJ_PROPERTY(P_START_UP_ICONIC, Bool, MCStack, StartUpIconic)
-	DEFINE_RW_OBJ_PROPERTY(P_ICON, UInt16, MCStack, Icon)
-
-	DEFINE_RO_OBJ_PROPERTY(P_OWNER, OptionalString, MCStack, Owner)
-	DEFINE_RW_OBJ_PROPERTY(P_MAIN_STACK, String, MCStack, MainStack)
-	DEFINE_RW_OBJ_PROPERTY(P_SUBSTACKS, OptionalString, MCStack, Substacks)
-
-	DEFINE_RO_OBJ_PROPERTY(P_BACKGROUND_NAMES, String, MCStack, BackgroundNames)
-	DEFINE_RO_OBJ_PROPERTY(P_BACKGROUND_IDS, String, MCStack, BackgroundIds)
-	DEFINE_RO_OBJ_PROPERTY(P_SHARED_GROUP_NAMES, String, MCStack, SharedGroupNames)
-	DEFINE_RO_OBJ_PROPERTY(P_SHARED_GROUP_IDS, String, MCStack, SharedGroupIds)
-	DEFINE_RO_OBJ_LIST_PROPERTY(P_CARD_IDS, LinesOfLooseUInt, MCStack, CardIds)
-	DEFINE_RO_OBJ_LIST_PROPERTY(P_CARD_NAMES, LinesOfString, MCStack, CardNames)
-
-	DEFINE_RW_OBJ_PROPERTY(P_EDIT_BACKGROUND, Bool, MCStack, EditBackground)
-	DEFINE_RW_OBJ_PROPERTY(P_EXTERNALS, String, MCStack, Externals)
-	DEFINE_RO_OBJ_PROPERTY(P_EXTERNAL_COMMANDS, OptionalString, MCStack, ExternalCommands)
-	DEFINE_RO_OBJ_PROPERTY(P_EXTERNAL_FUNCTIONS, OptionalString, MCStack, ExternalFunctions)
-	DEFINE_RO_OBJ_PROPERTY(P_EXTERNAL_PACKAGES, OptionalString, MCStack, ExternalPackages)
-
-	DEFINE_RO_OBJ_PROPERTY(P_MODE, Int16, MCStack, Mode)
-	DEFINE_RW_OBJ_PROPERTY(P_WM_PLACE, Bool, MCStack, WmPlace)
-	DEFINE_RO_OBJ_PROPERTY(P_WINDOW_ID, UInt16, MCStack, WindowId)
-	DEFINE_RO_OBJ_PROPERTY(P_PIXMAP_ID, UInt16, MCStack, PixmapId)
-	DEFINE_RW_OBJ_PROPERTY(P_HC_ADDRESSING, Bool, MCStack, HcAddressing)
-	DEFINE_RO_OBJ_PROPERTY(P_HC_STACK, Bool, MCStack, HcStack)
-	DEFINE_RO_OBJ_PROPERTY(P_SIZE, UInt16, MCStack, Size)
-	DEFINE_RO_OBJ_PROPERTY(P_FREE_SIZE, UInt16, MCStack, FreeSize)
-	DEFINE_RW_OBJ_PROPERTY(P_LOCK_SCREEN, Bool, MCStack, LockScreen)
-
-	DEFINE_RW_OBJ_PROPERTY(P_STACK_FILES, String, MCStack, StackFiles)
-	DEFINE_RW_OBJ_PROPERTY(P_MENU_BAR, String, MCStack, MenuBar)
-	DEFINE_RW_OBJ_PROPERTY(P_EDIT_MENUS, Bool, MCStack, EditMenus)
-	DEFINE_RO_OBJ_PROPERTY(P_VSCROLL, Int32, MCStack, VScroll)
-	DEFINE_RO_OBJ_ENUM_PROPERTY(P_CHARSET, InterfaceCharset, MCStack, Charset)
-	DEFINE_RW_OBJ_PROPERTY(P_FORMAT_FOR_PRINTING, Bool, MCStack, FormatForPrinting)
-
-	DEFINE_RW_OBJ_NON_EFFECTIVE_CUSTOM_PROPERTY(P_LINK_COLOR, InterfaceNamedColor, MCStack, LinkColor)
-	DEFINE_RO_OBJ_EFFECTIVE_CUSTOM_PROPERTY(P_LINK_COLOR, InterfaceNamedColor, MCStack, LinkColor)
-	DEFINE_RW_OBJ_NON_EFFECTIVE_CUSTOM_PROPERTY(P_LINK_HILITE_COLOR, InterfaceNamedColor, MCStack, LinkHiliteColor)
-	DEFINE_RO_OBJ_EFFECTIVE_CUSTOM_PROPERTY(P_LINK_HILITE_COLOR, InterfaceNamedColor, MCStack, LinkHiliteColor)
-	DEFINE_RW_OBJ_NON_EFFECTIVE_CUSTOM_PROPERTY(P_LINK_VISITED_COLOR, InterfaceNamedColor, MCStack, LinkVisitedColor)
-	DEFINE_RO_OBJ_EFFECTIVE_CUSTOM_PROPERTY(P_LINK_VISITED_COLOR, InterfaceNamedColor, MCStack, LinkVisitedColor)
-	DEFINE_RW_OBJ_NON_EFFECTIVE_PROPERTY(P_UNDERLINE_LINKS, OptionalBool, MCStack, UnderlineLinks)
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_UNDERLINE_LINKS, Bool, MCStack, UnderlineLinks)
-
-	DEFINE_RW_OBJ_PROPERTY(P_WINDOW_SHAPE, UInt32, MCStack, WindowShape)
-	DEFINE_RO_OBJ_PROPERTY(P_SCREEN, Int16, MCStack, Screen)
-	DEFINE_RW_OBJ_PROPERTY(P_CURRENT_CARD, OptionalString, MCStack, CurrentCard)
-	DEFINE_RW_OBJ_PROPERTY(P_MODIFIED_MARK, Bool, MCStack, ModifiedMark)
-	DEFINE_RW_OBJ_PROPERTY(P_ACCELERATED_RENDERING, Bool, MCStack, AcceleratedRendering)
-
-	DEFINE_RW_OBJ_ENUM_PROPERTY(P_COMPOSITOR_TYPE, InterfaceCompositorType, MCStack, CompositorType)
-	DEFINE_RW_OBJ_PROPERTY(P_COMPOSITOR_CACHE_LIMIT, OptionalUInt32, MCStack, CompositorCacheLimit)
-    DEFINE_RW_OBJ_PROPERTY(P_COMPOSITOR_TILE_SIZE, OptionalUInt32, MCStack, CompositorTileSize)
-	DEFINE_RW_OBJ_NON_EFFECTIVE_PROPERTY(P_DEFER_SCREEN_UPDATES, Bool, MCStack, DeferScreenUpdates)
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_DEFER_SCREEN_UPDATES, Bool, MCStack, DeferScreenUpdates)
-    
-    DEFINE_RW_OBJ_PROPERTY(P_IGNORE_MOUSE_EVENTS, Bool, MCStack, IgnoreMouseEvents)
-
-    // OXT-Beyond: HyperCard's message order for a stack imported from HyperCard
-    DEFINE_RW_OBJ_PROPERTY(P_HYPERTALK_COMPATIBLE, Bool, MCStack, HyperTalkCompatible)
-    
-    DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_DECORATIONS, InterfaceDecoration, MCStack, Decorations)
-
-	DEFINE_UNAVAILABLE_OBJ_PROPERTY(P_SHOW_BORDER)
-	DEFINE_UNAVAILABLE_OBJ_PROPERTY(P_BORDER_WIDTH)
-	DEFINE_UNAVAILABLE_OBJ_PROPERTY(P_ENABLED)
-	DEFINE_UNAVAILABLE_OBJ_PROPERTY(P_DISABLED)
-	DEFINE_UNAVAILABLE_OBJ_PROPERTY(P_3D)
-	DEFINE_UNAVAILABLE_OBJ_PROPERTY(P_LOCK_LOCATION)
-	DEFINE_UNAVAILABLE_OBJ_PROPERTY(P_TOOL_TIP)
-	// MW-2012-03-13: [[ UnicodeToolTip ]] Stacks don't have tooltips.
-	DEFINE_UNAVAILABLE_OBJ_PROPERTY(P_UNICODE_TOOL_TIP)
-	DEFINE_UNAVAILABLE_OBJ_PROPERTY(P_LAYER)
-    
-   	// IM-2013-09-23: [[ FullscreenMode ]] Add stack fullscreenMode property
-    DEFINE_RW_OBJ_ENUM_PROPERTY(P_FULLSCREENMODE, InterfaceStackFullscreenMode, MCStack, FullscreenMode)
-    
-    DEFINE_RW_OBJ_PROPERTY(P_KEY, Any, MCStack, Key)
-    DEFINE_RW_OBJ_PROPERTY(P_PASSWORD, Any, MCStack, Password)
-    
-    // IM-2014-01-07: [[ StackScale ]] Add stack scalefactor property
-    DEFINE_RW_OBJ_PROPERTY(P_SCALE_FACTOR, Double, MCStack, ScaleFactor)
-    
-    // MERG-2015-08-31: [[ ScriptOnly ]] Add stack scriptOnly property
-    DEFINE_RW_OBJ_PROPERTY(P_SCRIPT_ONLY, Bool, MCStack, ScriptOnly)
-    
-    // MERG-2015-10-11: [[ DocumentFilename ]] Add stack documentFilename property
-    DEFINE_RW_OBJ_PROPERTY(P_DOCUMENT_FILENAME, String, MCStack, DocumentFilename)
-	
-	// IM-2016-02-26: [[ Bug 16244 ]] Add stack showInvisibles property
-	DEFINE_RW_OBJ_NON_EFFECTIVE_PROPERTY(P_SHOW_INVISIBLES, OptionalBool, MCStack, ShowInvisibleObjects)
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_SHOW_INVISIBLES, Bool, MCStack, ShowInvisibleObjects)
-    
-    DEFINE_RO_OBJ_PROPERTY(P_MIN_STACK_FILE_VERSION, String, MCStack, MinStackFileVersion)
-};
-
-MCObjectPropertyTable MCStack::kPropertyTable =
-{
-	&MCObject::kPropertyTable,
-	sizeof(kProperties) / sizeof(kProperties[0]),
-	&kProperties[0],
-	nil,
-};
-
-////////////////////////////////////////////////////////////////////////////////
-
 MCStack::MCStack()
     : savecard(),
       savecontrols(),
@@ -253,6 +105,7 @@ MCStack::MCStack()
 	cursor = None;
 	substacks = NULL;
 	cards = curcard = savecards = NULL;
+	m_own_card = nil;
 	controls = NULL;
 	editing = NULL;
 	aclips = NULL;
@@ -387,6 +240,7 @@ MCStack::MCStack(const MCStack &sref)
 	cursor = None;
 	substacks = NULL;
 	cards = curcard = savecards = NULL;
+	m_own_card = nil;
 	controls = NULL;
 	editing = NULL;
 	aclips = NULL;
@@ -451,6 +305,9 @@ MCStack::MCStack(const MCStack &sref)
 			newcard->setid(cptr->getid());
 			newcard->appendto(cards);
 			newcard->setparent(this);
+			// (A shared group that is ungrouped at the time is still on the other cards
+			// that it was on, but among no stack's controls, so the copy has none)
+			newcard->clean();
 			newcard->clonedata(cptr);
 			newcard->replacedata(NULL);
 			cptr = cptr->next();
@@ -569,25 +426,6 @@ MCStack::MCStack(const MCStack &sref)
     m_hypertalk_compatible = sref.m_hypertalk_compatible;
 }
 
-// OXT-Beyond: the stack that becomes the default when the default stack is
-// deleted. It was the top stack alone, and with no stack window open (an
-// engine run with -ui, or a standalone that has closed every window) there
-// is none, so the default stack was left empty and the next thing that used
-// it crashed (an access violation reading 0x8 on Windows: `create stack`,
-// `set the defaultStack` to it, `delete` it, then `go stack`, `the
-// defaultStack` or `the name of stack <file>`). Then the home stack, as
-// MCDispatch::destroystack already does. Where there is a top stack (the
-// IDE, a standalone with a window open) it is chosen, as before.
-static MCStack *MCStackDefaultAfterDelete(MCStack *p_deleted)
-{
-    if (MCtopstackptr)
-        return MCtopstackptr;
-    MCStack *t_home = MCdispatcher != nullptr ? MCdispatcher->gethome() : nullptr;
-    if (t_home == p_deleted)
-        return nullptr;
-    return t_home;
-}
-
 MCStack::~MCStack()
 {
 	flags &= ~F_DESTROY_STACK;
@@ -645,15 +483,7 @@ MCStack::~MCStack()
 	}
 	MCValueRelease(externalfiles);
 
-    if (MCtopstackptr.IsBoundTo(this))
-    {
-        MCtopstackptr = nil;
-        MCstacks->top(nil);
-    }
-    if (MCstaticdefaultstackptr.IsBoundTo(this))
-		MCstaticdefaultstackptr = MCStackDefaultAfterDelete(this);
-	if (MCdefaultstackptr.IsBoundTo(this))
-		MCdefaultstackptr = MCstaticdefaultstackptr;
+    MCCurrentStacksForget(this);
     delete[] needs; /* Allocated with new[] */
 	if (stackfiles != NULL)
 	{
@@ -692,7 +522,10 @@ MCStack::~MCStack()
 
     // Make sure we destroy the window
     if (window != nullptr)
+    {
+        MCDebugger::ForgetWindow(window);
         MCscreen->destroywindow(window);
+    }
 }
 
 Chunk_term MCStack::gettype() const
@@ -812,12 +645,20 @@ void MCStack::finishclosing(void)
 {
 	state &= ~CS_SUSPENDED;
 	
-	// (A handler of the messages about the focus may delete the stack, too)
+	// (A handler of the messages about the focus, or about what is selected, may delete the
+	// stack, too)
 	bool t_was_deleted;
 	t_was_deleted = isdeleted();
-	curcard->close();
+	getowncard()->close();
 	if (isdeleted() != t_was_deleted)
 		return;
+	// One that starts or stops to edit a group opens the card that is shown then. That is
+	// closed as well, without more messages
+	if (curcard->getopened())
+	{
+		MCMessagesLocked t_locked;
+		curcard->close();
+	}
 	
 	// MW-2011-09-12: [[ MacScroll ]] Clear the current scroll setting from the stack.
 	clearscroll();
@@ -837,9 +678,9 @@ void MCStack::finishclosing(void)
 	}
 	if (MCInputGetClickStack() == this)
 		MCInputSetClickStack(nil);
-	if (MCfocusedstackptr == this)
-		MCfocusedstackptr = nil;
-	MCstacks->remove(this);
+	if (MCFocusedStackGet() == this)
+		MCFocusedStackSet(nil);
+	MCOpenStacksRemove(this);
 	if (window != NULL && !(state & CS_FOREIGN_WINDOW))
 	{
 		MCscreen->closewindow(window);
@@ -880,8 +721,8 @@ void MCStack::kfocus()
 {
 	if (!opened || state & CS_IGNORE_CLOSE)
 		return;
-	MCstacks->top(this);
-	MCfocusedstackptr = this;
+	MCOpenStacksTop(this);
+	MCFocusedStackSet(this);
 
 	// MW-2007-09-11: [[ Bug 5139 ]] Don't add activity to recent cards if the stack is an
 	//   IDE stack.
@@ -894,7 +735,7 @@ void MCStack::kfocus()
         
         // We have just invoked script, so it is entirely possible that focus is now
         // 'elsewhere' - if the focused stack is not us, then do nothing.
-        if (MCfocusedstackptr != this)
+        if (MCFocusedStackGet() != this)
             return;
 
 		state &= ~CS_SUSPENDED;
@@ -906,9 +747,9 @@ void MCStack::kfocus()
 		if (gettool(this) == T_BROWSE)
 			curcard->kfocus();
 		updatemenubar();
-		if (hashandlers & HH_IDLE)
+		if (hasownhandler(HH_IDLE))
 			MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
-		if (curcard->gethashandlers() & HH_IDLE)
+		if (curcard->hasownhandler(HH_IDLE))
 			MCscreen->addtimer(curcard, MCM_idle, MCInterfaceRateSettings() . idle_rate);
 	}
 }
@@ -917,6 +758,8 @@ Boolean MCStack::kfocusnext(Boolean top)
 {
 	if (!opened || flags & F_CANT_MODIFY || gettool(this) != T_BROWSE)
 		return False;
+	// (A handler of what this sends may delete the stack)
+	MCObjectKeeper t_keeper(this);
 	Boolean done = curcard->kfocusnext(top);
 	
 	// MW-2014-03-12: [[ Bug 11914 ]] Only fiddle with scrolling and such
@@ -930,6 +773,8 @@ Boolean MCStack::kfocusprev(Boolean bottom)
 {
 	if (!opened || flags & F_CANT_MODIFY || gettool(this) != T_BROWSE)
 		return False;
+	// (A handler of what this sends may delete the stack)
+	MCObjectKeeper t_keeper(this);
 	Boolean done = curcard->kfocusprev(bottom);
 	
 	// MW-2014-03-12: [[ Bug 11914 ]] Only fiddle with scrolling and such
@@ -944,8 +789,8 @@ void MCStack::kunfocus()
 {
 	if (!(state & CS_KFOCUSED))
 		return;
-	if (MCfocusedstackptr == this)
-		MCfocusedstackptr = nil;
+	if (MCFocusedStackGet() == this)
+		MCFocusedStackSet(nil);
 	state &= ~CS_KFOCUSED;
 	m_view_keeps_window = false;
 	if (!opened)
@@ -954,7 +799,7 @@ void MCStack::kunfocus()
     
     // We have just invoked script, so we might be the focused stack again. So
     // if focused stack is us, then do nothing.
-    if (MCfocusedstackptr == this || isdeleted())
+    if (MCFocusedStackGet() == this || isdeleted())
         return;
     
 	state |= CS_SUSPENDED;
@@ -965,14 +810,19 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 {
 	if (!opened || state & CS_IGNORE_CLOSE)
 		return False;
+	// (A handler of what this sends may delete the card or the stack)
+	MCObjectKeeper t_keeper(this);
+	t_keeper.keep(curcard);
 	if (curcard->kdown(p_string, key))
 		return True;
+	if (isdeleted())
+		return False;
 	MCObject *optr;
 	switch (key)
 	{
 	case XK_Delete:
 		if (MCInputGetModifiers() & MS_MOD1)
-			return MCundos->undo();
+			return MCUndoPerform();
 		if (MCInputGetModifiers() & MS_SHIFT)
         {
 			if (MCImage *t_image = MCImage::getactive())
@@ -981,7 +831,7 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 				return True;
 			}
 			else
-				return MCselected->usercut();
+				return MCSelectedObjectsCutByKey();
         }
 
 		if (MCImage *t_image = MCImage::getactive())
@@ -989,18 +839,18 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 			t_image->delimage();
 			return True;
 		}
-		return MCselected->userdel();
+		return MCSelectedObjectsDeleteByKey();
 	case XK_BackSpace:
 		if (MCInputGetModifiers() & MS_MOD1)
-			return MCundos->undo();
+			return MCUndoPerform();
 		if (MCImage *t_image = MCImage::getactive())
 		{
 			t_image->delimage();
 			return True;
 		}
-		return MCselected->userdel();
+		return MCSelectedObjectsDeleteByKey();
 	case XK_osfUndo:
-		return MCundos->undo();
+		return MCUndoPerform();
 	case XK_osfCut:
 		if (MCImage *t_image = MCImage::getactive())
 		{
@@ -1008,7 +858,7 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 			return True;
 		}
 		else
-			return MCselected->usercut();
+			return MCSelectedObjectsCutByKey();
 	case XK_osfCopy:
 		if (MCImage *t_image = MCImage::getactive())
 		{
@@ -1016,14 +866,14 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 			return True;
 		}
 		else
-			return MCselected->usercopy();
+			return MCSelectedObjectsCopyByKey();
 	case XK_osfPaste:
-		MCdefaultstackptr = MCtopstackptr;
+		MCDefaultStackSet(MCTopStackGet());
 		return MCdispatcher -> dopaste(optr);
 	case XK_Insert:
 		if (MCInputGetModifiers() & MS_SHIFT)
 		{
-			MCdefaultstackptr = MCtopstackptr;
+			MCDefaultStackSet(MCTopStackGet());
 			return MCdispatcher -> dopaste(optr);
 		}
 		if (MCInputGetModifiers() & MS_CONTROL)
@@ -1032,7 +882,7 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 				t_image->copyimage();
 				return True;
 			}
-		return MCselected->usercopy();
+		return MCSelectedObjectsCopyByKey();
 	case XK_Left:
 		if (mode >= WM_PULLDOWN || !MCInterfaceControlSettings() . navigation_arrows)
 			return False;
@@ -1091,10 +941,10 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 				t_image->copyimage();
 				return True;
 			}
-			return MCselected->usercopy();
+			return MCSelectedObjectsCopyByKey();
 		case XK_V:
 		case XK_v:
-			MCdefaultstackptr = MCtopstackptr;
+			MCDefaultStackSet(MCTopStackGet());
 			return MCdispatcher -> dopaste(optr);
 		case XK_X:
 
@@ -1105,10 +955,10 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 				t_image->cutimage();
 				return True;
 			}
-			return MCselected->usercut();
+			return MCSelectedObjectsCutByKey();
 		case XK_Z:
 		case XK_z:
-			return MCundos->undo();
+			return MCUndoPerform();
 		}
 	uint2 i;
 	
@@ -1286,7 +1136,7 @@ void MCStack::timer(MCNameRef mptr, MCParameter *params)
 	}
 	else if (MCNameIsEqualToCaseless(mptr, MCM_idle))
 		{
-			if (opened && hashandlers & HH_IDLE && state & CS_KFOCUSED
+			if (opened && hasownhandler(HH_IDLE) && state & CS_KFOCUSED
 			        && getstack()->gettool(this) == T_BROWSE)
 			{
 				external_idle();
@@ -1377,7 +1227,7 @@ bool MCStack::isdeletable(bool p_check_flag)
 {
     // MW-2012-10-26: [[ Bug 9918 ]] If 'cantDelete' is set, then don't delete the stack. Also
     //   make sure we throw an error.
-    if (!parent || scriptdepth != 0 ||
+    if (!parent || getscriptdepth() != 0 ||
         (p_check_flag && getflag(F_S_CANT_DELETE)) ||
         MCdispatcher->gethome() == this || this -> isediting() ||
         MCdispatcher->getmenu() == this || MCMenusGetMenuObject() == this)
@@ -1443,8 +1293,16 @@ bool MCStack::isdeletable(bool p_check_flag)
 
 Boolean MCStack::dodel()
 {
-    MCscreen->ungrabpointer();
-    MCdispatcher->removemenu();
+    // When a menu is open it gets all events, until it closes. It can't do that any more when
+    // its button is in this stack, or when the stack is the menu, or one that an item of it has
+    // opened. The menu of anything else stays open: this may be a stack that a timer deletes
+    MCObject *t_menu = MCdispatcher->getmenu();
+    if (t_menu == nil || t_menu->getstack() == this || t_menu->hasmenu(this) ||
+        (opened && mode >= WM_PULLDOWN && mode <= WM_CASCADE))
+    {
+        MCscreen->ungrabpointer();
+        MCdispatcher->removemenu();
+    }
     
     setstate(True, CS_DELETE_STACK);
     
@@ -1460,6 +1318,8 @@ Boolean MCStack::dodel()
         close();
     }
     
+    attachedmenuisdeleted(this);
+    
     MCObjectDeletion t_deletion(this);
     if (MCObjectDeletion::sends(this, MCM_delete_stack))
     {
@@ -1473,16 +1333,20 @@ Boolean MCStack::dodel()
     if (isdeleted())
         return False;
     
-    // When the handler returns to close(), it can't do this any more
+    // When the handler returns to close(), it can't do this any more. (One of the
+    // messages about the focus that this sends may do the same once more)
     if (t_is_closing && opened)
+    {
         finishclosing();
+        if (isdeleted())
+            return False;
+    }
     
     // Nor can the card that setcard() is just leaving close itself, when this
     // happens in the last messages about its focus
     if (cards != NULL)
     {
-        Boolean t_old_lock = MClockmessages;
-        MClockmessages = True;
+        MCMessagesLocked t_locked;
         MCCard *t_card = cards;
         do
         {
@@ -1490,7 +1354,6 @@ Boolean MCStack::dodel()
             t_card = t_card -> next();
         }
         while (t_card != cards);
-        MClockmessages = t_old_lock;
     }
     
     notifyattachments(kMCStackAttachmentEventDeleting);
@@ -1523,9 +1386,7 @@ Boolean MCStack::del(bool p_check_flag)
         MCStack *t_substack = substacks;
         if (t_substack -> del(false))
         {
-            /* Schedule the substack for deletion - unlike a main stack we don't
-             * need to check for it being in the MCtodestroy list as only mainstacks
-             * can ever be in that list. */
+            /* Schedule the substack for deletion */
             t_substack->scheduledelete();
         }
         else if (!t_substack->isdeleted())
@@ -1606,15 +1467,7 @@ void MCStack::removereferences()
         MCUnreachable();
     }
     
-    if (MCtopstackptr == this)
-    {
-        MCtopstackptr = nil;
-        MCstacks->top(nil);
-    }
-    if (MCstaticdefaultstackptr == this)
-        MCstaticdefaultstackptr = MCStackDefaultAfterDelete(this);
-    if (MCdefaultstackptr == this)
-        MCdefaultstackptr = MCstaticdefaultstackptr;
+    MCCurrentStacksForget(this);
     
     // MW-2008-10-28: [[ ParentScripts ]] If this stack has its 'has parentscripts'
     //   flag set, flush the parentscripts table.
@@ -1678,7 +1531,7 @@ void MCStack::paste(void)
 	parent = MCdispatcher -> gethome();
 	MCdispatcher -> appendstack(this);
 
-	positionrel(MCdefaultstackptr->rect, OP_CENTER, OP_MIDDLE);
+	positionrel(MCDefaultStackGet()->rect, OP_CENTER, OP_MIDDLE);
 	open();
 }
 
@@ -1692,7 +1545,7 @@ MCStackHandle MCStack::getstack()
  * one passes its messages to (its mainstack, the home stack). */
 static bool MCStackIsOnDynamicPath(MCStack *p_stack)
 {
-	MCObject *t_object = MCdynamiccard -> getparent();
+	MCObject *t_object = MCMessagePathGetDynamicCard() -> getparent();
 	while (t_object != nil && t_object -> gettype() == CT_STACK)
 	{
 		if (t_object == p_stack)
@@ -1728,13 +1581,13 @@ Exec_stat MCStack::handle(Handler_type htype, MCNameRef message, MCParameter *pa
 	t_dynamic_after = false;
 	t_dynamic_card = false;
 	MCCardHandle t_static_card;
-	if (!MCdynamicpath || MCdynamiccard->getparent() == this)
+	if (!MCMessagePathIsDynamic() || MCMessagePathGetDynamicCard()->getparent() == this)
 	{
 		// OXT-Beyond: a message on its way up from a card of this stack, or
 		//   sent to the stack itself, goes on to the card of this stack that
 		//   a handler went to (below). The card it came up from, if it came
 		//   from one, is the card the message has already been through.
-		if (MCdynamicpath && ishypertalkcompatible() &&
+		if (MCMessagePathIsDynamic() && ishypertalkcompatible() &&
 			(passing_object == this ||
 			 (passing_object != nil && passing_object -> gettype() == CT_CARD)))
 		{
@@ -1763,8 +1616,8 @@ Exec_stat MCStack::handle(Handler_type htype, MCNameRef message, MCParameter *pa
 		// MW-2011-06-20:  If dynamic path is enabled, and this stack is not the parent
 		//   of the dynamic card then instead of passing through this stack, we pass
 		//   through the dynamic card (which will then pass through this stack).
-		MCdynamicpath = False;
-		stat = MCdynamiccard->handle(htype, message, params, this);
+		MCMessagePathEndDynamic();
+		stat = MCMessagePathGetDynamicCard()->handle(htype, message, params, this);
 		return stat;
 	}
 
@@ -1772,7 +1625,7 @@ Exec_stat MCStack::handle(Handler_type htype, MCNameRef message, MCParameter *pa
 	{
         // TODO[19681]: This can be removed when all engine messages are sent with
         // target.
-        bool t_target_was_valid = MCtargetptr.IsValid();
+        bool t_target_was_valid = MCMessagePathGetTarget().IsValid();
         
 		Exec_stat oldstat = stat;
 		stat = m_externals -> Handle(this, htype, message, params);
@@ -1780,7 +1633,7 @@ Exec_stat MCStack::handle(Handler_type htype, MCNameRef message, MCParameter *pa
 			stat = ES_PASS;
         if (stat == ES_PASS || stat == ES_NOT_HANDLED)
         {
-            if (t_target_was_valid && !MCtargetptr.IsValid())
+            if (t_target_was_valid && !MCMessagePathGetTarget().IsValid())
             {
                 stat = ES_NORMAL;
             }
@@ -1792,15 +1645,15 @@ Exec_stat MCStack::handle(Handler_type htype, MCNameRef message, MCParameter *pa
 	//   card, the message goes on from this stack, with no dynamic path.
 	if (t_dynamic_after && (stat == ES_PASS || stat == ES_NOT_HANDLED))
 	{
-		MCdynamicpath = False;
-		if (MCdynamiccard.IsValid())
+		MCMessagePathEndDynamic();
+		if (MCCard *t_dynamic = MCMessagePathGetDynamicCard())
 		{
 			Exec_stat oldstat = stat;
-			stat = MCdynamiccard->handle(htype, message, params, this);
+			stat = t_dynamic->handle(htype, message, params, this);
 			if (oldstat == ES_PASS && stat == ES_NOT_HANDLED)
 				stat = ES_PASS;
-			if (stat == ES_ERROR && !MCerrorptr)
-				MCerrorptr = this;
+			if (stat == ES_ERROR)
+				MCUncaughtErrorLeaves(this);
 			return stat;
 		}
 	}
@@ -1817,12 +1670,12 @@ Exec_stat MCStack::handle(Handler_type htype, MCNameRef message, MCParameter *pa
 	//   without one (in a standalone), it never reaches that card at all.
 	if (t_dynamic_card && (stat == ES_PASS || stat == ES_NOT_HANDLED))
 	{
-		MCdynamicpath = False;
-		if (MCdynamiccard.IsValid())
+		MCMessagePathEndDynamic();
+		if (MCCard *t_dynamic = MCMessagePathGetDynamicCard())
 		{
 			Exec_stat oldstat = stat;
-			stat = MCdynamiccard->handledynamic(htype, message, params,
-			                                    t_static_card.IsValid() ? t_static_card.Get() : nil);
+			stat = t_dynamic->handledynamic(htype, message, params,
+			                                t_static_card.IsValid() ? t_static_card.Get() : nil);
 			if (oldstat == ES_PASS && stat == ES_NOT_HANDLED)
 				stat = ES_PASS;
 		}
@@ -1854,8 +1707,8 @@ Exec_stat MCStack::handle(Handler_type htype, MCNameRef message, MCParameter *pa
 			stat = ES_PASS;
 	}
 
-	if (stat == ES_ERROR && !MCerrorptr)
-		MCerrorptr = this;
+	if (stat == ES_ERROR)
+		MCUncaughtErrorLeaves(this);
 
 	return stat;
 }
@@ -2216,7 +2069,7 @@ bool MCStack::haswindow(void)
 
 void MCStack::openwindow(Boolean p_override)
 {
-	if (MCModeMakeLocalWindows() && window != NULL)
+	if (window != NULL)
 	{
 		// IM-2014-09-23: [[ Bug 13349 ]] Sync geometry to window before opening.
 		view_update_geometry();

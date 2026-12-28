@@ -1,0 +1,313 @@
+/* Copyright (C) 2026 OXT-Beyond contributors.
+
+This file is part of OXT-Beyond.
+
+OXT-Beyond is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License v3 as published by the Free
+Software Foundation.
+
+OXT-Beyond is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
+
+#include "gtest/gtest.h"
+
+#include "prefix.h"
+
+#include "engine_with_objects.h"
+#include "printed_card.h"
+
+#include "printer.h"
+#include "startup.h"
+
+#include <iostream>
+
+#if defined(_WINDOWS_DESKTOP)
+#include "w32printer-drawing.h"
+#elif defined(TARGET_PLATFORM_MACOS_X)
+#include "osxprefix.h"
+#include "osxprinter-drawing.h"
+#endif
+
+// (Linux prints to a PDF, and the web and Android do as well: test_printed_drawing.cpp)
+#if (defined(_WINDOWS_DESKTOP) || defined(TARGET_PLATFORM_MACOS_X)) && !defined(MODE_SERVER)
+
+////////////////////////////////////////////////////////////////////////////////
+
+// What a card becomes on the paper of a printer of Windows or the Mac
+// (w32printer-drawing.cpp, osxprinter-drawing.cpp). The system draws it here into a picture
+// with four pixels to the point, which is compared with what the screen's code draws.
+//
+// The two can't be the same to the pixel: a line of the screen goes through the middle of a
+// point and Windows' through its corner, and each has its own way round a curve. So a pixel of
+// the one has to look like something that lies within three quarters of a point in the other,
+// but for a few at the end of a line or where two of them meet.
+
+using namespace printed_card;
+
+namespace
+{
+
+const uint32_t k_width = 40;
+const uint32_t k_height = 30;
+const uint32_t k_scale = 4;
+const int k_reach = 3;
+// (four square points)
+const int k_few = 64;
+
+#if defined(_WINDOWS_DESKTOP)
+
+CardPicture printed(const Drawing& p_draw)
+{
+	BITMAPINFO t_info;
+	memset(&t_info, 0, sizeof(t_info));
+	t_info . bmiHeader . biSize = sizeof(t_info . bmiHeader);
+	t_info . bmiHeader . biWidth = k_width * k_scale;
+	// (from the top down)
+	t_info . bmiHeader . biHeight = -(LONG)(k_height * k_scale);
+	t_info . bmiHeader . biPlanes = 1;
+	t_info . bmiHeader . biBitCount = 32;
+
+	CardPicture t_picture;
+	void *t_pixels = nullptr;
+	HDC t_dc = CreateCompatibleDC(NULL);
+	HBITMAP t_bitmap = CreateDIBSection(t_dc, &t_info, DIB_RGB_COLORS, &t_pixels, NULL, 0);
+	EXPECT_NE(t_bitmap, (HBITMAP)NULL);
+	if (t_bitmap != NULL)
+	{
+		HGDIOBJ t_old_bitmap = SelectObject(t_dc, t_bitmap);
+		memset(t_pixels, 0xff, k_width * k_height * k_scale * k_scale * 4);
+		{
+			MCGDIMetaContext t_card(MCRectangleMake(0, 0, k_width, k_height));
+			p_draw(t_card);
+			// (Paper is measured in points. The little that is added is for the division.)
+			MCPrinterRectangle t_paper = {0, 0,
+				k_width * k_scale * 72.0 / GetDeviceCaps(t_dc, LOGPIXELSX) + 0.01, k_height * k_scale * 72.0 / GetDeviceCaps(t_dc, LOGPIXELSY) + 0.01};
+			t_card . render(t_dc, MCPrinterRectangle{0, 0, k_width, k_height}, t_paper);
+		}
+		GdiFlush();
+		t_picture = picture(k_width * k_scale, k_height * k_scale, t_pixels);
+		SelectObject(t_dc, t_old_bitmap);
+		DeleteObject(t_bitmap);
+	}
+	DeleteDC(t_dc);
+	return t_picture;
+}
+
+#else
+
+CardPicture printed(const Drawing& p_draw)
+{
+	std::vector<uint32_t> t_pixels(k_width * k_height * k_scale * k_scale, 0xffffffff);
+
+	CGColorSpaceRef t_colours = CGColorSpaceCreateDeviceRGB();
+	CGContextRef t_paper = CGBitmapContextCreate(&t_pixels[0], k_width * k_scale, k_height * k_scale, 8, k_width * k_scale * 4, t_colours, (uint32_t)kCGImageAlphaNoneSkipFirst | (uint32_t)kCGBitmapByteOrder32Host);
+	CGColorSpaceRelease(t_colours);
+	EXPECT_NE(t_paper, (CGContextRef)nullptr);
+	if (t_paper != nullptr)
+	{
+		CGContextScaleCTM(t_paper, k_scale, k_scale);
+		// (How soft the pixels of a picture get on paper is for the printer to say)
+		CGContextSetInterpolationQuality(t_paper, kCGInterpolationNone);
+		{
+			MCQuartzMetaContext t_card(MCRectangleMake(0, 0, k_width, k_height), k_width, k_height);
+			p_draw(t_card);
+			t_card . render(t_paper, MCPrinterRectangle{0, 0, k_width, k_height}, MCPrinterRectangle{0, 0, k_width, k_height}, true);
+		}
+		CGContextFlush(t_paper);
+		CGContextRelease(t_paper);
+	}
+	return picture(k_width * k_scale, k_height * k_scale, &t_pixels[0]);
+}
+
+#endif
+
+// How many pixels of a picture have one of the three colours lighter or darker than all that
+// lies around their place in the other one. (What would lie around those at the edge isn't in
+// the picture. Windows, for one, fills a rectangle only up to the pixel before its last one.)
+int strange_pixels(const CardPicture& p_picture, const CardPicture& p_other, std::string& x_first)
+{
+	int t_count = 0;
+	for(int y = k_reach; y < (int)p_picture . height - k_reach; y++)
+		for(int x = k_reach; x < (int)p_picture . width - k_reach; x++)
+			for(int t_shift = 0; t_shift <= 16; t_shift += 8)
+			{
+				int t_least = 255, t_most = 0;
+				for(int v = y - k_reach; v <= y + k_reach; v++)
+					for(int u = x - k_reach; u <= x + k_reach; u++)
+					{
+						int t_value = p_other . pixels[v * p_other . width + u] >> t_shift & 255;
+						t_least = MCMin(t_least, t_value);
+						t_most = MCMax(t_most, t_value);
+					}
+				int t_value = p_picture . pixels[y * p_picture . width + x] >> t_shift & 255;
+				if (t_value >= t_least - 24 && t_value <= t_most + 24)
+					continue;
+				if (t_count++ == 0)
+				{
+					char t_text[64];
+					snprintf(t_text, sizeof(t_text), " (%06x at %d,%d)", p_picture . pixels[y * p_picture . width + x] & 0xffffff, x, y);
+					x_first += t_text;
+				}
+				break;
+			}
+	return t_count;
+}
+
+// Empty if the paper has what the screen shows
+std::string unlike(const Drawing& p_draw)
+{
+	// (As every card, it begins with its own colour, which what is seen through or has an ink
+	// is mixed with)
+	Drawing t_card = [&p_draw](MCContext& x_card)
+	{
+		draw_with_defaults(x_card, [](MCContext& c)
+		{
+			c . setforeground(colour_of(255, 255, 255));
+			c . fillrect(MCRectangleMake(0, 0, k_width, k_height), false);
+		});
+		draw_with_defaults(x_card, p_draw);
+	};
+	CardPicture t_paper = printed(t_card), t_screen = shown(t_card);
+	if (t_paper . pixels . size() != t_screen . pixels . size())
+		return "no picture";
+
+	std::string t_too_much, t_missing;
+	int t_too_much_count = strange_pixels(t_paper, t_screen, t_too_much);
+	int t_missing_count = strange_pixels(t_screen, t_paper, t_missing);
+	if (t_too_much_count <= k_few && t_missing_count <= k_few)
+		return "";
+	return std::to_string(t_too_much_count) + " pixels of the paper are strange to the screen" + t_too_much + ", and " +
+		std::to_string(t_missing_count) + " of the screen to the paper" + t_missing;
+}
+
+class printer_drawing: public EngineWithObjects
+{
+protected:
+	void SetUp() override
+	{
+		EngineWithObjects::SetUp();
+		// (As in an engine that is started with -ui: Windows takes the device context of a
+		// picture from the screen if there is one, and that of these tests has none)
+		m_has_ui = MCStartupHasUI();
+		MCStartupSetHasUI(false);
+	}
+
+	void TearDown() override
+	{
+		MCStartupSetHasUI(m_has_ui);
+		EngineWithObjects::TearDown();
+	}
+
+private:
+	bool m_has_ui = true;
+};
+
+} // namespace
+
+////////////////////////////////////////////////////////////////////////////////
+
+// What a Mac prints otherwise, as LiveCode 9.6.3 does: a gradient is the plain colour of what
+// has it, and the colours of a pattern are taken for those of another colour space. (Windows
+// gets a graphic with a gradient as a picture.)
+bool is_known(const std::string& p_name)
+{
+#if defined(TARGET_PLATFORM_MACOS_X)
+	return p_name == "gradients" || p_name == "a pattern" || p_name == "a pattern, and then a colour";
+#else
+	return false;
+#endif
+}
+
+TEST_F(printer_drawing, paper_has_what_the_screen_shows)
+{
+	CardDrawings t_card;
+	for(auto& t_drawing : t_card . drawings)
+	{
+		std::string t_name = t_drawing . name;
+		std::string t_unlike = unlike([&](MCContext& c)
+		{
+			// (A graphic with a gradient is a group on a printer, see MCGraphic::draw)
+			c . begin(t_name == "gradients");
+			t_drawing . draw(c);
+			c . end();
+		});
+		if (!is_known(t_name))
+			EXPECT_EQ(t_unlike, "") << t_name;
+		else if (t_unlike != "")
+			std::cout << "printed otherwise: " << t_name << ": " << t_unlike << std::endl;
+	}
+}
+
+// The comparison does see what it is there for
+TEST_F(printer_drawing, a_line_too_many_is_seen)
+{
+	bool t_on_screen = false;
+	EXPECT_NE(unlike([&t_on_screen](MCContext& c)
+	{
+		c . setforeground(k_red);
+		c . drawline(5, 5, 30, 5);
+		// (The paper comes first)
+		if (t_on_screen)
+			c . drawline(5, 15, 30, 15);
+		t_on_screen = true;
+	}), "");
+}
+
+// A line goes once round a closed polygon, with a corner where it began
+TEST_F(printer_drawing, corners)
+{
+	for(bool t_closed : {false, true})
+		for(double t_limit : {1.0, 2.0, 10.0})
+			EXPECT_EQ(unlike([=](MCContext& c)
+			{
+				MCPoint t_points[] = {{6, 24}, {20, 6}, {34, 24}};
+				c . setlineatts(4, LineSolid, CapButt, JoinMiter);
+				c . setmiterlimit((MCGFloat)t_limit);
+				c . drawlines(t_points, 3, t_closed);
+			}), "") << (t_closed ? "closed" : "open") << ", miterLimit " << t_limit;
+}
+
+// (An odd number of dashes and gaps goes round twice, and a system has room for a few of them)
+TEST_F(printer_drawing, dashes)
+{
+	std::vector<uint8_t> t_many(20, 2);
+	const std::vector<uint8_t> k_dashes[] = {{5}, {8, 3}, {8, 3, 2}, {1, 2, 3, 4, 5, 6}, t_many};
+	for(const std::vector<uint8_t>& t_dashes : k_dashes)
+		for(uint32_t t_from : {0u, 4u})
+		{
+#if defined(_WINDOWS_DESKTOP)
+			// (Windows' own pen goes round a rectangle the other way, from its other upper
+			// corner. What that pen can't do is a picture of what the screen shows.)
+			bool t_round_a_rectangle = t_from != 0 || t_dashes . size() > 16;
+#else
+			bool t_round_a_rectangle = true;
+#endif
+			EXPECT_EQ(unlike([&](MCContext& c)
+			{
+				c . setforeground(k_blue);
+				c . setdashes(t_from, &t_dashes[0], (uint32_t)t_dashes . size());
+				c . setlineatts(3, LineOnOffDash, CapButt, JoinMiter);
+				c . setmiterlimit(10);
+				c . drawline(3, 5, 37, 5);
+				if (t_round_a_rectangle)
+					c . drawrect(MCRectangleMake(4, 12, 30, 14), true);
+			}), "") << t_dashes . size() << " dashes, from " << t_from;
+		}
+}
+
+TEST_F(printer_drawing, one_page_after_another)
+{
+	Drawing t_square = [](MCContext& c) { c . setforeground(k_red); c . fillrect(MCRectangleMake(10, 10, 12, 10), false); };
+	Drawing t_lines = [](MCContext& c) { c . setlineatts(3, LineSolid, CapButt, JoinMiter); c . setmiterlimit(10); c . drawrect(MCRectangleMake(3, 3, 30, 20), true); };
+	// Nothing of a page is left for the next one: no colour, no line and no part of the paper
+	EXPECT_EQ(unlike(t_square), "");
+	EXPECT_EQ(unlike(t_lines), "");
+	EXPECT_EQ(unlike(t_square), "");
+}
+
+#endif

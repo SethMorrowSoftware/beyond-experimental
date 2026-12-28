@@ -28,6 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "dispatch.h"
 #include "stack.h"
 #include "card.h"
@@ -281,16 +282,8 @@ void MCScreenDC::processdesktopchanged(bool p_notify, bool p_update_fonts)
 
 	updatedisplayinfo(t_changed);
 
-	if (t_changed && (backdrop_active || backdrop_hard))
-	{
-		// The workarea is in logical coordinates but SetWindowPos wants
-		// physical screen pixels, so convert it as initialisebackdrop does;
-		// otherwise the backdrop came out the wrong size and in the wrong
-		// place at 125% or 150% scaling after a display change.
-		MCRectangle t_screen_rect;
-		t_screen_rect = logicaltoscreenrect(getdisplays() . get_main() . workarea);
-		SetWindowPos(backdrop_window, NULL, t_screen_rect . x, t_screen_rect . y, t_screen_rect . width, t_screen_rect . height, 0);
-	}
+	if (t_changed && backdrop_active)
+		placebackdrop();
 
     // Force a recompute of fonts as they may have changed
 	if (p_update_fonts)
@@ -298,6 +291,6 @@ void MCScreenDC::processdesktopchanged(bool p_notify, bool p_update_fonts)
     //MCRedrawDirtyScreen();
     
 	// OXT-Beyond: (without a stack there is nobody to tell)
-	if (p_notify && t_changed && MCdefaultstackptr != NULL)
-		MCscreen -> delaymessage(MCdefaultstackptr -> getcurcard(), MCM_desktop_changed);
+	if (p_notify && t_changed && MCDefaultStackGet() != NULL)
+		MCscreen -> delaymessage(MCDefaultStackGet() -> getcurcard(), MCM_desktop_changed);
 }

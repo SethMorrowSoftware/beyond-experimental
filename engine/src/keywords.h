@@ -81,12 +81,15 @@ class MCIf : public MCStatement
 	MCExpression *cond;
 	MCStatement *thenstatements;
 	MCStatement *elsestatements;
+	// OXT-Beyond: whether there is an "if" in it, which can have another in it
+	bool m_has_if;
 public:
 	MCIf()
 	{
 		cond = NULL;
 		thenstatements = NULL;
 		elsestatements = NULL;
+		m_has_if = false;
 	}
 	~MCIf();
 	virtual Parse_stat parse(MCScriptPoint &);
@@ -151,14 +154,23 @@ public:
 	virtual uint4 linecount();
 };
 
+// OXT-Beyond: A case of a switch: what is compared, and the number of the
+//   statements before it.
+struct MCSwitchCase
+{
+	MCExpression *value;
+	uindex_t offset;
+};
+
 class MCSwitch : public MCStatement
 {
 	MCExpression *cond;
-	MCExpression **cases;
+	MCSwitchCase *cases;
 	MCStatement *statements;
-	uint2 *caseoffsets;
-	int2 defaultcase;
-	uint2 ncases;
+	// (The number of the statements before it, or -1.)
+	index_t defaultcase;
+	uindex_t ncases;
+	uindex_t m_case_room;
 public:
 	MCSwitch()
 	{
@@ -166,8 +178,8 @@ public:
 		cases = NULL;
 		statements = NULL;
 		defaultcase = -1;
-		caseoffsets = NULL;
 		ncases = 0;
+		m_case_room = 0;
 	}
 	~MCSwitch();
 	virtual Parse_stat parse(MCScriptPoint &sp);

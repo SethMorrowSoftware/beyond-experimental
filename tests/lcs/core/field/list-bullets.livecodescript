@@ -19,7 +19,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 /*
 The bullet of a list is one letter. The engine drew two, the second the zero
 that ends the string which it has for the bullet (MCParagraph::draw,
-engine/src/paragraf.cpp). In a browser that was a replacement sign (U+FFFD)
+engine/src/fieldtext-painting.cpp). In a browser that was a replacement sign (U+FFFD)
 behind every bullet, in a font that has nothing for a zero, as Arimo has not.
 */
 

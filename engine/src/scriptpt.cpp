@@ -29,21 +29,17 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "hndlrlst.h"
 #include "handler.h"
-#include "cmds.h"
-#include "visual.h"
 #include "keywords.h"
-#include "property.h"
-#include "chunk.h"
-#include "funcs.h"
 #include "operator.h"
+#include "operatorchain.h"
 #include "literal.h"
 #include "newobj.h"
 #include "mcerror.h"
 #include "util.h"
 #include "variable.h"
 
-#include "globals.h"
 #include "engine-settings.h"
+#include "callstack.h"
 
 #define LOWERED_PAD 64
 
@@ -114,6 +110,14 @@ static const unichar_t open_comment[] = {'<', '!', '-', '-'};
 static const unichar_t close_comment[] = {'-', '-', '>'};
 static const unichar_t rev_tag[] = {'r','e','v'};
 static const unichar_t livecode_tag[] = {'l','i','v', 'e', 'c', 'o', 'd', 'e'};
+
+// OXT-Beyond: whether p_text is what comes next in a script. Fewer characters
+// than it has may be left before p_end: what is behind that is not the script's.
+template <size_t N>
+static bool comes_next(const unichar_t *p_next, const unichar_t *p_end, const unichar_t (&p_text)[N])
+{
+	return size_t(p_end - p_next) >= N && MCMemoryCompare(p_next, p_text, sizeof(p_text)) == 0;
+}
 
 MCScriptPoint::MCScriptPoint(MCObject *o, MCHandlerlist *hl, MCDataRef s)
 {
@@ -337,6 +341,12 @@ void MCScriptPoint::cleartoken(void)
 bool MCScriptPoint::token_is_cstring(const char *p_cstring)
 {
 	return MCStringIsEqualToCString(gettoken_stringref(), p_cstring, kMCCompareCaseless);
+}
+
+bool MCScriptPoint::token_is_microseconds(void)
+{
+	return token_is_cstring("microseconds") || token_is_cstring("microsecond")
+		|| token_is_cstring("microsecs") || token_is_cstring("microsec");
 }
 
 MCNameRef MCScriptPoint::gettoken_nameref(void)
@@ -773,7 +783,7 @@ Parse_stat MCScriptPoint::next(Symbol_type &type)
 	if ((stat = skip_space()) != PS_NORMAL)
 	{
 		if (stat == PS_ERROR)
-			MCperror->add(PE_PARSE_BADCHAR, *this);
+			adderror(PE_PARSE_BADCHAR);
 		token.setstring((const char *)curptr);
 		return stat;
 	}
@@ -837,7 +847,7 @@ Parse_stat MCScriptPoint::next(Symbol_type &type)
                 {
                     if (newtype == ST_EOL || newtype == ST_EOF)
                     {
-                        MCperror->add(PE_PARSE_BADLIT, *this);
+                        adderror(PE_PARSE_BADLIT);
                         return PS_ERROR;
                     }
                     else
@@ -1210,7 +1220,7 @@ Parse_stat MCScriptPoint::readtext(const unichar_t *p_startptr)
 	}
 	if (t_closer == nil)
 	{
-		MCperror -> add(PE_PARSE_BADLIT, t_line, t_pos);
+		adderror(PE_PARSE_BADLIT, t_line, t_pos);
 		MCNewSyntax::TextFailed();
 		return PS_ERROR;
 	}
@@ -1239,7 +1249,7 @@ Parse_stat MCScriptPoint::readtext(const unichar_t *p_startptr)
 				t_char++;
 			if (t_char != t_end)
 			{
-				MCperror -> add(PE_PARSE_BADLIT, t_line, t_pos);
+				adderror(PE_PARSE_BADLIT, t_line, t_pos);
 				MCNewSyntax::TextFailed();
 				return PS_ERROR;
 			}
@@ -1322,14 +1332,14 @@ Parse_stat MCScriptPoint::next(Symbol_type &type)
 		t_in_comment = false;
 		while(*curptr != '\0')
 		{
-			if (!t_in_comment && (MCMemoryCompare(curptr, open_comment, sizeof(open_comment)) == 0))
+			if (!t_in_comment && comes_next(curptr, endptr, open_comment))
 			{
 				pos += 4;
 				advance(4);
 				t_in_comment = true;
 				continue;
 			}
-			else if (t_in_comment && (MCMemoryCompare(curptr, close_comment, sizeof(close_comment)) == 0))
+			else if (t_in_comment && comes_next(curptr, endptr, close_comment))
 			{
 				pos += 3;
 				advance(3);
@@ -1338,7 +1348,7 @@ Parse_stat MCScriptPoint::next(Symbol_type &type)
 			}
 			else if (!t_in_comment && getcurrent() == '<' && getnext() == '?')
 			{
-				if (MCMemoryCompare(curptr + 2, rev_tag, sizeof(rev_tag)) == 0)
+				if (comes_next(curptr + 2, endptr, rev_tag))
 				{
 					t_tag_length = 5;
 					break;
@@ -1348,7 +1358,7 @@ Parse_stat MCScriptPoint::next(Symbol_type &type)
 					t_tag_length = 4;
 					break;
 				}
-				else if (MCMemoryCompare(curptr + 2, livecode_tag, sizeof(livecode_tag)) == 0)
+				else if (comes_next(curptr + 2, endptr, livecode_tag))
 				{
 					t_tag_length = 10;
 					break;
@@ -1405,7 +1415,7 @@ Parse_stat MCScriptPoint::next(Symbol_type &type)
 	if ((stat = skip_space()) != PS_NORMAL)
 	{
 		if (stat == PS_ERROR)
-			MCperror->add(PE_PARSE_BADCHAR, *this);
+			adderror(PE_PARSE_BADCHAR);
 		token.setstring((const char *)curptr);
 		return stat;
 	}
@@ -1485,7 +1495,7 @@ Parse_stat MCScriptPoint::next(Symbol_type &type)
 			{
 				if (newtype == ST_EOL || newtype == ST_EOF)
 				{
-					MCperror->add(PE_PARSE_BADLIT, *this);
+					adderror(PE_PARSE_BADLIT);
 					return PS_ERROR;
 				}
 				else
@@ -1597,6 +1607,43 @@ Parse_stat MCScriptPoint::lookup(Script_point t, const LT *&dlt)
 		}
 	}
 	return PS_NO_MATCH;
+}
+
+struct Property_Override
+{
+	LT lt;
+	Properties property;
+};
+
+// List of syntax marks that should be interpreted as properties (if preceded by "the")
+static const Property_Override property_overrides[] =
+{
+	{{"url", TT_CHUNK, CT_URL}, P_URL},
+};
+static const uint32_t property_overrides_size = ELEMENTS(property_overrides);
+
+bool lookup_property_override(const LT&p_lt, Properties &r_property)
+{
+	for (uint32_t i = 0; i < property_overrides_size; i++)
+		if (p_lt.type == property_overrides[i].lt.type && p_lt.which == property_overrides[i].lt.which)
+		{
+			r_property = property_overrides[i].property;
+			return true;
+		}
+	
+	return false;
+}
+
+bool lookup_property_override_name(uint16_t p_property, MCNameRef &r_name)
+{
+	for (uint32_t i = 0; i < property_overrides_size; i++)
+		if (property_overrides[i].property == p_property)
+        {
+            r_name = MCNAME(property_overrides[i].lt.token);
+            return true;
+        }
+	
+	return false;
 }
 
 bool MCScriptPoint::lookupconstantintable(int& r_position)
@@ -1776,8 +1823,7 @@ MCExpression *MCScriptPoint::insertbinop(MCExpression *nfact,
 	if (cfact == NULL)
 	{
 		delete nfact;
-		MCperror->add
-		(PE_EXPRESSION_NOLFACT, *this);
+		adderror(PE_EXPRESSION_NOLFACT);
 		return NULL;
 	}
 	if (nfact->getrank() > cfact->getrank())
@@ -1811,34 +1857,56 @@ MCExpression *MCScriptPoint::insertbinop(MCExpression *nfact,
 	return nfact;
 }
 
+bool MCScriptPoint::istoodeep(void *p_here)
+{
+	if (!MCCallStackIsNearlyFull(p_here))
+		return false;
+	adderror(PE_OUTOFMEMORY);
+	return true;
+}
+
+// OXT-Beyond: Where an expression ends that has so many tokens. A long row of operators can
+//   take more of the stack than there is. (Each comes with an operand.)
+static Parse_stat MCScriptEndExpression(MCExpression *&x_expression, uindex_t p_token_count)
+{
+	if (p_token_count > 2 * MCOperatorChain::kMostOnStack && x_expression != nil)
+		MCOperatorChain::Shorten(x_expression);
+	return PS_NORMAL;
+}
+
 Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
                                    MCExpression **top)
 {
+	if (istoodeep())
+		return PS_ERROR;
+
 	Symbol_type type;
 	const LT *te;
 	MCExpression *newfact = NULL;
 	MCExpression *curfact = NULL;
 	Boolean doingthe = False;
 	Boolean needfact = True;
-	uint2 depth = 0;
+	uindex_t depth = 0;
+	uindex_t t_token_count = 0;
 	MCScriptPoint thesp(*this);
 	Parse_stat pstat;
 	Boolean litems = items;
 
 	while (True)
 	{
+		t_token_count += 1;
 		if (next(type) != PS_NORMAL)
 		{
 			if (needfact)
 			{
-				MCperror->add(PE_EXPRESSION_NOFACT, *this);
+				adderror(PE_EXPRESSION_NOFACT);
 				return PS_ERROR;
 			}
 			else if (depth == 0)
-					return PS_NORMAL;
+					return MCScriptEndExpression(*top, t_token_count);
 				else
 				{
-					MCperror->add(PE_EXPRESSION_NORPAR, *this);
+					adderror(PE_EXPRESSION_NORPAR);
 					return PS_ERROR;
 				}
 		}
@@ -1848,7 +1916,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 			token_is_cstring(":"))
 		{
 			backup();
-			return PS_NORMAL;
+			return MCScriptEndExpression(*top, t_token_count);
 		}
 		// OXT-Beyond: HyperXTalk's "matches wildcard" and "matches regex"
 		// operators (MCMatches). "matches" is no keyword, so variables,
@@ -1887,7 +1955,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 			newfact = new (nothrow) MCAsType;
 			if (newfact == nil)
 			{
-				MCperror->add(PE_OUTOFMEMORY, *this);
+				adderror(PE_OUTOFMEMORY);
 				return PS_ERROR;
 			}
 			if (newfact->parse(*this, doingthe) == PS_ERROR)
@@ -1910,11 +1978,11 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 			if (depth == 0)
 			{
 				backup();
-				return PS_NORMAL;
+				return MCScriptEndExpression(*top, t_token_count);
 			}
 			else
 			{
-				MCperror->add(PE_EXPRESSION_WANTRPAR, *this);
+				adderror(PE_EXPRESSION_WANTRPAR);
 				return PS_ERROR;
 			}
 		}
@@ -1930,7 +1998,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
             real8 nvalue;
             if (!MCTypeConvertStringToReal(gettoken_stringref(), nvalue, false))
 			{
-				MCperror->add(PE_EXPRESSION_NOTLITERAL, *this);
+				adderror(PE_EXPRESSION_NOTLITERAL);
 				return PS_ERROR;
             }
 
@@ -1951,7 +2019,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 			{
 				if (needfact)
 				{
-					MCperror->add(PE_EXPRESSION_DOUBLEBINOP, *this);
+					adderror(PE_EXPRESSION_DOUBLEBINOP);
 					return PS_ERROR;
 				}
 				if ((newfact = insertbinop(new MCItem, curfact, top)) == NULL)
@@ -1964,7 +2032,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 				if (needfact)
 					newfact = insertfactor(new MCLiteral(kMCEmptyName), curfact, top);
 				backup();
-				return PS_NORMAL;
+				return MCScriptEndExpression(*top, t_token_count);
 			}
 			break;
 		// OXT-Beyond: a literal array, "[...]" or "{...}" (MCArrayLiteral).
@@ -1978,7 +2046,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 				newfact = new (nothrow) MCArrayLiteral(type == ST_LC);
 				if (newfact == nil)
 				{
-					MCperror->add(PE_OUTOFMEMORY, *this);
+					adderror(PE_OUTOFMEMORY);
 					return PS_ERROR;
 				}
 				if (newfact->parse(*this, doingthe) != PS_NORMAL)
@@ -1994,7 +2062,6 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 		default:
 			if (lookup(SP_FACTOR, te) == PS_NORMAL)
 			{
-				extern bool lookup_property_override(const LT&p_lt, Properties &r_property);
 				Properties t_property;
 				
 				Token_type t_type;
@@ -2013,15 +2080,15 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 					{
 						if (needfact)
 						{
-							MCperror->add(PE_EXPRESSION_NOFACT, *this);
+							adderror(PE_EXPRESSION_NOFACT);
 							return PS_ERROR;
 						}
 						backup();
-						return PS_NORMAL;
+						return MCScriptEndExpression(*top, t_token_count);
 					}
 					if (curfact->getright() == NULL)
 					{
-						MCperror->add(PE_EXPRESSION_NOFACT, *this);
+						adderror(PE_EXPRESSION_NOFACT);
 						return PS_ERROR;
 					}
 					while (curfact->getroot() != NULL
@@ -2055,7 +2122,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 						else
 						{
 							delete newfact;
-							MCperror->add(PE_EXPRESSION_NOBINOP, *this);
+							adderror(PE_EXPRESSION_NOBINOP);
 							return PS_ERROR;
 						}
 					curfact = newfact;
@@ -2084,7 +2151,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 				case TT_BINOP:
 					if (needfact)
 					{
-						MCperror->add(PE_EXPRESSION_DOUBLEBINOP, *this);
+						adderror(PE_EXPRESSION_DOUBLEBINOP);
 						return PS_ERROR;
 					}
 					newfact = MCN_new_operator(te->which);
@@ -2103,12 +2170,12 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 					}
 					break;
 				case TT_CHUNK:
-					newfact = new (nothrow) MCChunk(False);
+					newfact = MCN_new_chunk();
 					backup();
 					if (newfact->parse(*this, doingthe) != PS_NORMAL)
 					{
 						delete newfact;
-						MCperror->add(PE_EXPRESSION_BADCHUNK, *this);
+						adderror(PE_EXPRESSION_BADCHUNK);
 						return PS_ERROR;
 					}
 					insertfactor(newfact, curfact, top);
@@ -2119,7 +2186,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
                     // SN-2014-11-25: [[ Bug 14088 ]] MCN_new_function returns NULL in case the function doesn't exist
                     if (newfact == NULL)
                     {
-                        MCperror->add(PE_EXPRESSION_BADFUNCTION, *this);
+                        adderror(PE_EXPRESSION_BADFUNCTION);
                         return PS_ERROR;
                     }
 					thesp = *this;
@@ -2129,7 +2196,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 						delete newfact;
 						if (doingthe || !MCperror->isempty())
 						{
-							MCperror->add(PE_EXPRESSION_BADFUNCTION, *this);
+							adderror(PE_EXPRESSION_BADFUNCTION);
 							return PS_ERROR;
 						}
 						*this = thesp;
@@ -2144,7 +2211,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 						else
 							if (MCEngineScriptSettings() . explicit_variables)
 							{
-								MCperror->add(PE_EXPRESSION_NOTLITERAL, *this);
+								adderror(PE_EXPRESSION_NOTLITERAL);
 								return PS_ERROR;
 							}
 							else
@@ -2157,27 +2224,29 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 				case TT_PROPERTY:
 					thesp = *this;
 					backup();
-					newfact = new (nothrow) MCProperty;
-					MCerrorlock++;
-					if (newfact->parse(*this, doingthe) != PS_NORMAL)
+					newfact = MCN_new_property();
+					bool t_is_property;
+					{
+						MCErrorsLocked t_locked;
+						t_is_property = newfact->parse(*this, doingthe) == PS_NORMAL;
+					}
+					if (!t_is_property)
 					{
 						delete newfact;
 						*this = thesp;
 						if (doingthe || MCEngineScriptSettings() . explicit_variables)
 						{
-							MCerrorlock--;
-							MCperror->add(PE_PROPERTY_NOTOF, *this);
+							adderror(PE_PROPERTY_NOTOF);
 							return PS_ERROR;
 						}
 						newfact = new (nothrow) MCLiteral(gettoken_nameref());
 					}
-					MCerrorlock--;
 					insertfactor(newfact, curfact, top);
 					doingthe = needfact = False;
 					break;
 				default:
 					backup();
-					MCperror->add(PE_EXPRESSION_NOTFACT, *this);
+					adderror(PE_EXPRESSION_NOTFACT);
 					return PS_ERROR;
 				}
 			}
@@ -2187,16 +2256,19 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 				{
 					backup();
 					thesp = *this;
-					newfact = new (nothrow) MCProperty;
-					MCerrorlock++;
-					if (newfact->parse(*this, doingthe) != PS_NORMAL)
+					newfact = MCN_new_property();
+					bool t_is_property;
+					{
+						MCErrorsLocked t_locked;
+						t_is_property = newfact->parse(*this, doingthe) == PS_NORMAL;
+					}
+					if (!t_is_property)
 					{
 						delete newfact;
 						*this = thesp;
-						MCerrorlock--;
 
 						// OXT-Beyond: HyperXTalk's "the microseconds" (and
-						// its other names: MCMicrosecs::isname). As they are
+						// its other names: token_is_microseconds). As they are
 						// no keywords, the property parse above claims them
 						// first ("the microseconds of me" is the custom
 						// property it was), and what it leaves failed here,
@@ -2208,17 +2280,17 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 						MCScriptPoint t_name(*this);
 						Symbol_type t_name_type;
 						if (t_name.next(t_name_type) == PS_NORMAL && t_name_type == ST_ID &&
-							MCMicrosecs::isname(t_name) && MCNewSyntax::Read())
+							t_name.token_is_microseconds() && MCNewSyntax::Read())
 						{
 							next(type);
-							newfact = new (nothrow) MCMicrosecs;
+							newfact = MCN_new_function(F_MICROSECS);
 							newfact->parse(*this, doingthe);
 						}
 						else
 						{
 							if (MCStringIsEmpty(gettoken_stringref()))
 							{
-								MCperror->add(PE_EXPRESSION_NOTFACT, *this);
+								adderror(PE_EXPRESSION_NOTFACT);
 								return PS_ERROR;
 							}
 
@@ -2226,14 +2298,12 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 							newfact->parse(*this, doingthe);
 						}
 					}
-					else
-						MCerrorlock--;
 				}
 				else
 				{
 					if (type != ST_ID) 
 					{
-						MCperror->add(PE_EXPRESSION_NOTFACT, *this);
+						adderror(PE_EXPRESSION_NOTFACT);
 						return PS_ERROR;
 					}
 
@@ -2261,7 +2331,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 								//   execution outwith a handler.
 							if (findnewvar(*t_name, kMCEmptyName, &newvar) != PS_NORMAL)
 								{
-									MCperror->add(PE_EXPRESSION_NOTFACT, *this);
+									adderror(PE_EXPRESSION_NOTFACT);
 									return PS_ERROR;
 								}
 								newvar->parsearray(*this);
@@ -2273,7 +2343,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 						{
 							if (MCEngineScriptSettings() . explicit_variables)
 							{
-								MCperror->add(PE_EXPRESSION_NOTLITERAL, *this);
+								adderror(PE_EXPRESSION_NOTLITERAL);
 								return PS_ERROR;
 							}
 							else
@@ -2282,7 +2352,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 								//   execution outwith a handler.
 								if (finduqlvar(*t_name, &newvar) != PS_NORMAL)
 								{
-									MCperror->add(PE_EXPRESSION_NOTFACT, *this);
+									adderror(PE_EXPRESSION_NOTFACT);
 									return PS_ERROR;
 								}
 								newvar->parsearray(*this);
@@ -2295,7 +2365,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 					if (newfact->parse(*this, doingthe) != PS_NORMAL)
 					{
 						delete newfact;
-						MCperror->add(PE_EXPRESSION_NOTFACT, *this);
+						adderror(PE_EXPRESSION_NOTFACT);
 						return PS_ERROR;
 					}
 				}
@@ -2307,7 +2377,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 		if (single && !needfact && depth == 0)
 			break;
 	}
-	return PS_NORMAL;
+	return MCScriptEndExpression(*top, t_token_count);
 }
 
 Parse_stat MCScriptPoint::findvar(MCNameRef p_name, MCVarref** r_var)
@@ -2376,16 +2446,6 @@ void MCNewSyntax::TextFailed(void)
 		s_text = true;
 }
 
-// The parse keeps MCerrorlock balanced, but a reading that stopped inside
-// one of its trials could leave it locked: each reading starts with the
-// count the first did, and a failure leaves the count the first left
-static void MCNewSyntaxSetErrorLock(int p_count)
-{
-	MCerrorlock . Reset();
-	while (p_count-- > 0)
-		MCerrorlock . Lock();
-}
-
 // A copy of an error (MCperror or MCeerror), to put back later; nil if it
 // holds nothing, as it most often does where a reading starts, so that a
 // reading that does not fail costs no copy
@@ -2405,7 +2465,7 @@ static void MCNewSyntaxPutBackError(MCError &p_error, MCError *p_kept)
 		p_error . copyfrom(*p_kept);
 	else
 	{
-		// (Not clear(), which on MCeerror forgets MCerrorptr too)
+		// (Not clear(), which on MCeerror forgets the object too)
 		MCError t_clear;
 		p_error . copyfrom(t_clear);
 	}
@@ -2423,9 +2483,8 @@ MCNewSyntaxRetry::MCNewSyntaxRetry(MCScriptPoint &sp)
 
 	m_errors[0] = MCNewSyntaxKeepError(*MCperror);
 	m_errors[1] = MCNewSyntaxKeepError(*MCeerror);
-	m_errorlock = MCerrorlock;
 
-	m_globals = MCglobals;
+	m_globals = MCGlobalVariablesGetNewest();
 	m_handler = sp . gethandler();
 	if (m_handler != nil)
 		m_handler -> getdeclarations(m_handler_declarations);
@@ -2468,7 +2527,6 @@ void MCNewSyntaxRetry::Rollback(void)
 	m_sp . restore(m_start);
 	MCNewSyntaxPutBackError(*MCperror, m_errors[0]);
 	MCNewSyntaxPutBackError(*MCeerror, m_errors[1]);
-	MCNewSyntaxSetErrorLock(m_errorlock);
 }
 
 bool MCNewSyntaxRetry::Again(void)
@@ -2504,12 +2562,7 @@ void MCNewSyntaxRetry::Undo(void)
 	// What the readings made is gone, and so can the globals they made be:
 	// the third reading makes the first's again, in the same order
 	// (MCVariable::ensureglobal puts each new global first)
-	while (MCglobals != m_globals && MCglobals != nil)
-	{
-		MCVariable *t_global = MCglobals;
-		MCglobals = t_global -> getnext();
-		delete t_global;
-	}
+	MCGlobalVariablesDeleteNewerThan(m_globals);
 
 	MCNewSyntax::s_read = false;
 	MCNewSyntax::s_text = false;
@@ -2528,4 +2581,13 @@ void MCNewSyntaxRetry::Finish(Parse_stat p_stat)
 	MCNewSyntaxPutBackError(*MCperror, m_second_errors);
 	m_sp . restore(m_second);
 	m_sp . sethandler(t_handler);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+// An error at the place that is being read. (It is here because the other errors, mcerror.cpp,
+// can come from code that knows no scripts)
+void MCError::add(uint2 id, MCScriptPoint &sp)
+{
+	add(id, sp.getline(), sp.getpos(), sp.gettoken_stringref());
 }

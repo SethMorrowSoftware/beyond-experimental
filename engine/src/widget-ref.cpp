@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -35,7 +39,6 @@
 #include "cmds.h"
 #include "scriptpt.h"
 #include "hndlrlst.h"
-#include "debug.h"
 #include "redraw.h"
 #include "font.h"
 #include "chunk.h"
@@ -43,6 +46,8 @@
 #include "mcio.h"
 #include "system.h"
 #include "globals.h"
+#include "messagepath.h"
+#include "currentstacks.h"
 #include "context.h"
 
 #include "widget-ref.h"
@@ -786,7 +791,7 @@ void MCWidgetBase::PlaceWidget(MCWidgetRef p_child, MCWidgetRef p_other_widget, 
         t_child -> OnOpen();
     
     // Tell the eventmanager that the child widget has been placed.
-    MCwidgeteventmanager -> widget_appearing(p_child);
+    MCWidgetGetEventManager() -> widget_appearing(p_child);
     
     // Force a redraw.
     MCWidgetRedrawAll(p_child);
@@ -816,7 +821,7 @@ void MCWidgetBase::UnplaceWidget(MCWidgetRef p_child)
         return;
     
     // Tell the eventmanager that the child widget has been unplaced.
-    MCwidgeteventmanager -> widget_disappearing(p_child);
+    MCWidgetGetEventManager() -> widget_disappearing(p_child);
     
     // Reparent the widget.
     MCWidgetRedrawAll(p_child);
@@ -888,21 +893,18 @@ bool MCWidgetBase::DoDispatch(MCNameRef p_event, MCValueRef *x_args, uindex_t p_
 bool MCWidgetBase::Dispatch(MCNameRef p_event, MCValueRef *x_args, uindex_t p_arg_count, MCValueRef *r_result)
 {
 	MCStack *t_this_stack;
-	MCStackHandle t_old_defaultstack = MCdefaultstackptr;
+	MCDefaultStackBefore t_default_before;
 	
 	// Preserve the host ptr we get across the dispatch so that
 	// we definitely return things to the way they were.
 	MCWidget *t_host;
 	t_host = GetHost();
 	
-    MCObjectPartHandle t_old_target;
+    MCMessageTarget t_target(t_host);
     if (t_host)
     {
-        swap(t_old_target, MCtargetptr);
-        MCtargetptr = MCObjectPartHandle(t_host);
-
-        t_this_stack = MCtargetptr -> getstack();
-        MCdefaultstackptr = t_this_stack;
+        t_this_stack = t_host -> getstack();
+        MCDefaultStackSet(t_this_stack);
     }
     else
         MCEngineScriptObjectPreventAccess();
@@ -913,9 +915,8 @@ bool MCWidgetBase::Dispatch(MCNameRef p_event, MCValueRef *x_args, uindex_t p_ar
 	
 	if (t_host != nil)
 	{
-        swap(MCtargetptr, t_old_target);
-        if (MCdefaultstackptr == t_this_stack && t_old_defaultstack.IsValid())
-            MCdefaultstackptr = t_old_defaultstack;
+        t_target.giveback();
+        t_default_before.givebackfrom(t_this_stack);
 	}
 	else
 		MCEngineScriptObjectAllowAccess();
@@ -1544,13 +1545,20 @@ MCWidgetRoot *MCWidgetAsRoot(MCWidgetRef self)
 
 ////////////////////////////////////////////////////////////////////////////////
 
+static MCWidgetRef s_current_widget = nil;
+
+MCWidgetRef MCWidgetGetCurrent(void)
+{
+    return s_current_widget;
+}
+
 void *MCWidgetEnter(MCScriptInstanceRef p_instance, void *p_host_ptr)
 {
-    void *t_cookie = MCcurrentwidget;
+    void *t_cookie = s_current_widget;
     
     auto t_widget = static_cast<MCWidgetRef>(p_host_ptr);
     
-	// Make sure the host object's 'scriptdepth' is incremented and
+	// Make sure the host object's script depth is incremented and
 	// decremented appropriately. This prevents script from deleting
 	// a widget which has its LCB code on the stack (just as it would if
 	// it had its LCS code on the stack).
@@ -1559,7 +1567,7 @@ void *MCWidgetEnter(MCScriptInstanceRef p_instance, void *p_host_ptr)
         t_host->lockforexecution();
     
     // Update the current widget context
-    MCcurrentwidget = t_widget;
+    s_current_widget = t_widget;
     
     return t_cookie;
 }
@@ -1567,7 +1575,7 @@ void *MCWidgetEnter(MCScriptInstanceRef p_instance, void *p_host_ptr)
 void MCWidgetLeave(MCScriptInstanceRef p_instance, void *p_host_ptr, void *p_cookie)
 {
     auto t_old_widget = static_cast<MCWidgetRef>(p_cookie);
-    MCcurrentwidget = t_old_widget;
+    s_current_widget = t_old_widget;
 
     auto t_widget = static_cast<MCWidgetRef>(p_host_ptr);
     

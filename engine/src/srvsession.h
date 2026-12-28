@@ -47,4 +47,19 @@ bool MCSessionExpire(MCStringRef p_id);
 
 bool MCSessionCleanup(void);
 
+// What a script set for sessions. Every engine has the three properties, and only the server
+// engine has sessions that they are for: exec-server.cpp keeps them.
+struct MCServerSessionSettings
+{
+	// The sessionCookieSecure: whether the session's cookie has the Secure attribute.
+	bool cookie_secure;
+	// The sessionCookieSameSite, a MCServerCookieSameSite (srvoutput.h).
+	intenum_t cookie_same_site;
+	// The sessionStrictMode: whether "start session" takes the id that a request's cookie
+	// names only for a session that there is (MCSessionStart).
+	bool strict_mode;
+};
+
+const MCServerSessionSettings &MCServerGetSessionSettings(void);
+
 #endif//SRVSESSION_H

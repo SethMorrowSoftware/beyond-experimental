@@ -40,7 +40,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "param.h"
 #include "globals.h"
 #include "mctheme.h"
-#include "mode.h"
 #include "context.h"
 #include "osspec.h"
 #include "redraw.h"
@@ -311,72 +310,6 @@ MCControl *MCPlayer::clone(Boolean attach, Object_pos p, bool invisible)
 	return newplayer;
 }
 
-IO_stat MCPlayer::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
-{
-	return defaultextendedsave(p_stream, p_part, p_version);
-}
-
-IO_stat MCPlayer::extendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_remaining)
-{
-	return defaultextendedload(p_stream, p_version, p_remaining);
-}
-
-IO_stat MCPlayer::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
-{
-	IO_stat stat;
-	if (!disposable)
-	{
-		if ((stat = IO_write_uint1(OT_PLAYER, stream)) != IO_NORMAL)
-			return stat;
-		if ((stat = MCControl::save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
-			return stat;
-		
-		// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-        if ((stat = IO_write_stringref_new(filename, stream, p_version >= 7000)) != IO_NORMAL)
-			return stat;
-		if ((stat = IO_write_uint4(starttime, stream)) != IO_NORMAL)
-			return stat;
-		if ((stat = IO_write_uint4(endtime, stream)) != IO_NORMAL)
-			return stat;
-		if ((stat = IO_write_int4((int4)(rate / 10.0 * MAXINT4),
-		                          stream)) != IO_NORMAL)
-			return stat;
-		
-		// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-        if ((stat = IO_write_stringref_new(userCallbackStr, stream, p_version >= 7000)) != IO_NORMAL)
-			return stat;
-	}
-	return savepropsets(stream, p_version);
-}
-
-IO_stat MCPlayer::load(IO_handle stream, uint32_t version)
-{
-	IO_stat stat;
-    
-	if ((stat = MCObject::load(stream, version)) != IO_NORMAL)
-		return stat;
-	
-	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-	if ((stat = IO_read_stringref_new(filename, stream, version >= 7000)) != IO_NORMAL)
-		return stat;
-	uint32_t t_starttime, t_endtime;
-	if ((stat = IO_read_uint4(&t_starttime, stream)) != IO_NORMAL)
-		return stat;
-	starttime = t_starttime;
-	if ((stat = IO_read_uint4(&t_endtime, stream)) != IO_NORMAL)
-		return stat;
-	endtime = t_endtime;
-	int4 trate;
-	if ((stat = IO_read_int4(&trate, stream)) != IO_NORMAL)
-		return stat;
-	rate = (real8)trate * 10.0 / MAXINT4;
-	
-	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-	if ((stat = IO_read_stringref_new(userCallbackStr, stream, version >= 7000)) != IO_NORMAL)
-		return stat;
-	return loadpropsets(stream, version);
-}
-
 // MW-2011-09-23: Ensures the buffering state is consistent with current flags
 //   and state.
 void MCPlayer::syncbuffering(MCContext *p_dc)
@@ -384,7 +317,7 @@ void MCPlayer::syncbuffering(MCContext *p_dc)
 	bool t_should_buffer;
 	
 	// MW-2011-09-13: [[ Layers ]] If the layer is dynamic then the player must be buffered.
-	t_should_buffer = getstate(CS_SELECTED) || getflag(F_ALWAYS_BUFFER) || getstack() -> getstate(CS_EFFECT) || (p_dc != nil && p_dc -> gettype() != CONTEXT_TYPE_SCREEN) || !MCModeMakeLocalWindows() || layer_issprite();
+	t_should_buffer = getstate(CS_SELECTED) || getflag(F_ALWAYS_BUFFER) || getstack() -> getstate(CS_EFFECT) || (p_dc != nil && p_dc -> gettype() != CONTEXT_TYPE_SCREEN) || layer_issprite();
     
     // MW-2014-04-24: [[ Bug 12249 ]] If we are not in browse mode for this object, then it should be buffered.
     t_should_buffer = t_should_buffer || getstack() -> gettool(this) != T_BROWSE;

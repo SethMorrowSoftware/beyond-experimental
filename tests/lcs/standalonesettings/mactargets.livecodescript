@@ -13,6 +13,8 @@ script "TestStandaloneSettingsMacTargets"
 -- The palette's own name: the scripts name it
 constant kPalette = "revStandaloneSettings"
 constant kTarget = "TestMacCardTarget"
+-- The card's fields, each named as the setting that it shows
+constant kFields = "appicon,smallappicon,signature,identifier,documentType,iconFile,documenticonFile,name,documentExtension,shortVersion,info,longVersion,copyright,plist"
 
 local sSetSettingsCalls
 
@@ -53,6 +55,20 @@ on TestSetup
    set the cSettingTag of button "MacOS-IntelArmUniversal" to "MacOSX x64-ARM64"
    create group "OSX"
    create button "Spacer" in group "OSX"
+   -- its fields, which show the stack's other settings on every system, and
+   -- what stands in for the Info.plist: a file, or the fields
+   repeat for each item tName in kFields
+      create field tName in group "OSX"
+   end repeat
+   repeat for each item tName in "choose,enter"
+      create group tName
+      create button "Spacer" in group tName
+   end repeat
+   create group "plist"
+   repeat for each item tName in "choose,enter"
+      create button tName in group "plist"
+      set the style of button tName of group "plist" to "radioButton"
+   end repeat
    create group "checks"
    create button "OSXchecked" in group "checks"
 
@@ -126,6 +142,30 @@ on TestMacCardWithNoTargets
          the hilite of button "MacOS-IntelArmUniversal" of stack kPalette or \
          the hilite of button "MacOSX x86-32" of stack kPalette)
 end TestMacCardWithNoTargets
+
+-- The card's other settings are the stack's own: they were shown on a Mac
+-- only, and the fields held what was in them when the window was made
+on TestMacCardShowsTheStacksOwnSettings
+   local tSettings, tName
+   _SetTargets false, true, false
+   put the customProperties["cRevStandaloneSettings"] of stack kTarget into tSettings
+   repeat for each item tName in kFields
+      put "the stack's" && tName into tSettings["OSX," & tName]
+      put "another stack's" into field tName of stack kPalette
+   end repeat
+   set the customProperties["cRevStandaloneSettings"] of stack kTarget to tSettings
+   _OpenMacCard
+   repeat for each item tName in kFields
+      TestAssert "the field shows the stack's" && tName, the text of field tName of stack kPalette is "the stack's" && tName
+   end repeat
+   TestAssert "a list of the stack's own shows its file", the visible of group "choose" of stack kPalette and not the visible of group "enter" of stack kPalette
+   TestAssert "the card stores no settings", sSetSettingsCalls is 0
+
+   put empty into tSettings["OSX,plist"]
+   set the customProperties["cRevStandaloneSettings"] of stack kTarget to tSettings
+   _OpenMacCard
+   TestAssert "with none of its own the fields are shown", the visible of group "enter" of stack kPalette and not the visible of group "choose" of stack kPalette
+end TestMacCardShowsTheStacksOwnSettings
 
 on TestMacCardBoxesCannotBeChanged
    _SetTargets false, true, false

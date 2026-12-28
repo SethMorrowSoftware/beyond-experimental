@@ -54,9 +54,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <shlobj.h>
 #include <shlwapi.h>
 
-extern void MCRemoteFileDialog(MCStringRef p_title, MCStringRef p_prompt, MCStringRef *p_types, uint32_t p_type_count, MCStringRef p_initial_folder, MCStringRef p_initial_file, bool p_save, bool p_files, MCStringRef &r_value);
-extern void MCRemoteFolderDialog(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_initial, MCStringRef &r_value);
-extern void MCRemoteColorDialog(MCStringRef p_title, uint32_t p_red, uint32_t p_green, uint32_t p_blue, bool& r_chosen, MCColor& r_chosen_color);
 
 extern bool MCStringsSplit(MCStringRef p_string, codepoint_t p_separator, MCStringRef*&r_strings, uindex_t& r_count);
 
@@ -401,20 +398,6 @@ static int MCA_do_file_dialog(MCStringRef p_title, MCStringRef p_prompt, MCStrin
         /* UNCHECKED */ MCS_pathtonative(*t_resolved_folder, &t_initial_native_folder);
 	}
     
-	if (!MCModeMakeLocalWindows())
-	{
-		MCAutoStringRefArray t_filters;
-
-		if (p_filter != NULL)
-		{
-			/* UNCHECKED */ MCStringsSplit(p_filter, '\0', t_filters.PtrRef(), t_filters.CountRef());
-		}
-
-		MCRemoteFileDialog(p_title, p_prompt, *t_filters, t_filters.Count(), *t_initial_native_folder, *t_initial_file, (p_options & MCA_OPTION_SAVE_DIALOG) != 0, (p_options & MCA_OPTION_PLURAL) != 0, r_value);
-
-		return 0;
-	}
-
 	Window t_window;
 	t_window = MCModeGetParentWindow();
 
@@ -840,7 +823,7 @@ static unsigned int get_dll_version(const wchar_t *p_dll)
 // MW-2005-05-15: Updated for new answer command restructuring
 int MCA_folder(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result)
 {
-	if (MCOSVersionGetCurrent() >= MCOSVersionMake(6,0,0) && MCModeMakeLocalWindows())
+	if (MCOSVersionGetCurrent() >= MCOSVersionMake(6,0,0))
 		return MCA_file(p_title, p_prompt, nil, p_initial, p_options | MCA_OPTION_FOLDER_DIALOG, r_value, r_result);
 
 // MW-2005-05-27: We'll use a static (I know bad me) to store the version
@@ -859,21 +842,6 @@ int MCA_folder(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_initial,
 	}
 	else
 		t_native_filename = MCValueRetain(s_last_folder);
-
-	if (!MCModeMakeLocalWindows())
-    {
-		MCAutoStringRef t_answer_path;
-		MCRemoteFolderDialog(p_title, p_prompt, *t_native_filename, &t_answer_path);
-        if (*t_answer_path != nil)
-		{
-			MCAutoStringRef t_std_path;
-
-			/* UNCHECKED */ MCS_pathfromnative(*t_answer_path, &t_std_path);
-			MCValueAssign(s_last_folder, *t_std_path);
-		}
-		r_value = MCValueRetain(*t_answer_path);
-		return 0;
-	}
 
 	if (s_shell_version == -1)
 		s_shell_version = get_dll_version(L"shell32.dll");

@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __MC_WIDGET_IMP__
 #define __MC_WIDGET_IMP__
 
@@ -226,7 +230,9 @@ void MCWidgetLeave(MCScriptInstanceRef instance, void *host_ptr, void *cookie);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern MCWidgetRef MCcurrentwidget;
+// The widget whose LCB code runs, one placed in another included: nil when none does. It is
+// what "my" and "the target" are in that code.
+MCWidgetRef MCWidgetGetCurrent(void);
 
 extern "C"
 {

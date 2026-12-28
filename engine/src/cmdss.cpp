@@ -45,8 +45,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "cardlst.h"
 #include "util.h"
 #include "ans.h"
-#include "debug.h"
 #include "globals.h"
+#include "scriptresult.h"
+#include "currentstacks.h"
 #include "securemode.h"
 #include "redraw.h"
 #include "exec.h"
@@ -64,8 +65,7 @@ Parse_stat MCCompact::parse(MCScriptPoint &sp)
 	target = new (nothrow) MCChunk(False);
 	if (target->parse(sp, False) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_COMPACT_BADPARAM, sp);
+		sp.adderror(PE_COMPACT_BADPARAM);
 		return PS_ERROR;
 	}
 	return PS_NORMAL;
@@ -135,8 +135,7 @@ Parse_stat MCGo::parse(MCScriptPoint &sp)
 				}
 				else
 				{
-					MCperror->add
-					(PE_GO_NOID, sp);
+					sp.adderror(PE_GO_NOID);
 					return PS_ERROR;
 				}
 			}
@@ -151,8 +150,7 @@ Parse_stat MCGo::parse(MCScriptPoint &sp)
 			case TT_PREP:
 				if (need_target)
 				{
-					MCperror->add
-					(PE_GO_BADPREP, sp);
+					sp.adderror(PE_GO_BADPREP);
 					return PS_ERROR;
 				}
 				if (te->which == PT_AS)
@@ -167,8 +165,7 @@ Parse_stat MCGo::parse(MCScriptPoint &sp)
                         if (!MCNumberParse(sp.gettoken_stringref(), &t_mode)
 						        || MCNumberFetchAsInteger(*t_mode) < 1 || MCNumberFetchAsInteger(*t_mode) >= WM_LAST)
 						{
-							MCperror->add
-							(PE_GO_NOMODE, sp);
+							sp.adderror(PE_GO_NOMODE);
 							return PS_ERROR;
 						}
                         mode = (Window_mode)MCNumberFetchAsUnsignedInteger(*t_mode);
@@ -205,8 +202,7 @@ Parse_stat MCGo::parse(MCScriptPoint &sp)
 						mode = WM_OPTION;
 						break;
 					default:
-						MCperror->add
-						(PE_GO_NOMODE, sp);
+						sp.adderror(PE_GO_NOMODE);
 						return PS_ERROR;
 					}
 				}
@@ -234,8 +230,7 @@ Parse_stat MCGo::parse(MCScriptPoint &sp)
 					sp.skip_token(SP_FACTOR, TT_CHUNK, CT_STACK);
 					if (sp.parseexp(False, True, &window) != PS_NORMAL)
 					{
-						MCperror->add
-						(PE_GO_BADWINDOW, sp);
+						sp.adderror(PE_GO_BADWINDOW);
 						return PS_ERROR;
 					}
 					return PS_NORMAL;
@@ -252,8 +247,7 @@ Parse_stat MCGo::parse(MCScriptPoint &sp)
 			case TT_CLASS:
 				if (te->which != CT_MARKED)
 				{
-					MCperror->add
-					(PE_GO_NODEST, sp);
+					sp.adderror(PE_GO_NODEST);
 					return PS_ERROR;
 				}
 				marked = True;
@@ -273,7 +267,7 @@ Parse_stat MCGo::parse(MCScriptPoint &sp)
 								widget = new (nothrow) MCChunk(False);
 								if (widget->parse(sp, False) != PS_NORMAL)
 								{
-									MCperror->add(PE_GO_BADWIDGETEXP, sp);
+									sp.adderror(PE_GO_BADWIDGETEXP);
 									return PS_ERROR;
 								}
 								direction = nterm;
@@ -284,14 +278,13 @@ Parse_stat MCGo::parse(MCScriptPoint &sp)
 							card = new (nothrow) MCCRef;
 							card->etype = nterm;
 							MCScriptPoint oldsp(sp);
-							MCerrorlock++;
+							MCErrorsLocked t_locked;
 							if (sp.parseexp(False, True, &card->startpos) != PS_NORMAL)
 							{
 								sp = oldsp;
 								delete card->startpos;
 								card->startpos = NULL;
 							}
-							MCerrorlock--;
 						}
 						break;
 					case CT_START:
@@ -306,8 +299,7 @@ Parse_stat MCGo::parse(MCScriptPoint &sp)
 						stack->etype = nterm;
 						break;
 					default:
-						MCperror->add
-						(PE_GO_BADDIRECT, sp);
+						sp.adderror(PE_GO_BADDIRECT);
 						return PS_ERROR;
 					}
 					return PS_NORMAL;
@@ -317,8 +309,7 @@ Parse_stat MCGo::parse(MCScriptPoint &sp)
 				case CT_TYPES:
 					if (lterm != CT_UNDEFINED && nterm > lterm)
 					{
-						MCperror->add
-						(PE_GO_BADCHUNKORDER, sp);
+						sp.adderror(PE_GO_BADCHUNKORDER);
 						return PS_ERROR;
 					}
 					curref = new (nothrow) MCCRef;
@@ -338,8 +329,7 @@ Parse_stat MCGo::parse(MCScriptPoint &sp)
 						if (sp.parseexp(False, True, &curref->startpos) != PS_NORMAL)
 						{
 							delete curref;
-							MCperror->add
-							(PE_GO_BADCHUNKEXP, sp);
+							sp.adderror(PE_GO_BADCHUNKEXP);
 							return PS_ERROR;
 						}
 					}
@@ -354,8 +344,7 @@ Parse_stat MCGo::parse(MCScriptPoint &sp)
 					case CT_STACK:
 						if (oterm > CT_STACK)
 						{
-							MCperror->add
-							(PE_GO_DUPCHUNK, sp);
+							sp.adderror(PE_GO_DUPCHUNK);
 							delete curref;
 							return PS_ERROR;
 						}
@@ -369,8 +358,7 @@ Parse_stat MCGo::parse(MCScriptPoint &sp)
 						card = curref;
 						break;
 					default: /* chunk type */
-						MCperror->add
-						(PE_GO_BADCHUNKDEST, sp);
+						sp.adderror(PE_GO_BADCHUNKDEST);
 						delete curref;
 						return PS_ERROR;
 					}
@@ -378,8 +366,7 @@ Parse_stat MCGo::parse(MCScriptPoint &sp)
 					need_target = False;
 					break;
 				default: /* chunk class */
-					MCperror->add
-					(PE_GO_BADCHUNKTYPE, sp);
+					sp.adderror(PE_GO_BADCHUNKTYPE);
 					return PS_ERROR;
 				}
 				break;
@@ -388,8 +375,7 @@ Parse_stat MCGo::parse(MCScriptPoint &sp)
 				{
 					if (stack != NULL || card != NULL || background != NULL)
 					{
-						MCperror->add
-						(PE_GO_NODEST, sp);
+						sp.adderror(PE_GO_NODEST);
 						return PS_ERROR;
 					}
 					sp.backup();
@@ -398,8 +384,7 @@ Parse_stat MCGo::parse(MCScriptPoint &sp)
 					card->etype = CT_EXPRESSION;
 					if (sp.parseexp(False, True, &card->startpos) != PS_NORMAL)
 					{
-						MCperror->add
-						(PE_GO_BADCHUNKEXP, sp);
+						sp.adderror(PE_GO_BADCHUNKEXP);
 						return PS_ERROR;
 					}
 				}
@@ -414,8 +399,7 @@ Parse_stat MCGo::parse(MCScriptPoint &sp)
 			{
 				if (stack != NULL || card != NULL || background != NULL)
 				{
-					MCperror->add
-					(PE_GO_NODEST, sp);
+					sp.adderror(PE_GO_NODEST);
 					return PS_ERROR;
 				}
 				sp.backup();
@@ -424,8 +408,7 @@ Parse_stat MCGo::parse(MCScriptPoint &sp)
 				stack->etype = CT_EXPRESSION;
 				if (sp.parseexp(False, True, &stack->startpos) != PS_NORMAL)
 				{
-					MCperror->add
-					(PE_GO_BADCHUNKEXP, sp);
+					sp.adderror(PE_GO_BADCHUNKEXP);
 					return PS_ERROR;
 				}
 				need_target = False;
@@ -449,7 +432,7 @@ MCStack *MCGo::findstack(MCExecContext &ctxt, MCStringRef p_value, Chunk_term et
         sptr = MCInterfaceTryToEvalStackFromString(p_value);
         if (sptr == nullptr)
         {
-            if (MCresult->isclear())
+            if (MCScriptResultIsClear())
                 ctxt . SetTheResultToCString("can't build stack from string");
         }
         return sptr;
@@ -458,28 +441,28 @@ MCStack *MCGo::findstack(MCExecContext &ctxt, MCStringRef p_value, Chunk_term et
     if (etype == CT_STACK)
         return nullptr;
     else
-        sptr = MCdefaultstackptr->findstackname_string(p_value);
+        sptr = MCDefaultStackGet()->findstackname_string(p_value);
 
     if (sptr != nullptr)
         return sptr;
 
 	MCObject *objptr;
 	MCChunk *tchunk = new (nothrow) MCChunk(False);
-	MCerrorlock++;
     // AL-2014-11-10: [[ Bug 13972 ]] Parsing the chunk without passing through the context results
     //  in a parse error for unquoted stack and card names, since there is then no handler in which to
     //  create a new unquoted literal variable.
     MCScriptPoint sp(ctxt, p_value);
-	Parse_stat stat = tchunk->parse(sp, False);
-	if (stat == PS_NORMAL)
+	Parse_stat stat;
 	{
-		uint4 parid;
-        if (tchunk->getobj(ctxt, objptr, parid, True))
-            stat = PS_NORMAL;
-        else
-			stat = PS_ERROR;
+		MCErrorsLocked t_locked;
+		stat = tchunk->parse(sp, False);
+		if (stat == PS_NORMAL)
+		{
+			uint4 parid;
+			if (!tchunk->getobj(ctxt, objptr, parid, True))
+				stat = PS_ERROR;
+		}
 	}
-	MCerrorlock--;
 	delete tchunk;
 	if (stat == PS_NORMAL)
 	{
@@ -497,20 +480,34 @@ MCStack *MCGo::findstack(MCExecContext &ctxt, MCStringRef p_value, Chunk_term et
 		}
 	}
     else
-		if (MCresult->isclear())
+		if (MCScriptResultIsClear())
             ctxt . SetTheResultToCString("no such card");
 	return sptr;
 }
 
+// OXT-Beyond: whether what a go has found so far is still there. A function that
+// says the next part of the place to go to ("go to card nextOne() of stack 2")
+// can delete it: then there is no such card, which a go says in the result.
+static bool MCGoEnsureIsThere(MCExecContext& ctxt, const MCObjectHandle& p_place)
+{
+	if (!p_place . IsBound() || p_place . IsValid())
+		return true;
+
+	ctxt . SetTheResultToCString("no such card");
+	return false;
+}
+
 // Finds what to go to: the card, or how many of the recent cards back or
-// forward. False when there is nothing (more) to do: it has gone in a widget,
-// or found nothing, and has said so.
+// forward, and the window to show it in. False when there is nothing (more) to
+// do: it has gone in a widget, or found nothing, and has said so.
 // (A function of its own, as the going runs the handlers of openCard and the
 // like, and these may go to a card as well: MC_NOT_DURING_CALLS)
-MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_card, bool &r_is_home, bool &r_is_recent, real8 &r_count)
+MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_card, bool &r_is_home, bool &r_is_recent, real8 &r_count, MCStringRef &r_window)
 {
-	MCStack *sptr = MCdefaultstackptr;
-	MCControl *bptr = NULL;
+	MCStack *sptr = MCDefaultStackGet();
+	// OXT-Beyond: the background whose cards are meant, or 0. The stack is told only
+	// when it looks for the card, as a function in the card's name counts cards too
+	uint4 t_background_id = 0;
 	MCCard *&cptr = r_card;
 	cptr = NULL;
 
@@ -548,7 +545,7 @@ MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_c
 		switch (stack->etype)
 		{
 		case CT_HELP:
-			sptr = MCdefaultstackptr->findstackname(MCNAME("help"));
+			sptr = MCDefaultStackGet()->findstackname(MCNAME("help"));
 			break;
 		case CT_HOME:
 			r_is_home = true;
@@ -558,14 +555,14 @@ MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_c
 		case CT_EXPRESSION:
 		case CT_ID:
 			if (stack->etype == CT_THIS)
-				sptr = MCdefaultstackptr;
+				sptr = MCDefaultStackGet();
             else if (stack -> etype == CT_ID)
             {
                 uinteger_t t_stack_id;
                 if (!ctxt . EvalExprAsStrictUInt(stack -> startpos, EE_GO_BADSTACKEXP, t_stack_id))
                     return false;
 
-                sptr = MCdefaultstackptr->findstackid(t_stack_id);
+                sptr = MCDefaultStackGet()->findstackid(t_stack_id);
             }
             else
 			{
@@ -578,12 +575,14 @@ MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_c
 
 			if (sptr != nullptr && stack->next != NULL)
 			{
+				MCObjectHandle t_there(sptr);
 				switch (stack->next->etype)
 				{
 				case CT_ID:
                 {
                     uinteger_t t_stack_id;
-                    if (!ctxt . EvalExprAsStrictUInt(stack -> next -> startpos, EE_CHUNK_BADSTACKEXP, t_stack_id))
+                    if (!ctxt . EvalExprAsStrictUInt(stack -> next -> startpos, EE_CHUNK_BADSTACKEXP, t_stack_id) ||
+                        !MCGoEnsureIsThere(ctxt, t_there))
                         return false;
 
                     sptr = sptr -> findsubstackid(t_stack_id);
@@ -592,7 +591,8 @@ MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_c
 				case CT_EXPRESSION:
                 {
                     MCNewAutoNameRef t_name;
-                    if (!ctxt . EvalExprAsNameRef(stack -> next -> startpos, EE_CHUNK_BADSTACKEXP, &t_name))
+                    if (!ctxt . EvalExprAsNameRef(stack -> next -> startpos, EE_CHUNK_BADSTACKEXP, &t_name) ||
+                        !MCGoEnsureIsThere(ctxt, t_there))
                         return false;
 
                     sptr = sptr -> findsubstackname(*t_name);
@@ -613,10 +613,12 @@ MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_c
     // SN-2014-05-13 [[ Bug 12423 ]]
     // Temporary fix: stopedit put back where it was before refactoring
     if (sptr != nil)
-        sptr -> stopedit();
+        sptr -> leaveedit();
 	
+	MCObjectHandle t_there(sptr);
 	if (background != NULL && sptr != nil)
 	{
+		MCControl *bptr = NULL;
 		switch (ct_class(background->etype))
 		{
 		case CT_ORDINAL:
@@ -626,7 +628,8 @@ MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_c
 		case CT_EXPRESSION:
         {
             MCAutoStringRef t_string;
-            if (!ctxt . EvalExprAsStringRef(background -> startpos, EE_GO_BADBACKGROUNDEXP, &t_string))
+            if (!ctxt . EvalExprAsStringRef(background -> startpos, EE_GO_BADBACKGROUNDEXP, &t_string) ||
+                !MCGoEnsureIsThere(ctxt, t_there))
                 return false;
 
             bptr = sptr->getbackground(background->etype, *t_string, CT_GROUP);
@@ -635,10 +638,9 @@ MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_c
 		default:
 			break;
 		}
+		if (bptr != nil)
+			t_background_id = bptr -> getid();
 	}
-
-    if (bptr != nil)
-        sptr -> setbackground(bptr);
     
 	r_count = 0.0;
 	r_is_recent = false;
@@ -647,7 +649,6 @@ MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_c
 		switch (ct_class(card->etype))
 		{
 		case CT_DIRECT:
-            sptr -> clearbackground();
 			r_is_recent = true;
 			switch (card->etype)
 			{
@@ -671,41 +672,42 @@ MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_c
                 // AL-2014-09-10: [[ Bug 13394 ]] Go marked card missing in refactor
                 else if (marked)
                     sptr -> setmark();
+				sptr -> setbackground(t_background_id);
 				cptr = sptr->getchild(card->etype, kMCEmptyString, card->otype);
+				sptr -> clearbackground();
+				sptr -> clearmark();
 			break;
 		case CT_ID:
 		case CT_EXPRESSION:
 		{
             MCAutoStringRef t_exp;
-            if (!ctxt . EvalExprAsStringRef(card -> startpos, EE_GO_BADCARDEXP, &t_exp))
-            {
-                sptr -> clearbackground();
+            bool t_has_exp = ctxt . EvalExprAsStringRef(card -> startpos, EE_GO_BADCARDEXP, &t_exp);
+            if (!MCGoEnsureIsThere(ctxt, t_there))
                 return false;
-            }
+            if (!t_has_exp)
+                return false;
 
             // AL-2014-09-10: [[ Bug 13394 ]] Go marked card missing in refactor
             if (marked)
                 sptr -> setmark();
             
+			sptr -> setbackground(t_background_id);
 			cptr = sptr->getchild(card->etype, *t_exp, card->otype);
+			// (Left set, a "go to card 3 of bkgnd 1" that found no card left the
+			// stack counting the cards of that background alone, and every "go"
+			// to a card of it by number or name after that failed)
+			sptr -> clearbackground();
+			sptr -> clearmark();
 
             // SN-2014-06-03 [[ Bug 12552]] go to url "internet stack path" does not work
             // If getchild() failed, we try to find a stack from the expression
             if (cptr == NULL)
             {
-				// The background and the marked cards this go looked in are
-				// this stack's, and not the stack it looks for now: they end
-				// here, as they do when a card is found. Left set, a "go to
-				// card 3 of bkgnd 1" that found no card left the stack
-				// counting the cards of that background alone, and every
-				// "go" to a card of it by number or name after that failed.
-				sptr -> clearbackground();
-				sptr -> clearmark();
 				sptr = findstack(ctxt, *t_exp, CT_STACK, cptr);
 				if (sptr == nullptr)
 				{
-					if (MCresult->isclear())
-						MCresult->setvalueref(MCSTR("No such a card"));
+					if (MCScriptResultIsClear())
+						MCScriptResultSetValue(MCSTR("No such a card"));
 
 					return false;
 				}
@@ -714,26 +716,30 @@ MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_c
 		}
 			break;
 		default:
-            sptr -> clearbackground();
 			fprintf(stderr, "Go: ERROR no card type %d\n", card->etype);
             ctxt . Throw();
             return false;
 		}
-        sptr -> clearbackground();
-        sptr -> clearmark();
 	}
 	else
         if (cptr == nil && sptr != nil)
         {
-            cptr = (MCCard *)sptr->getchild(CT_THIS, kMCEmptyString, CT_CARD);
             // A background with no card ("go to bkgnd 2") chooses the card
             // and no more, as the background of "go to card 1 of bkgnd 2"
             // does: left set, the stack counted that background's cards
             // alone ("the number of cards") until a later go cleared it.
+            sptr -> setbackground(t_background_id);
+            cptr = (MCCard *)sptr->getchild(CT_THIS, kMCEmptyString, CT_CARD);
             sptr -> clearbackground();
         }
 
-	return true;
+	if (thisstack)
+		return true;
+
+	// (What says the window can delete the card)
+	MCObjectHandle t_card_there(cptr);
+	return ctxt . EvalOptionalExprAsNullableStringRef(window, EE_GO_BADWINDOWEXP, r_window) &&
+		MCGoEnsureIsThere(ctxt, t_card_there);
 }
 
 void MCGo::exec_ctxt(MCExecContext &ctxt)
@@ -741,15 +747,9 @@ void MCGo::exec_ctxt(MCExecContext &ctxt)
 	MCCard *cptr;
 	bool t_is_home, t_is_recent;
 	real8 n;
-	if (!finddestination(ctxt, cptr, t_is_home, t_is_recent, n))
-		return;
-
 	MCAutoStringRef t_window;
-    if (!thisstack)
-    {
-        if (!ctxt . EvalOptionalExprAsNullableStringRef(window, EE_GO_BADWINDOWEXP, &t_window))
-            return;
-	}
+	if (!finddestination(ctxt, cptr, t_is_home, t_is_recent, n, &t_window))
+		return;
 
     ctxt . SetLineAndPos(line, pos);
 	if (t_is_home)
@@ -845,15 +845,13 @@ Parse_stat MCHide::parse(MCScriptPoint &sp)
 			sp.backup();
 	else
 	{
-		MCperror->add
-		(PE_HIDE_BADTARGET, sp);
+		sp.adderror(PE_HIDE_BADTARGET);
 		return PS_ERROR;
 	}
 	object = new (nothrow) MCChunk(False);
 	if (object->parse(sp, False) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_HIDE_BADTARGET, sp);
+		sp.adderror(PE_HIDE_BADTARGET);
 		return PS_ERROR;
 	}
 	if (sp.skip_token(SP_REPEAT, TT_UNDEFINED) == PS_NORMAL)
@@ -862,8 +860,7 @@ Parse_stat MCHide::parse(MCScriptPoint &sp)
 		effect = new (nothrow) MCVisualEffect;
 		if (effect->parse(sp) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_HIDE_BADEFFECT, sp);
+			sp.adderror(PE_HIDE_BADEFFECT);
 			return PS_ERROR;
 		}
 	}
@@ -919,12 +916,12 @@ Parse_stat MCLock::parse(MCScriptPoint &sp)
     sp.skip_token(SP_FACTOR, TT_THE);
 	if (sp.next(type) != PS_NORMAL)
 	{
-		MCperror->add(PE_LOCK_NOTARGET, sp);
+		sp.adderror(PE_LOCK_NOTARGET);
 		return PS_ERROR;
 	}
 	if (sp.lookup(SP_LOCK, te) != PS_NORMAL)
 	{
-		MCperror->add(PE_LOCK_NOTTARGET, sp);
+		sp.adderror(PE_LOCK_NOTTARGET);
 		return PS_ERROR;
 	}
 	which = (Lock_constants)te->which;
@@ -943,13 +940,13 @@ Parse_stat MCLock::parse(MCScriptPoint &sp)
 				{
 					if (sp . skip_token(SP_FACTOR, TT_PROPERTY, P_RECTANGLE) != PS_NORMAL)
 					{
-						MCperror -> add(PE_LOCK_NORECT, sp);
+						sp.adderror(PE_LOCK_NORECT);
 						return PS_ERROR;
 					}
 					
 					if (sp . parseexp(False, True, &rect) != PS_NORMAL)
 					{
-						MCperror -> add(PE_LOCK_BADRECT, sp);
+						sp.adderror(PE_LOCK_BADRECT);
 						return PS_ERROR;
 					}
 				}
@@ -958,7 +955,7 @@ Parse_stat MCLock::parse(MCScriptPoint &sp)
 			}
 			else 
 			{
-				MCperror->add(PE_LOCK_NOTTARGET, sp);
+				sp.adderror(PE_LOCK_NOTTARGET);
 				return PS_ERROR;
 			}
 		}
@@ -1030,8 +1027,7 @@ Parse_stat MCPop::parse(MCScriptPoint &sp)
 	initpoint(sp);
 	if (sp.skip_token(SP_FACTOR, TT_CHUNK) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_POP_NOCARD, sp);
+		sp.adderror(PE_POP_NOCARD);
 		return PS_ERROR;
 	}
 	if (sp.next(type) != PS_NORMAL)
@@ -1045,15 +1041,13 @@ Parse_stat MCPop::parse(MCScriptPoint &sp)
 
 	if (prep != PT_BEFORE && prep != PT_INTO && prep != PT_AFTER)
 	{
-		MCperror->add
-		(PE_POP_BADPREP, sp);
+		sp.adderror(PE_POP_BADPREP);
 		return PS_ERROR;
 	}
 	dest = new (nothrow) MCChunk(True);
 	if (dest->parse(sp, False) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_POP_BADCHUNK, sp);
+		sp.adderror(PE_POP_BADCHUNK);
 		return PS_ERROR;
 	}
 	return PS_NORMAL;
@@ -1111,7 +1105,7 @@ Parse_stat MCPush::parse(MCScriptPoint &sp)
 		card = new (nothrow) MCChunk(False);
 		if (card -> parse(sp, False) != PS_NORMAL)
 		{
-			MCperror->add(PE_PUSH_BADEXP, sp);
+			sp.adderror(PE_PUSH_BADEXP);
 			return PS_ERROR;
 		}
 	}
@@ -1158,8 +1152,7 @@ Parse_stat MCSave::parse(MCScriptPoint &sp)
 	target = new (nothrow) MCChunk(False);
 	if (target->parse(sp, False) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_SAVE_BADEXP, sp);
+		sp.adderror(PE_SAVE_BADEXP);
 		return PS_ERROR;
 	}
 
@@ -1168,7 +1161,7 @@ Parse_stat MCSave::parse(MCScriptPoint &sp)
 	{
 		if (sp.parseexp(False, True, &filename) != PS_NORMAL)
 		{
-			MCperror->add(PE_SAVE_BADFILEEXP, sp);
+			sp.adderror(PE_SAVE_BADFILEEXP);
 			return PS_ERROR;
 		}
 	}
@@ -1180,7 +1173,7 @@ Parse_stat MCSave::parse(MCScriptPoint &sp)
 		{
 			if (sp.skip_token(SP_FACTOR, TT_FUNCTION, F_FORMAT) != PS_NORMAL)
 			{
-				MCperror->add(PE_SAVE_BADFORMATEXP, sp);
+				sp.adderror(PE_SAVE_BADFORMATEXP);
 				return PS_ERROR;
 			}
 			newest_format = true;
@@ -1189,12 +1182,12 @@ Parse_stat MCSave::parse(MCScriptPoint &sp)
 		{
 			if (sp.skip_token(SP_FACTOR, TT_FUNCTION, F_FORMAT) != PS_NORMAL)
 			{
-				MCperror->add(PE_SAVE_BADFORMATEXP, sp);
+				sp.adderror(PE_SAVE_BADFORMATEXP);
 				return PS_ERROR;
 			}
 			if (sp.parseexp(False, True, &format) != PS_NORMAL)
 			{
-				MCperror->add(PE_SAVE_BADFORMATEXP, sp);
+				sp.adderror(PE_SAVE_BADFORMATEXP);
 				return PS_ERROR;
 			}
 		}
@@ -1220,6 +1213,7 @@ void MCSave::exec_ctxt(MCExecContext &ctxt)
 	}
 
 	MCStack *t_stack = static_cast<MCStack *>(optr);
+	MCObjectHandle t_there(optr);
 
 	MCAutoStringRef t_filename;
 	if (filename != NULL)
@@ -1234,6 +1228,9 @@ void MCSave::exec_ctxt(MCExecContext &ctxt)
 		if (!ctxt.EvalExprAsStringRef(format, EE_SAVE_BADNOFORMATEXP, &t_format))
 			return;
 	}
+
+	if (!ctxt . EnsureObjectIsThere(t_there, EE_SAVE_NOTARGET))
+		return;
 
 	if (NULL != filename)
 	{
@@ -1307,8 +1304,7 @@ Parse_stat MCShow::parse(MCScriptPoint &sp)
 				if (sp.skip_token(SP_FACTOR,
 				                  TT_CLASS, CT_CARD) != PS_NORMAL)
 				{
-					MCperror->add
-					(PE_SHOW_BADTARGET, sp);
+					sp.adderror(PE_SHOW_BADTARGET);
 					return PS_ERROR;
 				}
 				return PS_NORMAL;
@@ -1328,8 +1324,7 @@ Parse_stat MCShow::parse(MCScriptPoint &sp)
 				{
 					if (sp.parseexp(False, True, &location) != PS_NORMAL)
 					{
-						MCperror->add
-						(PE_SHOW_BADLOCATION, sp);
+						sp.adderror(PE_SHOW_BADLOCATION);
 						return PS_ERROR;
 					}
 				}
@@ -1340,15 +1335,13 @@ Parse_stat MCShow::parse(MCScriptPoint &sp)
 			sp.backup();
 	else
 	{
-		MCperror->add
-		(PE_SHOW_BADTARGET, sp);
+		sp.adderror(PE_SHOW_BADTARGET);
 		return PS_ERROR;
 	}
 	ton = new (nothrow) MCChunk(False);
 	if (ton->parse(sp, False) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_SHOW_BADTARGET, sp);
+		sp.adderror(PE_SHOW_BADTARGET);
 		return PS_ERROR;
 	}
 	// OXT-Beyond: "show <path> in finder" (or "in explorer", the same on
@@ -1379,8 +1372,7 @@ Parse_stat MCShow::parse(MCScriptPoint &sp)
 	{
 		if (sp.parseexp(False, True, &location) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_SHOW_BADLOCATION, sp);
+			sp.adderror(PE_SHOW_BADLOCATION);
 			return PS_ERROR;
 		}
 	}
@@ -1394,8 +1386,7 @@ Parse_stat MCShow::parse(MCScriptPoint &sp)
 		effect = new (nothrow) MCVisualEffect;
 		if (effect->parse(sp) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_SHOW_BADEFFECT, sp);
+			sp.adderror(PE_SHOW_BADEFFECT);
 			return PS_ERROR;
 		}
 	}
@@ -1451,7 +1442,9 @@ void MCShow::exec_ctxt(MCExecContext &ctxt)
 		}
 		MCPoint t_location;
         MCPoint *t_location_ptr = &t_location;
-        if (!ctxt . EvalOptionalExprAsPoint(location, nil, EE_SHOW_NOLOCATION, t_location_ptr))
+        MCObjectHandle t_there(t_target . object);
+        if (!ctxt . EvalOptionalExprAsPoint(location, nil, EE_SHOW_NOLOCATION, t_location_ptr) ||
+            !ctxt . EnsureObjectIsThere(t_there, EE_SHOW_NOOBJ))
             return;
 
 		if (effect != NULL)
@@ -1493,7 +1486,7 @@ Parse_stat MCSubwindow::parse(MCScriptPoint &sp)
 	{
 		if (sp.parseexp(False, True, &widget) != PS_NORMAL)
 		{
-			MCperror->add(PE_SUBWINDOW_BADEXP, sp);
+			sp.adderror(PE_SUBWINDOW_BADEXP);
 			return PS_ERROR;
 		}
 	}
@@ -1502,8 +1495,7 @@ Parse_stat MCSubwindow::parse(MCScriptPoint &sp)
 		target = new (nothrow) MCChunk(False);
 		if (target->parse(sp, False) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_SUBWINDOW_BADEXP, sp);
+			sp.adderror(PE_SUBWINDOW_BADEXP);
 			return PS_ERROR;
 		}
 	}
@@ -1512,8 +1504,7 @@ Parse_stat MCSubwindow::parse(MCScriptPoint &sp)
 	{
 		if (sp.parseexp(False, True, &at) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_SUBWINDOW_BADEXP, sp);
+			sp.adderror(PE_SUBWINDOW_BADEXP);
 			return PS_ERROR;
 		}
 	}
@@ -1532,8 +1523,7 @@ Parse_stat MCSubwindow::parse(MCScriptPoint &sp)
 
 			if (sp.parseexp(False, True, &parent) != PS_NORMAL)
 			{
-				MCperror->add
-				(PE_SUBWINDOW_BADEXP, sp);
+				sp.adderror(PE_SUBWINDOW_BADEXP);
 				return PS_ERROR;
 			}
 		}
@@ -1543,8 +1533,7 @@ Parse_stat MCSubwindow::parse(MCScriptPoint &sp)
 		sp.skip_token(SP_FACTOR, TT_TO, PT_TO);
 		if (sp.parseexp(False, True, &aligned) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_SUBWINDOW_BADEXP, sp);
+			sp.adderror(PE_SUBWINDOW_BADEXP);
 			return PS_ERROR;
 		}
 
@@ -1554,7 +1543,7 @@ Parse_stat MCSubwindow::parse(MCScriptPoint &sp)
 		sp.skip_token(SP_FACTOR, TT_PROPERTY, P_PROPERTIES);
 		if (sp.parseexp(False, True, &properties) != PS_NORMAL)
 		{
-			MCperror->add(PE_SUBWINDOW_BADEXP, sp);
+			sp.adderror(PE_SUBWINDOW_BADEXP);
 			return PS_ERROR;
 		}
 	}
@@ -1588,11 +1577,15 @@ void MCSubwindow::exec_ctxt(MCExecContext &ctxt)
 	MCNewAutoNameRef optr_name;
 	uint4 parid;
 	ctxt . SetTheResultToEmpty();
-    MCerrorlock++;
 
     // Need to have a second MCExecContext as getobj may throw a non-fatal error
     MCExecContext ctxt2(ctxt);
-    if (!target -> getobj(ctxt2, optr, parid, True)
+	bool t_is_object;
+	{
+		MCErrorsLocked t_locked;
+		t_is_object = target -> getobj(ctxt2, optr, parid, True);
+	}
+    if (!t_is_object
         || (optr->gettype() != CT_BUTTON && optr->gettype() != CT_STACK))
 	{
 		// OXT-Beyond: an object that is neither a button nor a stack
@@ -1602,12 +1595,13 @@ void MCSubwindow::exec_ctxt(MCExecContext &ctxt)
 		// stack, which crashed the engine (HyperCard stacks call an
 		// external "popUp" with a field's number)
 		optr = nil;
-		MCerrorlock--;
         if (!ctxt . EvalExprAsNameRef(target, EE_SUBWINDOW_BADEXP, &optr_name))
             return;
     }
-	else
-		MCerrorlock--;
+
+	// OXT-Beyond: (a function that says where, or in which stack, can delete the
+	// button or the stack)
+	MCObjectHandle t_there(optr);
 
 	if (optr != nil && optr -> gettype() == CT_BUTTON)
 	{
@@ -1619,7 +1613,8 @@ void MCSubwindow::exec_ctxt(MCExecContext &ctxt)
 
 		MCPoint t_location;
         MCPoint *t_location_ptr = &t_location;
-        if (!ctxt . EvalOptionalExprAsPoint(at, nil, EE_SUBWINDOW_BADEXP, t_location_ptr))
+        if (!ctxt . EvalOptionalExprAsPoint(at, nil, EE_SUBWINDOW_BADEXP, t_location_ptr) ||
+            !ctxt . EnsureObjectIsThere(t_there, EE_SUBWINDOW_BADEXP))
             return;
 
 		MCInterfaceExecPopupButton(ctxt, (MCButton *)optr, t_location_ptr);
@@ -1641,7 +1636,8 @@ void MCSubwindow::exec_ctxt(MCExecContext &ctxt)
 		case WM_DRAWER:
 			{
 				MCNewAutoNameRef t_parent_name;
-                if (!ctxt . EvalOptionalExprAsNullableNameRef(parent, EE_SUBWINDOW_BADEXP, &t_parent_name))
+                if (!ctxt . EvalOptionalExprAsNullableNameRef(parent, EE_SUBWINDOW_BADEXP, &t_parent_name) ||
+                    !ctxt . EnsureObjectIsThere(t_there, EE_SUBWINDOW_BADEXP))
                     return;
 
 				if (mode == WM_SHEET)
@@ -1704,6 +1700,8 @@ void MCSubwindow::exec_ctxt(MCExecContext &ctxt)
 								t_align = OP_CENTER;
 						}
 					}
+					if (!ctxt . EnsureObjectIsThere(t_there, EE_SUBWINDOW_BADEXP))
+						return;
 					if (optr == nil)
 						MCInterfaceExecDrawerStackByName(ctxt, *optr_name, *t_parent_name, thisstack == True, t_pos, t_align);
 					else
@@ -1717,7 +1715,8 @@ void MCSubwindow::exec_ctxt(MCExecContext &ctxt)
 		{
 			MCPoint t_location;
             MCPoint *t_location_ptr = &t_location;
-            if (!ctxt . EvalOptionalExprAsPoint(at, nil, EE_SUBWINDOW_BADEXP, t_location_ptr))
+            if (!ctxt . EvalOptionalExprAsPoint(at, nil, EE_SUBWINDOW_BADEXP, t_location_ptr) ||
+                !ctxt . EnsureObjectIsThere(t_there, EE_SUBWINDOW_BADEXP))
                 return;
 
 			if (optr == nil)
@@ -1748,14 +1747,12 @@ Parse_stat MCUnlock::parse(MCScriptPoint &sp)
     sp.skip_token(SP_FACTOR, TT_THE);
 	if (sp.next(type) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_UNLOCK_NOTARGET, sp);
+		sp.adderror(PE_UNLOCK_NOTARGET);
 		return PS_ERROR;
 	}
 	if (sp.lookup(SP_LOCK, te) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_UNLOCK_NOTTARGET, sp);
+		sp.adderror(PE_UNLOCK_NOTTARGET);
 		return PS_ERROR;
 	}
 	which = (Lock_constants)te->which;
@@ -1767,8 +1764,7 @@ Parse_stat MCUnlock::parse(MCScriptPoint &sp)
 			effect = new (nothrow) MCVisualEffect;
 			if (effect->parse(sp) != PS_NORMAL)
 			{
-				MCperror->add
-				(PE_UNLOCK_BADEFFECT, sp);
+				sp.adderror(PE_UNLOCK_BADEFFECT);
 				return PS_ERROR;
 			}
 		}

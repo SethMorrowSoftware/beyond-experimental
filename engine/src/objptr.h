@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 //
 // MCObject pointer class declarations
 //
@@ -33,6 +37,9 @@ private:
 	MCObjectHandle      m_objptr;
 	MCObjectHandle      m_parent;
     
+	// Looks for the control by its id
+	void find();
+    
 public:
     
     MCDLlistAdaptorFunctions(MCObjptr)
@@ -45,8 +52,24 @@ public:
 	IO_stat load(IO_handle stream);
 	IO_stat save(IO_handle stream, uint4 p_part);
 	void setparent(MCObject *newparent);
-	MCControl *getref();
-    MCObjectHandle Get();
+
+	// A handle to the control, which is not valid when there is no such control
+	const MCObjectHandle& Get()
+	{
+		// If the object pointer hasn't yet been bound, resolve it using the ID
+		if (!m_objptr.IsBound())
+			find();
+		
+		return m_objptr;
+	}
+	
+	MCControl *getref()
+	{
+		// A number of callers expect this method to return null when not valid
+		const MCObjectHandle& t_handle = Get();
+		return t_handle.IsValid() ? t_handle.GetAs<MCControl>() : nullptr;
+	}
+	
 	void setref(MCControl *optr);
 	void clearref();
 	uint32_t getid();

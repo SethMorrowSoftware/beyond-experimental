@@ -50,12 +50,13 @@ class Engine(unittest.TestCase):
     def test_release_of_a_grab_asks_for_the_control_first(self):
         mup = re.search(r'Boolean MCGroup::mup\(uint2 which, bool p_release\)\n\{(.*?)\n\}', read(GROUP), re.S).group(1)
         grab = mup[mup.index('if (state & CS_GRAB)'):]
-        grab = grab[:grab.index('return mfocused->mup(which, p_release);')]
-        self.assertIn('if (!mfocused.IsValid())', grab)
+        grab = grab[:grab.index('return MCKeptControl(mfocused)->mup(which, p_release);')]
+        self.assertIn('if (!mfocused.IsValid())\n\t\t\treturn True;', grab)
         # the grab is over before the early return, or the group stays grabbed
         self.assertLess(grab.index('state &= ~(CS_GRAB | CS_MFOCUSED);'), grab.index('if (!mfocused.IsValid())'))
         self.assertLess(grab.index('mgrabbed = False;'), grab.index('if (!mfocused.IsValid())'))
-        self.assertLess(grab.index('if (!mfocused.IsValid())'), grab.index('mfocused->mfocus(mx, my);'))
+        # and no call goes through it without asking
+        self.assertIn('if (mfocused.IsValid())\n\t\t\tMCKeptControl(mfocused)->mfocus(mx, my);', grab)
 
 
 class CheckVerdicts(unittest.TestCase):

@@ -25,9 +25,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "em-util.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "startup.h"
 #include "messagepath.h"
 #include "engine-settings.h"
+#include "exec.h"
 #include "variable.h"
 #include "osspec.h"
 #include "tooltip.h"
@@ -40,7 +42,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "eventqueue.h"
 #include "debug.h"
 
-#include <arpa/inet.h>
 #include <emscripten.h>
 
 /* ================================================================ */
@@ -55,13 +56,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 /* FIXME these functions are pretty much the same for every X_init()
  * implementation. */
-
-/* Returns 0 on big-endian platforms, 1 on little-endian */
-static Boolean
-/*byte_swapped*/MCEmscriptenIsLittleEndian(void)
-{
-	return (1 != htons(1)) ? 1 : 0;
-}
 
 /* Create a $<N> variable for a numbered command-line argument
  * string */
@@ -159,10 +153,6 @@ X_init(const X_init_options& p_options)
 		        self instanceof WorkerGlobalScope) ? 1 : 0;
 	}) == 0);
 
-	MCswapbytes = MCEmscriptenIsLittleEndian();
-	MCtruemcstring = MCtruestring;
-	MCfalsemcstring = MCfalsestring;
-
 	/* ---------- Initialise all the things */
 	MCS_init();
     
@@ -196,15 +186,7 @@ X_init(const X_init_options& p_options)
 	
 	/* ---------- More globals */
 
-	/* Locales */
-	if (!MCLocaleCreateWithName(MCSTR("en_US"), kMCBasicLocale))
-	{
-		goto error_cleanup;
-	}
-
-	kMCSystemLocale = MCS_getsystemlocale();
-
-	if (nil == kMCSystemLocale)
+	if (!MCStringsInitialize())
 	{
 		goto error_cleanup;
 	}
@@ -250,7 +232,7 @@ X_main_loop_iteration()
 {
 	/* Check if the engine is in a runnable state */
 	if (!MCscreen->hasmessages() &&
-	    MCstacks->isempty() &&
+	    MCOpenStacksGetCount() == 0 &&
 	    0 == MCsockets.GetCount())
 	{
 		MCEngineQuit();
@@ -273,17 +255,13 @@ X_main_loop_iteration()
 	 * web IDE's debugger never heard that there was nothing left to
 	 * debug: the Script Editor stayed in its debugging mode after the last
 	 * line, with step buttons that did nothing. */
-	if (MCtracedobject)
-	{
-		MCtracedobject->message(MCM_trace_done);
-		MCtracedobject = nil;
-	}
+	MCDebugger::NoneRuns();
 
 	MCMessagePathClean();
 
 	MCscreen->siguser();
 
-	MCdefaultstackptr = MCstaticdefaultstackptr;
+	MCDefaultStackReset();
 
 	MCS_alarm(0);
 

@@ -43,15 +43,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mctheme.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "inputstate.h"
 #include "engine-settings.h"
 #include "interface-settings.h"
 
+#include "w32-appearance.h"
 #include "w32dc.h"
 #include "dskw32wait.h"
 #include "socket.h"
-
-#include "platform-internal.h"
 
 Boolean MCScreenDC::handle(real8 sleep, Boolean dispatch, Boolean anyevent,
                            Boolean &abort, Boolean &reset)
@@ -178,65 +178,58 @@ void MCScreenDC::restackwindows(HWND p_window, UINT p_message, WPARAM p_wparam, 
 	if ((t_info -> flags & SWP_NOACTIVATE) == 0)
 	{
 		if (t_stack != NULL)
-			MCstacks -> top(t_stack);
+			MCOpenStacksTop(t_stack);
 		t_after = HWND_TOP;
 	}
 
-	MCStacknode *t_node;
-	t_node = MCstacks -> topnode();
-	if (t_node != NULL)
+	// The stacks in front of this one
+	uindex_t t_index;
+	for (t_index = 0; t_index < MCOpenStacksGetCount(); t_index++)
 	{
-		do
-		{
-			if (t_node -> getstack() == t_stack)
-				break;
+		MCStack *t_other = MCOpenStacksGet(t_index);
+		if (t_other == t_stack)
+			break;
 
+		Window t_current;
+		if (!t_other -> isiconic())
+			t_current = t_other -> getwindow();
+		else
+			t_current = NULL;
+
+		if (t_current != NULL && IsWindowVisible((HWND)t_current -> handle . window) && (GetWindowLongA((HWND)t_current -> handle . window, GWL_EXSTYLE) & WS_EX_TOPMOST) == 0)
+		{
+			if ((t_info -> flags & SWP_NOACTIVATE) == 0)
+				SetWindowPos((HWND)t_current -> handle . window, t_after, 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE | SWP_NOSENDCHANGING);
+
+			t_after = (HWND)t_current -> handle . window;
+		}
+	}
+
+	if (p_window != backdrop_window && (backdrop_active || MCInterfaceWindowSettings() . raise_windows))
+	{
+		// This one, and those behind it (none, if it is not open)
+		for (; t_index < MCOpenStacksGetCount(); t_index++)
+		{
+			MCStack *t_other = MCOpenStacksGet(t_index);
 			Window t_current;
-			if (!t_node -> getstack() -> isiconic())
-				t_current = t_node -> getstack() -> getwindow();
+
+			if (!t_other -> isiconic())
+				t_current = t_other -> getwindow();
 			else
 				t_current = NULL;
 
 			if (t_current != NULL && IsWindowVisible((HWND)t_current -> handle . window) && (GetWindowLongA((HWND)t_current -> handle . window, GWL_EXSTYLE) & WS_EX_TOPMOST) == 0)
 			{
-				if ((t_info -> flags & SWP_NOACTIVATE) == 0)
-					SetWindowPos((HWND)t_current -> handle . window, t_after, 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE | SWP_NOSENDCHANGING);
-	
+				UINT t_flags;
+				if (t_other == t_stack)
+					t_flags = t_info -> flags & SWP_NOACTIVATE;
+				else
+					t_flags = SWP_NOACTIVATE;
+
+				SetWindowPos((HWND)t_current -> handle . window, t_after, 0, 0, 0, 0, t_flags | SWP_NOMOVE | SWP_NOSIZE | SWP_NOSENDCHANGING);
 				t_after = (HWND)t_current -> handle . window;
 			}
-
-			t_node = t_node -> next();
 		}
-		while(t_node != MCstacks -> topnode());
-	}
-
-	if (p_window != backdrop_window && (backdrop_hard || backdrop_active || MCInterfaceWindowSettings() . raise_windows))
-	{
-		if (t_node != NULL && (t_node != MCstacks -> topnode() || t_stack == t_node -> getstack()))
-			do
-			{
-				Window t_current;
-
-				if (!t_node -> getstack() -> isiconic())
-					t_current = t_node -> getstack() -> getwindow();
-				else
-					t_current = NULL;
-
-				if (t_current != NULL && IsWindowVisible((HWND)t_current -> handle . window) && (GetWindowLongA((HWND)t_current -> handle . window, GWL_EXSTYLE) & WS_EX_TOPMOST) == 0)
-				{
-					UINT t_flags;
-					if (t_node -> getstack() == t_stack)
-						t_flags = t_info -> flags & SWP_NOACTIVATE;
-					else
-						t_flags = SWP_NOACTIVATE;
-
-					SetWindowPos((HWND)t_current -> handle . window, t_after, 0, 0, 0, 0, t_flags | SWP_NOMOVE | SWP_NOSIZE | SWP_NOSENDCHANGING);
-					t_after = (HWND)t_current -> handle . window;
-				}
-
-				t_node = t_node -> next();
-			}
-			while(t_node != MCstacks -> topnode());
 
 		if (IsWindowVisible(backdrop_window))
 			SetWindowPos(backdrop_window, t_after, 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE | SWP_NOSENDCHANGING | SWP_NOOWNERZORDER);
@@ -253,20 +246,6 @@ void MCScreenDC::restackwindows(HWND p_window, UINT p_message, WPARAM p_wparam, 
 	return;
 }
 
-void MCScreenDC::hidebackdrop(Boolean p_hide)
-{
-	if (!MCInterfaceWindowSettings() . hide_backdrop)
-		return;
-
-	if (!backdrop_active && !backdrop_hard)
-		return;
-
-	if (p_hide && IsWindowVisible(backdrop_window))
-		ShowWindow(backdrop_window, SW_HIDE);
-	else if (!p_hide && !IsWindowVisible(backdrop_window))
-		SetWindowPos(backdrop_window, NULL, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
-}
-
 LRESULT CALLBACK MCPlayerWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
                                     LPARAM lParam)
 {
@@ -279,63 +258,11 @@ extern void SeedSSL(UINT iMesg, WPARAM wParam, LPARAM lParam);
 
 #include <crtdbg.h>
 
-// OXT-Beyond: what the engine does when Windows' appearance (light or dark)
-// has changed: the colours it keeps for the appearance are set again,
-// every stack's title bar follows and the stack is drawn again, and the
-// scripts are told (systemAppearanceChanged). It was the body of the
-// WM_SETTINGCHANGE "ImmersiveColorSet" case below, which calls it when
-// Windows' notice finds the appearance changed; CWM_APPEARANCE_CHANGED
-// calls it too, when the engine itself found the appearance changed and no
-// notice has brought it up to date since (MCWin32FollowSystemAppearance,
-// w32dcs.cpp).
-static void MCWin32SystemAppearanceChanged(void)
-{
-	// Dark mode changed - update system colors for unset objects
-	extern void MCWin32UpdateSystemColors(void);
-	MCWin32UpdateSystemColors();
-	
-	// Update all stack window title bars
-	extern void MCWin32SetWindowDarkMode(HWND hwnd, bool dark_mode);
-	MCSystemAppearance t_appearance;
-	MCscreen->getsystemappearance(t_appearance);
-	bool t_dark_mode = (t_appearance == kMCSystemAppearanceDark);
-	
-	MCStacknode *t_node = MCstacks->topnode();
-	if (t_node != NULL)
-	{
-		MCStacknode *t_start = t_node;
-		do
-		{
-			MCStack *t_stack = t_node->getstack();
-			if (t_stack != NULL && t_stack->getwindow() != NULL)
-			{
-				HWND t_hwnd = (HWND)t_stack->getwindow()->handle.window;
-				if (t_hwnd != NULL)
-				{
-					MCWin32SetWindowDarkMode(t_hwnd, t_dark_mode);
-					// Force title bar redraw
-					SetWindowPos(t_hwnd, NULL, 0, 0, 0, 0,
-						SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
-					// Force window content redraw to show new colors
-					InvalidateRect(t_hwnd, NULL, TRUE);
-					// Mark stack as needing redraw
-					t_stack->dirtyall();
-				}
-			}
-			t_node = t_node->next();
-		}
-		while (t_node != t_start);
-	}
-	
-	// Notify the engine that system appearance has changed
-	// This will trigger systemAppearanceChanged message
-	MCPlatformCallbackSendSystemAppearanceChanged();
-}
-
 // (w32-events.h)
 bool MCWindowsIsTraceWindow(HWND p_window)
 {
-	return MCtracewindow != DNULL && p_window == (HWND)MCtracewindow->handle.window;
+	Window t_window = MCDebugger::GetWindow();
+	return t_window != DNULL && p_window == (HWND)t_window->handle.window;
 }
 
 // What Windows does itself with a message
@@ -375,13 +302,12 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 
 	// OXT-Beyond: the engine read Windows' appearance and found it was not
 	// the one its colours were set for (MCWin32FollowSystemAppearance,
-	// w32dcs.cpp): the windows and the scripts follow now, from the message
+	// w32-appearance.cpp): the windows and the scripts follow now, from the message
 	// loop. Nothing is left to do when Windows' own notice came first.
 	case CWM_APPEARANCE_CHANGED:
 	{
-		extern bool MCWin32SystemAppearanceIsPending(void);
-		if (hwnd == pms -> getinvisiblewindow() && MCWin32SystemAppearanceIsPending())
-			MCWin32SystemAppearanceChanged();
+		if (hwnd == pms -> getinvisiblewindow())
+			MCWin32SystemAppearanceWasFound();
 	}
 	break;
 
@@ -391,30 +317,8 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 		if (hwnd != pms -> getinvisiblewindow())
 			break;
 
-		//-- tperry 11th October 2025
-		// Check if this is a theme/personalization change (dark mode toggle)
-		//
-		// OXT-Beyond: the setting's name comes as the window takes its
-		// strings, and the engine's own window, the only one that gets
-		// this far, is an ANSI one (MCdummy: CreateWindowA of a class made
-		// with RegisterClassA). Up to 0.2.7 the name was always read as a
-		// wide string, which an ANSI "ImmersiveColorSet" never equals, so
-		// the notice was never acted on: no colours, no title bars and no
-		// systemAppearanceChanged when Windows was switched while the
-		// engine ran. The notice is also sent for more than the appearance
-		// and may come more than once, so the work is done when the
-		// appearance is no longer the one the colours were set for.
-		if (msg == WM_SETTINGCHANGE && lParam != NULL)
-		{
-			extern bool MCWin32SystemAppearanceIsStale(void);
-			bool t_color_set;
-			if (IsWindowUnicode(hwnd))
-				t_color_set = wcscmp((LPCWSTR)lParam, L"ImmersiveColorSet") == 0;
-			else
-				t_color_set = strcmp((LPCSTR)lParam, "ImmersiveColorSet") == 0;
-			if (t_color_set && MCWin32SystemAppearanceIsStale())
-				MCWin32SystemAppearanceChanged();
-		}
+		if (msg == WM_SETTINGCHANGE)
+			MCWin32SystemSettingChanged(hwnd, (const void *)lParam);
 
 		pms -> processdesktopchanged(true);
 	}
@@ -518,7 +422,7 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 				else
 					if (target->isiconic())
 					{
-						MCstacks->restack(target);
+						MCOpenStacksRaisePalettes(target);
 						MCdispatcher->wreshape(dw);
 						target->uniconify();
 						SetWindowPos((HWND)target -> getwindow() -> handle . window, NULL, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER);
@@ -582,10 +486,10 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 	case WM_ACTIVATEAPP:
 		if (wParam != isactive)
 		{
-			MCstacks->hidepalettes(!wParam);
-			pms -> hidebackdrop(!wParam);
-			if (MCdefaultstackptr != NULL)
-				MCdefaultstackptr->getcard()->message(wParam ? MCM_resume : MCM_suspend);
+			MCOpenStacksSetActive(wParam != FALSE);
+			pms -> hidebackdrop(wParam == FALSE);
+			if (MCDefaultStackGet() != NULL)
+				MCDefaultStackGet()->getcard()->message(wParam ? MCM_resume : MCM_suspend);
 			isactive = wParam;
 			if (!wParam)
 			{
@@ -613,12 +517,11 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 			char t_info[8];
 			GetLocaleInfoA(t_locale_id, LOCALE_IDEFAULTANSICODEPAGE, t_info, 8);
 			pms -> input_codepage = atoi(t_info);
-			pms -> system_codepage = GetACP();
 		}
 		break;
 
 	case WM_NCACTIVATE:
-		if (MCInterfaceWindowSettings() . activate_palettes && wParam == FALSE && MCstacks->getactive())
+		if (MCInterfaceWindowSettings() . activate_palettes && wParam == FALSE && MCOpenStacksIsActive())
 		{
 			MCStack *sptr = MCdispatcher->findstackd(dw);
 			if (sptr != NULL && sptr->getmode() == WM_PALETTE)

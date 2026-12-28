@@ -18,8 +18,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 /*
 After an edit a field lays out again only what the edit has changed, and draws only
-those lines again (engine/src/paragraf.cpp, fieldf.cpp, field.cpp). Whatever was done
-to it, every line and every letter must be where they are in a field that got the
+those lines again (engine/src/fieldtext-layout.cpp, fieldtext-painting.cpp). Whatever
+was done to it, every line and every letter must be where they are in a field that got the
 same text at once, and the screen must show what it shows when all of the window is
 drawn again.
 
@@ -31,6 +31,9 @@ that this has found. All of them are in LiveCode 9.6.3 too.
 constant kText = "The quick brown fox jumps over the lazy dog and runs away from the farm; then it comes back.|Second is short||Fourth after an empty one, with enough words to wrap twice at this width, certainly more than once."
 
 local sDone
+
+-- (How many pixels of a picture of the screen are beside each other)
+local sScreenWidth
 
 on TestSetup
    -- (with -ui the engine has no fonts on Linux)
@@ -60,6 +63,15 @@ private command _ShowField
    set the blinkRate to 60000
    show stack "LayoutAfterEdits"
    wait 50 milliseconds with messages
+   -- (A phone takes one of the messages that wait for the engine each time it has drawn the
+   -- screen, however long that takes: the one that gives the stack the keyboard, with which
+   -- the field shows its caret, could come between two pictures)
+   if the platform is among the items of "android,iphone" then
+      repeat 30 times
+         wait 0 milliseconds with messages
+      end repeat
+      focus on nothing
+   end if
 end _ShowField
 
 -- Where all lines and letters are, and how large the text is
@@ -126,8 +138,34 @@ private function _LooksAsFresh
    set the topLeft of tCopy to the topLeft of field "Text"
    put _Picture(tCopy) into tCopied
    delete tCopy
-   return tPicture is tCopied
+   if tPicture is tCopied then return true
+   TestDiagnostic _Difference(tPicture, tCopied, the width of field "Text")
+   return false
 end _LooksAsFresh
+
+-- Where two pictures differ, for one who reads what a test found
+private function _Difference pOne, pOther, pWidth
+   local tPixel, tNumber, tLeft, tTop, tRight, tBottom
+   if the number of bytes in pOne is not the number of bytes in pOther then
+      return "one picture has" && the number of bytes in pOne && "bytes, the other" && the number of bytes in pOther
+   end if
+   put 0 into tNumber
+   repeat with tPixel = 0 to the number of bytes in pOne div 4 - 1
+      if byte tPixel * 4 + 1 to tPixel * 4 + 4 of pOne is byte tPixel * 4 + 1 to tPixel * 4 + 4 of pOther then
+         next repeat
+      end if
+      if tNumber is 0 then
+         put tPixel mod pWidth into tLeft
+         put tLeft into tRight
+         put tPixel div pWidth into tTop
+      end if
+      put min(tLeft, tPixel mod pWidth) into tLeft
+      put max(tRight, tPixel mod pWidth) into tRight
+      put tPixel div pWidth into tBottom
+      add 1 to tNumber
+   end repeat
+   return tNumber && "pixels differ, from" && tLeft & comma & tTop && "to" && tRight & comma & tBottom
+end _Difference
 
 -- What the screen shows of the window, around the field
 private function _Screen
@@ -141,19 +179,23 @@ private function _Screen
    import snapshot from rect (globalLoc("0,0"), globalLoc("250,230"))
    put it into tImage
    put the imageData of tImage into tPicture
+   put the formattedWidth of tImage into sScreenWidth
    delete tImage
    return tPicture
 end _Screen
 
 -- Whether the window shows what it shows when all of it is drawn again
 private function _IsDrawn
-   local tShown
+   local tShown, tAnew
    put _Screen() into tShown
    lock screen
    set the backgroundColor of this card to "255,255,254"
    set the backgroundColor of this card to "white"
    unlock screen
-   return _Screen() is tShown
+   put _Screen() into tAnew
+   if tAnew is tShown then return true
+   TestDiagnostic "on the screen" && _Difference(tShown, tAnew, sScreenWidth)
+   return false
 end _IsDrawn
 
 private command _Do pStatements

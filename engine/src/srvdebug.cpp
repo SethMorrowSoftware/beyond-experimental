@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -23,11 +27,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 
-#include "globals.h"
+#include "scriptflow.h"
 #include "debug.h"
+#include "scriptcontexts.h"
 #include "mcerror.h"
 #include "osspec.h"
 
+#include "srvcgi.h"
 #include "srvscript.h"
 #include "srvdebug.h"
 #include "srvmain.h"
@@ -65,9 +71,6 @@ static uint32_t s_interrupts = 0;
 static MCDebugActionTag s_action = kMCDebugActionNone;
 static uint32_t s_current_context = 0;
 
-extern MCSErrorMode g_server_error_mode;
-extern MCServerScript *MCserverscript;
-extern MCStringRef MCservercgidocumentroot;
 
 ////////////////////////////////////////////////////////////////////////
 //
@@ -122,12 +125,12 @@ static uint4 BreakpointsSearch(uint4 p_file, uint4 p_row)
 static bool GetFileForContext(MCExecContext &ctxt, MCStringRef &r_file)
 {
     MCAutoStringRef t_file;
-    if (MCserverscript -> GetFileForContext(ctxt, &t_file))
+    if (MCServerGetScript() -> GetFileForContext(ctxt, &t_file))
     {
-        if (!MCStringBeginsWith(*t_file, MCservercgidocumentroot, kMCStringOptionCompareExact))
+        if (!MCStringBeginsWith(*t_file, cgi_get_document_root(), kMCStringOptionCompareExact))
             return MCStringCopy(*t_file, r_file);
 	
-        return MCStringCopySubstring(*t_file, MCRangeMake(MCStringGetLength(MCservercgidocumentroot), UINDEX_MAX), r_file);
+        return MCStringCopySubstring(*t_file, MCRangeMake(MCStringGetLength(cgi_get_document_root()), UINDEX_MAX), r_file);
     }
 
     return false;
@@ -144,8 +147,8 @@ bool MCServerDebugConnect(MCStringRef p_site, MCStringRef p_url)
 	s_debugging = IreviamDebuggerConnect(MCStringGetCString(p_site), MCStringGetCString(p_url));
 	if (s_debugging)
 	{
-		MCservererrormode = kMCSErrorModeDebugger;
-		MCtrace = True;
+		MCS_set_errormode(kMCSErrorModeDebugger);
+		MCDebugger::SetIsStepping(true);
 	}
 #endif
 	
@@ -167,7 +170,7 @@ void MCServerDebugInterrupt(void)
 		return;
 	
 	// If we get an 'interrupt' it means that the debugger needs to be serviced before
-	// doing anything further. Therefore, we make sure MCtrace is true, and set a flag
+	// doing anything further. Therefore, we make sure that it steps, and set a flag
 	// to ensure we do so.
 	s_interrupts += 1;
 #endif
@@ -186,14 +189,14 @@ void MCServerDebugTrace(MCExecContext &ctxt, uint2 p_row, uint2 p_col)
 	if (!s_debugging)
 	{
 		s_action = kMCDebugActionNone;
-		MCexitall = True;
-		MCtrace = false;
+		MCExitToTop::SetAsked(true);
+		MCDebugger::SetIsStepping(false);
 		return;
 	}
 		
 	// Check that we are in something we can debug
 	uint4 t_file_index;
-	t_file_index = MCserverscript -> GetFileIndexForContext(ep);
+	t_file_index = MCServerGetScript() -> GetFileIndexForContext(ep);
 	if (t_file_index == 0)
 		return;
 	
@@ -242,7 +245,7 @@ void MCServerDebugTrace(MCExecContext &ctxt, uint2 p_row, uint2 p_col)
 			
 		case kMCDebugActionStepOver:
 			// For stepping over, we run until we reach the same context again.
-			if (MCnexecutioncontexts == s_current_context)
+			if (MCScriptContexts::GetCount() == s_current_context)
 			{
 				s_action = kMCDebugActionNone;
 				MCS_flush(IO_stdout);
@@ -255,7 +258,7 @@ void MCServerDebugTrace(MCExecContext &ctxt, uint2 p_row, uint2 p_col)
 			
 		case kMCDebugActionStepOut:
 			// For stepping out, we run until we are an earlier context
-			if (MCnexecutioncontexts < s_current_context)
+			if (MCScriptContexts::GetCount() < s_current_context)
 			{
 				s_action = kMCDebugActionNone;
 				MCS_flush(IO_stdout);
@@ -283,8 +286,8 @@ void MCServerDebugTrace(MCExecContext &ctxt, uint2 p_row, uint2 p_col)
 	if (s_action == kMCDebugActionStop && s_debugging || !s_debugging)
 	{
 		s_action = kMCDebugActionNone;
-		MCtrace = False;
-		MCexitall = True;
+		MCDebugger::SetIsStepping(false);
+		MCExitToTop::SetAsked(true);
 	}
 #endif
 }
@@ -316,8 +319,8 @@ void MCServerDebugBreak(MCExecContext &ctxt, uint2 p_row, uint2 p_col)
 	if (s_action == kMCDebugActionStop && s_debugging || !s_debugging)
 	{
 		s_action = kMCDebugActionNone;
-		MCtrace = False;
-		MCexitall = True;
+		MCDebugger::SetIsStepping(false);
+		MCExitToTop::SetAsked(true);
 	}
 #endif
 }
@@ -343,8 +346,8 @@ void MCServerDebugError(MCExecContext& ctxt, uint2 p_row, uint2 p_col, uint2 p_i
 	
 	// Exit all
 	s_action = kMCDebugActionNone;
-	MCtrace = False;
-	MCexitall = True;
+	MCDebugger::SetIsStepping(false);
+	MCExitToTop::SetAsked(true);
 #endif
 }
 
@@ -368,17 +371,17 @@ void MCServerDebugAction(MCStringRef p_action)
 	else if (MCStringIsEqualToCString(p_action, "step over", kMCCompareExact))
 	{
 		s_action = kMCDebugActionStepOver;
-		s_current_context = MCnexecutioncontexts;
+		s_current_context = MCScriptContexts::GetCount();
 	}
 	else if (MCStringIsEqualToCString(p_action, "step into", kMCCompareExact))
 	{
 		s_action = kMCDebugActionStepInto;
-		s_current_context = MCnexecutioncontexts;
+		s_current_context = MCScriptContexts::GetCount();
 	}
 	else if (MCStringIsEqualToCString(p_action, "step out", kMCCompareExact))
 	{
 		s_action = kMCDebugActionStepOut;
-		s_current_context = MCnexecutioncontexts;
+		s_current_context = MCScriptContexts::GetCount();
 	}
 }
 
@@ -391,13 +394,13 @@ void MCServerDebugBreakpoint(MCStringRef p_action, MCStringRef p_file, uint32_t 
 	MCAutoStringRef t_filename;
     
 	if (MCStringGetNativeCharAtIndex(p_file, 0) != '/')
-        /* UNCHECKED */ MCStringFormat(&t_filename, "%@/%@", MCservercgidocumentroot, p_file);
+        /* UNCHECKED */ MCStringFormat(&t_filename, "%@/%@", cgi_get_document_root(), p_file);
     else
         /* UNCHECKED */ t_filename = p_file;
 		
 	// Lookup the file's index - creating an entry if we are 'adding' a breakpoint.
 	uint4 t_file;
-	t_file = MCserverscript -> FindFileIndex(*t_filename, t_add);
+	t_file = MCServerGetScript() -> FindFileIndex(*t_filename, t_add);
 	
 	// If we didn't find an entry there can't be a breakpoint on it so exit.
 	if (t_file == 0)

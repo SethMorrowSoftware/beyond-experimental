@@ -2900,7 +2900,7 @@ on tour_sample
 end tour_sample
 
 -- The controls whose drawing went wrong on macOS 10.14 and later, where
--- the engine draws them with AppKit (engine/src/osxtheme.mm), checked by
+-- the engine draws them with AppKit (engine/src/mac-theme-draw.mm), checked by
 -- the pixels on the screen, on every platform: an empty text field and an
 -- empty list field have a frame that shows on the card (it was white on
 -- white), a tabbed button draws its tabs (only the names showed), a
@@ -2999,7 +2999,7 @@ on tour_controls
    -- its 21) is drawn its whole height, as Windows and Linux draw it: on
    -- the Mac the push button's rounded bezel stayed 21 points high in the
    -- middle of it, the rest of its rect the card (Skids, openxtalk.org
-   -- p=25824; engine/src/osxtheme.mm, kMCMacFlexiblePushHeight). The rows
+   -- p=25824; engine/src/mac-theme-draw.mm, kMCMacFlexiblePushHeight). The rows
    -- where it differs from the card, its edges included, span four fifths
    -- of its height or more
    tourGrab "Tall"
@@ -3043,7 +3043,7 @@ on tour_controls
 
    -- The arrow of a combo box points down. macOS 26 drew the Mac's combo
    -- boxes upside down, the shadow of their frame at the top (engine/src/
-   -- osxtheme.mm, kThemeComboBox); held on the Mac, logged elsewhere
+   -- mac-theme-draw.mm, MCMacThemeDrawButton); held on the Mac, logged elsewhere
    tourGrab "Combo"
    put tourArrowSpans(sPixWidth - 17, 6, sPixWidth - 5, sPixHeight - 6) into tExtent
    tourRecord "INFO controls: the arrow of the combo box is" && tExtent && "points wide, row by row"
@@ -9359,12 +9359,14 @@ on tour_standalone_settings
          get tourInclusionOrder(tStack)
          if it is not empty then put it & return after tFails
       end if
-      -- the Android card's App Bundle, engine and edge to edge boxes:
-      -- where each is, what it shows and what a click on it stores
+      -- the Android card's App Bundle, engine, edge to edge and large
+      -- screens boxes: where each is, what it shows and what a click on it
+      -- stores
       if tCard is "Android" then
          put tourAndroidAppBundle(tStack) after tFails
          put tourAndroidEngine(tStack) after tFails
          put tourAndroidEdgeToEdge(tStack) after tFails
+         put tourAndroidLargeScreens(tStack) after tFails
          put tourAndroidTargetAPI(tStack) after tFails
       end if
       -- the Web card makes its page's settings when it first opens: the
@@ -9484,7 +9486,7 @@ on tour_standalone_settings
    tourRecord "INFO standalone settings: Mac targets (x86-32, x86-64, ARM64) after the cards:" && tMacNow
    tourSetMacTargets tMacWas
    if "Android" is not among the lines of tCards then
-      throw "the Android card is not shown, so its App Bundle, engine and edge to edge boxes were not checked"
+      throw "the Android card is not shown, so its App Bundle, engine, edge to edge and large screens boxes were not checked"
    end if
    if the platform is not "MacOS" then
       if "OS X" is not among the lines of tCards then
@@ -9896,6 +9898,90 @@ private function tourAndroidEdgeToEdge pStack
    dispatch "updateSettings" to tCard
    return tFails
 end tourAndroidEdgeToEdge
+
+-- The Android card's "Fill large screens" box ("Fill Large Screens",
+-- tools/oxt/ide-stack-patches/android-card-large-screens-1.txt), with which
+-- an app fills tablets and open foldables in every position: in the build
+-- targets' group, as the boxes above are, but right of the words "User
+-- Interface Options", in their middle, above the line below them and not
+-- past its end;
+-- enabled exactly when the card's settings are; ticked exactly when the
+-- stack's "android,fill large screens" setting is true, so not for a stack
+-- without it; and a click on it, as the box's group gets one, stores the
+-- setting, true or false, and no other. Its words show whole, which
+-- tourButtonsWhole looks at. The sample's settings are put back as they
+-- were. Empty, or what is not so
+private function tourAndroidLargeScreens pStack
+   local tCard, tBox, tTargets, tSettings, tTitle, tLine, tOver, tMiddle, tWas, tNow, tKey, tTick, tFails
+   put the long id of card "Android" of stack pStack into tCard
+   if there is not a button "Fill Large Screens" of group "Android Targets" of tCard then
+      return "the Android card has no Fill large screens box" & return
+   end if
+   put the long id of group "Android Targets" of tCard into tTargets
+   put the long id of button "Fill Large Screens" of tTargets into tBox
+   put the long id of group "Android Settings" of tCard into tSettings
+   put the long id of field "Icon Label" of group "User Interface Options" of tSettings into tTitle
+   put the long id of graphic "New Graphic 1" of group "User Interface Options" of tSettings into tLine
+   tourRecord "INFO standalone settings: the Fill large screens box" && the rect of tBox && "enabled" && the enabled of tBox && \
+         "ticked" && the hilited of tBox && "label" && the label of tBox && "needs" && the formattedWidth of tBox
+   if the style of tBox is not "checkbox" or not the visible of tBox or the label of tBox is not "Fill large screens" then
+      put "the Fill large screens box is not a check box labelled Fill large screens that shows:" && the style of tBox && \
+            the visible of tBox && the label of tBox & return after tFails
+   end if
+   -- right of the title's words, in their middle
+   put item 1 of the rect of tTitle + the formattedWidth of tTitle into tOver
+   put (item 2 of the rect of tBox + item 4 of the rect of tBox) / 2 into tMiddle
+   if item 1 of the rect of tBox < tOver or \
+         tMiddle < item 2 of the rect of tTitle or tMiddle > item 4 of the rect of tTitle then
+      put "the Fill large screens box is not right of the words User Interface Options, which end at" && tOver & ":" && \
+            the rect of tBox && "beside" && the rect of tTitle & return after tFails
+   end if
+   -- above the title's line, and its words (which may be narrower than the
+   -- box) not past the line's end
+   if item 4 of the rect of tBox > item 2 of the rect of tLine or \
+         item 1 of the rect of tBox + the formattedWidth of tBox > item 3 of the rect of tLine then
+      put "the Fill large screens box is not above the line of its title:" && the rect of tBox && "which needs" && \
+            the formattedWidth of tBox && "and" && the rect of tLine & return after tFails
+   end if
+   if the enabled of tBox is not the enabled of tSettings then
+      put "the Fill large screens box is" && tourEnabledWord(the enabled of tBox) && "while the Android settings are" && \
+            tourEnabledWord(the enabled of tSettings) & return after tFails
+   end if
+   put the customProperties["cRevStandaloneSettings"] of stack kSample into tWas
+   -- the card shows the setting: true, false and none
+   repeat for each item tTick in "true,false,"
+      set the cRevStandaloneSettings["android,fill large screens"] of stack kSample to tTick
+      dispatch "updateSettings" to tCard
+      if the hilited of tBox is not (tTick is true) then
+         put "the Fill large screens box is" && the hilited of tBox && "for a stack whose setting is" && \
+               quote & tTick & quote & return after tFails
+      end if
+   end repeat
+   set the cRevStandaloneSettings["android,fill large screens"] of stack kSample to empty
+   dispatch "updateSettings" to tCard
+   if the hilited of tBox then put "the Fill large screens box is ticked for a stack without the setting" & return after tFails
+   -- a click stores it (sent, since a disabled box gets no click: the
+   -- sample is not built for Android), and nothing else: each other
+   -- setting is the stack's as before
+   repeat for each item tTick in "true,false"
+      set the hilited of tBox to tTick
+      dispatch "mouseUp" to tBox with 1
+      put the customProperties["cRevStandaloneSettings"] of stack kSample into tNow
+      if tNow["android,fill large screens"] is not tTick then
+         put "setting the Fill large screens box to" && tTick && "stored" && \
+               quote & tNow["android,fill large screens"] & quote & return after tFails
+      end if
+      repeat for each key tKey in tNow
+         if tKey is not "android,fill large screens" and tNow[tKey] is not tWas[tKey] then
+            put "a click on the Fill large screens box changed" && quote & tKey & quote && "from" && \
+                  quote & tWas[tKey] & quote && "to" && quote & tNow[tKey] & quote & return after tFails
+         end if
+      end repeat
+   end repeat
+   set the customProperties["cRevStandaloneSettings"] of stack kSample to tWas
+   dispatch "updateSettings" to tCard
+   return tFails
+end tourAndroidLargeScreens
 
 -- The Android card's "Target" menu ("Target Android Version",
 -- tools/oxt/ide-stack-patches/android-card-target-api-1.txt): where it is
@@ -10632,13 +10718,26 @@ on tour_search
    if tFails is not empty then throw line 1 to -1 of tFails
 end tour_search
 
+-- What the window that shows an error (revErrorDisplay) says, and closes it;
+-- empty when it is not open. The IDE tells of a script that does not compile
+-- once, when it is first asked for: that of the library which the step
+-- extension-builder-errors leaves in memory, when the Project Browser is open
+-- and a stack is made, several steps later
+function tourErrorClosed
+   local tSaid
+   if there is not a stack "revErrorDisplay" or the mode of stack "revErrorDisplay" is 0 then return empty
+   put field "Error" of group "errorDisplay" of stack "revErrorDisplay" into tSaid
+   close stack "revErrorDisplay"
+   return tourJoin(tSaid)
+end tourErrorClosed
+
 -- Find and Replace made wider (#793; tools/oxt/ide-stack-patches/
 -- revsearch-wider-window-scripts.txt): what it finds in a stack with long
 -- names, which its 450 pixels cut off, is whole at 900, as are its buttons'
 -- words and its labels, and as narrow again as it was it looks as it did
 -- (ide/tests/search/widerwindow.livecodescript compares every control)
 on tour_search_wide
-   local tStack, tCard, tFound, tFails, tDefault, tColumn, tNeed, i
+   local tStack, tCard, tFound, tFails, tDefault, tColumn, tNeed, tSaid, i
    put revIDEPaletteToStackName("search") into tStack
    revIDEOpenPalette "search"
    tourWait 1000
@@ -10674,6 +10773,12 @@ on tour_search_wide
          set the width of stack tStack to i
          tourWait 500
          if i is 900 then
+            put tourErrorClosed() into tSaid
+            if tSaid is not empty then
+               tourRecord "INFO search-wide: the error window was in front of it, and was closed:" && tSaid
+               if "org.openxtalk.tour.brokenlib" is not in tSaid then put "an error was shown:" && tSaid & return after tFails
+               tourWait 300
+            end if
             tourShotStack tStack, "20b-search-wide"
             put tourButtonsWhole(tStack) after tFails
             put tourFieldsWhole(tStack) after tFails
@@ -13794,12 +13899,33 @@ on tourShotXta
       if it is not empty then tourXtaProblem it
       tourShotStack kXtaSettings, "24f-xtalk-assistant-settings"
       put true into sXta["settings"]
+      if the platform is not "MacOS" then tourXtaEscape
    catch tError
       tourXtaProblem tourJoin(tError)
    end try
    -- (closed, as its close box does, it saves nothing: xtaSettingsDone)
    if there is a stack kXtaSettings and the mode of stack kXtaSettings is not 0 then close stack kXtaSettings
 end tourShotXta
+
+-- Escape with one of the Settings' menus open closes that menu, and not the
+-- dialog with what was typed into it: the dialog's own handler for the key
+-- took it first. The click and the key are a script's, which the engine
+-- takes as it takes a person's. (Not on the Mac, whose menus are its own)
+command tourXtaEscape
+   local tDefault, tOpened
+   put the defaultStack into tDefault
+   set the defaultStack to kXtaSettings
+   focus on button "Services"
+   click at the loc of button "Services"
+   put the menuButton is the name of button "Services" into tOpened
+   type numToChar(27)
+   set the defaultStack to tDefault
+   if not tOpened then throw "a click on Services in the Settings opened no menu"
+   if there is not a stack kXtaSettings or the mode of stack kXtaSettings is 0 then
+      throw "Escape, with the menu Services open, closed the Settings"
+   end if
+   tourRecord "INFO xtalk-assistant: Escape closed the menu Services and left the Settings open"
+end tourXtaEscape
 
 on tourShotXtaMemory
    local tError
@@ -14931,7 +15057,7 @@ on tour_background_default
          -- the snapshot of a button alone, as it shows on the card, must
          -- be dark as the screen is: the theme drew it in the light
          -- appearance (an opaque white face under a light label) until
-         -- 0.2.8 (osxtheme.mm, MCMacThemeDrawInAppearance)
+         -- 0.2.8 (mac-theme-draw.mm, MCMacThemeDrawTurned)
          put "in the dark appearance the snapshot of an ordinary button" && tHeight && \
                "points high has a light face as it shows on the card (" & (item 1 to 3 of tPlain) & "; raw" && \
                (item 1 to 3 of tRaw) && "at alpha" && (item 4 of tRaw) & ") where the screen shows" && tScreen & return after tFails

@@ -35,6 +35,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "redraw.h"
 #include "dispatch.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "engine-settings.h"
 #include "startup.h"
 #include "interface-settings.h"
@@ -57,9 +58,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * Globals
  * ================================================================ */
 
-/* Set by the event queue when it sees a third click (eventqueue.cpp),
- * as on mobile. */
-Boolean tripleclick = False;
 
 /* ================================================================
  * Helper Functions
@@ -103,12 +101,12 @@ static void MCEmscriptenFitFullscreenStacks();
 extern "C" MC_DLLEXPORT_DEF bool
 MCEmscriptenHandleScreenChanged()
 {
-	if (MCscreen == nil || !MCdefaultstackptr)
+	if (MCscreen == nil || MCDefaultStackGet() == nil)
 		return false;
 
 	MCEmscriptenFitFullscreenStacks();
 
-	MCscreen->delaymessage(MCdefaultstackptr->getcurcard(), MCM_desktop_changed);
+	MCscreen->delaymessage(MCDefaultStackGet()->getcurcard(), MCM_desktop_changed);
 	return true;
 }
 
@@ -127,28 +125,13 @@ MCEmscriptenHandleScreenChanged()
  * open or close stacks. */
 static void MCEmscriptenFitFullscreenStacks()
 {
-	if (!MCStartupHasUI() || MCstacks == nil)
+	if (!MCStartupHasUI())
 		return;
 
-	MCStacknode *t_first = MCstacks->topnode();
-	if (t_first == nil)
-		return;
-
-	std::vector<MCStackHandle> t_stacks;
-	MCStacknode *t_node = t_first;
-	do
+	for (const MCStackHandle &t_handle : MCOpenStacksGetAll())
 	{
-		MCStack *t_stack = t_node->getstack();
-		if (t_stack != nil && t_stack->view_getfullscreen() &&
-		    t_stack->getwindowalways() != nil)
-			t_stacks.push_back(t_stack->GetHandle());
-		t_node = t_node->next();
-	}
-	while (t_node != t_first);
-
-	for (MCStackHandle &t_handle : t_stacks)
-	{
-		if (t_handle.IsValid() && t_handle->view_getfullscreen() &&
+		if (t_handle.IsValid() && MCOpenStacksHas(t_handle) &&
+		    t_handle->view_getfullscreen() &&
 		    t_handle->getwindowalways() != nil)
 			t_handle->view_update_transform();
 	}
@@ -241,7 +224,7 @@ MCEmscriptenGetStackForWindow(Window p_window)
 }
 
 /* OXT-Beyond: whether a stack takes the user's mouse and keys. A modal
- * dialog disables the stacks under it (MCStacklist::enableformodal(),
+ * dialog disables the stacks under it (MCOpenStacksEnableForModal(),
  * which openwindow() and closewindow() call, as the Linux engine's do),
  * and a disabled stack gets none of the page's mouse or key events, as a
  * disabled window gets none on the desktop. em-event.js asks before it
@@ -463,7 +446,7 @@ MCScreenDC::openwindow(Window p_window,
 	 * not activate it on the desktop, so the palette or window the user
 	 * clicked keeps the keyboard (the IDE's Script Editor reopens its
 	 * window while the user types in the Message Box). */
-	MCstacks->enableformodal(p_window, False);
+	MCOpenStacksEnableForModal(p_window, false);
 	if (!t_was_visible && MCEmscriptenStackTakesKeyboard(t_stack))
 		MCEmscriptenPassKeyboard(0, t_window);
 }
@@ -474,23 +457,18 @@ MCScreenDC::closewindow(Window p_window)
 	MCAssert(p_window);
 
 	/* OXT-Beyond: the stacks that a modal dialog disabled are enabled
-	 * again (the closing stack has left MCstacks), and when the closing
+	 * again (the closing stack has left the list), and when the closing
 	 * window has the keyboard, the window that the system would make the
 	 * active one now takes it */
-	MCstacks->enableformodal(p_window, True);
+	MCOpenStacksEnableForModal(p_window, true);
 	uint32_t t_next = 0;
-	MCStacknode *t_top = MCstacks->topnode();
-	MCStacknode *t_node = t_top;
-	while (t_node != nil && t_next == 0)
+	for (uindex_t i = 0; i < MCOpenStacksGetCount() && t_next == 0; i++)
 	{
-		MCStack *t_stack = t_node->getstack();
+		MCStack *t_stack = MCOpenStacksGet(i);
 		if (t_stack->getw() != nil && t_stack->getw() != p_window &&
 		    t_stack->isvisible() && MCEmscriptenStackTakesKeyboard(t_stack) &&
 		    MCEmscriptenStackTakesEvents(t_stack))
 			t_next = reinterpret_cast<uint32_t>(t_stack->getw());
-		t_node = t_node->next();
-		if (t_node == t_top)
-			break;
 	}
 
 	uint32_t t_window = reinterpret_cast<uint32_t>(p_window);
@@ -1859,27 +1837,16 @@ public:
 
 	virtual void Dispatch(void)
 	{
-		if (MCEngineIsQuitting() || MCstacks == nil)
+		if (MCEngineIsQuitting())
 			return;
 
-		MCStacknode *t_node = MCstacks->topnode();
-		if (t_node != nil)
-		{
-			MCStacknode *t_start = t_node;
-			do
-			{
-				MCStack *t_stack = t_node->getstack();
-				if (t_stack != nil)
-					t_stack->dirtyall();
-				t_node = t_node->next();
-			} while (t_node != nil && t_node != t_start);
-		}
+		MCRedrawDirtyScreen();
 
 		/* Sent while the event is handled, as the window close event
 		 * sends closeStackRequest, rather than left pending for the wait
 		 * loop, which had already read when its next message falls due */
-		if (MCdefaultstackptr && MCdefaultstackptr->getcurcard() != nil)
-			MCdefaultstackptr->getcurcard()->message(MCM_system_appearance_changed);
+		if (MCDefaultStackGet() != nil && MCDefaultStackGet()->getcurcard() != nil)
+			MCDefaultStackGet()->getcurcard()->message(MCM_system_appearance_changed);
 	}
 };
 

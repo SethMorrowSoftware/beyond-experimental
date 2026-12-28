@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <position.h>
 #include <report.h>
 #include <literal.h>
@@ -370,6 +374,8 @@ DEFINE_ERROR_I(CannotAssignToConstantId, "'%s' is a constant id and cannot be as
 DEFINE_ERROR(NonHandlerTypeVariablesCannotBeCalled, "Variables must have handler type to be called")
 
 DEFINE_ERROR(ConstantsMustBeSimple, "Constant definitions must be a literal expression")
+
+DEFINE_ERROR_I(TypeRefersToItself, "Type '%s' refers to itself")
 
 DEFINE_ERROR_I(HandlerNotSuitableForPropertyGetter, "'%s' has inappropriate signature to be a property getter")
 DEFINE_ERROR_I(HandlerNotSuitableForPropertySetter, "'%s' has inappropriate signature to be a property setter")

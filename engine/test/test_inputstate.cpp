@@ -22,8 +22,10 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "eventqueue.h"
 #include "inputstate.h"
+#include "lockmessages.h"
 #include "stacklst.h"
 #include "tooltip.h"
+#include "currentstacks.h"
 
 // The mouse and the modifier keys as the objects are told of them (inputstate.cpp), and what
 // the events of the engine's own queue make of them (eventqueue.cpp: the web and mobile
@@ -44,35 +46,28 @@ protected:
 	void SetUp() override
 	{
 		EngineWithObjects::SetUp();
-		MClockmessages = True;
-		// (Told by every card that a key or a button has gone down, and asked for the menu that
-		// has a key)
-		MCtooltip = new MCTooltip;
-		MCdispatcher -> add_transient_stack(MCtooltip);
-		MCstacks = new MCStacklist(true);
+		MCMessagesSetLocked(true);
+		// (Asked for the menu that has a key)
+		MCOpenStacksInitialize();
 		m_one = make_stack();
 		m_card_one = make_card(m_one, "a");
 		m_one -> appendcard(m_card_one);
 		m_two = make_stack();
 		m_card_two = make_card(m_two, "b");
 		m_two -> appendcard(m_card_two);
-		MCdefaultstackptr = m_one;
+		MCDefaultStackSet(m_one);
 	}
 
 	void TearDown() override
 	{
 		while (MCEventQueueDispatch())
 			;
-		MCdefaultstackptr = nil;
+		MCDefaultStackSet(nil);
 		if (m_one != nil)
 			delete m_one;
 		if (m_two != nil)
 			delete m_two;
-		delete MCstacks;
-		MCstacks = nil;
-		MCdispatcher -> remove_transient_stack(MCtooltip);
-		delete MCtooltip;
-		MCtooltip = nil;
+		MCOpenStacksFinalize();
 		EngineWithObjects::TearDown();
 	}
 
@@ -111,6 +106,9 @@ TEST_F(inputstate, nothing_at_the_start)
 	MCInputSetMouseLoc(3, 4);
 	MCInputSetClickStack(m_two);
 	MCInputSetClickLoc(-5, 6);
+	EXPECT_FALSE(MCInputIsTripleClick());
+	MCInputSetTripleClick(true);
+	EXPECT_TRUE(MCInputIsTripleClick());
 	MCInputSetButtons(3);
 	MCInputSetModifiers(MS_SHIFT | MS_CONTROL);
 	MCInputSetEventTime(700);
@@ -124,6 +122,7 @@ TEST_F(inputstate, nothing_at_the_start)
 	MCInputInitialize();
 	expect_mouse(nil, 0, 0);
 	expect_click(nil, 0, 0);
+	EXPECT_FALSE(MCInputIsTripleClick());
 	EXPECT_EQ(0, MCInputGetButtons());
 	EXPECT_EQ(0, MCInputGetModifiers());
 	EXPECT_EQ(0u, MCInputGetEventTime());
@@ -152,7 +151,7 @@ TEST_F(inputstate, stack_that_is_deleted_is_no_stack)
 	MCInputSetMouseLoc(3, 4);
 	MCInputSetClickStack(m_one);
 	MCInputSetClickLoc(5, 6);
-	MCdefaultstackptr = m_two;
+	MCDefaultStackSet(m_two);
 	delete m_one;
 	m_one = nil;
 	expect_mouse(nil, 3, 4);
@@ -228,7 +227,7 @@ TEST_F(inputstate, events_for_a_stack_without_the_mouse)
 	// The events of a stack that is deleted go with it
 	MCEventQueuePostMouseFocus(m_one, 17, true);
 	MCEventQueuePostMousePosition(m_one, 18, 0, 5, 6);
-	MCdefaultstackptr = m_two;
+	MCDefaultStackSet(m_two);
 	delete m_one;
 	m_one = nil;
 	dispatch_all();
@@ -272,4 +271,31 @@ TEST_F(inputstate, click_from_the_queue_before_the_mouse_is_in_a_stack)
 	EXPECT_TRUE(MCEventQueueGetMouseClick(0));
 	expect_click(m_two, 30, 40);
 	EXPECT_EQ(nullptr, MCInputGetMouseStack());
+}
+
+// A field selects by lines after the third of three quick clicks
+TEST_F(inputstate, third_click_of_a_quick_three)
+{
+	// (the queue counts on: what comes after the third is no third one)
+	const bool t_expected[] = { false, false, true, false, false, false };
+	const uint4 t_long_ago = 100000;
+
+	MCEventQueuePostMouseFocus(m_one, t_long_ago, true);
+	MCEventQueuePostMousePosition(m_one, t_long_ago, 0, 30, 40);
+	for (uint4 i = 0; i < 6; i++)
+	{
+		MCEventQueuePostMousePress(m_one, t_long_ago + 1 + i * 20, 0, kMCMousePressStateDown, 0);
+		dispatch_all();
+		EXPECT_EQ(t_expected[i], MCInputIsTripleClick()) << "click " << i + 1;
+		MCEventQueuePostMousePress(m_one, t_long_ago + 11 + i * 20, 0, kMCMousePressStateUp, 0);
+		dispatch_all();
+		EXPECT_EQ(t_expected[i], MCInputIsTripleClick()) << "after click " << i + 1;
+	}
+
+	// One that comes late is a first one
+	MCEventQueuePostMousePress(m_one, t_long_ago + 50000, 0, kMCMousePressStateDown, 0);
+	dispatch_all();
+	EXPECT_FALSE(MCInputIsTripleClick());
+	MCEventQueuePostMousePress(m_one, t_long_ago + 50001, 0, kMCMousePressStateUp, 0);
+	dispatch_all();
 }

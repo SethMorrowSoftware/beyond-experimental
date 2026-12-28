@@ -124,7 +124,11 @@ bool MCSetCopyAndRelease(MCSetRef self, MCSetRef& r_new_set)
 		return true;
 	}
 
-	return __MCSetClone(self, false, r_new_set);
+	if (!__MCSetClone(self, false, r_new_set))
+		return false;
+	
+	MCValueRelease(self);
+	return true;
 }
 
 MC_DLLEXPORT_DEF
@@ -139,14 +143,20 @@ bool MCSetMutableCopyAndRelease(MCSetRef self, MCSetRef& r_new_set)
 {
 	__MCAssertIsSet(self);
 
-	if (self -> references == 1)
+	// (A unique value is one that others may get at any time, so it can't be the
+	// one that changes.)
+	if (self -> references == 1 && !MCValueIsUnique(self))
 	{
 		self -> flags |= kMCSetFlagIsMutable;
 		r_new_set = self;
 		return true;
 	}
 
-	return __MCSetClone(self, true, r_new_set);
+	if (!__MCSetClone(self, true, r_new_set))
+		return false;
+	
+	MCValueRelease(self);
+	return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -231,7 +241,7 @@ bool MCSetContainsIndex(MCSetRef self, uindex_t p_element)
 
 	if (p_element >= self -> limb_count * 32)
 		return false;
-	return (self -> limbs[p_element / 32] & (1 << (p_element % 32))) != 0;
+	return (self -> limbs[p_element / 32] & (1u << (p_element % 32))) != 0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -246,7 +256,7 @@ bool MCSetIncludeIndex(MCSetRef self, uindex_t p_index)
 		if (!MCMemoryResizeArray(p_index / 32 + 1, self -> limbs, self -> limb_count))
 			return false;
 
-	self -> limbs[p_index / 32] |= 1 << (p_index % 32);
+	self -> limbs[p_index / 32] |= 1u << (p_index % 32);
 
 	return true;
 }
@@ -260,7 +270,7 @@ bool MCSetExcludeIndex(MCSetRef self, uindex_t p_index)
 	if (p_index / 32 >= self -> limb_count)
 		return true;
 
-	self -> limbs[p_index / 32] &= ~(1 << (p_index % 32));
+	self -> limbs[p_index / 32] &= ~(1u << (p_index % 32));
 
 	return true;
 }
@@ -343,7 +353,9 @@ static bool __MCSetClone(MCSetRef self, bool p_as_mutable, MCSetRef& r_new_self)
 		return false;
 	}
 
-	MCMemoryCopy(t_new_set -> limbs, self -> limbs, sizeof(uindex_t) * self -> limb_count);
+	// (an empty set has no limbs, and nothing may not be copied)
+	if (self -> limb_count != 0)
+		MCMemoryCopy(t_new_set -> limbs, self -> limbs, sizeof(uindex_t) * self -> limb_count);
 
 	if (p_as_mutable)
 		t_new_set -> flags |= kMCSetFlagIsMutable;

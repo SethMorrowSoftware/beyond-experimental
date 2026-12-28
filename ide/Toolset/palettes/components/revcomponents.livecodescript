@@ -295,8 +295,7 @@ private command cpPlace
    local tScreen
    put the screenRect into tScreen
    set the rect of me to 0, 0, kWidth, kHeight
-   set the loc of me to (item 1 of tScreen + item 3 of tScreen) div 2, \
-         max(item 2 of tScreen + kHeight div 2 + 30, (item 2 of tScreen + item 4 of tScreen) div 2 - 20)
+   set the topLeft of me to (item 1 of tScreen + item 3 of tScreen - the width of me) div 2, lkMiddleTop(the height of me, 20)
 end cpPlace
 
 ################################################################################
@@ -517,7 +516,7 @@ private command cpBuild
 end cpBuild
 
 private command cpBuildSide
-   local tObj
+   local tObj, tHalf
    put lkBox("sideBg", lkR(0, 0, kSide, kHeight), lkColor("side"), 0, empty) into tObj
    lkGradient tObj, "15,23,42|20,24,54|36,27,82", "0,0", "0," & kHeight
    -- The mark
@@ -532,11 +531,13 @@ private command cpBuildSide
       set the textSize of tObj to the textSize of tObj - 1
    end repeat
 
-   -- Runtimes or extensions
+   -- Runtimes or extensions. (Two buttons side by side are each half the
+   -- side bar wide: "Extensions" was wider, and ended at the bar's edge.)
+   put (kSide - 36) div 2 into tHalf
    get lkButton("modeRuntimes", 14, 80, 30, "Runtimes", "hard-drive", "dark", lkColor("violet"), empty, "mode-runtimes", \
-         (kSide - 36) div 2)
-   get lkButton("modeExtensions", kSide - 14 - (kSide - 36) div 2, 80, 30, "Extensions", "puzzle", "dark", \
-         lkColor("violet"), empty, "mode-extensions", (kSide - 36) div 2)
+         tHalf, empty, tHalf)
+   get lkButton("modeExtensions", kSide - 14 - tHalf, 80, 30, "Extensions", "puzzle", "dark", \
+         lkColor("violet"), empty, "mode-extensions", tHalf, empty, tHalf)
 
    -- The index: a component a line, with a box before each one this
    -- install does not have
@@ -551,9 +552,9 @@ private command cpBuildSide
 
    -- Tick all of the list, or none
    get lkButton("selAll", 14, kHeight - 88, 30, "Select All", "check", "dark", lkColor("violet"), empty, "select-all", \
-         (kSide - 36) div 2)
-   get lkButton("selNone", kSide - 14 - (kSide - 36) div 2, kHeight - 88, 30, "Clear", "x", "dark", \
-         lkColor("violet"), empty, "select-none", (kSide - 36) div 2)
+         tHalf, empty, tHalf)
+   get lkButton("selNone", kSide - 14 - tHalf, kHeight - 88, 30, "Clear", "x", "dark", \
+         lkColor("violet"), empty, "select-none", tHalf, empty, tHalf)
 
    get lkLabel("navCount", lkR(0, kHeight - 42, kSide, kHeight - 26), empty, 12, lkColor("sideMuted"), empty, "center")
 end cpBuildSide

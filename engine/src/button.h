@@ -64,6 +64,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define WIN95_DEFAULT_WIDTH 1
 #define MAX_CASCADE 5
 
+// How often a default button ticks on a Mac, in milliseconds (MCControl::tick)
 #define THROB_RATE 80
 
 #define MAX_SUBMENU_DEPTH 31
@@ -174,9 +175,6 @@ private:
 	
 	class MenuObjectKeeper;
 	
-    // MM-2014-07-31: [[ ThreadedRendering ]] Used to ensure the default button animate message is only posted from a single thread.
-    bool m_animate_posted : 1;
-
 public:
     
 	MCButton();
@@ -265,6 +263,11 @@ public:
 	{
 		return menucontrol;
 	}
+	// MENUCONTROL_ITEM or MENUCONTROL_SEPARATOR, in a menu that the engine draws
+	void setmenucontrol(uint1 p_control)
+	{
+		menucontrol = p_control;
+	}
 
 	MCField *getentry()
 	{
@@ -294,6 +297,7 @@ public:
 		menuhasitemtags = p_hastags;
 	}
     MCStack *getmenu();
+	virtual bool hasmenu(MCStack *p_stack);
     
     uint2 getaccelkey()
 	{
@@ -323,6 +327,10 @@ public:
 	void setupmenu();
 	
 	bool menuisopen();
+
+	// Whether the menu that the button opened is there still. A handler of what is sent meanwhile
+	// may close it (with the card or the stack of the button) or delete the button.
+	bool showsmenu(void) const;
 	
 	bool selectedchunk(MCStringRef& r_string);
 	bool selectedline(MCStringRef& r_string);

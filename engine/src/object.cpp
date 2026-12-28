@@ -36,13 +36,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "button.h"
 #include "image.h"
 #include "cdata.h"
-#include "stacklst.h"
 #include "sellst.h"
 #include "undolst.h"
 #include "hndlrlst.h"
 #include "handler.h"
 #include "scriptpt.h"
 #include "mcerror.h"
+#include "scriptcontexts.h"
 #include "param.h"
 #include "font.h"
 #include "util.h"
@@ -51,7 +51,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "vclip.h"
 #include "field.h"
 #include "chunk.h"
-#include "objectstream.h"
 #include "parentscript.h"
 #include "bitmapeffect.h"
 #include "osspec.h"
@@ -63,11 +62,17 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "eps.h"
 #include "graphic.h"
 
+#include "scriptflow.h"
 #include "globals.h"
+#include "scriptresult.h"
+#include "currentstacks.h"
+#include "lockmessages.h"
 #include "inputstate.h"
+#include "menukeys.h"
 #include "menustate.h"
 #include "toolstate.h"
 #include "dragdrop.h"
+#include "controldrag.h"
 #include "messagepath.h"
 #include "callstack.h"
 #include "cardlst.h"
@@ -78,7 +83,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "context.h"
 #include "mode.h"
 #include "stacksecurity.h"
-#include "stackfileformat.h"
 
 #include "paragraf.h"
 #include "MCBlock.h"
@@ -88,6 +92,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphicscontext.h"
 
 #include "resolution.h"
+#include "scrollmessages.h"
 
 // PM-2014-11-11: [[ Bug 13970 ]] Added for the players' syncbuffering call
 #ifdef FEATURE_PLATFORM_PLAYER
@@ -105,21 +110,11 @@ MCRectangle MCObject::selrect;
 int2 MCObject::startx;
 int2 MCObject::starty;
 uint1 MCObject::menudepth;
-MCStack *MCObject::attachedmenu;
-uint2 MCObject::s_last_font_index = 0;
 
-bool MCObject::s_loaded_parent_script_reference = false;
-
-// OXT-Beyond: an object's handler list that a script replaced while it ran
-//   (MCObject::retirehandlers)
-struct MCRetiredHandlers
-{
-	MCObject *object;
-	MCHandlerlist *handlers;
-	MCRetiredHandlers *next;
-};
-
-MCRetiredHandlers *MCObject::s_retired_handlers = nullptr;
+// The stack that is open as the menu of an object (attachmenu()), and that object. A script may
+// delete the stack.
+static MCStackHandle s_attached_menu;
+static MCObjectHandle s_attached_to;
 
 MCColor MCObject::maccolors[MAC_NCOLORS] = {
             { 0x7070, 0x7070, 0x7070 },
@@ -132,7 +127,7 @@ MCColor MCObject::maccolors[MAC_NCOLORS] = {
         };
 
 MCObject::MCObject()
-    : _name(kMCEmptyName)
+    : _name(kMCEmptyName), m_script(this)
 {
 	parent = nil;
 	obj_id = 0;
@@ -146,9 +141,6 @@ MCObject::MCObject()
 	npatterns = 0;
 	patterns = NULL;
 	opened = 0;
-	_script = MCValueRetain(kMCEmptyString);
-	hlist = NULL;
-	scriptdepth = 0;
 	state = CS_CLEAR;
 	borderwidth = DEFAULT_BORDER;
 	shadowoffset = DEFAULT_SHADOW;
@@ -157,15 +149,11 @@ MCObject::MCObject()
 	altid = 0;
 	ink = GXcopy;
 	extraflags = 0;
-	hashandlers = 0;
 
 	blendlevel = 100;
 
 	// MW-2004-11-26: Initialise rect (VG)
 	rect . x = rect . y = rect . width = rect . height = 0;
-
-	// MW-2008-10-25: Initialize the parent script link to NULL
-	parent_script = NULL;
 
 	// Generate a weak proxy object
 	m_weak_proxy = new MCObjectProxyBase(this);
@@ -186,12 +174,6 @@ MCObject::MCObject()
 	// MW-2012-10-10: [[ IdCache ]]
 	m_in_id_cache = false;
     
-	// IM-2013-04-16: Initialize to false;
-	m_script_encrypted = false;
-    
-    // Object's do not begin in the parentScript table.
-    m_is_parent_script = false;
-    
     // Objects inherit the theme by default
     m_theme = kMCInterfaceThemeEmpty;
     m_theme_type = kMCPlatformControlTypeGeneric;
@@ -205,10 +187,11 @@ MCObject::MCObject()
 
 MCObject::MCObject(const MCObject &oref)
     : MCDLlist(oref),
-      _name(oref._name)
+      _name(oref._name),
+      m_script(this)
 {
 	if (!oref.parent)
-		parent = MCdefaultstackptr;
+		parent = MCDefaultStackGet();
 	else
 		parent = oref.parent;
 	
@@ -250,10 +233,6 @@ MCObject::MCObject(const MCObject &oref)
 		patterns = NULL;
 	}
 	opened = 0;
-	_script = MCValueRetain(oref._script);
-	m_script_encrypted = oref.m_script_encrypted;
-	hlist = NULL;
-	scriptdepth = 0;
 	state = oref.state & ~CS_SELECTED;
 	borderwidth = oref.borderwidth;
 	shadowoffset = oref.shadowoffset;
@@ -262,16 +241,10 @@ MCObject::MCObject(const MCObject &oref)
 	altid = oref.altid;
 	ink = oref.ink;
 	extraflags = oref.extraflags;
-	hashandlers = 0;
 
 	blendlevel = oref . blendlevel;
 
-	// MW-2008-10-25: Initialize the parent script link to a clone of the source
-	//   object (if any).
-	if (oref . parent_script != NULL)
-		parent_script = oref . parent_script -> Clone(this);
-	else
-		parent_script = NULL;
+	m_script . CopyFrom(oref . m_script);
 
 	// Generate a weak proxy object
 	m_weak_proxy = new MCObjectProxyBase(this);
@@ -292,10 +265,6 @@ MCObject::MCObject(const MCObject &oref)
 	
 	// MW-2012-10-10: [[ IdCache ]]
 	m_in_id_cache = false;
-    
-    // Cloned objects have a different identifier so are not in the parentScript
-    // table at the start.
-    m_is_parent_script = false;
     
     // Duplicate the theming state
     m_theme = oref.m_theme;
@@ -318,21 +287,15 @@ MCObject::~MCObject()
 	// MW-2012-02-16: [[ LogFonts ]] Delete the font attrs (if any).
 	clearfontattrs();
 
-	// MW-2008-10-25: Release the parent script use
-	if (parent_script != NULL)
-		parent_script -> Release();
+	m_script . SetBehavior(nil);
 
-	if (!MCerrorptr.IsValid() || MCerrorptr == this)
-		MCerrorptr = nil;
+	if (MCErrorsGetObject() == this)
+		MCErrorsSetObject(nil);
 	if (state & CS_SELECTED)
-		MCselected->remove(this);
+		MCSelectedObjectsRemove(this);
 	IO_freeobject(this);
-	MCundos->freeobject(this);
-	delete hlist;
-	// OXT-Beyond: and any of its handler lists kept while they ran
-	//   (retirehandlers), which no longer do
-	if (s_retired_handlers != nullptr)
-		freeretiredhandlers();
+	MCUndoForgetObject(this);
+	m_script . DeleteAllHandlers();
 	delete[] colors; /* Allocated with new[] */
 	if (colornames != nil)
 	{
@@ -342,13 +305,12 @@ MCObject::~MCObject()
 		delete[] colornames; /* Allocated with new[] */
 	}
 
-	MCValueRelease(_script);
 	MCMemoryDeleteArray(patterns);
 	deletepropsets();
 	MCValueRelease(tooltip);
     
     // If this object is a parent-script make sure we flush it from the table.
-	if (m_is_parent_script)
+	if (m_script . IsBehavior())
 		MCParentScript::FlushObject(this);
 	
 	delete m_native_layer;
@@ -392,11 +354,6 @@ void MCObject::setname_cstring(const char *p_new_name)
 	setname(*t_name);
 }
 
-void MCObject::setscript(MCStringRef p_script)
-{
-	MCValueAssign(_script, p_script);
-}
-
 void MCObject::open()
 {
 	if (opened++ != 0)
@@ -431,17 +388,13 @@ void MCObject::close()
 	unmapfont();
 
 	if (state & CS_SELECTED)
-		MCselected->removeclosed(this);
+		MCSelectedObjectsRemoveClosed(this);
 
     // MM-2012-05-32: [[ Bug ]] Make sure the closed object is not the drag target or source.  
     //      Causes crash on drag drop if target object no longer exists.
 	MCDragDropForgetObject(this, false);
 	
-	if (scriptdepth == 0 && hlist != NULL && !hlist->hasvars())
-	{
-		delete hlist;
-		hlist = NULL;
-	}
+	m_script . DeleteHandlersAfterClose();
 }
 
 void MCObject::kfocus()
@@ -614,7 +567,7 @@ Boolean MCObject::kdown(MCStringRef p_string, KeySym key)
 		break;
 	}
 
-	if ((key > 0xFF || (MCInputGetModifiers() & (MS_CONTROL | MS_MAC_CONTROL | MS_ALT))) && MCstacks->doaccelerator(key))
+	if ((key > 0xFF || (MCInputGetModifiers() & (MS_CONTROL | MS_MAC_CONTROL | MS_ALT))) && MCMenuKeysDo(key))
 		return true;
 
 	if (!MCInterfaceControlSettings() . emacs_key_bindings && MCInputGetModifiers() & MS_CONTROL)
@@ -643,9 +596,10 @@ Boolean MCObject::kdown(MCStringRef p_string, KeySym key)
 			break;
 		}
 	}
-	if (state & CS_MENU_ATTACHED && attachedmenu != NULL)
+	if (state & CS_MENU_ATTACHED && s_attached_menu.IsValid())
 	{
-		MCStack *oldmenu = attachedmenu;
+		// (It may be deleted when it closes)
+		MCStackHandle oldmenu = s_attached_menu;
 		MCAutoStringRef t_pick;
 		uint2 mh;
 		switch (key)
@@ -657,16 +611,20 @@ Boolean MCObject::kdown(MCStringRef p_string, KeySym key)
 		case XK_Return:
 		case XK_KP_Enter:
 			closemenu(False, True);
-			oldmenu->menukdown(p_string, key, &t_pick, mh);
+			if (oldmenu.IsValid())
+				oldmenu->menukdown(p_string, key, &t_pick, mh);
 			message_with_args(MCM_mouse_up, Button1);
 			return True;
 		default:
-			MCButton *mbptr = attachedmenu->findmnemonic(key);
+			MCButton *mbptr = s_attached_menu->findmnemonic(key);
 			if (mbptr != NULL)
 			{
+				MCObjectKeeper t_item(mbptr);
 				closemenu(False, True);
-				oldmenu->menukdown(p_string, key, &t_pick, mh);
-				mbptr->activate(False, key);
+				if (oldmenu.IsValid())
+					oldmenu->menukdown(p_string, key, &t_pick, mh);
+				if (!mbptr->isdeleted())
+					mbptr->activate(False, key);
 				message_with_args(MCM_mouse_up, Button1);
 				return True;
 			}
@@ -699,13 +657,19 @@ Boolean MCObject::kup(MCStringRef p_string, KeySym key)
 
 Boolean MCObject::mfocus(int2 x, int2 y)
 {
-	if (state & CS_MENU_ATTACHED && attachedmenu != NULL)
+	if (state & CS_MENU_ATTACHED && s_attached_menu.IsValid())
 	{
 		int2 tx = x;
 		int2 ty = y;
-		getstack()->translatecoords(attachedmenu, tx, ty);
-		attachedmenu->mfocus(tx, ty);
+		getstack()->translatecoords(s_attached_menu, tx, ty);
+		s_attached_menu->mfocus(tx, ty);
 		return True;
+	}
+	else if (state & CS_MENU_ATTACHED)
+	{
+		// (The menu was destroyed when a script closed it)
+		closemenu(False, True);
+		return False;
 	}
 	else
 		return False;
@@ -729,16 +693,24 @@ Boolean MCObject::mdown(uint2 which)
 {
 	if (state & CS_MENU_ATTACHED)
 	{
+		// (A menu that its own script has deleted is closed by the next click)
+		if (!s_attached_menu.IsValid())
+		{
+			closemenu(False, True);
+			state &= ~CS_MFOCUSED;
+			return False;
+		}
+
 		int2 tx = MCInputGetMouseX();
 		int2 ty = MCInputGetMouseY();
-		getstack()->translatecoords(attachedmenu, tx, ty);
-		if (!MCU_point_in_rect(attachedmenu->getcard()->getrect(),
+		getstack()->translatecoords(s_attached_menu, tx, ty);
+		if (!MCU_point_in_rect(s_attached_menu->getcard()->getrect(),
 		                       tx - 1, ty - 1))
 		{
-			MCButton *focused = (MCButton *)attachedmenu->getcurcard()->getmfocused();
+			MCButton *focused = (MCButton *)s_attached_menu->getcurcard()->getmfocused();
 
 			while (focused != NULL && focused->gettype() == CT_BUTTON
-			        && focused->getmenumode() == WM_CASCADE)
+			        && focused->getmenumode() == WM_CASCADE && focused->getmenu() != NULL)
 			{
 				tx = MCInputGetMouseX();
 				ty = MCInputGetMouseY();
@@ -758,7 +730,7 @@ Boolean MCObject::mdown(uint2 which)
 		else
 		{
 			state |= CS_MFOCUSED;
-			attachedmenu->mdown(which);
+			s_attached_menu->mdown(which);
 			return True;
 		}
 	}
@@ -766,30 +738,32 @@ Boolean MCObject::mdown(uint2 which)
 		return False;
 }
 
-extern bool MCmenupoppedup;
 Boolean MCObject::mup(uint2 which, bool p_release)
 {
 	if (state & CS_MENU_ATTACHED)
 	{
+		MCControlDragLetGo(which, p_release);
 		if (MCU_abs(MCInputGetMouseX() - startx) < MCInterfacePointerSettings() . double_delta
 		        && MCU_abs(MCInputGetMouseY() - starty) < MCInterfacePointerSettings() . double_delta)
 			return True;
 		state &= ~CS_MFOCUSED;
-		MCButton *focused = (MCButton *)attachedmenu->getcurcard()->getmfocused();
+		MCButton *focused = NULL;
+		if (s_attached_menu.IsValid())
+			focused = (MCButton *)s_attached_menu->getcurcard()->getmfocused();
 		if (focused != NULL && focused->gettype() == CT_BUTTON
 		        && focused->getmenumode() == WM_CASCADE)
 		{
-			focused->mup(which, p_release); // send mup directly to cascade button
+			MCKeptControl(focused)->mup(which, p_release); // send mup directly to cascade button
 			closemenu(True, True);
 		}
 		else
 		{
-			MCStack *oldmenu = attachedmenu;
 			MCAutoStringRef t_pick;
 			uint2 menuhistory;
-			MCmenupoppedup = true;
-			oldmenu->menumup(which, &t_pick, menuhistory);
-			MCmenupoppedup = false;
+			MCMenusSetInMouseUp(true);
+			if (s_attached_menu.IsValid())
+				s_attached_menu->menumup(which, &t_pick, menuhistory);
+			MCMenusSetInMouseUp(false);
 			closemenu(True, True);
 		}
 		return True;
@@ -817,7 +791,7 @@ void MCObject::timer(MCNameRef mptr, MCParameter *params)
 
 	if (MCNameIsEqualToCaseless(mptr, MCM_idle))
 	{
-		if (opened && hashandlers & HH_IDLE
+		if (opened && hasownhandler(HH_IDLE)
 		        && getstack()->gettool(this) == T_BROWSE)
 		{
 			if (message(mptr, params, True, True) == ES_ERROR)
@@ -893,14 +867,14 @@ void MCObject::removereferences()
     MCMessagePathForgetObject(this);
     
     // MW-2009-11-03: Clear all current breakpoints for this object
-    MCB_clearbreaks(this);
+    MCDebugger::ForgetObject(this);
     
     // If the object is marked as being used as a parentScript, flush the parentScript
     // table so we don't get any dangling pointers.
-    if (m_is_parent_script)
+    if (m_script . IsBehavior())
     {
         MCParentScript::FlushObject(this);
-        m_is_parent_script = false;
+        m_script . SetIsBehavior(false);
     }
     
     // This object is in the process of being deleted; invalidate any weak refs
@@ -911,7 +885,7 @@ void MCObject::removereferences()
 
 bool MCObject::isdeletable(bool p_check_flag)
 {
-    if (!parent || scriptdepth != 0 || MCdispatcher -> getmenu() == this || MCMenusGetMenuObject() == this)
+    if (!parent || getscriptdepth() != 0 || MCdispatcher -> getmenu() == this || MCMenusGetMenuObject() == this)
     {
         MCAutoValueRef t_long_name;
         getnameproperty(P_LONG_NAME, 0, &t_long_name);
@@ -944,45 +918,8 @@ void MCObject::freeundo(Ustruct *us)
 MCStackHandle MCObject::getstack()
 {
 	if (!parent)
-		return MCStackHandle(MCdefaultstackptr);
+		return MCStackHandle(MCDefaultStackGet());
 	return parent->getstack();
-}
-
-// OXT-Beyond: the handler list of this object's script goes from the
-//   object to the list of those kept while they run, which
-//   unlockforexecution empties of the object's once none of its handlers
-//   runs: the handlers that run go on in it, while a new script is compiled
-//   into a new one
-bool MCObject::retirehandlers(void)
-{
-	if (hlist == nullptr)
-		return true;
-	MCRetiredHandlers *t_retired = new (nothrow) MCRetiredHandlers;
-	if (t_retired == nullptr)
-		return false;
-	t_retired -> object = this;
-	t_retired -> handlers = hlist;
-	t_retired -> next = s_retired_handlers;
-	s_retired_handlers = t_retired;
-	hlist = nullptr;
-	return true;
-}
-
-void MCObject::freeretiredhandlers(void)
-{
-	MCRetiredHandlers **t_link = &s_retired_handlers;
-	while (*t_link != nullptr)
-	{
-		MCRetiredHandlers *t_retired = *t_link;
-		if (t_retired -> object == this)
-		{
-			*t_link = t_retired -> next;
-			delete t_retired -> handlers;
-			delete t_retired;
-		}
-		else
-			t_link = &t_retired -> next;
-	}
 }
 
 // OXT-Beyond: what an error is told on its way out of a handler: the object
@@ -996,7 +933,7 @@ static MC_NOT_DURING_CALLS void MCObjectAddOwnerToError(MCObject *p_object, MCOb
     MCAutoStringRef t_id;
     p_owner -> getstringprop(ctxt, 0, P_LONG_ID, False, &t_id);
     MCeerror->add(EE_OBJECT_NAME, 0, 0, *t_id);
-    MCeerror->adderrorowner(p_owner);
+    MCeerror->adderrorowner(p_owner->GetHandle());
 }
 
 static MC_NOT_DURING_CALLS void MCObjectAddFileToError(MCHandler *p_handler)
@@ -1033,33 +970,25 @@ static ATTRIBUTE_NOINLINE void MCObjectReportHandler(MCObject *p_object, MCHandl
 	MCExecTypeRelease(t_value);
 }
 
-Exec_stat MCObject::exechandler(MCHandler *hptr, MCParameter *params)
+// OXT-Beyond: (not a part of handleself either: that one is on the stack while
+// a behavior's handler runs too)
+MC_NOT_DURING_CALLS Exec_stat MCObject::exechandler(MCHandler *hptr, MCParameter *params)
 {
 	Exec_stat stat;
 	if (MCHandlersAreTooDeep((char *)&stat))
 	{
 		MCeerror->add(EE_RECURSION_LIMIT, 0, 0);
-		MCerrorptr = this;
+		MCErrorsSetObject(GetHandle());
 		return ES_ERROR;
 	}
 
-	if (MCmessagemessages)
+	if (MCMessageWatcher::IsTold())
 		MCObjectReportHandler(this, hptr, params);
 	
 	lockforexecution();
-    MCExecContext ctxt(this, hlist, hptr);
-	if (MCtracestackptr && MCtracereturn)
-	{
-		Boolean oldtrace = MCtrace;
-		if (MCtracestackptr == getstack())
-			MCtrace = True;
-		stat = hptr->exec(ctxt, params);
-		if (MCtrace && !oldtrace)
-		{
-			MCB_done(ctxt);
-			MCtrace = False;
-		}
-	}
+    MCExecContext ctxt(this, m_script . GetHandlers(), hptr);
+	if (MCDebugger::HasTraceStack())
+		stat = MCDebugger::Run(hptr, ctxt, params);
 	else
 		stat = hptr->exec(ctxt, params);
 	if (stat == ES_ERROR)
@@ -1077,41 +1006,30 @@ Exec_stat MCObject::exechandler(MCHandler *hptr, MCParameter *params)
 	return stat;
 }
 
-Exec_stat MCObject::execparenthandler(MCHandler *hptr, MCParameter *params, MCParentScriptUse *parentscript)
+Exec_stat MCObject::execparenthandler(MCHandler *hptr, MCParameter *params, MCParentScriptUse *parentscript, MCObject *p_parentscript_object)
 {
 	Exec_stat stat;
 	if (MCHandlersAreTooDeep((char *)&stat))
 	{
 		MCeerror->add(EE_RECURSION_LIMIT, 0, 0);
-		MCerrorptr = this;
+		MCErrorsSetObject(GetHandle());
 		return ES_ERROR;
 	}
 
-	if (MCmessagemessages)
+	if (MCMessageWatcher::IsTold())
 		MCObjectReportHandler(this, hptr, params);
 
-	MCObject *t_parentscript_object = parentscript->GetParent()->GetObject();
-	t_parentscript_object->lockforexecution();
+	p_parentscript_object->lockforexecution();
 
-    MCExecContext ctxt(this, t_parentscript_object -> hlist, hptr);
-	ctxt.SetParentScript(parentscript);
-	if (MCtracestackptr && MCtracereturn)
-	{
-		Boolean oldtrace = MCtrace;
-		if (MCtracestackptr == getstack())
-			MCtrace = True;
-		stat = hptr->exec(ctxt, params);
-		if (MCtrace && !oldtrace)
-		{
-			MCB_done(ctxt);
-			MCtrace = False;
-		}
-	}
+    MCExecContext ctxt(this, p_parentscript_object -> gethandlers(), hptr);
+	ctxt.SetParentScript(parentscript, p_parentscript_object);
+	if (MCDebugger::HasTraceStack())
+		stat = MCDebugger::Run(hptr, ctxt, params);
 	else
 		stat = hptr->exec(ctxt, params);
 	if (stat == ES_ERROR)
-		MCObjectAddOwnerToError(this, parentscript -> GetParent() -> GetObject());
-	t_parentscript_object->unlockforexecution();
+		MCObjectAddOwnerToError(this, p_parentscript_object);
+	p_parentscript_object->unlockforexecution();
 
 	return stat;
 }
@@ -1124,39 +1042,35 @@ Exec_stat MCObject::handleparent(Handler_type p_handler_type, MCNameRef p_messag
 	Exec_stat t_stat;
 	t_stat = ES_NOT_HANDLED;
 
-	// Fetch the first parentScript (Use).
-	MCParentScriptUse *t_parentscript;
-	t_parentscript = parent_script;
-
-	// Loop until the chain is exhausted. (Note that this is the chain of
-	// parentScript USES - it lies parallel the chain of parentScript
-	// properties).
-	while(t_parentscript != NULL)
+	// Start with the first parentScript (Use), and loop until the chain is
+	// exhausted. (Note that this is the chain of parentScript USES - it lies
+	// parallel the chain of parentScript properties). If the parent object
+	// hasn't been resolved, we are done.
+	//
+	// OXT-Beyond: The handlers may change the chain. The message goes on its
+	//   way as it was
+	for(MCParentScriptPath t_path(m_script . GetBehavior()); t_path . GetObject() != NULL; t_path . Next())
 	{
 		// Fetch the object containing the script of this parentScript
 		MCObject *t_parent_object;
-		t_parent_object = t_parentscript -> GetParent() -> GetObject();
-
-		// If the parent object hasn't been resolved, we are done.
-		if (t_parent_object == NULL)
-			break;
+		t_parent_object = t_path . GetObject();
 
 		// Make sure the parent object's script is compiled.
 		t_parent_object -> parsescript(True);
 
 		// If it has handlers, we have something to search, otherwise
 		// continue to the next parentScript.
-		if (t_parent_object -> hlist != NULL)
+		if (t_parent_object -> gethandlers() != NULL)
 		{
 			// Search for the handler in the parent object's handler list.
 			MCHandler *t_parent_handler;
-			if (t_parent_object -> hlist -> findhandler(p_handler_type, p_message, t_parent_handler) == ES_NORMAL)
+			if (t_parent_object -> gethandlers() -> findhandler(p_handler_type, p_message, t_parent_handler) == ES_NORMAL)
 			{
 				// If the handler is not private then execute it.
 				if (!t_parent_handler -> isprivate())
 				{
 					// Execute the handler we have found in parent context
-					t_stat = execparenthandler(t_parent_handler, p_parameters, t_parentscript);
+					t_stat = execparenthandler(t_parent_handler, p_parameters, t_path . GetUse(), t_parent_object);
 
 					// If the execution didn't fall through due to passing.
 					if (t_stat != ES_PASS && t_stat != ES_NOT_HANDLED)
@@ -1164,11 +1078,6 @@ Exec_stat MCObject::handleparent(Handler_type p_handler_type, MCNameRef p_messag
 				}
 			}
 		}
-
-		// MW-2013-05-30: [[ InheritedPscripts] Move to the next parentScript in
-		//   the chain (making sure we use the parallel 'use' chain for this
-		//   instance).
-		t_parentscript = t_parentscript -> GetSuper();
 	}
 
 	return t_stat;
@@ -1185,7 +1094,7 @@ Exec_stat MCObject::handleself(Handler_type p_handler_type, MCNameRef p_message,
 
     // TODO[19681]: This can be removed when all engine messages are sent with
     // target.
-    bool t_target_was_valid = MCtargetptr.IsValid();
+    bool t_target_was_valid = MCMessagePathGetTarget().IsValid();
     
 	MCObjectExecutionLock self_lock(this);
 
@@ -1194,7 +1103,7 @@ Exec_stat MCObject::handleself(Handler_type p_handler_type, MCNameRef p_message,
 
 	// MW-2012-08-08: [[ BeforeAfter ]] If we have a parentScript then see if there
 	//   is a before handler to execute.
-	if (p_handler_type == HT_MESSAGE && parent_script != nil)
+	if (p_handler_type == HT_MESSAGE && m_script . GetBehavior() != nil)
 	{
 		// Try to invoke a before handler.
 		t_stat = handleparent(HT_BEFORE, p_message, p_parameters);
@@ -1208,11 +1117,11 @@ Exec_stat MCObject::handleself(Handler_type p_handler_type, MCNameRef p_message,
 	// first.
 	Exec_stat t_main_stat;
 	t_main_stat = ES_NOT_HANDLED;
-	if (hlist != NULL)
+	if (m_script . GetHandlers() != NULL)
 	{
 		// Search for the handler in this object's handler list.
 		MCHandler *t_handler;
-		if (hlist -> findhandler(p_handler_type, p_message, t_handler) == ES_NORMAL)
+		if (m_script . GetHandlers() -> findhandler(p_handler_type, p_message, t_handler) == ES_NORMAL)
 		{
 			// If the handler is not private, then execute it
 			if (!t_handler -> isprivate())
@@ -1229,7 +1138,7 @@ Exec_stat MCObject::handleself(Handler_type p_handler_type, MCNameRef p_message,
 	
 	// If the object has a parent script and the object's handler passed (or wasn't
 	// handled) then try the parenscript.
-	if (parent_script != nil && (t_main_stat == ES_PASS || t_main_stat == ES_NOT_HANDLED))
+	if (m_script . GetBehavior() != nil && (t_main_stat == ES_PASS || t_main_stat == ES_NOT_HANDLED))
 	{
 		t_main_stat = handleparent(p_handler_type, p_message, p_parameters);
 		if (t_main_stat == ES_ERROR)
@@ -1238,7 +1147,7 @@ Exec_stat MCObject::handleself(Handler_type p_handler_type, MCNameRef p_message,
 	
 	// MW-2012-08-08: [[ BeforeAfter ]] If we have a parentScript then see if there
 	//   is an after handler to execute.
-	if (p_handler_type == HT_MESSAGE && parent_script != nil)
+	if (p_handler_type == HT_MESSAGE && m_script . GetBehavior() != nil)
 	{
 		// Try to invoke after handler.
 		t_stat = handleparent(HT_AFTER, p_message, p_parameters);
@@ -1250,7 +1159,7 @@ Exec_stat MCObject::handleself(Handler_type p_handler_type, MCNameRef p_message,
     
     if (t_stat == ES_PASS || t_stat == ES_NOT_HANDLED)
     {
-        if (t_target_was_valid && !MCtargetptr.IsValid())
+        if (t_target_was_valid && !MCMessagePathGetTarget().IsValid())
         {
             t_main_stat = ES_NORMAL;
         }
@@ -1293,8 +1202,8 @@ Exec_stat MCObject::handle(Handler_type htype, MCNameRef mess, MCParameter *para
 		}
 	}
 
-	if (stat == ES_ERROR && !MCerrorptr)
-		MCerrorptr = this;
+	if (stat == ES_ERROR)
+		MCUncaughtErrorLeaves(this);
 
 	return stat;
 }
@@ -1305,21 +1214,27 @@ void MCObject::closemenu(Boolean kfocus, Boolean disarm)
 	{
 		MCscreen->ungrabpointer();
 		state &= ~CS_MENU_ATTACHED;
+		s_attached_to = nil;
 		MCdispatcher->removemenu();
 		// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 		if (gettype() >= CT_GROUP)
 			static_cast<MCControl *>(this) -> layer_redrawall();
-		if (kfocus && !(state & CS_MFOCUSED))
+
+		// (A handler of what it is sent when it closes may delete it)
+		if (kfocus && !(state & CS_MFOCUSED) && s_attached_menu.IsValid())
 		{
-			attachedmenu->setstate(True, CS_KFOCUSED); // override state
-			attachedmenu->kunfocus();
+			s_attached_menu->setstate(True, CS_KFOCUSED); // override state
+			s_attached_menu->kunfocus();
 		}
-		MCButton *focused = (MCButton *)attachedmenu->getcurcard()->getmfocused();
+		MCButton *focused = NULL;
+		if (s_attached_menu.IsValid())
+			focused = (MCButton *)s_attached_menu->getcurcard()->getmfocused();
 		if (focused != NULL && focused->gettype() == CT_BUTTON
 		        && focused->getmenumode() == WM_CASCADE)
-			focused->closemenu(kfocus, disarm);
-		attachedmenu->close();
-		attachedmenu = NULL;
+			MCKeptControl(focused)->closemenu(kfocus, disarm);
+		if (s_attached_menu.IsValid())
+			s_attached_menu->close();
+		s_attached_menu = nil;
 		menudepth--;
 		MCMenusForgetMenuObject(this);
 	}
@@ -1510,7 +1425,7 @@ Window MCObject::getw()
 
 MCParentScript *MCObject::getparentscript(void) const
 {
-	return parent_script != NULL ? parent_script -> GetParent() : NULL;
+	return m_script . GetBehavior() != NULL ? m_script . GetBehavior() -> GetParent() : NULL;
 }
 
 bool MCObject::isvisible(bool p_effective)
@@ -2550,8 +2465,11 @@ Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
             t_control_state |= kMCPlatformControlStateSelected;
 #if defined(_MACOSX) && !defined(_SERVER)
         // OXT-Beyond: a stack or card printed takes the light appearance's
-        // colours, as the dark ones above leave the printer out
-        if (dc_type == CONTEXT_TYPE_PRINTER && (o->gettype() == CT_STACK || o->gettype() == CT_CARD))
+        // colours, as the dark ones above leave the printer out. So do the
+        // words of the chosen tab, as the tab is light on paper
+        if (dc_type == CONTEXT_TYPE_PRINTER &&
+            (o->gettype() == CT_STACK || o->gettype() == CT_CARD ||
+             (p_di == DI_PSEUDO_BUTTON_TEXT_SEL && o->gettype() == CT_BUTTON && static_cast<MCButton *>(o)->getmenumode() == WM_TOP_LEVEL)))
             t_control_state |= kMCPlatformControlStateLightAppearance;
 #endif
 
@@ -2995,8 +2913,8 @@ uint32_t MCObject::getfontattsnew(MCNameRef& fname, uint2 &size, uint2 &style)
 		{
 			if (parent)
 				t_explicit_flags = parent -> getfontattsnew(fname, size, style);
-            else if (MCdefaultstackptr)
-                t_explicit_flags = MCdefaultstackptr -> getfontattsnew(fname, size, style);
+            else if (MCDefaultStackGet() != nil)
+                t_explicit_flags = MCDefaultStackGet() -> getfontattsnew(fname, size, style);
 		}
 
         MCFontRef t_default_font;
@@ -3096,22 +3014,12 @@ bool MCObject::hashandler(uint32_t p_flag)
 {
 	// MW-2013-08-06: [[ Bug 11084 ]] Restructured to loop through object and
 	//   its behavior chain.
-	MCObject *t_object;
-	t_object = this;
-	while(t_object != nil)
+	for (MCObject *t_object = this; t_object != nil; t_object = t_object -> m_script . GetBehaviorObject())
 	{
 		// Make sure the script is parsed.
-		t_object -> parsescript(True);
-	
-		// If the current object has the relevant handler we are done.
-		if ((t_object -> hashandlers & p_flag) != 0)
+		t_object -> parsescript(true);
+		if (t_object -> hasownhandler(p_flag))
 			return true;
-		
-		// If the object has a parent script, skip to its parent script (if any).
-		if (t_object -> parent_script != nil)
-			t_object = t_object -> parent_script -> GetParent() -> GetObject();
-		else
-			t_object = nil;
 	}
 
 	return false;
@@ -3125,8 +3033,7 @@ Exec_stat MCObject::conditionalmessage(uint32_t p_flag, MCNameRef p_message)
 Exec_stat MCObject::dispatch(Handler_type p_type, MCNameRef p_message, MCParameter *p_params, bool p_change_default)
 {
 	// Fetch current default stack and target settings
-	MCStackHandle t_old_defaultstack = MCdefaultstackptr;
-    MCObjectPartHandle t_old_target = MCtargetptr;
+	MCDefaultStackBefore t_default_before;
 	
 	// Cache the current 'this stack' (used to see if we should switch back
 	// the default stack).
@@ -3138,25 +3045,22 @@ Exec_stat MCObject::dispatch(Handler_type p_type, MCNameRef p_message, MCParamet
 	//   message keeps it: a doMenu of a HyperCard stack, whose handlers act on
 	//   the stack its script went to ("go home", then "doMenu "Paste Button"")
 	if (p_change_default)
-		MCdefaultstackptr = t_this_stack;
-    MCtargetptr = MCObjectPartHandle(this);
-
+		MCDefaultStackSet(t_this_stack);
+	MCMessageTarget t_target(this);
 
 	// Dispatch the message
 	Exec_stat t_stat;
 	t_stat = MCMessagePathHandleInFront(p_type, p_message, p_params);
-	Boolean olddynamic = MCdynamicpath;
-	MCdynamicpath = MCdynamiccard.IsValid();
+	MCMessagePathStart t_start(true);
 	if (t_stat == ES_PASS || t_stat == ES_NOT_HANDLED)
     {
         /* If the target object was deleted in the frontscript, prevent
          * normal message dispatch as if the frontscript did not pass the
          * message. */
-        MCAssert(!MCtargetptr || MCtargetptr.IsBoundTo(this));
-        if (MCtargetptr)
+        if (MCMessagePathGetTarget().IsValid())
         {
-            // MAY-DELETE: Handle the message - this (MCtargetptr) might be unbound
-            // after this call if it is deleted.
+            // MAY-DELETE: Handle the message - this might be unbound after this call
+            // if it is deleted.
             t_stat = handle(p_type, p_message, p_params, this);
         }
         else
@@ -3169,29 +3073,46 @@ Exec_stat MCObject::dispatch(Handler_type p_type, MCNameRef p_message, MCParamet
 	// semantics here. i.e. If the default stack has been changed, the change sticks.
 	// OXT-Beyond: (one that was kept was not changed here, so a handler's
 	//   change of it sticks whatever it is)
-    if (p_change_default && MCdefaultstackptr == t_this_stack
-                && t_old_defaultstack.IsValid())
-        MCdefaultstackptr = t_old_defaultstack;
-	
-	// Reset target pointer
-    swap(MCtargetptr, t_old_target);
-	MCdynamicpath = olddynamic;
-	
+	if (p_change_default)
+		t_default_before.givebackfrom(t_this_stack);
+
 	return t_stat;
+}
+
+// Whether the object gets a message now, and not one that is deleted or while messages are
+// locked. What has scrolled meanwhile says so before, and that can delete the object. (Not a part
+// of message(), which is on the stack for each handler that runs: MC_NOT_DURING_CALLS)
+static MC_NOT_DURING_CALLS bool MCObjectGetsMessages(MCObject *p_object, bool p_also_when_disabled)
+{
+	// (The message before may have deleted it)
+	if (p_object -> isdeleted())
+		return false;
+
+	if (MCScrollMessagesAreWaiting() && !MCMessagesAreLocked())
+	{
+		MCObjectKeeper t_keeper(p_object);
+		MCScrollMessagesSend();
+		return MCObjectGetsMessages(p_object, p_also_when_disabled);
+	}
+
+	MCStack *t_stack;
+	t_stack = p_object -> getstack();
+	if (MCMessagesAreLocked() || MCExitToTop::IsAsked() || p_object -> getstate(CS_NO_MESSAGES) || p_object -> getparent() == nil ||
+		(p_object -> getflag(F_DISABLED) && t_stack -> gettool(p_object) == T_BROWSE && !p_also_when_disabled))
+		return false;
+
+	MCscreen -> flush(t_stack -> getw());
+	return true;
 }
 
 Exec_stat MCObject::message(MCNameRef mess, MCParameter *paramptr, Boolean changedefault, Boolean send, Boolean p_is_debug_message)
 {
-	// The one before may have deleted the object
-	if (isdeleted())
+	MCScrollMessagesDoNotWait t_do_not_wait;
+	if (!MCObjectGetsMessages(this, send || p_is_debug_message))
 		return ES_NOT_HANDLED;
 
 	MCStackHandle t_stack = getstack();
-	if (MClockmessages || MCexitall || state & CS_NO_MESSAGES || !parent || (flags & F_DISABLED && t_stack->gettool(this) == T_BROWSE && !send && !p_is_debug_message))
-			return ES_NOT_HANDLED;
 
-	MCscreen->flush(t_stack->getw());
-	
 	// Object's cannot be deleted whilst they are executing script. However,
 	// this method will run script when script in the object is *not* running
 	// i.e. during front scripts and passed handlers after the object handler.
@@ -3204,19 +3125,15 @@ Exec_stat MCObject::message(MCNameRef mess, MCParameter *paramptr, Boolean chang
 	MCDeletedObjectsOnObjectSuspendDeletion(this, t_deletion_cookie);
 	MCOwnersKeeper t_owners_keeper(this);
 	
-	MCStackHandle t_old_defaultstack = MCdefaultstackptr;
-    MCObjectPartHandle oldtargetptr = MCtargetptr;
+	MCDefaultStackBefore t_default_before;
 	if (changedefault)
-	{
-		MCdefaultstackptr = t_stack;
-        MCtargetptr = MCObjectPartHandle(this);
-	}
-	Boolean olddynamic = MCdynamicpath;
-	MCdynamicpath = False;
+		MCDefaultStackSet(t_stack);
+	MCMessageTarget t_target(changedefault ? this : nullptr);
+	MCMessagePathStart t_start(false);
 	Exec_stat stat = ES_NOT_HANDLED;
 	if (MCscreen->abortkey())
 	{
-		MCerrorptr = this;
+		MCErrorsSetObject(GetHandle());
 		stat = ES_ERROR;
 	}
 	else
@@ -3226,15 +3143,14 @@ Exec_stat MCObject::message(MCNameRef mess, MCParameter *paramptr, Boolean chang
         MCObjectHandle t_self_handle(this);
 
 		MCS_alarm(CHECK_INTERVAL);
-		MCdebugcontext = MAXUINT2;
+		MCScriptContexts::SetNoneDebugged();
 		stat = MCMessagePathHandleInFront(HT_MESSAGE, mess, paramptr);
 		
 		if (t_stack.IsValid())
 		{
-			Window mywindow = t_stack->getw();
 			if ((stat == ES_NOT_HANDLED || stat == ES_PASS)
-					&& (MCtracewindow == NULL
-						|| memcmp(&mywindow, &MCtracewindow, sizeof(Window))))
+					&& (MCDebugger::GetWindow() == nil
+						|| t_stack->getw() != MCDebugger::GetWindow()))
 			{
                 /* If the object was deleted in the frontscript,
                  * prevent normal message dispatch as if the
@@ -3255,22 +3171,22 @@ Exec_stat MCObject::message(MCNameRef mess, MCParameter *paramptr, Boolean chang
 			}
 		}
 	}
-	if ((!send || !changedefault || MCdefaultstackptr == t_stack)
-                && t_old_defaultstack.IsValid())
-		MCdefaultstackptr = t_old_defaultstack;
+	if (!send || !changedefault)
+		t_default_before.giveback();
+	else if (t_stack.IsValid())
+		t_default_before.givebackfrom(t_stack);
 
-    swap(MCtargetptr, oldtargetptr);
-	MCdynamicpath = olddynamic;
+	t_target.giveback();
 	
 	MCDeletedObjectsOnObjectResumeDeletion(this, t_deletion_cookie);
 	
-	if (stat == ES_ERROR && !MCerrorlock && !MCtrylock)
+	if (stat == ES_ERROR && !MCErrorsLocked::Any() && MCOpenTry::Count() == 0)
 	{
 		MCUncaughtErrorOfMessage(this, send);
 		return ES_ERROR;
 	}
 	if (!send)
-		MCresult->clear(False);
+		MCScriptResultClear();
 	return stat;
 }
 
@@ -3374,20 +3290,18 @@ void MCObject::sendmessage(Handler_type htype, MCNameRef m, Boolean h)
     
 	MCAssert(htype <= Handler_type(max_htype));
 	MCStaticAssert(Handler_type(max_htype) == HT_MAX);
-    MCmessagemessages = False;
 
-    MCExecContext ctxt(this, nil, nil);
-    MCExecValue t_value;
-	MCresult->eval_ctxt(ctxt, t_value);
+	// (What this leads to is not told)
+	MCMessageWatcher::SetIsTold(false);
+
+	MCScriptResultKeeper t_result;
 
 	if (h)
 		message_with_valueref_args(MCM_message_handled, MCSTR(htypes[htype]), m);
 	else
 		message_with_valueref_args(MCM_message_not_handled, MCSTR(htypes[htype]), m);
 
-	MCresult->give_value(ctxt, t_value);
-
-	MCmessagemessages = True;
+	MCMessageWatcher::SetIsTold(true);
 }
 
 bool MCObject::getnameproperty(Properties which, uint32_t p_part_id, MCValueRef& r_name_val)
@@ -3501,146 +3415,13 @@ bool MCObject::names(Properties which, MCValueRef& r_name_val)
     return getnameproperty(which, 0, r_name_val);
 }
 
-// MW-2012-10-17: [[ Bug 10476 ]] Returns true if message should be fired.
-static bool should_send_message(MCHandlerlist *p_hlist, MCNameRef p_message)
-{
-	MCHandler *hptr;
-
-	if (p_hlist -> findhandler(HT_MESSAGE, p_message, hptr) == ES_NORMAL && !hptr -> isprivate())
-		return true;
-		
-	if (p_hlist -> findhandler(HT_BEFORE, p_message, hptr) == ES_NORMAL)
-		return true;
-		
-	if (p_hlist -> findhandler(HT_AFTER, p_message, hptr) == ES_NORMAL)
-		return true;
-		
-	return false;
-}
-
-// report - send scriptParsingError on parse failure
-// force - reparse the script into the existing hlist object
-//   (or create one if there isn't one there already). What is wrong with it
-//   stays in MCperror, unless it was reported.
-Boolean MCObject::parsescript(Boolean report, Boolean force)
-{
-	if (!force && hashandlers & HH_DEAD_SCRIPT)
-		return False;
-	if (MCStringIsEmpty(_script) || !parent)
-		hashandlers = 0;
-	else
-		if (force || hlist == NULL)
-		{
-			MCscreen->cancelmessageobject(this, MCM_idle);
-			hashandlers = 0;
-			if (hlist == NULL)
-				hlist = new (nothrow) MCHandlerlist;
-            
-            Parse_stat t_stat;
-            if (_getscript() != nullptr)
-            {
-                MCDataRef t_utf8_script;
-                getstack()->startparsingscript(this, t_utf8_script);
-                
-                t_stat = hlist->parse(this, t_utf8_script);
-            
-                getstack()->stopparsingscript(this, t_utf8_script);
-            }
-            else
-            {
-                t_stat = hlist->parse(this, kMCEmptyString);
-            }
-            
-			if (t_stat != PS_NORMAL)
-			{
-				hashandlers |= HH_DEAD_SCRIPT;
-				if (report && parent)
-                {
-                    MCExecContext ctxt(this, nil, nil);
-                    MCAutoStringRef t_id;
-					getstringprop(ctxt, 0, P_LONG_ID, False, &t_id);
-                    MCperror->add(PE_OBJECT_NAME, 0, 0, *t_id);
-					MCAutoStringRef t_string;
-					/* UNCHECKED */ MCperror->copyasstringref(&t_string);
-					uint2 t_line, t_column;
-					MCperror->geterrorloc(t_line, t_column);
-					Exec_stat t_told = message_with_valueref_args(MCM_script_error, *t_string);
-					if (t_told == ES_NOT_HANDLED || t_told == ES_PASS || t_told == ES_ERROR)
-						MCUncaughtErrorOfScript(this, t_line, t_column);
-					MCperror->clear();
-				}
-				else if (!force)
-				{
-					// Nobody asks what is wrong with it, and it is no part of the
-					// next error, which another object can have
-					MCperror->clear();
-				}
-				delete hlist;
-				hlist = NULL;
-				return False;
-			}
-			else
-			{
-				if (should_send_message(hlist, MCM_idle))
-				{
-					hashandlers |= HH_IDLE;
-					if (opened)
-						MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
-				}
-				if (should_send_message(hlist, MCM_mouse_within))
-					hashandlers |= HH_MOUSE_WITHIN;
-				if (should_send_message(hlist, MCM_mouse_still_down))
-					hashandlers |= HH_MOUSE_STILL_DOWN;
-				if (should_send_message(hlist, MCM_preopen_control))
-					hashandlers |= HH_PREOPEN_CONTROL;
-				if (should_send_message(hlist, MCM_open_control))
-					hashandlers |= HH_OPEN_CONTROL;
-				if (should_send_message(hlist, MCM_close_control))
-					hashandlers |= HH_CLOSE_CONTROL;
-				if (should_send_message(hlist, MCM_resize_control))
-					hashandlers |= HH_RESIZE_CONTROL;
-			}
-		}
-	return True;
-}
-
 bool MCObject::handlesmessage(MCNameRef p_message)
 {
-	MCObject *t_object;
-	t_object = this;
-	while(t_object != nil)
-	{
-		// Make sure the handler list has been constructed from the parsed script
-		if (t_object->hlist == nil)
-			t_object->parsescript(False, False);
-		if (t_object -> hlist != nil && should_send_message(t_object -> hlist, p_message))
-            return true;
-		
-		// If the object has a parent script, skip to its parent script (if any).
-		if (t_object -> parent_script != nil)
-			t_object = t_object -> parent_script -> GetParent() -> GetObject();
-		else
-			t_object = nil;
-	}
-    
+	for (MCObject *t_object = this; t_object != nil; t_object = t_object -> m_script . GetBehaviorObject())
+		if (t_object -> m_script . Hears(p_message))
+			return true;
+
 	return false;
-}
-
-Bool MCObject::hashandler(Handler_type p_type, MCNameRef p_message)
-{
-	return findhandler(p_type, p_message) != NULL;
-}
-
-MCHandler *MCObject::findhandler(Handler_type p_type, MCNameRef p_message)
-{
-	if (hlist != NULL || (parsescript(False, False) && hlist != NULL))
-	{
-		MCHandler *t_handler;
-		if (hlist -> findhandler(p_type, p_message, t_handler) == ES_NORMAL)
-			return t_handler;
-	}
-
-	return NULL;
 }
 
 void MCObject::drawshadow(MCDC *dc, const MCRectangle &drect, int2 soffset)
@@ -3948,42 +3729,38 @@ Exec_stat MCObject::domess(MCStringRef sptr, MCParameter* p_args, bool p_ignore_
 	MCHandlerlist *handlist = new (nothrow) MCHandlerlist;
 	// SMR 1947, suppress parsing errors, unless the caller wants them; then
 	// they are collected on their own and the parse error list is restored.
-	MCAutoStringRef t_old_parse_errors;
+	Parse_stat t_parse_stat;
 	if (r_parse_errors != nil)
 	{
+		MCAutoStringRef t_old_parse_errors;
 		/* UNCHECKED */ MCperror->copyasstringref(&t_old_parse_errors);
 		MCperror->clear();
-	}
-	else
-		MCerrorlock++;
-	Parse_stat t_parse_stat = handlist->parse(this, *t_temp_script);
-	if (r_parse_errors != nil)
-	{
+		t_parse_stat = handlist->parse(this, *t_temp_script);
 		if (t_parse_stat != PS_NORMAL)
 			/* UNCHECKED */ MCperror->copyasstringref(*r_parse_errors);
 		MCperror->copystringref(*t_old_parse_errors, False);
 	}
 	else
-		MCerrorlock--;
+	{
+		MCErrorsLocked t_locked;
+		t_parse_stat = handlist->parse(this, *t_temp_script);
+	}
 	if (t_parse_stat != PS_NORMAL)
 	{
 		delete handlist;
 		return ES_ERROR;
 	}
-    MCObjectPartHandle oldtargetptr(this);
-    swap(oldtargetptr, MCtargetptr);
+	MCMessageTarget t_target(this);
 	MCHandler *hptr;
     handlist->findhandler(HT_MESSAGE, MCM_message, hptr);
 
     MCExecContext ctxt(this, handlist, hptr);
-	Boolean oldlock = MClockerrors;
-	MClockerrors = True;
-
-	Exec_stat stat = hptr->exec(ctxt, p_args);
-
-	MClockerrors = oldlock;
+	Exec_stat stat;
+	{
+		MCErrorDialogsLocked t_locked;
+		stat = hptr->exec(ctxt, p_args);
+	}
 	delete handlist;
-    swap(MCtargetptr, oldtargetptr);
 	if (stat == ES_NORMAL)
 		return ES_NORMAL;
     else
@@ -4007,29 +3784,27 @@ void MCObject::eval(MCExecContext &ctxt, MCStringRef p_script, MCValueRef &r_val
 		ctxt.Throw();
 		return;
 	}
-    MCObjectPartHandle oldtargetptr(this);
-    swap(MCtargetptr, oldtargetptr);
+	MCMessageTarget t_target(this);
 	MCHandler *hptr;
 	MCHandler *oldhandler = ctxt.GetHandler();
 	MCHandlerlist *oldhlist = ctxt.GetHandlerList();
 	handlist->findhandler(HT_MESSAGE, MCM_eval, hptr);
 	ctxt.SetHandlerList(handlist);
 	ctxt.SetHandler(hptr);
-	Boolean oldlock = MClockerrors;
-	MClockerrors = True;
 	
     MCObjectExecutionLock t_self_lock(this);
-	if (hptr->exec(ctxt, NULL) != ES_NORMAL)
 	{
-		r_value = MCSTR("Error parsing expression\n");
-		ctxt.Throw();
+		MCErrorDialogsLocked t_locked;
+		if (hptr->exec(ctxt, NULL) != ES_NORMAL)
+		{
+			r_value = MCSTR("Error parsing expression\n");
+			ctxt.Throw();
+		}
+		else
+		{
+			MCScriptResultCopy(r_value);
+		}
 	}
-	else
-	{
-		MCresult->copyasvalueref(r_value);
-	}
-	MClockerrors = oldlock;
-    swap(MCtargetptr, oldtargetptr);
 	ctxt.SetHandlerList(oldhlist);
 	ctxt.SetHandler(oldhandler);
 	delete handlist;
@@ -4046,11 +3821,26 @@ void MCObject::editscript(MCStringRef p_at)
         getcard()->message_with_valueref_args(MCM_edit_script, *t_name);
 }
 
+void MCObject::attachedmenuisdeleted(MCStack *p_menu)
+{
+	if (s_attached_menu.IsValid() && s_attached_menu.Get() != p_menu)
+		return;
+	if (s_attached_to.IsValid())
+		s_attached_to->closemenu(False, True);
+}
+
+bool MCObject::hasmenu(MCStack *p_stack)
+{
+	return (state & CS_MENU_ATTACHED) != 0 && s_attached_menu.IsBoundTo(p_stack);
+}
+
 Boolean MCObject::attachmenu(MCStack *sptr)
 {
-	if (attachedmenu != NULL)
+	if (s_attached_menu.IsValid())
 		return False;
-	attachedmenu = sptr;
+	attachedmenuisdeleted(nil);
+	s_attached_menu = sptr->GetHandle();
+	s_attached_to = GetHandle();
 	MCscreen->grabpointer(getw());
 	MCdispatcher->addmenu(this);
 	state |= CS_MENU_ATTACHED;
@@ -4173,7 +3963,7 @@ MCImageBitmap *MCObject::snapshot(const MCRectangle *p_clip, const MCPoint *p_si
     {
         if (!parent)
         {
-            setparent(MCdefaultstackptr -> getcard());
+            setparent(MCDefaultStackGet() -> getcard());
             t_parent_added = true;
         }
         
@@ -4249,11 +4039,6 @@ bool MCObject::isselectable(bool p_only_object) const
 	return true;
 }
 
-///////////////////////////////////////////////////////////////////////////////
-//
-//  SAVING AND LOADING
-//
-
 // OXT-Beyond: An object's flags say which of the eight colors and the eight
 // patterns it has, and its file how many of them follow. In a damaged file these
 // can be fewer than the flags say, and one that was not there was then taken from
@@ -4281,1011 +4066,6 @@ void MCObject::dropmissingcolors(void)
 {
 	dflags = MCObjectFlagsOfWhatIsThere(dflags, DF_FORE_COLOR, ncolors);
 	dflags = MCObjectFlagsOfWhatIsThere(dflags, DF_FORE_PATTERN, npatterns);
-}
-
-IO_stat MCObject::load(IO_handle stream, uint32_t version)
-{
-	IO_stat stat;
-	uint2 i;
-
-	if ((stat = IO_read_uint4(&obj_id, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	
-	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-	MCNewAutoNameRef t_name;
-	if ((stat = IO_read_nameref_new(&t_name, stream, version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
-		return checkloadstat(stat);
-	setname(*t_name);
-
-	if ((stat = IO_read_uint4(&flags, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-
-	// MW-2012-02-19: [[ SplitTextAttrs ]] If we have a font flag, then it means
-	//   we must start off the font flags with all attrs set - this might be
-	//   overridden in extended data though.
-	if (getflag(F_FONT))
-		m_font_flags |= FF_HAS_ALL_FATTR;
-
-	// MW-2012-02-17: [[ IntrinsicUnicode ]] If we have a font, then the unicode-tag
-	//  flag comes from there. Otherwise we take the parent's object (if any).
-	// MW-2012-02-19: [[ SplitTextAttrs ]] If there is a font flag, then we must
-	//   read in the font record. We record the font index at the moment and
-	//   process everything at the end.
-	bool t_has_font_index;
-	uint2 t_font_index;
-	t_has_font_index = false;
-	if (flags & F_FONT)
-	{
-		if (version > kMCStackFileFormatVersion_1_3)
-		{
-			if ((stat = IO_read_uint2(&t_font_index, stream)) != IO_NORMAL)
-				return checkloadstat(stat);
-			if ((stat = IO_read_uint2(&fontheight, stream)) != IO_NORMAL)
-				return checkloadstat(stat);
-
-			// MW-2012-02-19: [[ SplitTextAttrs ]] We have a font index for processing
-			//   later on.
-			t_has_font_index = true;
-		}
-		else
-		{
-			// OXT-Beyond: (IO_read_cstring_legacy's string is from malloc. It was
-			//   freed with delete, and not at all when what follows could not be read)
-			MCAutoCustomPointer<char, MCMemoryDeallocate> fontname;
-			uint2 fontsize, fontstyle;
-			// MW-2013-11-19: [[ UnicodeFileFormat ]] This codepath is only hit on sfv <= 1300,
-			//   so will never be unicode.
-			if ((stat = IO_read_cstring_legacy(&fontname, stream, 2)) != IO_NORMAL)
-				return checkloadstat(stat);
-			if ((stat = IO_read_uint2(&fontheight, stream)) != IO_NORMAL)
-				return checkloadstat(stat);
-			if ((stat = IO_read_uint2(&fontsize, stream)) != IO_NORMAL)
-				return checkloadstat(stat);
-			if ((stat = IO_read_uint2(&fontstyle, stream)) != IO_NORMAL)
-				return checkloadstat(stat);
-            MCAutoStringRef t_fontname;
-            /* UNCHECKED */ MCStringCreateWithCString(*fontname, &t_fontname);
-			setfontattrs(*t_fontname, fontsize, fontstyle);
-		}
-	}
-	else if (parent && (parent -> m_font_flags & FF_HAS_UNICODE_TAG) != 0)
-		m_font_flags |= FF_HAS_UNICODE_TAG;
-	
-	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-	if (flags & F_SCRIPT)
-	{
-		if ((stat = IO_read_stringref_new(_script, stream, version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
-			return checkloadstat(stat);
-        
-        // SN-2014-11-07: [[ Bug 13957 ]] It's possible to get a NULL script but having the
-        //  F_SCRIPT flag. Unset the flag in case it's needed
-        if (_script == NULL)
-            flags &= ~F_SCRIPT;
-		getstack() -> securescript(this);
-	}
-
-	if ((stat = IO_read_uint2(&dflags, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	if ((stat = IO_read_uint2(&ncolors, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	if (ncolors > 0)
-	{
-		colors = new (nothrow) MCColor[ncolors];
-		colornames = new (nothrow) MCStringRef[ncolors];
-		for (i = 0 ; i < ncolors ; i++)
-		{
-			if ((stat = IO_read_mccolor(colors[i], stream)) != IO_NORMAL)
-				break;
-			// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-			if ((stat = IO_read_stringref_new(colornames[i], stream, version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
-				break;
-			if (MCStringIsEmpty(colornames[i]))
-			{
-				MCValueRelease(colornames[i]);
-				colornames[i] = nil;
-			}
-		}
-		if (stat != IO_NORMAL)
-		{
-			while (i < ncolors)
-				colornames[i++] = nil;
-			return checkloadstat(stat);
-		}
-	}
-	if ((stat = IO_read_uint2(&npatterns, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	uint2 addflags = npatterns & 0xFFF0;
-	npatterns &= 0x0F;
-	if (npatterns > 0)
-	{
-		/* UNCHECKED */ MCMemoryNewArray(npatterns, patterns);
-		for (i = 0 ; i < npatterns ; i++)
-			if ((stat = IO_read_uint4(&patterns[i].id, stream)) != IO_NORMAL)
-				return checkloadstat(stat);
-	}
-	dropmissingcolors();
-	if ((stat = IO_read_int2(&rect.x, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	if ((stat = IO_read_int2(&rect.y, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	if ((stat = IO_read_uint2(&rect.width, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	if ((stat = IO_read_uint2(&rect.height, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	// MW-2013-12-05: [[ UnicodeFileFormat ]] If sfv < 7000, then we have just the unnamed
-	//   propset here.
-	if (version < kMCStackFileFormatVersion_7_0 && addflags & AF_CUSTOM_PROPS)
-		if ((stat = loadunnamedpropset_legacy(stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-	if (addflags & AF_BORDER_WIDTH)
-		if ((stat = IO_read_uint1(&borderwidth, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-	if (addflags & AF_SHADOW_OFFSET)
-		if ((stat = IO_read_int1(&shadowoffset, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-	if (addflags & AF_TOOL_TIP)
-	{
-		// MW-2012-03-09: [[ StackFile5500 ]] If the version is 5.5 and above, then
-		//   the tooltip will be encoded in UTF-8 so we must convert if file format
-		//   is older.
-		// MW-2012-03-13: [[ UnicodeToolTip ]] If the file format is older than 5.5
-		//   then convert native to utf-8.
-		if (version < kMCStackFileFormatVersion_5_5)
-		{
-			// MW-2013-11-19: [[ UnicodeFileFormat ]] This code path is only hit if sfv < 5500
-			//   so leave as legacy.
-			// Read the tooltip, as encoded in its native format
-			if ((stat = IO_read_stringref_legacy(tooltip, stream, false)) != IO_NORMAL)
-				return checkloadstat(stat);
-		}
-		else if (version < kMCStackFileFormatVersion_7_0)
-		{
-			// MW-2013-11-19: [[ UnicodeFileFormat ]] Special-case 5.5 format, read in as UTF-8
-			//   formatted.
-			// The tooltip should be written out encoded in UTF-8 (not UTF-16)
-			if ((stat = IO_read_stringref_legacy_utf8(tooltip, stream)) != IO_NORMAL)
-				return checkloadstat(stat);
-		}
-		else
-		{
-			// MW-2013-11-19: [[ UnicodeFileFormat ]] sfv >= 7000 so unicode.
-			if ((stat = IO_read_stringref_new(tooltip, stream, true)) != IO_NORMAL)
-				return checkloadstat(stat);
-		}
-	}
-	if (addflags & AF_ALT_ID)
-		if ((stat = IO_read_uint2(&altid, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-	if (addflags & AF_INK)
-		if ((stat = IO_read_uint1(&ink, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-	if (addflags & AF_CANT_SELECT)
-		extraflags |= EF_CANT_SELECT;
-	if (addflags & AF_NO_FOCUS_BORDER)
-		extraflags |= EF_NO_FOCUS_BORDER;
-	if (addflags & AF_EXTENDED)
-	{
-		uint4 t_length;
-		stat = IO_read_uint4(&t_length, stream);
-		if (stat == IO_NORMAL)
-		{
-			// The jiggery pokery with length here is to do with oddities surround MCX
-			// encryption. We decode with an extra byte at the end, but it won't have
-			// been encoded.
-			// The upshot is that the inputstream is told about the full length, but
-			// we pass t_length - 1 to extendedload (after adjusting for script). We
-			// then verify we've read a nice NUL byte at the end.
-			MCObjectInputStream *t_stream = nil;
-            // SN-2014-03-27 [[ Bug 11993 ]] 7.0 file format doesn't put the nil byte needed for decryption
-            // We need to provide the information to the ObjectInputStream
-			/* UNCHECKED */ MCStackSecurityCreateObjectInputStream(stream, t_length, version >= kMCStackFileFormatVersion_7_0, t_stream);
-			if (version < kMCStackFileFormatVersion_7_0)
-			{
-				t_length -= 1;
-				
-				MCAutoStringRef t_script_string;
-				stat = checkloadstat(t_stream -> ReadTranslatedStringRef(&t_script_string));
-				if (stat == IO_NORMAL)
-				{
-					// Adjust the remaining length based on the length of the string read
-					if (MCStringIsEmpty(*t_script_string))
-						t_length -= 1;
-					else
-						t_length -= MCStringGetLength(*t_script_string) + 1;
-
-					setscript(*t_script_string);
-					
-					if (!MCStringIsEmpty(*t_script_string))
-						getstack() -> securescript(this);
-				}
-			}
-
-			if (stat == IO_NORMAL && t_length > 0)
-				stat = extendedload(*t_stream, version, t_length);
-
-			// Read the implicit nul byte
-			if (version < kMCStackFileFormatVersion_7_0 && stat == IO_NORMAL)
-			{
-				uint1 t_byte;
-				stat = checkloadstat(t_stream -> ReadU8(t_byte));
-				if (stat == IO_NORMAL && t_byte != 0)
-					stat = checkloadstat(IO_ERROR);
-			}
-
-			// Make sure we flush the rest of the (unknown) stream
-			if (stat == IO_NORMAL)
-				stat = checkloadstat(t_stream -> Flush());
-			
-			delete t_stream;
-		}
-		
-		if (stat != IO_NORMAL)
-			return checkloadstat(stat);
-	}
-	else if (addflags & AF_LONG_SCRIPT)
-	{
-		MCAutoStringRef t_script_string;
-		// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-		if ((stat = IO_read_stringref_new(&t_script_string, stream, version >= kMCStackFileFormatVersion_7_0, 4)) != IO_NORMAL)
-			return checkloadstat(stat);
-		
-		setscript(*t_script_string);
-		
-		getstack() -> securescript(this);
-	}
-
-	if (addflags & AF_BLEND_LEVEL)
-		if ((stat = IO_read_uint1(&blendlevel, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-
-	// MW-2013-03-28: The restrictions byte is no longer relevant due to new
-	//   licensing.
-	if (version >= kMCStackFileFormatVersion_2_7)
-	{
-		uint1 t_restrictions;
-		if ((stat = IO_read_uint1(&t_restrictions, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-	}
-
-	// MW-2012-02-19: [[ SplitTextAttrs ]] Now that we've read the extended props
-	//   it is safe to process the font index.
-	if (t_has_font_index)
-	{
-		// MW-2012-02-17: [[ LogFonts ]] If the object is not a stack then
-		//   we can load the font attrs now (since we have a font-table).
-		//   Otherwise we store the index, and the stack save method will
-		//   resolve after the font table is loaded. (Note we leave F_FONT set
-		//   in the stack case, so it knows to resolve later!).
-		if (gettype() != CT_STACK)
-		{
-			flags &= ~F_FONT;
-			loadfontattrs(t_font_index);
-		}
-		else
-			s_last_font_index = t_font_index;
-	}
-	else
-		flags &= ~F_FONT;
-
-	return IO_NORMAL;
-}
-
-IO_stat MCObject::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
-{
-	IO_stat stat;
-	uint2 i;
-	bool t_extended;
-	t_extended = p_version >= kMCStackFileFormatVersion_2_7 && p_force_ext;
-
-	// Check whether there are any custom properties with array values and if so, force extension
-	if (p_version < kMCStackFileFormatVersion_7_0 && hasarraypropsets_legacy())
-		t_extended = true;
-
-	// MW-2008-10-28: [[ ParentScripts ]] Make sure we mark this as extended if there
-	//   is a non-NULL parent_script
-	if (parent_script != NULL)
-		t_extended = true;
-
-	// MW-2009-08-24: [[ Bitmap Effects ]] If we are a control and we have bitmap effects
-	//   then we are extended.
-	// MW-2011-11-24: [[ LayerMode Save ]] If we are a control and have non-static layermode
-	//   then we are extended.
-	if (gettype() >= CT_GROUP)
-		if (static_cast<MCControl *>(this) -> getbitmapeffects() != NULL ||
-			static_cast<MCControl *>(this) -> layer_getmodehint() != kMCLayerModeHintStatic)
-			t_extended = true;
-
-	// MW-2012-02-19: [[ SplitTextAttrs ]] If we need font flags, we need to be extended.
-	if (needtosavefontflags(p_version))
-		t_extended = true;
-
-	// MW-2012-02-19: [[ SplitTextAttrs ]] Work out whether we need a font record.
-	bool t_need_font;
-	t_need_font = needtosavefontrecord(p_version);
-
-	uint4 t_written_id;
-	if (p_part != 0)
-		t_written_id = 0;
-	else
-		t_written_id = obj_id;
-
-	// If p_part != 0 it means we are saving a card or one specific control on a card.
-	// In this case, we write the object id as 0, since it will be re-assigned when
-	// reconstructed.
-	//
-	if ((stat = IO_write_uint4(t_written_id, stream)) != IO_NORMAL)
-		return stat;
-	
-	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-	if ((stat = IO_write_nameref_new(getname(), stream, p_version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
-		return stat;
-
-	if (!MCStringIsEmpty(_script))
-		flags |= F_SCRIPT;
-	
-	uint32_t t_old_flags;
-	t_old_flags = flags;
-
-	// MW-2012-02-19: [[ SplitTextAttrs ]] If we need a font record, then set the flag.
-	if (t_need_font)
-		flags |= F_FONT;
-
-	uint2 addflags = npatterns;
-	if (t_extended)
-		addflags |= AF_EXTENDED;
-	
-	// MW-2013-12-05: [[ UnicodeFileFormat ]] If sfv < 7000 then we need to encode for
-	//   long scripts, and put extended data after it.
-	if (p_version < kMCStackFileFormatVersion_7_0)
-	{
-		if ((flags & F_SCRIPT && MCStringGetLength(_script) >= MAXUINT2) || t_extended)
-		{
-			addflags |= AF_LONG_SCRIPT;
-			flags &= ~F_SCRIPT;
-		}
-	}
-	
-	stat = IO_write_uint4(flags, stream);
-	
-	if (p_version < kMCStackFileFormatVersion_7_0)
-	{
-		if (addflags & AF_LONG_SCRIPT && !MCStringIsEmpty(_script))
-			flags |= F_SCRIPT;
-	}
-	
-	flags = t_old_flags;
-
-	if (stat != IO_NORMAL)
-		return stat;
-
-	// MW-2012-02-19: [[ SplitTextAttrs ]] Serialize a font record if we need to.
-	if (t_need_font)
-	{
-		// MW-2012-02-17: [[ LogFonts ]] Delegate to 'savefontattrs()' to compute which
-		//   fontindex the object should use.
-		if ((stat = IO_write_uint2(savefontattrs(p_version), stream)) != IO_NORMAL)
-			return stat;
-		if ((stat = IO_write_uint2(fontheight, stream)) != IO_NORMAL)
-			return stat;
-	}
-	
-	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-	if (flags & F_SCRIPT && !(addflags & AF_LONG_SCRIPT))
-	{
-        getstack() -> unsecurescript(this);
-        stat = IO_write_stringref_new(_script, stream, p_version >= kMCStackFileFormatVersion_7_0);
-		getstack() -> securescript(this);
-		if (stat != IO_NORMAL)
-			return stat;
-	}
-	
-	if ((stat = IO_write_uint2(dflags, stream)) != IO_NORMAL)
-		return stat;
-	if ((stat = IO_write_uint2(ncolors, stream)) != IO_NORMAL)
-		return stat;
-	for (i = 0 ; i < ncolors ; i++)
-	{
-		if ((stat = IO_write_mccolor(colors[i], stream)) != IO_NORMAL)
-			return stat;
-		// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-		if ((stat = IO_write_stringref_new(colornames[i] != nil ? colornames[i] : kMCEmptyString, stream, p_version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
-			return stat;
-	}
-	if (props != NULL)
-		addflags |= AF_CUSTOM_PROPS;
-	if (borderwidth != DEFAULT_BORDER)
-		addflags |= AF_BORDER_WIDTH;
-	if (shadowoffset != DEFAULT_SHADOW)
-		addflags |= AF_SHADOW_OFFSET;
-	if (!MCStringIsEmpty(tooltip))
-		addflags |= AF_TOOL_TIP;
-	if (altid != 0)
-		addflags |= AF_ALT_ID;
-	if (ink != GXcopy)
-		addflags |= AF_INK;
-
-//---- New in 2.7
-	if (p_version >= kMCStackFileFormatVersion_2_7)
-	{
-		if (blendlevel != 100)
-			addflags |= AF_BLEND_LEVEL;
-	}
-//----
-
-	if (extraflags & EF_CANT_SELECT)
-		addflags |= AF_CANT_SELECT;
-	if (extraflags & EF_LINK_COLORS)
-		addflags |= AF_LINK_COLORS;
-	if (extraflags & EF_NO_FOCUS_BORDER)
-		addflags |= AF_NO_FOCUS_BORDER;
-
-	if ((stat = IO_write_uint2(addflags, stream)) != IO_NORMAL)
-		return stat;
-	for (i = 0 ; i < npatterns ; i++)
-		if ((stat = IO_write_uint4(patterns[i].id, stream)) != IO_NORMAL)
-			return stat;
-	// MW-2012-02-22; [[ NoScrollSave ]] Adjust the rect by the current group offset.
-	if ((stat = IO_write_int2(rect.x + MCGroupSaveOffset::Get() . x, stream)) != IO_NORMAL)
-		return stat;
-	if ((stat = IO_write_int2(rect.y + MCGroupSaveOffset::Get() . y, stream)) != IO_NORMAL)
-		return stat;
-	if ((stat = IO_write_uint2(rect.width, stream)) != IO_NORMAL)
-		return stat;
-	if ((stat = IO_write_uint2(rect.height, stream)) != IO_NORMAL)
-		return stat;
-	if (p_version < kMCStackFileFormatVersion_7_0 && addflags & AF_CUSTOM_PROPS)
-		if ((stat = saveunnamedpropset_legacy(stream)) != IO_NORMAL)
-			return stat;
-	if (addflags & AF_BORDER_WIDTH)
-		if ((stat = IO_write_uint1(borderwidth, stream)) != IO_NORMAL)
-			return stat;
-	if (addflags & AF_SHADOW_OFFSET)
-		if ((stat = IO_write_int1(shadowoffset, stream)) != IO_NORMAL)
-			return stat;
-	if (addflags & AF_TOOL_TIP)
-	{
-		// MW-2012-03-09: [[ StackFile5500 ]] If the version is 5.5 and above, then
-		//   the tooltip will be encoded in UTF-8 so we must convert for earlier
-		//   versions.
-		// MW-2012-03-13: [[ UnicodeToolTip ]] If the file format is older than 5.5
-		//   then convert utf-8 to native before saving.
-		if (p_version < kMCStackFileFormatVersion_5_5)
-		{
-			// MW-2013-11-19: [[ UnicodeFileFormat ]] sfv < 5500, so native output.
-            // Tooltip is encoded in the native format
-            if ((stat = IO_write_stringref_legacy(tooltip, stream, false)) != IO_NORMAL)
-				return stat;
-		}
-		else if (p_version < kMCStackFileFormatVersion_7_0)
-		{
-			// MW-2013-11-19: [[ UnicodeFileFormat ]] Special-case 5.5 format - uses UTF-8.
-			// Tooltip is encoded as UTF-8
-			if ((stat = IO_write_stringref_legacy_utf8(tooltip, stream)) != IO_NORMAL)
-				return stat;
-		}
-		else
-		{
-			// MW-2013-11-19: [[ UnicodeFileFormat ]] sfv >= 7000, so use unicode.
-			if ((stat = IO_write_stringref_new(tooltip, stream, true)) != IO_NORMAL)
-				return stat;
-		}
-	}
-	if (addflags & AF_ALT_ID)
-		if ((stat = IO_write_uint2(altid, stream)) != IO_NORMAL)
-			return stat;
-
-//---- New in 2.7
-	uint1 t_converted_ink;
-	if (p_version >= kMCStackFileFormatVersion_2_7)
-		t_converted_ink = ink;
-	else
-		t_converted_ink = ink >= 0x19 ? GXcopy : ink;
-//----
-
-	if (addflags & AF_INK)
-		if ((stat = IO_write_uint1(t_converted_ink, stream)) != IO_NORMAL)
-			return stat;
-
-	// MW-2013-12-05: [[ UnicodeFileFormat ]] If sfv < 7000 then here we write
-	//   longscript or script+extended. Otherwise we just write out the extended area.
-	if (p_version < kMCStackFileFormatVersion_7_0)
-	{
-		if (t_extended)
-		{
-			uint4 t_length_offset;
-
-			t_length_offset = MCS_tell(stream);
-
-			stat = IO_write_uint4(t_length_offset, stream);
-
-			if (stat == IO_NORMAL)
-			{
-				MCObjectOutputStream *t_stream = nil;
-				/* UNCHECKED */ MCStackSecurityCreateObjectOutputStream(stream, t_stream);
-				getstack() -> unsecurescript(this);
-				stat = t_stream -> WriteStringRefNew(_script, false);
-				getstack() -> securescript(this);
-				if (stat == IO_NORMAL)
-					stat = extendedsave(*t_stream, p_part, p_version);
-				if (stat == IO_NORMAL)
-					stat = t_stream -> Flush(true);
-				
-				delete t_stream;
-			}
-			if (stat == IO_NORMAL)
-				stat = IO_write_uint1(0, stream);
-			if (stat == IO_NORMAL)
-			{
-				uint4 t_cur_offset;
-				
-				t_cur_offset = MCS_tell(stream);
-
-				uint4 t_length;
-				t_length = MCSwapInt32HostToNetwork(t_cur_offset - t_length_offset - 4);
-
-				stat = MCS_writeat(&t_length, sizeof(uint4), t_length_offset, stream);
-			}
-			if (stat != IO_NORMAL)
-				return stat;
-		}
-		else if (addflags & AF_LONG_SCRIPT)
-		{
-			// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-			getstack() -> unsecurescript(this);
-			stat = IO_write_stringref_new(_script, stream, p_version >= kMCStackFileFormatVersion_7_0, 4);
-			getstack() -> securescript(this);
-			if (stat != IO_NORMAL)
-				return stat;
-		}
-	}
-	else
-    {
-		if (t_extended)
-		{
-			uint4 t_length_offset;
-			t_length_offset = MCS_tell(stream);
-			stat = IO_write_uint4(t_length_offset, stream);
-			if (stat == IO_NORMAL)
-			{
-				MCObjectOutputStream *t_stream = nil;
-				/* UNCHECKED */ MCStackSecurityCreateObjectOutputStream(stream, t_stream);
-				if (stat == IO_NORMAL)
-					stat = extendedsave(*t_stream, p_part, p_version);
-				if (stat == IO_NORMAL)
-					stat = t_stream -> Flush(true);
-				delete t_stream;
-			}
-			if (stat == IO_NORMAL)
-			{
-				uint4 t_cur_offset;
-				
-				t_cur_offset = MCS_tell(stream);
-				
-				uint4 t_length;
-				t_length = MCSwapInt32HostToNetwork(t_cur_offset - t_length_offset - 4);
-				
-				stat = MCS_writeat(&t_length, sizeof(uint4), t_length_offset, stream);
-			}
-			if (stat != IO_NORMAL)
-				return stat;
-        }
-	}
-
-//---- New in 2.7
-	if (p_version >= kMCStackFileFormatVersion_2_7)
-	{
-		if (addflags & AF_BLEND_LEVEL)
-			if ((stat = IO_write_uint1(blendlevel, stream)) != IO_NORMAL)
-				return stat;
-
-		// Write out the restrictions byte as if it were (old-style) Enterprise.
-		// This ensures the stackfile can still be opened in older versions.
-		uint1 t_restrictions;
-		t_restrictions = 6;
-		t_restrictions |= (~t_restrictions) << 4;
-
-		// Mix the restrictions byte into the form expected by older engines (otherwise
-		// they will fail to load).
-		uint4 x;
-		x = t_restrictions | (t_restrictions << 8);
-		x |= x << 16;
-		x ^= (t_written_id | ((65535 - t_written_id) << 16)) ^ flags;
-		t_restrictions = ((x >> 24) & 0x88) | (x & 0x60) | ((x & 0x1100) >> 8) | ((x & 0x060000) >> 16);
-	
-		if ((stat = IO_write_uint1(t_restrictions, stream)) != IO_NORMAL)
-			return stat;
-	}
-//----
-
-	return IO_NORMAL;
-}
-
-IO_stat MCObject::defaultextendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_remaining)
-{
-	IO_stat t_stat;
-	t_stat = IO_NORMAL;
-
-	if (p_remaining > 0)
-	{
-		uint4 t_flags, t_length, t_header_size;
-		t_stat = checkloadstat(p_stream . ReadTag(t_flags, t_length, t_header_size));
-		if (t_stat == IO_NORMAL)
-			t_stat = checkloadstat(p_stream . Mark());
-		if (t_stat == IO_NORMAL)
-			t_stat = checkloadstat(p_stream . Skip(t_length));
-		if (t_stat == IO_NORMAL)
-			p_remaining -= t_length + t_header_size;
-	}
-
-	if (t_stat == IO_NORMAL)
-		t_stat = MCObject::extendedload(p_stream, p_version, p_remaining);
-
-	return t_stat;
-}
-
-IO_stat MCObject::defaultextendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
-{
-	IO_stat t_stat;
-	t_stat = checkloadstat(p_stream . WriteTag(0, 0));
-	if (t_stat == IO_NORMAL)
-		t_stat = MCObject::extendedsave(p_stream, p_part, p_version);
-
-	return t_stat;
-}
-
-IO_stat MCObject::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
-{
-	// First calculate the size of the array custom property data
-	uint32_t t_prop_size;
-	t_prop_size = 0;
-	
-	if (p_version < kMCStackFileFormatVersion_7_0)
-		t_prop_size += measurearraypropsets_legacy();
-
-	// Calculate the tag to write out
-	uint32_t t_flags;
-	t_flags = 0;
-
-	uint32_t t_size;
-	t_size = 0;
-
-	if (t_prop_size != 0)
-	{
-		t_flags |= OBJECT_EXTRA_ARRAYPROPS;
-
-		// We append an additional '0' to the end of the list of props for termination.
-		t_size += t_prop_size + 4;
-	}
-
-	if (parent_script != NULL)
-	{
-		t_flags |= OBJECT_EXTRA_PARENTSCRIPT;
-		
-		// Parent scripts are written out as:
-		//   uint8 count
-		//   uint8 index
-		//   if (index & (1 << 7))
-		//     uint32 id
-		//     cstring stack
-		//     cstring mainstack
-        
-        // in 5.5 format, the length of the string + 1 (for nul char) is written out,
-        // whereas in 7.0 we write out the 32-bit length and then the string.
-        
-        // AL-2014-07-31: [[ Bug 13043 ]] It is possible for utf8 string length to be different
-        // here from the char count of the string.
-        // SN-2014-10-27: [[ Bug 13554 ]] String length calculation refactored
-        t_size += 1 + 1 + 4
-                + p_stream . MeasureStringRefNew(MCNameGetString(parent_script -> GetParent() -> GetObjectStack()), p_version >= kMCStackFileFormatVersion_7_0)
-                + p_stream . MeasureStringRefNew(kMCEmptyString, p_version >= kMCStackFileFormatVersion_7_0);
-	}
-
-	// MW-2009-09-24: Slight oversight on my part means that there is no record
-	//   in place for 'control' only fields. There have never been any of these
-	//   before until the addition of bitmap effects. Therefore we write them out
-	//   in the object record.
-	MCBitmapEffects *t_bitmap_effects;
-	t_bitmap_effects = gettype() >= CT_GROUP ? static_cast<MCControl *>(this) -> getbitmapeffects() : NULL;
-	if (t_bitmap_effects != NULL)
-	{
-		t_flags |= OBJECT_EXTRA_BITMAPEFFECTS;
-		t_size += MCBitmapEffectsWeigh(t_bitmap_effects);
-	}
-
-	// MW-2011-11-24: [[ LayerMode Save ]] If we are a control, and have a layerMode that
-	//   is not static, we need an extra byte.
-	if (gettype() >= CT_GROUP && static_cast<MCControl *>(this) -> layer_getmodehint() != kMCLayerModeHintStatic)
-	{
-		t_flags |= OBJECT_EXTRA_LAYERMODE;
-		t_size += 1;
-	}
-
-	// MW-2012-02-19: [[ SplitTextAttrs ]] If we need to save the font flags, then make
-	//   sure we include it in the tag flags.
-	if (needtosavefontflags(p_version))
-	{
-		t_flags |= OBJECT_EXTRA_FONTFLAGS;
-		t_size += 1;
-	}
-    
-    // Do we need to saving theming information?
-    MCAutoStringRef t_theme_string;
-    MCAutoStringRef t_theme_type_string;
-    if (m_theme != kMCInterfaceThemeEmpty || m_theme_type != kMCPlatformControlTypeGeneric)
-    {
-        t_flags |= OBJECT_EXTRA_THEME_INFO;
-        
-        // Calculate the size of the serialised data
-        MCExecContext ctxt;
-        MCExecValue t_value;
-        
-        MCExecFormatEnum(ctxt, kMCInterfaceThemeTypeInfo, m_theme, t_value);
-        if (t_value.type != kMCExecValueTypeStringRef)
-            return IO_ERROR;
-        t_size += p_stream.MeasureStringRefNew(t_value.stringref_value, p_version >= kMCStackFileFormatVersion_7_0);
-        t_theme_string.Give(t_value.stringref_value);
-        
-        MCExecFormatEnum(ctxt, kMCInterfaceThemeControlTypeTypeInfo, m_theme_type, t_value);
-        if (t_value.type != kMCExecValueTypeStringRef)
-            return IO_ERROR;
-        t_size += p_stream.MeasureStringRefNew(t_value.stringref_value, p_version >= kMCStackFileFormatVersion_7_0);
-        t_theme_type_string.Give(t_value.stringref_value);
-    }
-
-	// If the tag is of zero length, write nothing.
-	if (t_size == 0)
-		return IO_NORMAL;
-
-	// Otherwise write out stuff
-	IO_stat t_stat;
-	t_stat = p_stream . WriteTag(t_flags, t_size);
-	
-	if (t_stat == IO_NORMAL && (t_flags & OBJECT_EXTRA_ARRAYPROPS) != 0)
-		t_stat = savearraypropsets_legacy(p_stream);
-	
-	if (t_stat == IO_NORMAL && (t_flags & OBJECT_EXTRA_PARENTSCRIPT) != 0)
-	{
-		t_stat = p_stream . WriteU8(1);
-		if (t_stat == IO_NORMAL)
-			t_stat = p_stream . WriteU8(128 + 0);
-		if (t_stat == IO_NORMAL)
-			t_stat = p_stream . WriteU32(parent_script -> GetParent() -> GetObjectId());
-		// MW-2013-12-05: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-		if (t_stat == IO_NORMAL)
-			t_stat = p_stream . WriteNameRefNew(parent_script -> GetParent() -> GetObjectStack(), p_version >= kMCStackFileFormatVersion_7_0);
-		// MW-2013-12-05: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-		if (t_stat == IO_NORMAL)
-			t_stat = p_stream . WriteStringRefNew(kMCEmptyString, p_version >= kMCStackFileFormatVersion_7_0); // was mainstack reference
-	}
-
-	if (t_stat == IO_NORMAL && (t_flags & OBJECT_EXTRA_BITMAPEFFECTS) != 0)
-		t_stat = MCBitmapEffectsPickle(t_bitmap_effects, p_stream);
-
-	// MW-2011-11-24: [[ LayerMode Save ]] If we are a control, with non-static layerMode then
-	//   write out the mode as a byte.
-	if (t_stat == IO_NORMAL && (t_flags & OBJECT_EXTRA_LAYERMODE) != 0)
-		t_stat = p_stream . WriteU8(static_cast<MCControl *>(this) -> layer_getmodehint());
-
-	// MW-2012-02-19: [[ SplitTextAttrs ]] If we have partial font settings, or are unicode with
-	//   no font settings we need to write out font flags.
-	if (t_stat == IO_NORMAL && (t_flags & OBJECT_EXTRA_FONTFLAGS) != 0)
-	{
-		// Write out the three persistent font flags.
-		t_stat = p_stream . WriteU8(m_font_flags & (FF_HAS_ALL_FATTR));
-	}
-    
-    if (t_stat == IO_NORMAL && (t_flags & OBJECT_EXTRA_THEME_INFO))
-    {
-        // Write out the theme name and theming type
-        t_stat = p_stream.WriteStringRefNew(*t_theme_string, p_version >= kMCStackFileFormatVersion_7_0);
-        if (t_stat == IO_NORMAL)
-            t_stat = p_stream.WriteStringRefNew(*t_theme_type_string, p_version >= kMCStackFileFormatVersion_7_0);
-    }
-
-	return IO_NORMAL;
-}
-
-IO_stat MCObject::extendedload(MCObjectInputStream& p_stream, uint32_t version, uint4 p_length)
-{
-	if (p_length == 0)
-		return IO_NORMAL;
-
-	IO_stat t_stat;
-
-	uint32_t t_flags, t_length, t_header_length;
-	t_stat = p_stream . ReadTag(t_flags, t_length, t_header_length);
-
-	if (t_stat == IO_NORMAL)
-		t_stat = p_stream . Mark();
-
-	if (t_stat == IO_NORMAL && (t_flags & OBJECT_EXTRA_ARRAYPROPS) != 0)
-		t_stat = loadarraypropsets_legacy(p_stream);
-
-	if (t_stat == IO_NORMAL && (t_flags & OBJECT_EXTRA_PARENTSCRIPT) != 0)
-	{
-		uint8_t t_count;
-		t_stat = p_stream . ReadU8(t_count);
-
-		uint8_t t_index;
-		if (t_stat == IO_NORMAL)
-			t_stat = p_stream . ReadU8(t_index);
-
-		uint32_t t_id;
-		if (t_stat == IO_NORMAL)
-			t_stat = p_stream . ReadU32(t_id);
-		
-		// MW-2013-12-05: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-		MCNameRef t_stack;
-		t_stack = NULL;
-		if (t_stat == IO_NORMAL)
-			t_stat = p_stream . ReadNameRefNew(t_stack, version >= kMCStackFileFormatVersion_7_0);
-		
-		// MW-2013-12-05: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-		// This is no longer used, but might remain in older stackfiles.
-		MCAutoStringRef t_mainstack;
-		if (t_stat == IO_NORMAL)
-			t_stat = p_stream . ReadStringRefNew(&t_mainstack, version >= kMCStackFileFormatVersion_7_0);
-
-		if (t_stat == IO_NORMAL)
-		{
-            if (!setparentscript_onload(t_id, t_stack))
-            {
-                t_stat = IO_ERROR;
-            }
-        }
-
-		MCValueRelease(t_stack);
-	}
-	
-	// OXT-Beyond: Only a control has bitmap effects and a layerMode, and the
-	//   engine writes them only for one (extendedsave). A damaged stack file
-	//   can give them to a stack or a card, which this then wrote into as if
-	//   it were a control: into a stack's list of substacks, which it then
-	//   deleted through. Read them, as before, and keep them only for a
-	//   control.
-	if (t_stat == IO_NORMAL && (t_flags & OBJECT_EXTRA_BITMAPEFFECTS) != 0)
-	{
-		MCBitmapEffectsRef t_effects;
-		t_effects = NULL;
-		t_stat = MCBitmapEffectsUnpickle(t_effects, p_stream);
-		if (t_stat == IO_NORMAL && gettype() >= CT_GROUP)
-			static_cast<MCControl *>(this) -> setbitmapeffects(t_effects);
-		else
-			MCBitmapEffectsClear(t_effects);
-	}
-	
-	// MW-2011-11-24: [[ LayerMode Save ]] If a layerMode byte is present then read it
-	//   in.
-	if (t_stat == IO_NORMAL && (t_flags & OBJECT_EXTRA_LAYERMODE) != 0)
-	{
-		uint8_t t_mode_hint;
-		t_stat = p_stream . ReadU8(t_mode_hint);
-		if (t_stat == IO_NORMAL && gettype() >= CT_GROUP)
-			static_cast<MCControl *>(this) -> layer_setmodehint((MCLayerModeHint)t_mode_hint);
-	}
-
-	// MW-2012-02-19: [[ SplitTextAttrs ]] If a font-flag byte is present then
-	//   load and apply to m_font_flags. Notice that we clear the existing flags
-	//   as they may have been set as a result of detection of a F_FONT flag, but
-	//   the presence of this record supercedes that.
-	if (t_stat == IO_NORMAL && (t_flags & OBJECT_EXTRA_FONTFLAGS) != 0)
-	{
-		uint8_t t_font_flags;
-		t_stat = p_stream . ReadU8(t_font_flags);
-		if (t_stat == IO_NORMAL)
-			m_font_flags = (t_font_flags & ~FF_HAS_ALL_FATTR) | (t_font_flags & FF_HAS_ALL_FATTR);
-	}
-
-    if (t_stat == IO_NORMAL && (t_flags & OBJECT_EXTRA_THEME_INFO) != 0)
-    {
-        MCAutoStringRef t_theme_string;
-        MCAutoStringRef t_theme_type_string;
-        t_stat = p_stream.ReadStringRefNew(&t_theme_string, version >= kMCStackFileFormatVersion_7_0);
-        if (t_stat == IO_NORMAL)
-            t_stat = p_stream.ReadStringRefNew(&t_theme_type_string, version >= kMCStackFileFormatVersion_7_0);
-        
-        if (t_stat == IO_NORMAL)
-        {
-            // Parse the theme name and theme type
-            MCExecContext ctxt;
-            MCExecValue t_value;
-            intenum_t t_result;
-            t_value.type = kMCExecValueTypeStringRef;
-            
-            t_value.stringref_value = MCValueRetain(*t_theme_string);
-            MCExecParseEnum(ctxt, kMCInterfaceThemeTypeInfo, t_value, t_result);
-            if (ctxt.HasError())
-            {
-                t_result = kMCInterfaceThemeEmpty;
-                ctxt.IgnoreLastError();
-            }
-            m_theme = MCInterfaceTheme(t_result);
-            
-            t_value.stringref_value = MCValueRetain(*t_theme_type_string);
-            MCExecParseEnum(ctxt, kMCInterfaceThemeControlTypeTypeInfo, t_value, t_result);
-            if (ctxt.HasError())
-            {
-                t_result = kMCPlatformControlTypeGeneric;
-                ctxt.IgnoreLastError();
-            }
-            m_theme_type = MCPlatformControlType(t_result);
-        }
-    }
-    
-	if (t_stat == IO_NORMAL)
-		t_stat = p_stream . Skip(t_length);
-
-	return t_stat;
-}
-
-bool MCObject::setparentscript_onload(uint32_t p_id, MCNameRef p_stack)
-{
-    parent_script = MCParentScript::Acquire(this, p_id, p_stack);
-    if (parent_script == NULL)
-    {
-        return false;
-    }
-    
-    s_loaded_parent_script_reference = true;
-    
-    return true;
-}
-
-// MW-2008-10-28: [[ ParentScripts ]] This method attempts to resolve the
-//   parentscript reference for this object (if any).
-// MW-2013-05-30: [[ InheritedPscripts ]] This method returns false if there
-//   was not enough memory to complete the resolution.
-bool MCObject::resolveparentscript(void)
-{
-	// If there is no parent script, just return.
-	if (parent_script == NULL)
-		return true;
-
-	// Get the underlying parent script object.
-	MCParentScript *t_script;
-	t_script = parent_script -> GetParent();
-
-	// If the parent script is blocked, just return
-	if (t_script -> IsBlocked())
-		return true;
-
-	// We have a parent script, so use MCdispatcher to try and find the
-	// stack.
-	MCStack *t_stack;
-	t_stack = getstack() -> findstackname(t_script -> GetObjectStack());
-
-	// Next search for the control we need.
-	MCObject *t_object;
-	t_object = NULL;
-	if (t_stack != NULL)
-    {
-        if (t_script -> GetObjectId() != 0)
-            t_object = t_stack -> getcontrolid(CT_BUTTON, t_script -> GetObjectId(), true);
-        else
-            t_object = t_stack;
-    }
-
-	// If we found a control, resolve the parent script. Otherwise block it.
-	if (t_object != NULL &&
-        t_object != this)
-	{
-		t_script -> Resolve(t_object);
-
-		// MW-2015-05-30: [[ InheritedPscripts ]] Next we must ensure the
-		//   existence of the inheritence hierarchy, so resolve the parentScript's
-		//   parentScript.
-		if (!t_object -> resolveparentscript())
-			return false;
-
-		// MW-2015-05-30: [[ InheritedPscripts ]] And then make sure it creates its
-		//   super-use chain.
-		if (!parent_script -> Inherit())
-			return false;
-	}
-	else
-		t_script -> Block();
-
-	return true;
 }
 
 // MW-2009-02-02: [[ Improved image search ]]
@@ -5432,8 +4212,8 @@ static MCRectangle compute_objectshape_rect(MCObjectShape& p_shape)
 }
 
 // This method computes the mask details for a given shape, rasterizing the object
-// if necessary in the process.
-static void compute_objectshape_mask(MCObject *p_object, const MCObjectShape& p_shape, const MCRectangle& p_rect, uint32_t p_threshold, object_mask_info& r_mask)
+// if necessary in the process. False if there is not enough memory for that.
+static bool compute_objectshape_mask(MCObject *p_object, const MCObjectShape& p_shape, const MCRectangle& p_rect, uint32_t p_threshold, object_mask_info& r_mask)
 {
 	// Make sure everything is 0.
 	memset(&r_mask, 0, sizeof(r_mask));
@@ -5448,7 +4228,7 @@ static void compute_objectshape_mask(MCObject *p_object, const MCObjectShape& p_
 		r_mask . image = p_shape . mask . bits;
 		r_mask . origin = p_shape . mask . origin;
 		
-		return;
+		return true;
 	}
 	
 	// We should only ever get here if the object is a control!
@@ -5458,21 +4238,35 @@ static void compute_objectshape_mask(MCObject *p_object, const MCObjectShape& p_
 	// temporary mask.
 	
 	// IM-2013-10-17: [[ FullscreenMode ]] Make sure our rect is clipped to the object rect
+	// OXT-Beyond: but the mask has all of p_rect, which is what the caller goes
+	// through. The object can be smaller now than when that was worked out: a group
+	// that is not open finds out how big it is when it is opened, with all that is in
+	// it, and that is done here to draw it. (What is behind the mask was read then.)
 	MCRectangle t_rect;
 	t_rect = MCU_intersect_rect(p_rect, p_object->getrect());
 	
 	MCImageBitmap *t_snapshot = nil;
-	/* UNCHECKED */ MCImageBitmapCreate(t_rect.width, t_rect.height, t_snapshot);
+	if (!MCImageBitmapCreate(p_rect.width, p_rect.height, t_snapshot))
+		return false;
 	MCImageBitmapClear(t_snapshot);
 
 	MCGContextRef t_context = nil;
 	/* UNCHECKED */ MCGContextCreateWithPixels(t_snapshot->width, t_snapshot->height, t_snapshot->stride, t_snapshot->data, true, t_context);
-	MCGContextTranslateCTM(t_context, -(MCGFloat)t_rect.x, -(MCGFloat)t_rect.y);
+	MCGContextTranslateCTM(t_context, -(MCGFloat)p_rect.x, -(MCGFloat)p_rect.y);
 	MCGContextClipToRect(t_context, MCRectangleToMCGRectangle(t_rect));
 
 	MCContext *t_gfxcontext = nil;
 	/* UNCHECKED */ t_gfxcontext = new (nothrow) MCGraphicsContext(t_context);
 	
+	// OXT-Beyond: a template, such as the templateGroup, is on no card, and what is
+	// drawn asks its owner for what it has not got itself. (The engine crashed.)
+	// Until it is drawn it is on the card of the defaultStack, where one that is
+	// made from it would be.
+	bool t_needs_owner;
+	t_needs_owner = p_object -> getparent() == nil;
+	if (t_needs_owner)
+		p_object -> setparent(MCDefaultStackGet() -> getcurcard());
+
 	// Make sure the object is opened.
 	bool t_needs_open;
 	t_needs_open = p_object -> getopened() == 0;
@@ -5486,6 +4280,9 @@ static void compute_objectshape_mask(MCObject *p_object, const MCObjectShape& p_
 	if (t_needs_open)
 		p_object -> close();
 	
+	if (t_needs_owner)
+		p_object -> setparent(nil);
+
 	delete t_gfxcontext;
 	MCGContextRelease(t_context);
 
@@ -5498,9 +4295,9 @@ static void compute_objectshape_mask(MCObject *p_object, const MCObjectShape& p_
 	r_mask . scale = 1.0;
 	// IM-2013-11-22: [[ Bug 11494 ]] Set the object mask to our new snapshot image
 	r_mask . image = r_mask . temp_bitmap;
-	r_mask . origin = MCPointMake(t_rect.x, t_rect.y);
+	r_mask . origin = MCPointMake(p_rect.x, p_rect.y);
 
-	return;
+	return true;
 }
 
 // Returns true if any pixels within the given area have opacity at or above
@@ -5542,76 +4339,79 @@ static bool mask_intersects_with_rect(const MCRectangle &p_rect, const object_ma
 // Fill the 1bpp scanline buffer, using the nearest pixel to the scaled positions
 static void mask_fill_scanline(const object_mask_info &p_mask, uint8_t p_threshold, uint32_t p_y, MCGFloat p_start_x, MCGFloat p_step, uint32_t p_width, uint8_t *p_scanline)
 {
-	uint32_t *t_src_ptr;
-	t_src_ptr = p_mask.image->data;
+	const uint32_t *t_line;
+	t_line = p_mask.image->data + MCMin(p_y, p_mask.image->height - 1) * (p_mask.image->stride / sizeof(uint32_t));
 	
-	t_src_ptr += p_y * (p_mask.image->stride / sizeof(uint32_t));
+	uint32_t t_first;
+	t_first = floorf(p_start_x);
 	
-	uint32_t t_x;
-	t_x = floorf(p_start_x);
-
-	p_start_x -= t_x;
+	p_start_x -= t_first;
 	
-	t_src_ptr += t_x;
-	
-	uint32_t i;
-	for(i = 0; i < (p_width & ~7); i += 8)
+	memset(p_scanline, 0, (p_width + 7) / 8);
+	for(uint32_t i = 0; i < p_width; i++)
 	{
-		uint8_t t_mask;
-		t_mask = 0;
+		// OXT-Beyond: (never one that the mask has not got: the positions are added
+		// up, and so are the errors of rounding them)
+		uint32_t t_x;
+		t_x = MCMin(t_first + (uint32_t)floorf(p_start_x), p_mask.image->width - 1);
 		
-		if (MCGPixelGetNativeAlpha(t_src_ptr[(uint32_t)floorf(p_start_x)]) >= p_threshold) t_mask |= 1 << 7;
+		if (MCGPixelGetNativeAlpha(t_line[t_x]) >= p_threshold)
+			p_scanline[i / 8] |= 0x80 >> (i % 8);
+		
 		p_start_x += p_step;
-		if (MCGPixelGetNativeAlpha(t_src_ptr[(uint32_t)floorf(p_start_x)]) >= p_threshold) t_mask |= 1 << 6;
-		p_start_x += p_step;
-		if (MCGPixelGetNativeAlpha(t_src_ptr[(uint32_t)floorf(p_start_x)]) >= p_threshold) t_mask |= 1 << 5;
-		p_start_x += p_step;
-		if (MCGPixelGetNativeAlpha(t_src_ptr[(uint32_t)floorf(p_start_x)]) >= p_threshold) t_mask |= 1 << 4;
-		p_start_x += p_step;
-		if (MCGPixelGetNativeAlpha(t_src_ptr[(uint32_t)floorf(p_start_x)]) >= p_threshold) t_mask |= 1 << 3;
-		p_start_x += p_step;
-		if (MCGPixelGetNativeAlpha(t_src_ptr[(uint32_t)floorf(p_start_x)]) >= p_threshold) t_mask |= 1 << 2;
-		p_start_x += p_step;
-		if (MCGPixelGetNativeAlpha(t_src_ptr[(uint32_t)floorf(p_start_x)]) >= p_threshold) t_mask |= 1 << 1;
-		p_start_x += p_step;
-		if (MCGPixelGetNativeAlpha(t_src_ptr[(uint32_t)floorf(p_start_x)]) >= p_threshold) t_mask |= 1 << 0;
-		p_start_x += p_step;
+	}
+}
 
-		p_scanline[i / 8] = t_mask;
+// Returns true if there is a pixel in the given area (in root coords) in which the
+// opacity of both masks is at or above the threshold level. The other two rects are
+// what that area is in the coords of each mask.
+static bool mask_intersects_with_mask(const MCRectangle& p_rect, const object_mask_info& p_this_mask, const MCRectangle& p_this_rect, const object_mask_info& p_other_mask, const MCRectangle& p_other_rect, uint8_t p_threshold)
+{
+	// (Less than a pixel of a stack that is drawn larger)
+	if (MCU_empty_rect(p_rect) || MCU_empty_rect(p_this_rect) || MCU_empty_rect(p_other_rect))
+		return false;
+	
+	// We check for intersection by processing a scanline at a time.
+	uint32_t t_scanline_width;
+	t_scanline_width = (p_rect . width + 7) / 8;
+	
+	// We accumulate the normalized mask a scanline at a time.
+	MCAutoArray<uint8_t> t_this_scanline, t_other_scanline;
+	if (!t_this_scanline . New(t_scanline_width) || !t_other_scanline . New(t_scanline_width))
+		return false;
+	
+	// IM-2013-10-17: [[ FullscreenMode ]] Precompute initial pixel coords & row/column increments
+	MCGFloat t_this_x, t_this_y, t_this_x_inc, t_this_y_inc;
+	t_this_x = p_this_mask.scale * (p_this_rect.x - p_this_mask.origin.x);
+	t_this_y = p_this_mask.scale * (p_this_rect.y - p_this_mask.origin.y);
+	t_this_x_inc = p_this_mask.scale * ((MCGFloat)p_this_rect.width / (MCGFloat)p_rect.width);
+	t_this_y_inc = p_this_mask.scale * ((MCGFloat)p_this_rect.height / (MCGFloat)p_rect.height);
+	
+	// IM-2013-10-17: [[ FullscreenMode ]] Precompute initial pixel coords & row/column increments
+	MCGFloat t_other_x, t_other_y, t_other_x_inc, t_other_y_inc;
+	t_other_x = p_other_mask.scale * (p_other_rect.x - p_other_mask.origin.x);
+	t_other_y = p_other_mask.scale * (p_other_rect.y - p_other_mask.origin.y);
+	t_other_x_inc = p_other_mask.scale * ((MCGFloat)p_other_rect.width / (MCGFloat)p_rect.width);
+	t_other_y_inc = p_other_mask.scale * ((MCGFloat)p_other_rect.height / (MCGFloat)p_rect.height);
+	
+	// Now check for overlap!
+	for(uint32_t y = 0; y < p_rect . height; y++)
+	{
+		// Fill the scanline for this.
+		mask_fill_scanline(p_this_mask, p_threshold, (uint32_t)floorf(t_this_y), t_this_x, t_this_x_inc, p_rect.width, t_this_scanline . Ptr());
+		t_this_y += t_this_y_inc;
+		
+		// Fill the scanline for other.
+		mask_fill_scanline(p_other_mask, p_threshold, (uint32_t)floorf(t_other_y), t_other_x, t_other_x_inc, p_rect.width, t_other_scanline . Ptr());
+		t_other_y += t_other_y_inc;
+		
+		// Check to see if they intersect.
+		for(uint32_t x = 0; x < t_scanline_width; x++)
+			if ((t_this_scanline[x] & t_other_scanline[x]) != 0)
+				return true;
 	}
 	
-	uint32_t t_mask;
-	t_mask = 0;
-	switch(p_width % 8)
-	{
-		case 7:
-			if (MCGPixelGetNativeAlpha(t_src_ptr[(uint32_t)floorf(p_start_x)]) >= p_threshold) t_mask |= 1 << 1;
-			p_start_x += p_step;
-		case 6:
-			if (MCGPixelGetNativeAlpha(t_src_ptr[(uint32_t)floorf(p_start_x)]) >= p_threshold) t_mask |= 1 << 2;
-			p_start_x += p_step;
-		case 5:
-			if (MCGPixelGetNativeAlpha(t_src_ptr[(uint32_t)floorf(p_start_x)]) >= p_threshold) t_mask |= 1 << 3;
-			p_start_x += p_step;
-		case 4:
-			if (MCGPixelGetNativeAlpha(t_src_ptr[(uint32_t)floorf(p_start_x)]) >= p_threshold) t_mask |= 1 << 4;
-			p_start_x += p_step;
-		case 3:
-			if (MCGPixelGetNativeAlpha(t_src_ptr[(uint32_t)floorf(p_start_x)]) >= p_threshold) t_mask |= 1 << 5;
-			p_start_x += p_step;
-		case 2:
-			if (MCGPixelGetNativeAlpha(t_src_ptr[(uint32_t)floorf(p_start_x)]) >= p_threshold) t_mask |= 1 << 6;
-			p_start_x += p_step;
-		case 1:
-			if (MCGPixelGetNativeAlpha(t_src_ptr[(uint32_t)floorf(p_start_x)]) >= p_threshold) t_mask |= 1 << 7;
-			p_start_x += p_step;
-
-			p_scanline[i / 8] = t_mask;
-			break;
-			
-		default:
-			break;
-	}
+	return false;
 }
 
 bool MCObject::intersects(MCObject *p_other, uint32_t p_threshold)
@@ -5678,9 +4478,8 @@ bool MCObject::intersects(MCObject *p_other, uint32_t p_threshold)
 		t_int_rect = MCGRectangleGetIntegerInterior(t_other_rect);
 		
 		object_mask_info t_other_mask;
-		compute_objectshape_mask(p_other, t_other_shape, t_int_rect, p_threshold, t_other_mask);
-		
-		t_intersects = mask_intersects_with_rect(t_int_rect, t_other_mask, p_threshold);
+		t_intersects = compute_objectshape_mask(p_other, t_other_shape, t_int_rect, p_threshold, t_other_mask) &&
+				mask_intersects_with_rect(t_int_rect, t_other_mask, p_threshold);
 		
 		// Free the temporary masks that were generated (if any).
 		MCImageFreeBitmap(t_other_mask . temp_bitmap);
@@ -5697,9 +4496,8 @@ bool MCObject::intersects(MCObject *p_other, uint32_t p_threshold)
 		// The mask is this object's, so a complex shape (a graphic, say) is
 		// drawn from this object, not from the rectangle it is tested against.
 		object_mask_info t_this_mask;
-		compute_objectshape_mask(this, t_this_shape, t_int_rect, p_threshold, t_this_mask);
-		
-		t_intersects = mask_intersects_with_rect(t_int_rect, t_this_mask, p_threshold);
+		t_intersects = compute_objectshape_mask(this, t_this_shape, t_int_rect, p_threshold, t_this_mask) &&
+				mask_intersects_with_rect(t_int_rect, t_this_mask, p_threshold);
 		
 		// Free the temporary masks that were generated (if any).
 		MCImageFreeBitmap(t_this_mask . temp_bitmap);
@@ -5720,60 +4518,13 @@ bool MCObject::intersects(MCObject *p_other, uint32_t p_threshold)
 		// Now resolve the masks - this may result in a temporary image being
 		// generated in <mask>.temp_bits - this is freed at the end.
 		object_mask_info t_this_mask, t_other_mask;
-		compute_objectshape_mask(this, t_this_shape, t_this_rect, p_threshold, t_this_mask);
-		compute_objectshape_mask(p_other, t_other_shape, t_other_rect, p_threshold, t_other_mask);
+		bool t_has_this, t_has_other;
+		t_has_this = compute_objectshape_mask(this, t_this_shape, t_this_rect, p_threshold, t_this_mask);
+		t_has_other = compute_objectshape_mask(p_other, t_other_shape, t_other_rect, p_threshold, t_other_mask);
 		
 		// IM-2013-10-17: [[ FullscreenMode ]] Use integer bounds when testing pixels
-		MCRectangle t_int_rect;
-		t_int_rect = MCGRectangleGetIntegerInterior(t_root_rect);
-		
-		// Now check for intersection by processing a scanline at a time.
-		int32_t t_scanline_width;
-		t_scanline_width = (t_int_rect . width + 7) / 8;
-		
-		// We accumulate the normalized mask a scanline at a time.
-		uint8_t *t_this_scanline, *t_other_scanline;
-		if (!MCMemoryNewArray(t_scanline_width, t_this_scanline) ||
-		    !MCMemoryNewArray(t_scanline_width, t_other_scanline))
-    {
-      return False;
-    }
-				
-		// IM-2013-10-17: [[ FullscreenMode ]] Precompute initial pixel coords & row/column increments
-		MCGFloat t_this_x, t_this_y, t_this_x_inc, t_this_y_inc;
-		t_this_x = t_this_mask.scale * (t_this_rect.x - t_this_mask.origin.x);
-		t_this_y = t_this_mask.scale * (t_this_rect.y - t_this_mask.origin.y);
-		t_this_x_inc = t_this_mask.scale * ((MCGFloat)t_this_rect.width / (MCGFloat)t_int_rect.width);
-		t_this_y_inc = t_this_mask.scale * ((MCGFloat)t_this_rect.height / (MCGFloat)t_int_rect.height);
-		
-		// IM-2013-10-17: [[ FullscreenMode ]] Precompute initial pixel coords & row/column increments
-		MCGFloat t_other_x, t_other_y, t_other_x_inc, t_other_y_inc;
-		t_other_x = t_other_mask.scale * (t_other_rect.x - t_other_mask.origin.x);
-		t_other_y = t_other_mask.scale * (t_other_rect.y - t_other_mask.origin.y);
-		t_other_x_inc = t_other_mask.scale * ((MCGFloat)t_other_rect.width / (MCGFloat)t_int_rect.width);
-		t_other_y_inc = t_other_mask.scale * ((MCGFloat)t_other_rect.height / (MCGFloat)t_int_rect.height);
-		
-		// Now check for overlap!
-		t_intersects = false;
-		// IM-2013-05-10: optimize - exit from outer loop if intersect found
-		for(int32_t y = 0; !t_intersects && y < t_int_rect . height; y++)
-		{
-			// Fill the scanline for this.
-			mask_fill_scanline(t_this_mask, p_threshold, (uint32_t)floorf(t_this_y), t_this_x, t_this_x_inc, t_int_rect.width, t_this_scanline);
-			t_this_y += t_this_y_inc;
-			
-			// Fill the scanline for other.
-			mask_fill_scanline(t_other_mask, p_threshold, (uint32_t)floorf(t_other_y), t_other_x, t_other_x_inc, t_int_rect.width, t_other_scanline);
-			t_other_y += t_other_y_inc;
-			
-			// Check to see if they intersect.
-			for(int32_t x = 0; !t_intersects && x < t_scanline_width; x++)
-				t_intersects = (t_this_scanline[x] & t_other_scanline[x]) != 0;
-		}
-		
-		// Scanlines aren't needed anymore.
-		MCMemoryDeleteArray(t_this_scanline);
-		MCMemoryDeleteArray(t_other_scanline);
+		t_intersects = t_has_this && t_has_other &&
+				mask_intersects_with_mask(MCGRectangleGetIntegerInterior(t_root_rect), t_this_mask, t_this_rect, t_other_mask, t_other_rect, p_threshold);
 		
 		// Free the temporary masks that were generated (if any).
 		MCImageFreeBitmap(t_this_mask . temp_bitmap);
@@ -6007,47 +4758,6 @@ void MCObject::clearfontattrs(void)
 	m_font_flags &= ~FF_HAS_ALL_FATTR;
 }
 
-// MW-2012-02-17: [[ LogFonts ]] Set the object's font attrs to the ones specified
-//   by the given index.
-void MCObject::loadfontattrs(uint2 p_index)
-{
-	// Lookup the font attrs details in the logical font table.
-	MCNameRef t_textfont;
-	uint2 t_textsize, t_textstyle;
-	bool t_unicode;
-	MCLogicalFontTableLookup(p_index, t_textfont, t_textstyle, t_textsize, t_unicode);
-
-	// If the font had a unicode tag, then mark the object as having one.
-	if (t_unicode)
-		m_font_flags |= FF_HAS_UNICODE_TAG;
-
-	// If any of the attrs are not in the font flags, we clear them (size / style == 0
-	// font = nil).
-	if ((m_font_flags & FF_HAS_TEXTFONT) == 0)
-		t_textfont = nil;
-	if ((m_font_flags & FF_HAS_TEXTSTYLE) == 0)
-		t_textstyle = 0;
-	if ((m_font_flags & FF_HAS_TEXTSIZE) == 0)
-		t_textsize = 0;
-
-	// Configure the attrs.
-	setfontattrs(FF_HAS_ALL_FATTR, t_textfont, t_textsize, t_textstyle);
-}
-
-// MW-2012-02-17: [[ LogFonts ]] Compute the index to be saved into the stackfile
-//   based on the object's font attrs.
-uint2 MCObject::savefontattrs(uint32_t p_version)
-{
-	// Fetch the object's font attrs. This ensures appropriate inherited values are
-	// used when an object has unicode and so a font needs to be synthesized.
-	MCNameRef t_textfont;
-	uint2 t_textsize, t_textstyle;
-	getfontattsnew(t_textfont, t_textsize, t_textstyle);
-
-	// Now lookup the index for the given font attrs in the logical font table.
-	return MCLogicalFontTableMap(t_textfont, t_textstyle, t_textsize, savesasunicode(p_version));
-}
-
 // MW-2012-02-17: [[ LogFonts ]] Set the logical font attrs to the given values. Note
 //   that we ignore the object's settings of the font flags here since they might not
 //   reflect reality (i.e. on load).
@@ -6126,32 +4836,12 @@ bool MCObject::hasfontattrs(void) const
 	return (m_font_flags & FF_HAS_ALL_FATTR) != 0;
 }
 
-// MW-2012-02-19: [[ SplitTextAttrs ]] This method returns true if the fontflags
-//   extended record is needed. We only need this if we are going to generate a
-//   font record to serialize, and the object has partial (or no) font attrs set.
-bool MCObject::needtosavefontflags(uint32_t p_version)
-{
-	return needtosavefontrecord(p_version) && (m_font_flags & FF_HAS_ALL_FATTR) != FF_HAS_ALL_FATTR;
-}
-
 bool MCObject::inheritfont() const
 {
     return !hasfontattrs()
         && (gettheme() == kMCInterfaceThemeLegacy)  /* Fonts depend on control type in non-legacy themes */
         && (m_theme == kMCInterfaceThemeEmpty)      /* Can only inherit if theme is inherited too */
         /*&& (m_theme_type == kMCPlatformControlTypeGeneric)*/;
-}
-
-// MW-2012-02-19: [[ SplitTextAttrs ]] This method returns true if a font record
-//   is needed when saving. This occurs if any of the font attr are set, the
-//   object is marked as unicode or the object has a fontheight.
-// MW-2012-03-13: [[ Bug 10083 ]] Also need to save record if parent unicodeness
-//   is different from ours.
-bool MCObject::needtosavefontrecord(uint32_t p_version)
-{
-	bool t_unicode;
-	t_unicode = savesasunicode(p_version);
-	return hasfontattrs() || t_unicode || fontheight != 0 || (parent && parent -> savesasunicode(p_version) != t_unicode);
 }
 
 // MW-2012-06-08: [[ Relayer ]] No-op - only implemented for containers.
@@ -6267,70 +4957,6 @@ MCRectangle MCObject::measuretext(MCStringRef p_text, bool p_is_unicode)
         unmapfont();
     
     return t_bounds;
-}
-
-struct MCRequiredStackFileVersionVisitor : public MCObjectVisitor
-{
-	uint32_t required_version;
-	
-	bool OnStack(MCStack *p_stack)
-	{
-		MCStack *t_substacks = p_stack->getsubstacks();
-		
-		if (t_substacks != nil)
-		{
-			/* Check minimum version required for substacks */
-			MCStack *t_stack = t_substacks;
-			do
-			{
-				if (!t_stack->visit(kMCObjectVisitorRecursive, 0, this))
-					return false;
-				t_stack = t_stack->next();
-			}
-			while (t_stack != t_substacks);
-		}
-
-		return OnObject(p_stack);
-	}
-	
-	bool OnObject(MCObject *p_object)
-	{
-		required_version = MCMax(required_version, p_object->getminimumstackfileversion());
-		
-		// keep looking if current required version is less than the maximum
-		return required_version < kMCStackFileFormatCurrentVersion;
-	}
-	
-	// make sure blocks and paragraphs are checked
-	bool OnParagraph(MCParagraph *p_paragraph)
-	{
-		required_version = MCMax(required_version, p_paragraph->getminimumstackfileversion());
-		
-		// keep looking if current required version is less than the maximum
-		return required_version < kMCStackFileFormatCurrentVersion;
-	}
-	
-	bool OnBlock(MCBlock *p_block)
-	{
-		required_version = MCMax(required_version, p_block->getminimumstackfileversion());
-		
-		// keep looking if current required version is less than the maximum
-		return required_version < kMCStackFileFormatCurrentVersion;
-	}
-};
-
-uint32_t MCObject::geteffectiveminimumstackfileversion(void)
-{
-	MCRequiredStackFileVersionVisitor t_visitor;
-	t_visitor.required_version = kMCStackFileFormatMinimumExportVersion;
-	visit(kMCObjectVisitorRecursive, 0, &t_visitor);
-	return t_visitor.required_version;
-}
-
-uint32_t MCObject::getminimumstackfileversion(void)
-{
-	// Default minimum stack file version
-	return kMCStackFileFormatMinimumExportVersion;
 }
 
 // AL-2015-06-30: [[ Bug 15556 ]] Refactored function to sync mouse focus
@@ -6546,61 +5172,6 @@ bool MCObjectVisitor::OnBlock(MCBlock *p_block)
 
 ///////////////////////////////////////////////////////////////////////////////
 
-MCObjectProxyBase::MCObjectProxyBase(MCObject *p_object) :
-  m_object(p_object),
-  m_refcount(1)		// The pointed-to object holds a reference
-{
-}
-
-MCObjectProxyBase::~MCObjectProxyBase()
-{
-    // Shouldn't get deleted if there are references outstanding!
-    MCAssert(m_refcount == 0);
-}
-
-MCObject* MCObjectProxyBase::Get()
-{
-    MCAssert(m_object != nil);
-    return m_object;
-}
-
-void MCObjectProxyBase::Clear()
-{
-    if (m_object)
-    {
-	// The object is being deleted so it can no longer be reached
-	m_object = nil;
-	
-	// Release the reference the object holds to this proxy
-	Release();
-    }
-}
-
-void MCObjectProxyBase::Retain()
-{
-    m_refcount += 1;
-}
-
-void MCObjectProxyBase::Release()
-{
-    // Sanity check to prevent over-releases (which implies a bug in the Handle
-    // RAII class) as there shouldn't be another way to get a reference.
-    MCAssert(m_refcount > 0);
-    
-    if (--m_refcount <= 0)
-    {
-        delete this;
-    }
-}
-
-bool MCObjectProxyBase::ObjectExists() const
-{
-    return m_object != NULL;
-}
-
-
-///////////////////////////////////////////////////////////////////////////////
-
 // The engine has a tendency to store pointers to objects on the stack and other
 // 'temporary' places as script executes. This means that it is unsafe to delete
 // an object unless we are sure that there is no pointer to it on the stack.
@@ -6737,13 +5308,11 @@ void MCDeletedObjectsSetup(void)
 	MCdeletedobjectpool -> parent = MCrootdeletedobjectpool;
 }
 
-void MCDeletedObjectsTeardown(void)
+// OXT-Beyond: every object that was deleted goes, as nothing runs any more that may still use
+// one. The pool stays: what has not been deleted counts in it.
+void MCDeletedObjectsDrainAll(void)
 {
-	// Teardown should always happen (at some point) after Setup so we
-	// should always have a pool to deal with.
-	MCAssert(MCdeletedobjectpool != nil);
-	
-	// Teardown occurs in X_close and can occur whilst inside a nested wait.
+	// This occurs in X_close and can occur whilst inside a nested wait.
 	// In particular, on Mac the NSApp willTerminate method will never return
 	// meaning there are inbalanced waits on the stack. Therefore, we must
 	// 'LeaveWait' until the MCdeletedobjetpool is the root pool.
@@ -6752,6 +5321,15 @@ void MCDeletedObjectsTeardown(void)
 	
     // Ensure all objects in the pool are deleted.
     MCDeletedObjectsDrainPool(true);
+}
+
+void MCDeletedObjectsTeardown(void)
+{
+	// Teardown should always happen (at some point) after Setup so we
+	// should always have a pool to deal with.
+	MCAssert(MCdeletedobjectpool != nil);
+	
+	MCDeletedObjectsDrainAll();
     
     MCMemoryDelete(MCrootdeletedobjectpool);
     MCrootdeletedobjectpool = nil;
@@ -6839,8 +5417,8 @@ void MCDeletedObjectsLeaveWait(bool p_dispatching)
 }
 
 // OXT-Beyond: true if an object of the list (a group's controls, or a
-// stack's cards, controls or substacks), or one that it would destroy with
-// it, is in use (see MCDeletedObjectIsInUse).
+// stack's cards, controls, clips or substacks), or one that it would destroy
+// with it, is in use (see MCDeletedObjectIsInUse).
 static bool MCDeletedObjectIsInUse(MCObject *p_object);
 template<typename T>
 static bool MCDeletedObjectListIsInUse(T *p_list)
@@ -6871,9 +5449,14 @@ static bool MCDeletedObjectListIsInUse(T *p_list)
 // off in the Script Editor's Breakpoints pane, whose click rebuilds the
 // pane; at a breakpoint the debugger freezes the pool, so the pane's
 // controls are all in the current one).
+//
+// And an audio or a video clip can delete the stack that it is in while a
+// handler of its own runs: MCStack::isdeletable refuses that for a card and a
+// control, but has never looked at the clips. The clip is in use then, however
+// its handler was called.
 static bool MCDeletedObjectIsInUse(MCObject *p_object)
 {
-    if (p_object -> getdeletionissuspended())
+    if (p_object -> getdeletionissuspended() || p_object -> getscriptdepth() != 0)
         return true;
 
     switch (p_object -> gettype())
@@ -6886,6 +5469,8 @@ static bool MCDeletedObjectIsInUse(MCObject *p_object)
             MCStack *t_stack = static_cast<MCStack *>(p_object);
             return MCDeletedObjectListIsInUse(t_stack -> getcards()) ||
                    MCDeletedObjectListIsInUse(t_stack -> getcontrols()) ||
+                   MCDeletedObjectListIsInUse(t_stack -> getaudioclips()) ||
+                   MCDeletedObjectListIsInUse(t_stack -> getvideoclips()) ||
                    MCDeletedObjectListIsInUse(t_stack -> getsubstacks());
         }
 
@@ -7032,8 +5617,14 @@ void MCDeletedObjectsOnObjectResumeDeletion(MCObject *p_object, void *p_deletion
 	
 	p_object -> setdeletionissuspended(false);
 	
-	// OXT-Beyond: a deleted object may have been left in the pool while this
-	// one was handling its message (MCDeletedObjectIsInUse); delete it now.
+	MCDeletedObjectsOnObjectNoLongerInUse();
+}
+
+// OXT-Beyond: a deleted object may have been left in the pool while another
+// one was handling its message, or ran a handler (MCDeletedObjectIsInUse);
+// delete it now.
+void MCDeletedObjectsOnObjectNoLongerInUse(void)
+{
 	if (MCdeletedobjectpool -> to_delete != nil)
 		MCActionsSchedule(kMCActionsDrainDeletedObjects);
 }
@@ -7041,7 +5632,7 @@ void MCDeletedObjectsOnObjectResumeDeletion(MCObject *p_object, void *p_deletion
 MCObjectDeletion *MCObjectDeletion::s_innermost = nullptr;
 
 MCObjectDeletion::MCObjectDeletion(MCObject *p_object)
-	: m_object(p_object), m_count(0), m_outer(s_innermost)
+	: m_object(p_object), m_count(0), m_takes(false), m_outer(s_innermost)
 {
 	s_innermost = this;
 }
@@ -7083,6 +5674,19 @@ void MCObjectDeletion::message(MCNameRef p_message)
 {
 	if (sends(m_object, p_message))
 		m_object->message(p_message);
+}
+
+bool MCObjectDeletion::takes(void)
+{
+	if (m_object->isdeleted())
+		return false;
+
+	for (const MCObjectDeletion *t_outer = m_outer; t_outer != nullptr; t_outer = t_outer->m_outer)
+		if (t_outer->m_object == m_object && t_outer->m_takes)
+			return false;
+
+	m_takes = true;
+	return true;
 }
 
 void MCObjectKeeper::keep(MCObject *p_object, Deleted p_deleted)

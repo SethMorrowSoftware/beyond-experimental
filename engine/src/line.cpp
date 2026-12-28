@@ -33,7 +33,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "context.h"
 #include "uidc.h"
 
-#include "globals.h"
 #include "foundation-bidi.h"
 
 MCLine::MCLine(MCParagraph *paragraph)
@@ -315,17 +314,6 @@ void MCLine::appendsegments(MCSegment *first, MCSegment *last)
     while (sgptr->prev() != lastsegment);
 }
 
-void MCLine::draw(MCDC *dc, int2 x, int2 y, findex_t si, findex_t ei, MCStringRef p_string, uint2 pstyle, bool p_links)
-{
-	MCSegment *sgptr = firstsegment;
-    do
-    {
-        sgptr->Draw(dc, x, y, si, ei, p_string, pstyle, p_links);
-        sgptr = sgptr->next();
-    }
-    while (sgptr->prev() != lastsegment);
-}
-
 void MCLine::setscents(MCBlock *bptr)
 {
     coord_t t_aheight, t_dheight, t_leading;
@@ -361,145 +349,6 @@ void MCLine::GetRange(findex_t &i, findex_t &l)
 	findex_t j;
 	lastblock->GetRange(j, l);
 	l = j + l - i;
-}
-
-coord_t MCLine::GetCursorXHelper(findex_t fi, bool prefer_forward)
-{
-    MCBlock *bptr = firstblock;
-    MCSegment *sgptr = firstsegment;
-	findex_t i, l;
-	bptr->GetRange(i, l);
-    
-    while (bptr != lastblock
-           // SN-2014-08-11: [[ Bug 13124 ]] If we are the last visual block of the segment,
-           //  we don't split the cursor
-           && (((bptr == sgptr -> GetLastVisualBlock() || prefer_forward) && fi >= i + l)
-           || (!prefer_forward && fi > i + l)))
-    {
-        bptr = bptr -> next();
-        bptr -> GetRange(i, l);
-        
-        // Advance to the next segment, if necessary
-        if (sgptr->next()->GetFirstBlock() == bptr)
-            sgptr = sgptr->next();
-    }
-   
-    // The position of the segment containing the block needs to be included
-    return bptr->GetCursorX(fi) + sgptr->GetLeftEdge();
-}
-
-coord_t MCLine::GetCursorXPrimary(findex_t fi, bool moving_forward)
-{
-	return GetCursorXHelper(fi, !moving_forward);
-}
-
-coord_t MCLine::GetCursorXSecondary(findex_t fi, bool moving_forward)
-{
-    return GetCursorXHelper(fi, moving_forward);
-}
-
-findex_t MCLine::GetCursorIndex(coord_t cx, Boolean chunk, bool moving_forward)
-{    
-    // BIDIRECTIONAL SUPPORT -
-    //  Blocks cannot be assumed to be in visual order
-    
-    // TODO: when cx > line width, return the last block in visual order
-    
-    MCBlock *bptr = firstblock;
-    MCSegment *sgptr = firstsegment;
-    bool done = false;
-    do
-    {
-        // Temporaries for visual ordering
-        MCBlock *t_firstvisual, *t_lastvisual;
-        t_firstvisual = t_lastvisual = bptr;
-        
-        bptr = sgptr->GetFirstBlock()->prev();
-        do
-        {
-            bptr = bptr->next();
-
-            // SN-2014-08-14: [[ Bug 13106 ]] We want the outside left edge
-            coord_t origin = bptr->getorigin() + sgptr->GetLeft();
-
-            // Different cases, according to the alignment:
-            //  right-aligned: the origin belongs to the previous block
-            //  others:        the origin belongs to the current block
-            if ((sgptr -> GetHorizontalAlignment() == kMCSegmentTextHAlignRight
-                        && cx > origin && cx <= (origin + bptr->getwidth()))
-                    || (cx >= origin && cx <= (origin + bptr->getwidth())))
-            {
-                done = true;
-                break;
-            }
-            
-            if (bptr->GetVisualIndex() < t_firstvisual->GetVisualIndex())
-                t_firstvisual = bptr;
-            if (bptr->GetVisualIndex() > t_lastvisual->GetVisualIndex())
-                t_lastvisual = bptr;
-        }
-        while (bptr != sgptr->GetLastBlock());
-        
-        // It is possible to be within the segment but not within a block due to
-        // alignment within the segment. Pick the appropriate block.
-        if (!done && cx > sgptr->GetLeft() && cx <= sgptr->GetRight())
-        {
-            // SN-2014-08-11: [[ Bug 13124 ]] We want to get the right block,
-            // which might the one right before this segment in case we are centred/right-aligned
-            
-            // AL-2014-07-29: [[ Bug 12896 ]] Wrong coordinate returned for clicks in segment align space
-            if (cx <= sgptr -> GetLeftEdge())
-            {
-                // Before the first block in visual ordering
-                if (sgptr == firstsegment)
-                    bptr = sgptr -> GetFirstVisualBlock();
-                else
-                {
-                    // We need to find the appropriate block in which the cursor must be rendered
-                    coord_t t_limit;
-                    t_limit = (sgptr -> prev() -> GetRightEdge() + sgptr -> GetLeftEdge()) / 2;
-                    
-                    if (cx < t_limit)
-                    {
-                        bptr = sgptr -> prev() -> GetLastVisualBlock();
-                        sgptr = sgptr -> prev();
-                    }
-                    else
-                        bptr = sgptr -> GetFirstVisualBlock();
-                }
-                done = true;
-            }
-            else
-            {
-                // Otherwise, must be after the last block in visual ordering
-                if (sgptr == lastsegment)
-                    bptr = sgptr -> GetLastVisualBlock();
-                else
-                {
-                    // We need to find the appropriate block in which the cursor must be rendered
-                    coord_t t_limit;
-                    t_limit = (sgptr -> GetRightEdge() + sgptr -> next() -> GetLeftEdge()) / 2;
-                    
-                    if (cx < t_limit)
-                        bptr = sgptr -> GetLastVisualBlock();
-                    else
-                    {
-                        bptr = sgptr -> next() -> GetFirstVisualBlock();
-                        sgptr = sgptr -> next();
-                    }
-                }
-                done = true;
-            }
-        }
-        
-        if (done)
-            break;
-        
-        sgptr = sgptr -> next();
-    }
-    while (sgptr->prev() != lastsegment);
-    
-    return bptr->GetCursorIndex(cx - sgptr->GetLeftEdge(), chunk, bptr == lastblock, moving_forward);
 }
 
 uint2 MCLine::getwidth()

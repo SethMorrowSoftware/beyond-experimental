@@ -28,24 +28,31 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "mcio.h"
 
-#include "stack.h"
-#include "card.h"
-#include "field.h"
 #include "handler.h"
 #include "hndlrlst.h"
 
 #include "scriptpt.h"
 #include "mcerror.h"
-#include "util.h"
-#include "debug.h"
-#include "globals.h"
-#include "objectstream.h"
-#include "parentscript.h"
+#include "scriptdebugger.h"
+#include "mcstring.h"
+#include "scriptobject.h"
 #include "osspec.h"
 #include "variable.h"
 #include "literal.h"
 
 #include <utility>
+
+////////////////////////////////////////////////////////////////////////////////
+
+bool MCfastpaths = true;
+
+// The environment is read once, as the engine starts, so that every script of
+// a run is compiled alike
+void MCFastPathsInitialize(void)
+{
+    const char *t_fast_paths = getenv("OXT_FAST_PATHS");
+    MCfastpaths = t_fast_paths == nullptr || strcmp(t_fast_paths, "0") != 0;
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -74,6 +81,18 @@ struct MCFrameBlockList
 
 // Zero-initialised for each thread, so no set-up is needed.
 static thread_local MCFrameBlockList s_frame_blocks[kMCFrameBlockListCount];
+
+// A tool that watches the memory sees no use of a block while it waits here
+// for the next frame. With one, each list counts as full from the start, so
+// that a block goes back to the heap as it is freed.
+void MCFrameInitialize(void)
+{
+    if (!MCMemoryIsWatched())
+        return;
+    
+    for(size_t i = 0; i < kMCFrameBlockListCount; i++)
+        s_frame_blocks[i].count = kMCFrameBlockListLimit;
+}
 
 void *MCFrameAllocate(size_t p_size)
 {
@@ -138,22 +157,11 @@ void MCFrameDrainForThread(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCVariable::create(MCVariable*& r_var)
+bool MCVariable::createwithname(MCNameRef p_name, MCVariable*& r_var)
 {
 	MCVariable *self;
 	self = new (nothrow) MCVariable;
 	if (self == nil)
-		return false;
-
-	r_var = self;
-	
-	return true;
-}
-
-bool MCVariable::createwithname(MCNameRef p_name, MCVariable*& r_var)
-{
-	MCVariable *self;
-	if (!create(self))
 		return false;
 
     self->name.Reset(p_name);
@@ -182,22 +190,6 @@ bool MCVariable::createwithinit(MCNameRef p_name, MCValueRef p_init, MCVariable*
 	
 	r_var = self;
 	return true;
-}
-
-// This is only called by MCObject to create copies of prop sets.
-bool MCVariable::createcopy(MCVariable& p_var, MCVariable*& r_new_var)
-{
-	MCVariable *self = nullptr;
-	if (!create(self))
-        return false;
-
-    self->name.Reset(*p_var.name);
-    p_var . value . valueref_value = self -> value . valueref_value;
-    p_var . value . type = self -> value . type;
-
-    r_new_var = self;
-
-    return true;
 }
 
 bool MCVariable::encode(void *&r_buffer, uindex_t& r_size)
@@ -1085,6 +1077,64 @@ bool MCVariable::converttomutabledata(MCExecContext& ctxt)
 
 ////////////////////////////////////////////////////////////////////////////////
 
+static MCVariable *s_globals;
+static MCVariable *s_message_box;
+static MCVariable *s_each;
+
+void MCGlobalVariablesInitialize(void)
+{
+	s_globals = nil;
+	s_message_box = nil;
+	s_each = nil;
+}
+
+void MCGlobalVariablesFinalize(void)
+{
+	MCGlobalVariablesDeleteNewerThan(nil);
+	s_message_box = nil;
+	s_each = nil;
+}
+
+bool MCGlobalVariablesOpen(void)
+{
+	if (!MCVariable::ensureglobal(MCN_msg, s_message_box))
+		return false;
+	s_message_box -> setmsg();
+
+	return MCVariable::ensureglobal(MCN_each, s_each);
+}
+
+MCVariable *MCGlobalVariablesGetNewest(void)
+{
+	return s_globals;
+}
+
+void MCGlobalVariablesAdd(MCVariable *p_variable)
+{
+	p_variable -> setnext(s_globals);
+	s_globals = p_variable;
+}
+
+void MCGlobalVariablesDeleteNewerThan(MCVariable *p_variable)
+{
+	while (s_globals != p_variable && s_globals != nil)
+	{
+		MCVariable *t_global = s_globals;
+		s_globals = t_global -> getnext();
+		delete t_global;
+	}
+}
+
+MCVariable *MCGlobalVariablesGetMessageBox(void)
+{
+	return s_message_box;
+}
+
+MCVariable *MCGlobalVariablesGetEach(void)
+{
+	return s_each;
+}
+
 MCVariable *MCVariable::lookupglobal_cstring(const char *p_name)
 {
     MCAutoStringRef t_string;
@@ -1104,7 +1154,7 @@ MCVariable *MCVariable::lookupglobal_cstring(const char *p_name)
 MCVariable *MCVariable::lookupglobal(MCNameRef p_name)
 {
 	// See if the global already exists.
-	for(MCVariable *t_var = MCglobals; t_var != nil; t_var = t_var -> next)
+	for (MCVariable *t_var = s_globals; t_var != nil; t_var = t_var -> next)
 		if (t_var -> hasname(p_name))
 			return t_var;
 
@@ -1143,8 +1193,7 @@ bool MCVariable::ensureglobal(MCNameRef p_name, MCVariable*& r_var)
 
 	t_new_global -> is_global = true;
 
-	t_new_global -> next = MCglobals;
-	MCglobals = t_new_global;
+	MCGlobalVariablesAdd(t_new_global);
 
 	r_var = t_new_global;
 
@@ -1160,7 +1209,7 @@ void MCVariable::dosynchronize(MCExecContext& ctxt, bool p_notify)
     // Nearly every variable is neither an environment variable nor the
     // message box, and is not being watched by the debugger, so there is
     // nothing to bring up to date.
-    if (!is_env && !is_msg && !(p_notify && MCnwatchedvars != 0))
+    if (!is_env && !is_msg && !(p_notify && MCScriptDebugger::IsWatching()))
         return;
     
     MCExecValue t_value;
@@ -1188,41 +1237,8 @@ void MCVariable::dosynchronize(MCExecContext& ctxt, bool p_notify)
             MCB_setmsg(ctxt, *t_stringref_value);
 	}
     
-	if (p_notify && MCnwatchedvars)
-	{
-		uint2 i;
-		for (i = 0 ; i < MCnwatchedvars ; i++)
-		{
-			if ((!MCwatchedvars[i].object.IsValid() || MCwatchedvars[i].object == ctxt.GetObject())
-				&& (!MCwatchedvars[i].handlername.IsSet() 
-					|| (ctxt.GetHandler() != nil && ctxt.GetHandler()->hasname(*MCwatchedvars[i].handlername)))
-				&& hasname(*MCwatchedvars[i].varname))
-			{
-				// If this is a global watch (object == handlername == nil) then
-				// check that this var is a global - if not carry on the search.
-				if (!MCwatchedvars[i].object.IsBound() &&
-					!MCwatchedvars[i].handlername.IsSet() &&
-					!is_global)
-					continue;
-
-				if (MCwatchedvars[i].expression.IsSet() && !MCStringIsEmpty(*MCwatchedvars[i].expression))
-				{
-                    MCAutoValueRef t_val;
-                    ctxt.eval(ctxt, *MCwatchedvars[i].expression, &t_val);
-                    
-					MCAutoBooleanRef t_bool;
-					if (!ctxt.HasError() && ctxt.ConvertToBoolean(*t_val, &t_bool) && *t_bool == kMCTrue)
-						MCB_setvalue(ctxt, value, *name);
-				}
-				else
-                {
-                    MCB_setvalue(ctxt, value, *name);
-                }
-                
-				break;
-			}
-		}
-	}
+	if (p_notify && MCScriptDebugger::IsWatching())
+		MCB_variablechanged(ctxt, *name, is_global, value);
 }
 
 MCVarref *MCVariable::newvarref(void)
@@ -1394,7 +1410,7 @@ MCVariable *MCVarref::fetchvar(MCExecContext& ctxt)
 		return handler -> getvar(index, isparam);
 	}
 	
-	return t_parentscript -> GetVariable(index);
+	return MCScriptObjectGetBehaviorVariable(t_parentscript, ctxt . GetParentScriptObject(), index);
 }
 
 MCContainer *MCVarref::fetchcontainer(MCExecContext& ctxt)
@@ -1426,7 +1442,7 @@ MCVariable *MCVarref::fetchwholevar(MCExecContext& ctxt)
 void MCVarref::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 {
     // OXT-Beyond: the compile step's fast path for a whole local of the
-    // handler (globals.h, MCfastpaths). fetchwholevar would find the same
+    // handler (variable.h, MCfastpaths). fetchwholevar would find the same
     // variable through fetchvar (no keys, no parameter, no deferred or
     // script-local variable), and MCVariable::eval_ctxt copies its value
     // with nothing else to do for a whole variable, so the result is the
@@ -1585,9 +1601,11 @@ static bool MCVarrefKeywordKey(MCScriptPoint &sp, MCExpression *&r_key)
 	// does not, it is the key, and if it does, it is read again below
 	sp.restore(t_start);
 	MCExpression *t_exp = nullptr;
-	MCerrorlock++;
-	bool t_reads = sp.parseexp(False, True, &t_exp) == PS_NORMAL;
-	MCerrorlock--;
+	bool t_reads;
+	{
+		MCErrorsLocked t_locked;
+		t_reads = sp.parseexp(False, True, &t_exp) == PS_NORMAL;
+	}
 	delete t_exp;
 	sp.restore(t_start);
 	if (t_reads)
@@ -1628,13 +1646,13 @@ Parse_stat MCVarref::parsearray(MCScriptPoint &sp)
 			;
 		else if (dimensions == 255 || sp.parseexp(False, True, &t_new_dimension) != PS_NORMAL)
 		{
-			MCperror->add(PE_VARIABLE_BADINDEX, sp);
+			sp.adderror(PE_VARIABLE_BADINDEX);
 			return PS_ERROR;
 		}
 
 		if (sp.next(type) != PS_NORMAL || type != ST_RB)
 		{
-			MCperror->add(PE_VARIABLE_NORBRACE, sp);
+			sp.adderror(PE_VARIABLE_NORBRACE);
 			return PS_ERROR;
 		}
 
@@ -1746,13 +1764,19 @@ private:
         return AppendNameRef(*t_name);
     }
     
-    bool AppendArrayRef(MCExecContext& ctxt, MCArrayRef p_value)
+    // (What it needs of the stack isn't in the frame of its caller, which is there
+    // while the value is worked out that goes into the element.)
+    MC_NOT_DURING_CALLS bool AppendArrayRef(MCExecContext& ctxt, MCArrayRef p_value)
     {
         if (!MCArrayIsSequence(p_value))
         {
             ctxt . LegacyThrow(EE_VARIABLE_BADINDEX);
             return false;
         }
+        
+        // OXT-Beyond: no room for as many arrays as there are in each other
+        if (MCExecIsTooDeep(ctxt))
+            return false;
         
         uindex_t t_length = MCArrayGetCount(p_value);
         for(uindex_t t_index = 1; t_index <= t_length; t_index += 1)
@@ -1794,7 +1818,9 @@ private:
     
     bool Extend(void)
     {
-        return MCMemoryResizeArray(m_container.m_long_path_capacity + MCContainer::kLongPathSegmentLength, 
+        // OXT-Beyond: (by more each time, or a long path is copied again and again)
+        return MCMemoryResizeArray(m_container.m_long_path_capacity +
+                                       MCU_max(m_container.m_long_path_capacity / 2, uindex_t(MCContainer::kLongPathSegmentLength)),
                                    m_container.m_long_path,
                                    m_container.m_long_path_capacity);
     }
@@ -1839,6 +1865,10 @@ bool MCVarref::resolve(MCExecContext& ctxt, MCContainer& r_container)
         if (!t_builder.AppendNameSpan(t_old_path))
             return false;
             
+    // OXT-Beyond: a[a[a[...
+    if (MCExecIsTooDeepInAPage(ctxt))
+        return false;
+
     for(uindex_t i = 0; i < dimensions; i++)
 	{
         MCAutoValueRef t_value;
@@ -1905,28 +1935,28 @@ bool MCDeferredVariable::compute(void)
 
 void MCDeferredVarref::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 {
-    bool t_error;
-    if (ref -> isdeferred())
-        t_error = static_cast<MCDeferredVariable *>(ref) -> compute() != ES_NORMAL;
-    else
-        t_error = false;
-
-    if (!t_error)
-        MCVarref::eval_ctxt(ctxt, r_value);
-    else
+    if (ref -> isdeferred() && !static_cast<MCDeferredVariable *>(ref) -> compute())
+    {
         ctxt . Throw();
+        return;
+    }
+
+    MCVarref::eval_ctxt(ctxt, r_value);
 }
 
 bool MCDeferredVarref::evalcontainer(MCExecContext &ctxt, MCContainer& r_container)
 {
-    bool t_error = false;
-    if (ref -> isdeferred())
-        t_error = static_cast<MCDeferredVariable *>(ref) -> compute() != ES_NORMAL;
+    // OXT-Beyond: a variable that cannot be computed (a web form that breaks
+    //   off before its end) is an error here too. This said that all was well,
+    //   and the engine crashed where a script wrote into $_POST before it had
+    //   read it.
+    if (ref -> isdeferred() && !static_cast<MCDeferredVariable *>(ref) -> compute())
+    {
+        ctxt . LegacyThrow(EE_CHUNK_CANTGETDEST);
+        return false;
+    }
 
-    if (!t_error)
-        t_error = MCVarref::evalcontainer(ctxt, r_container);
-
-    return t_error;
+    return MCVarref::evalcontainer(ctxt, r_container);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

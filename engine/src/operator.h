@@ -26,7 +26,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef	OPERATORS_H
 #define	OPERATORS_H
 
-#include "exec.h"
+#include "exec-logic.h"
+#include "exec-math.h"
+#include "exec-strings.h"
+#include "exec-traits.h"
 #include "executionerrors.h"
 
 #include "express.h"
@@ -39,7 +42,7 @@ extern bool MCS_isnan(double p_value);
 // short program that a run takes in place of the expression's tree while
 // every value it meets is a number (the compiled tier, below). Off unless the
 // environment variable OXT_COMPILE is set, and not to 0, when the engine
-// starts, and never on without the fast paths (globals.h, MCfastpaths).
+// starts, and never on without the fast paths (variable.h, MCfastpaths).
 extern bool MCcompiledexpressions;
 
 // Turn the compiled tier on or off, as the engine starts
@@ -109,7 +112,7 @@ struct MCCompiledInstruction
 {
     MCCompiledOperation operation;
     // A variable's index in its handler, or where a branch goes
-    uint16_t index;
+    uindex_t index;
     union
     {
         MCHandler *handler;
@@ -144,7 +147,7 @@ public:
     
     // A local variable, or a parameter, of p_handler: its number, or its
     // true or false if p_truth is true
-    bool variable(MCHandler *p_handler, uint2 p_index, bool p_parameter, bool p_truth);
+    bool variable(MCHandler *p_handler, uindex_t p_index, bool p_parameter, bool p_truth);
     // A literal's number, or its true or false if p_truth is true
     bool literal(MCValueRef p_value, bool p_truth);
     // A number known now
@@ -840,22 +843,8 @@ class MCPlus : public MCMultiBinaryCommutativeOperatorCtxt<
 {};
 
 class MCPow : public MCBinaryOperatorCtxt<double, double, MCMathEvalPower, EE_POW_BADLEFT, EE_POW_BADRIGHT, FR_POW>
-{};
-
-class MCThere : public MCExpression
 {
-	Is_type form;
-	MCChunk *object;
-	There_mode mode;
 public:
-	MCThere()
-	{
-		rank = FR_UNARY;
-		form = IT_NORMAL;
-		object = NULL;
-	}
-	virtual ~MCThere();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
     virtual void eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value);
 };
 

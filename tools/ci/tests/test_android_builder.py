@@ -716,7 +716,7 @@ class AppBundleBox(unittest.TestCase):
         tour = read(TOUR)
         step = handler(tour, 'tour_standalone_settings')
         self.assertRegex(step, r'if tCard is "Android" then\s+put tourAndroidAppBundle\(tStack\) after tFails')
-        self.assertIn('throw "the Android card is not shown, so its App Bundle, engine and edge to edge boxes were not '
+        self.assertIn('throw "the Android card is not shown, so its App Bundle, engine, edge to edge and large screens boxes were not '
                       'checked"', step)
         check = handler(tour, 'tourAndroidAppBundle')
         for part in ('dispatch "mouseUp" to tBox with 1', 'dispatch "updateSettings" to tCard',
@@ -866,7 +866,7 @@ class EngineBox(unittest.TestCase):
         step = handler(tour, 'tour_standalone_settings')
         self.assertRegex(step, r'if tCard is "Android" then\s+put tourAndroidAppBundle\(tStack\) after tFails\s+'
                                r'put tourAndroidEngine\(tStack\) after tFails')
-        self.assertIn('throw "the Android card is not shown, so its App Bundle, engine and edge to edge boxes were not '
+        self.assertIn('throw "the Android card is not shown, so its App Bundle, engine, edge to edge and large screens boxes were not '
                       'checked"', step)
         check = handler(tour, 'tourAndroidEngine')
         for part in ('dispatch "mouseUp" to tBox with 1', 'dispatch "updateSettings" to tCard',
@@ -1131,6 +1131,106 @@ class EdgeToEdgeBox(unittest.TestCase):
             self.assertIn(part, check)
 
 
+class LargeScreensBox(unittest.TestCase):
+    """The Android card's "Fill large screens" box, made by the IDE stack
+    patches android-card-large-screens-*.txt as EdgeToEdgeBox's is, right of
+    the title of the User Interface Options. Ticked, the stack's
+    "android,fill large screens" setting is true, with which the builder
+    leaves out the property that keeps an app's orientation on large
+    screens; a stack that never had the box keeps it. The UI tour clicks it
+    in the IDE (tourAndroidLargeScreens)."""
+
+    def test_the_box_is_a_copy_of_a_box_without_a_script(self):
+        lines = patch_lines('android-card-large-screens-1.txt')
+        self.assertIn('object: button "Android x86_64" of group "Android Targets" of card "Android"', lines)
+        self.assertIn('clone: Fill Large Screens', lines)
+        self.assertEqual(lines[lines.index('property: label') + 1], 'to: Fill large screens')
+        tip = lines[lines.index('property: toolTip') + 1]
+        for words in ('Android 16 and newer', 'tablets and open foldables', 'resizeStack'):
+            self.assertIn(words, tip)
+        # a unique id of its own, as the IDE gives a new object
+        unique = [line for line in lines if line.startswith('unique-id:')]
+        self.assertEqual(len(unique), 1)
+        self.assertRegex(unique[0], r'^unique-id: \d{13}$')
+        with_it = [name for name in os.listdir(os.path.join(REPO, *PATCHES))
+                   if name.endswith('.txt') and unique[0] in patch_lines(name)]
+        self.assertEqual(with_it, ['android-card-large-screens-1.txt'])
+        # it has no script, so a click goes to the targets group's
+        names = [n for n in os.listdir(os.path.join(REPO, *SCRIPTS))
+                 if '> button "Fill Large Screens" (id ' in read(SCRIPTS + (n,))]
+        self.assertEqual(len(names), 1, names)
+        self.assertEqual(code(read(SCRIPTS + (names[0],))).split('\n', 1)[1].strip(), '')
+
+    def test_the_box_is_inside_the_group_that_holds_it(self):
+        # so the group need not grow for it
+        lines = patch_lines('android-card-large-screens-1.txt')
+        box = [int(x) for x in lines[lines.index('property: rect') + 1][len('to:'):].split(',')]
+        lines = patch_lines('android-card-targets-group.txt')
+        group = [int(x) for x in lines[lines.index('property: rect') + 2][len('to:'):].split(',')]
+        self.assertGreaterEqual(box[0], group[0])
+        self.assertGreaterEqual(box[1], group[1])
+        self.assertLessEqual(box[2], group[2])
+        self.assertLessEqual(box[3], group[3])
+        # as tall as the card's other boxes, and wide enough for its words
+        # (131 in Linux's font, the UI tour's tourButtonsWhole)
+        self.assertEqual(box[3] - box[1], 20)
+        self.assertGreaterEqual(box[2] - box[0], 131)
+
+    def test_a_click_stores_the_setting_the_builder_reads(self):
+        lines = patch_lines('android-card-large-screens-2.txt')
+        self.assertIn('object: group "Android Targets" of card "Android"', lines)
+        old = '\n'.join(line[1:-1] for line in lines[lines.index('replace:') + 1:lines.index('with:')])
+        new = '\n'.join(line[1:-1] for line in lines[lines.index('with:') + 1:])
+        # the text it replaces is not in what replaces it, so that a second
+        # run finds the patch applied
+        self.assertNotIn(old, new)
+        self.assertRegex(code(new), r'if the short name of the target is "Fill Large Screens" then\s+'
+                                    r'storeSetting "fill large screens", the hilite of the target\s+'
+                                    r'exit mouseUp\s+end if')
+        # it and the group's other patches are all in the stack's script,
+        # its branch before the line that would take it for an architecture
+        row = read(SCRIPTS + ('stack_revStandaloneSettings_group_id_31523.livecodescript',))
+        self.assertIn(new, row)
+        for name in ('android-card-engine-2.txt', 'android-card-app-bundle-2.txt', 'android-card-status-bar-edge-2.txt'):
+            other = patch_lines(name)
+            self.assertIn('\n'.join(line[1:-1] for line in other[other.index('with:') + 1:]), row)
+        body = code(row)
+        self.assertLess(body.index('if word 1 of the target is not "button" then'), body.index('"Fill Large Screens"'))
+        self.assertLess(body.index('"Fill Large Screens"'), body.index('updateAndroidArch word 2 of tTarget'))
+        # the card stores a setting under "android," and its name
+        self.assertIn('setSetting "android," & pName, pValue', handler(code(read(CARD)), 'storeSetting'))
+        self.assertIn('pSettings["android,fill large screens"] is true',
+                      handler(code(read(BUILDER)), 'androidKeepLargeScreenLayout'))
+
+    def test_the_card_shows_the_setting_and_enables_the_box_with_android(self):
+        card = code(read(CARD))
+        settings = handler(card, 'updateSettings')
+        self.assertRegex(settings, r'set the hilited of button "Fill Large Screens" of group "Android targets" of me to\s+'
+                                   r'\(tSettings\["android,fill large screens"\] is true\)')
+        state = handler(card, 'updateAndroidSettingState')
+        self.assertIn('set the enabled of button "Fill Large Screens" of group "Android targets" of me to tEnabled', state)
+        self.assertLess(state.index('put true into tEnabled'), state.index('"Fill Large Screens"'))
+        # an IDE whose stack has no such box opens the card as before
+        for body in (settings, state):
+            self.assertIn('if there is a button "Fill Large Screens" of group "Android targets" of me then', body)
+
+    def test_the_tour_clicks_it(self):
+        tour = read(TOUR)
+        self.assertIn('put tourAndroidLargeScreens(tStack) after tFails', handler(tour, 'tour_standalone_settings'))
+        check = handler(tour, 'tourAndroidLargeScreens')
+        for part in ('dispatch "mouseUp" to tBox with 1', 'dispatch "updateSettings" to tCard',
+                     'set the cRevStandaloneSettings["android,fill large screens"] of stack kSample to tTick',
+                     'tNow["android,fill large screens"] is not tTick', 'tNow[tKey] is not tWas[tKey]',
+                     'the enabled of tBox is not the enabled of tSettings',
+                     'set the customProperties["cRevStandaloneSettings"] of stack kSample to tWas'):
+            self.assertIn(part, check)
+
+    def test_the_guide_names_the_box(self):
+        guide = ' '.join(read(('ide', 'Documentation', 'guides', 'Deploying Your Application.md')).split())
+        self.assertIn('| **Fill large screens** | Fill tablets and open foldables in every position', guide)
+        self.assertIn('Tick **Fill large screens** beside User Interface Options on the Android card', guide)
+
+
 class TargetAPI(unittest.TestCase):
     """The API a package targets (androidTargetAPI). The IDE units
     (unitTargetAPI in tools/ci/android-check.livecodescript) run these
@@ -1154,7 +1254,7 @@ class TargetAPI(unittest.TestCase):
         main = handler(self.src, 'revSaveAsMobileStandaloneMain')
         choose = main.find('put androidTargetAPI(pSettings, tRuntime) into tTargetAPI')
         use = main.find('replace "${TARGET_SDK_VERSION}" with tTargetAPI in tManifest')
-        large = main.find('put androidKeepLargeScreenLayout(tManifest, tTargetAPI) into tManifest')
+        large = main.find('put androidKeepLargeScreenLayout(tManifest, tTargetAPI, pSettings) into tManifest')
         saved = main.find('put tManifest into url ("binfile:" & tManifestFile)')
         self.assertGreater(choose, 0)
         self.assertGreater(use, choose)
@@ -1196,12 +1296,25 @@ class TargetAPI(unittest.TestCase):
                               r'if byteOffset\(textEncode\(tEntry, "UTF-8"\), tJar\) is 0 then\s+return false')
 
     def test_large_screens_only_at_36(self):
+        # and not for a stack that says it is ready for every position there
+        # (its "android,fill large screens" setting), which none said before
         keep = handler(self.src, 'androidKeepLargeScreenLayout')
         self.assertIn('constant kRestrictedResizability = '
                       '"android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"', self.src)
-        self.assertRegex(keep, r'^function androidKeepLargeScreenLayout pManifest, pTargetAPI\s+'
-                               r'if pTargetAPI < 36 then\s+return pManifest\s+end if')
+        self.assertRegex(keep, r'^function androidKeepLargeScreenLayout pManifest, pTargetAPI, pSettings\s+'
+                               r'if pTargetAPI < 36 or pSettings\["android,fill large screens"\] is true then\s+'
+                               r'return pManifest\s+end if')
         self.assertIn('replace "</application>" with tProperty & "  </application>" in pManifest', keep)
+
+    def test_the_guide_says_how_to_fill_large_screens(self):
+        # the setting as the builder reads it, and where it does nothing
+        guide = read(('ide', 'Documentation', 'guides', 'Deploying Your Application.md'))
+        self.assertIn('    set the cRevStandaloneSettings["android,fill large screens"] of stack "My App" to true\n',
+                      guide)
+        self.assertIn('A stack without the setting keeps its orientation everywhere, as before.',
+                      ' '.join(guide.split()))
+        # and how its script takes the scale of another screen
+        self.assertIn('    on resizeStack pWidth, pHeight\n       set the pixelScale to mobilePixelDensity()\n', guide)
 
     def test_units_run(self):
         units = read(UNITS)
@@ -1209,7 +1322,8 @@ class TargetAPI(unittest.TestCase):
         self.assertIn('unitTargetAPI tWork', body)
         target = handler(units, 'unitTargetAPI')
         for case in ('target-no-java-layer', 'target-java-layer-not-ready', 'target-java-layer-ready',
-                     'target-pinned-', 'target-pin-refused-', 'large-screen-below-36', 'large-screen-36'):
+                     'target-pinned-', 'target-pin-refused-', 'large-screen-below-36', 'large-screen-36',
+                     'large-screen-filled', 'large-screen-not-filled'):
             self.assertIn(case, target)
 
 
@@ -1376,7 +1490,7 @@ class TargetAPIMenu(unittest.TestCase):
     def test_the_tour_picks_in_it(self):
         tour = read(TOUR)
         step = handler(tour, 'tour_standalone_settings')
-        self.assertRegex(step, r'put tourAndroidEdgeToEdge\(tStack\) after tFails\s+'
+        self.assertRegex(step, r'put tourAndroidLargeScreens\(tStack\) after tFails\s+'
                                r'put tourAndroidTargetAPI\(tStack\) after tFails')
         check = handler(tour, 'tourAndroidTargetAPI')
         for part in ('dispatch "menuPick" to tMenu with "API" && tNewest',
@@ -1427,12 +1541,15 @@ class Relaunch(unittest.TestCase):
         for value in ('fontScale', 'fontWeightAdjustment', 'locale', 'layoutDirection', 'smallestScreenSize',
                       'screenLayout', 'keyboard', 'navigation'):
             self.assertIn(value, values)
-        # the density the engine reads as it starts: the app starts again
+        # the density the engine reads as it starts: the app starts again,
+        # unless its stack fills large screens
         self.assertNotIn('density', values)
         self.assertRegex(handler(self.src, 'androidConfigChanges'),
-                         r'^function androidConfigChanges\s+return kConfigChanges\s+end')
+                         r'^function androidConfigChanges pSettings\s+'
+                         r'if pSettings\["android,fill large screens"\] is true then\s+'
+                         r'return kConfigChanges & "\|density"\s+end if\s+return kConfigChanges\s+end')
         main = handler(self.src, 'revSaveAsMobileStandaloneMain')
-        self.assertRegex(main, r'put androidConfigChanges\(\) into tConfigChangesProp\s+'
+        self.assertRegex(main, r'put androidConfigChanges\(pSettings\) into tConfigChangesProp\s+'
                                r'replace "\$\{CONFIG_CHANGES\}" with tConfigChangesProp in tManifest')
         self.assertNotIn('"keyboardHidden|orientation|uiMode|screenSize"', main)
 
@@ -1463,7 +1580,7 @@ class Relaunch(unittest.TestCase):
         # manifest is written
         main = handler(self.src, 'revSaveAsMobileStandaloneMain')
         declared = main.find('put androidDeclareRelaunch(tManifest, tRuntime) into tManifest')
-        self.assertGreater(declared, main.find('put androidKeepLargeScreenLayout(tManifest, tTargetAPI) into tManifest'))
+        self.assertGreater(declared, main.find('put androidKeepLargeScreenLayout(tManifest, tTargetAPI, pSettings) into tManifest'))
         self.assertLess(declared, main.find('put tManifest into url ("binfile:" & tManifestFile)'))
 
     def test_the_java_layer_builds_it(self):
@@ -1568,7 +1685,7 @@ class Relaunch(unittest.TestCase):
         units = read(UNITS)
         self.assertIn('unitRelaunch tWork', handler(units, 'androidUnits'))
         relaunch = handler(units, 'unitRelaunch')
-        for case in ('config-changes', 'relaunch-no-java-layer', 'relaunch-java-layer-without-it',
+        for case in ('config-changes', 'config-changes-not-filled', 'config-changes-filled', 'relaunch-no-java-layer', 'relaunch-java-layer-without-it',
                      'relaunch-declared'):
             self.assertIn('"%s"' % case, relaunch)
 

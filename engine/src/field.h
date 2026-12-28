@@ -26,7 +26,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define	FIELD_H
 
 #include "mccontrol.h"
-#include "exec.h"
+#include "exec-interface-types.h"
+#include "exec-property.h"
 #include "exec-interface.h"
 
 #define SCROLL_RATE 100
@@ -279,11 +280,19 @@ private:
 	static int2 widemargin;
 	static const Keytranslations emacs_keys[];
 	static const Keytranslations std_keys[];
+
+	// The link that the mouse button went down on: the field that it is in, and
+	// whether it is marked, which it is while the mouse is over it. A handler may
+	// change the text before the button goes up: when the first or the last block
+	// of the link is gone, both are nullptr.
+	static MCFieldHandle linkfield;
+	static bool linkmarked;
 	static MCRectangle linkrect;
 	static MCBlock *linkstart;
 	static MCBlock *linkend;
 	static findex_t linksi;
 	static findex_t linkei;
+
 	static findex_t composeoffset;
 	static findex_t composelength;
 	static Boolean composing;
@@ -502,7 +511,15 @@ public:
 	
 	MCParagraph *verifyindices(MCParagraph *top, findex_t& si, findex_t& ei);
 	
-	void insertparagraph(MCParagraph *newtext);
+	// Put text in where the caret is, for what is selected. Returns where in the field that
+	// is, or -1 when the field was closed.
+	findex_t insertparagraph(MCParagraph *newtext);
+	// Whether the field is still open after a message, so that its text can be edited
+	bool stillopen(void) const { return opened && focusedparagraph != NULL; }
+	// Put the caret there with nothing selected, whether the field has the focus or not
+	void setcaret(findex_t p_index);
+	// Undo a change of the text
+	void undotext(Ustruct *us);
 	// MCField selection functions in fields.cc
 	Boolean find(MCExecContext &ctxt, uint4 cardid,
 	             Find_mode mode, MCStringRef, Boolean first);
@@ -530,6 +547,21 @@ public:
 	Exec_stat settextindex(uint4 parid, findex_t si, findex_t ei, MCStringRef s, Boolean undoing, MCFieldStylingMode styling_mode = kMCFieldStylingFromBefore);
 	
 	void getlinkdata(MCRectangle &r, MCBlock *&sb, MCBlock *&eb);
+
+	// The link that the mouse button went down on, which is in this field, gets its
+	// mark or loses it
+	void marklink(bool p_marked);
+
+	// The button goes up in the field: the link is not down any more. If the mouse is
+	// over it, it is clicked: it has been visited then, and r_clicked is its linkText,
+	// or else the text that is at its place. False if not.
+	bool clicklink(MCStringRef& r_clicked);
+
+	// There is no link that the button is down on
+	static void forgetlink(void);
+
+	// A block of a field goes, which may be one of the link
+	static void forgetlinkblock(MCBlock *p_block);
     
     
 	Exec_stat seltext(findex_t si, findex_t ei, Boolean focus, Boolean update = False);
@@ -607,6 +639,7 @@ public:
     MCParagraph *parsestyledtextappendparagraph(MCArrayRef p_style, MCStringRef metadata, bool p_split, MCParagraph*& x_paragraphs);
 	void parsestyledtextappendblock(MCParagraph *p_paragraph, MCArrayRef p_style, MCStringRef p_string, MCStringRef p_metadata);
 	void parsestyledtextblockarray(MCArrayRef p_block_value, MCParagraph*& x_paragraphs);
+	void parsestyledtextblock(MCArrayRef p_block_value, MCParagraph*& x_paragraphs);
 	void parsestyledtextarray(MCArrayRef p_styled_text, bool p_paragraph_break, MCParagraph*& x_paragraphs);
 	
 	MCCdata *getcdata(void) {return fdata;}
@@ -1025,4 +1058,8 @@ protected:
     virtual MCPlatformControlPart getcontrolsubpart();
     virtual MCPlatformControlState getcontrolstate();
 };
+
+// Delete all the paragraphs of a list that is in no field, and set it to NULL
+void MCFieldFreeParagraphs(MCParagraph *&x_paragraphs);
+
 #endif

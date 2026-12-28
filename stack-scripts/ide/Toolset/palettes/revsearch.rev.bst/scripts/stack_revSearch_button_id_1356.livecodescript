@@ -556,6 +556,7 @@ private command updateSearchResults pResults
    
    set the itemDel to comma
    set the hilitedButtonName of grp "tabs" of stack "revSearch" to "name"
+   send "markSortedColumn" to grp "tabs" of stack "revSearch"
    if the number of lines in pResults is 1 then
       set the text of field "feedback" of stack "revSearch" to (the num of lines in lResult) && "object found"
    else

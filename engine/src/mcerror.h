@@ -25,7 +25,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef	ERROR_H
 #define	ERROR_H
 
-#include "object.h"
+#include "objecthandle.h"
 
 class MCScriptPoint;
 
@@ -83,7 +83,7 @@ public:
 	}
 	// OXT-Beyond: a handler in the script of p_owner has ended with this error.
 	// The first that does is the one where it went wrong
-	void adderrorowner(MCObject *p_owner);
+	void adderrorowner(const MCObjectHandle &p_owner);
 	// nil if that is not known, or if it is no more
 	MCObject *geterrorowner(void)
 	{
@@ -97,6 +97,72 @@ public:
 private:
 	void doadd(uint2 id, uint2 line, uint2 pos, MCStringRef token);
 };
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The engine has two of these lists (docs/development/script-pipeline.md): why the
+// script that runs has failed
+extern MCError *MCeerror;
+// and why a script does not compile
+extern MCError *MCperror;
+
+// The object whose script has the error of MCeerror, as far as the way of the message
+// tells: the first one that was left because of it. errorDialog is sent to it
+// (nil if that is not known, or if it is no more)
+MCObject *MCErrorsGetObject(void);
+void MCErrorsSetObject(const MCObjectHandle &p_object);
+
+// While there is one of these nothing is added to the lists: something is only tried, and
+// all that matters is whether it fails.
+class MCErrorsLocked
+{
+public:
+	MCErrorsLocked(void)
+	{
+		s_count++;
+	}
+
+	~MCErrorsLocked(void)
+	{
+		s_count--;
+	}
+
+	static bool Any(void)
+	{
+		return s_count > 0;
+	}
+
+	// How many there are, one inside the other
+	static int Count(void)
+	{
+		return s_count;
+	}
+
+	// While a script waits, others run that know nothing of its locks (MCU_saveprops)
+	static void SetCount(int p_count)
+	{
+		s_count = p_count;
+	}
+
+	// From now on until no script runs any more (MCU_resetprops): the debugger has shown
+	// the error, and the handlers that it ends have no more to say
+	static void StayLocked(void)
+	{
+		s_count++;
+	}
+
+private:
+	MCErrorsLocked(const MCErrorsLocked&);
+	MCErrorsLocked& operator=(const MCErrorsLocked&);
+
+	static int s_count;
+};
+
+// Both lists are there, and empty, from one of these to the other
+bool MCErrorsInitialize(void);
+void MCErrorsFinalize(void);
+
+////////////////////////////////////////////////////////////////////////////////
 
 // OXT-Beyond, QC 24321 (neville, openxtalk.org p=27608): the keys of a
 // "sort ... by" are evaluated with errors locked, as they always were, so
@@ -114,17 +180,17 @@ class MCErrorKeyCapture
 public:
 	MCErrorKeyCapture();
 	~MCErrorKeyCapture();
-	// Before each key, with the sort's MCerrorlock not yet taken
+	// Before each key, with the sort's MCErrorsLocked not yet taken
 	void Begin(void);
 	// After each key: whether it evaluated
 	void End(bool p_success);
 	// After the last key, before the sort's statement reports its error
 	void Finish(MCExecContext& ctxt);
 
-	// MCError::add: whether a line added under MCerrorlock is kept
+	// MCError::add: whether a line added while errors are locked is kept
 	static bool Capture(MCError *p_error, uint2 id, uint2 line, uint2 pos, MCStringRef p_token);
 	// MCError::adderrorowner: the same for the owner of a key's function
-	static bool CaptureOwner(MCError *p_error, MCObject *p_owner);
+	static bool CaptureOwner(MCError *p_error, const MCObjectHandle &p_owner);
 	// MCKeywordsExecTry: Mark, as a try starts, copies what a capture at
 	// the current lock level holds (nil when there is none, so a try
 	// outside a sort's key allocates nothing); Caught, when

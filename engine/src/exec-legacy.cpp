@@ -26,14 +26,17 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 #include "mcio.h"
 
+#include "mcerror.h"
+#include "scriptcontexts.h"
+#include "scriptflow.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "util.h"
 #include "menustate.h"
 #include "mode.h"
 #include "uidc.h"
 #include "stack.h"
 #include "param.h"
-#include "debug.h"
 #include "card.h"
 #include "group.h"
 
@@ -115,11 +118,6 @@ bool MCLegacyUsesTextArrows(void)
 bool MCLegacyUsesLowResolutionTimers(void)
 {
 	return s_settings . low_resolution_timers;
-}
-
-bool MCLegacyUsesPrivateColors(void)
-{
-	return s_settings . private_colors;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -236,7 +234,7 @@ void MCLegacyEvalSelectedButtonOf(MCExecContext& ctxt, bool p_background, intege
 void MCLegacyEvalSelectedButton(MCExecContext& ctxt, bool p_background, integer_t p_family, MCStringRef& r_string)
 {
 	MCCard *cptr;
-	cptr = MCdefaultstackptr->getchild(CT_THIS, kMCEmptyString, CT_CARD);
+	cptr = MCDefaultStackGet()->getchild(CT_THIS, kMCEmptyString, CT_CARD);
 
 	if (cptr->selectedbutton(p_family, p_background, r_string))
 		return;
@@ -269,9 +267,7 @@ void MCLegacyEvalMenuObject(MCExecContext& ctxt, MCStringRef& r_object)
 
 void MCLegacyExecDoInBrowser(MCExecContext& ctxt, MCStringRef p_script)
 {
-	if (MCModeExecuteScriptInBrowser(p_script) == ES_NORMAL)
-		return;
-
+	MCeerror -> add(EE_ENVDO_NOTSUPPORTED, 0, 0);
 	ctxt . Throw();
 }
 
@@ -378,23 +374,16 @@ void MCLegacyExecDoMenu(MCExecContext& ctxt, MCStringRef p_option)
 		MCParameter t_item;
 		t_item . setvalueref_argument(p_option);
 
-		Boolean t_added = False;
-		if (MCnexecutioncontexts < MAX_CONTEXTS)
-		{
-			MCexecutioncontexts[MCnexecutioncontexts++] = &ctxt;
-			t_added = True;
-		}
+		MCScriptContextsEntry t_entry(ctxt);
 		// The abort key and exit to top stop it as they stopped the message.
 		Exec_stat t_stat = ES_NOT_HANDLED;
 		if (MCscreen -> abortkey())
 		{
-			MCerrorptr = t_object;
+			MCErrorsSetObject(MCObjectHandle(t_object));
 			t_stat = ES_ERROR;
 		}
-		else if (!MCexitall)
+		else if (!MCExitToTop::IsAsked())
 			t_stat = t_object -> dispatch(HT_MESSAGE, MCNAME("doMenu"), &t_item, false);
-		if (t_added)
-			MCnexecutioncontexts--;
 
 		if (t_stat == ES_ERROR)
 		{
@@ -448,7 +437,7 @@ void MCLegacyExecImport(MCExecContext& ctxt, MCStringRef p_filename, bool p_is_s
 	if (!ctxt . EnsureDiskAccessIsAllowed())
 		return;
 
-	if (!p_is_stack && MCdefaultstackptr->islocked())
+	if (!p_is_stack && MCDefaultStackGet()->islocked())
 	{
 		ctxt . LegacyThrow(EE_IMPORT_LOCKED);
 		return;
@@ -476,7 +465,7 @@ void MCLegacyExecImport(MCExecContext& ctxt, MCStringRef p_filename, bool p_is_s
             MCEPS *eptr = new (nothrow) MCEPS;
             if (eptr->import(p_filename, t_stream))
             {
-                eptr->setparent(MCdefaultstackptr);
+                eptr->setparent(MCDefaultStackGet());
                 eptr->attach(OP_CENTER, false);
             }
             else

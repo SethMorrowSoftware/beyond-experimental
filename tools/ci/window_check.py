@@ -121,6 +121,11 @@ def seen_locked(*lines):
     return [a for line in lines for a in ('do lock screen\n%s\n%s\nunlock screen\n%s' % (line, see, see), 'look')]
 
 
+def tip_over(*places):
+    """The mouse stays at each of these places of stack "Main" for as long as a tooltip needs"""
+    return [a for x in places for a in ('move %d 190' % (200 + x), 'wait 300', 'look')]
+
+
 MAIN, OTHER, THIRD, DIALOG, PALETTE = ('stack "%s"' % name for name in STACKS)
 
 
@@ -277,6 +282,54 @@ def scenarios(kind):
                                                       'click Main 100,100', 'look']),
         ('a stack is opened over the backdrop', make('Main', 'Palette') + ['do set the backdrop to "blue"', 'look'] +
          after(['go ' + MAIN, 'palette ' + PALETTE])),
+        ('the backdrop gets another color', opened('Main') + after([
+            'set the backdrop to "blue"', 'set the backdrop to "255,255,0"', 'set the backdrop to "blue"',
+            'set the backdrop to "none"', 'set the backdrop to "255,255,0"'])),
+        # (the image has four colors, and 512,360 is at the corner of one)
+        ('the backdrop is an image', opened('Main') + ['do makeTile'] +
+         after(['set the backdrop to the id of image "tile" of ' + MAIN]) +
+         [a for place in ('601 601', '605 601', '601 605', '605 605', '609 609')
+          for a in ('move ' + place, 'wait 50', 'say the mouseColor')] + ['look'] +
+         after(['set the backdrop to "blue"', 'set the backdrop to "none"'])),
+        ('the other buttons on the backdrop', opened('Main') + ['do set the backdrop to "blue"', 'look', 'move 900 650',
+                                                                'press 2', 'release 2', 'wait 600', 'press 3',
+                                                                'release 3', 'look']),
+        ('a double click on the backdrop', opened('Main') + ['do set the backdrop to "blue"', 'look', 'move 900 650',
+                                                             'press 1', 'release 1', 'press 1', 'release 1', 'look']),
+        ('a button goes down on the backdrop and up over a stack', opened('Main') + [
+            'do set the backdrop to "blue"', 'look', 'move 900 650', 'press 1', 'move 400 300', 'release 1', 'look']),
+        ('a button goes down in a stack and up over the backdrop', opened('Main') + [
+            'do set the backdrop to "blue"', 'look', 'move 400 300', 'press 1', 'move 900 650', 'release 1', 'look']),
+        ('a key after the backdrop has come', opened('Main') + ['do set the backdrop to "blue"', 'look', 'key a', 'look']),
+        ('a user types into a field, the backdrop comes, and they go on', opened('Main') + [
+            'do makeField', 'key a', 'say windowCheckField()', 'look', 'do set the backdrop to "blue"', 'look', 'key b',
+            'say windowCheckField()', 'look']),
+        ('a key after a click on the backdrop', opened('Main') + ['do set the backdrop to "blue"', 'outside 900,650',
+                                                                  'look', 'key a', 'look']),
+        ('a click on the backdrop below a palette', opened('Main') + make('Palette') + [
+            # (the window manager is done with the backdrop when the palette opens)
+            'do set the backdrop to "blue"', 'do windowCheckSettle'] + after(['palette ' + PALETTE]) + ['outside 900,650', 'look']),
+        ('a click on the backdrop below a modal stack', opened('Main') + make('Dialog') + [
+            # (here as well)
+            'do set the backdrop to "blue"', 'do windowCheckSettle', 'later modal ' + DIALOG, 'look',
+            'outside 900,650', 'look'] +
+         after(['close ' + DIALOG])),
+        ('a click on the backdrop after its last stack', opened('Main') + ['do set the backdrop to "blue"', 'look'] +
+         after(['close ' + MAIN]) + ['outside 900,650', 'look']),
+        ('a click on the backdrop below one that is minimized', opened('Main') + ['do set the backdrop to "blue"', 'look'] +
+         after(['set the iconic of %s to true' % MAIN]) + ['outside 900,650', 'look'] +
+         after(['set the iconic of %s to false' % MAIN])),
+        ('full screen over the backdrop', opened('Main') + ['do set the backdrop to "blue"', 'look'] +
+         after(['set the fullscreen of %s to true' % MAIN, 'set the fullscreen of %s to false' % MAIN])),
+        ('another program is in front of the backdrop', opened('Main') + [
+            'do set the backdrop to "blue"', 'look', 'leave', 'wait 200', 'look', 'come back', 'wait 200', 'look']),
+        ('the backdrop is hidden when another program is in front', opened('Main') + [
+            'do set the hideBackdrop to true', 'do set the backdrop to "blue"', 'look', 'leave', 'wait 200', 'look',
+            'come back', 'wait 200', 'look'] +
+         # (on a Mac they come back with a click, and there is no backdrop yet to get it)
+         (['click Main 150,100', 'wait 200', 'look'] if kind == 'mac' else []) + ['do set the hideBackdrop to false']),
+        ('the backdrop comes while another program is in front', opened('Main') + ['leave', 'wait 200', 'look'] +
+         after(['set the backdrop to "blue"']) + ['come back', 'wait 200', 'look'] + after(['set the backdrop to "none"'])),
     ]
 
     # How it looks
@@ -352,9 +405,11 @@ def scenarios(kind):
                                                               'close ' + DIALOG])),
         ('a popup', opened('Main') + make('Dialog') + ['later popup %s at 250,200' % DIALOG, 'look'] +
          after(['close ' + DIALOG])),
+        # (what is clicked beside the stacks, with the mouse over none of them, is another program
+        # on Windows and on a Mac, and the popup need not hear of it)
         ('a popup of an object, with the mouse over no stack', opened('Main') + make('Dialog') + [
-            'later dispatch "windowCheckPopup" to card 1 of %s with "Dialog", "100,50"' % MAIN, 'look',
-            'outside 900,650', 'look']),
+            'later dispatch "windowCheckPopup" to card 1 of %s with "Dialog", "100,50"' % MAIN, 'look'] +
+         (['outside 900,650', 'look'] if kind.startswith('linux') else after(['close ' + DIALOG]))),
     ]
 
     # What a user does with the mouse, and a taskbar
@@ -389,6 +444,16 @@ def scenarios(kind):
         ('a user closes a palette', opened('Main') + make('Palette') + after(['palette ' + PALETTE]) +
          ['close Palette', 'wait 200', 'look']),
     ]
+    if kind.startswith('linux'):
+        out.append(('tooltips', opened('Main') + ['do makeTips', 'do set the toolTipDelay to 100', 'look'] +
+                    # (the first button is at 60 and the second at 220, and there is none at 140)
+                    tip_over(60, 220, 140, 60) + ['press 1', 'release 1', 'look'] +
+                    tip_over(220) + after(['set the toolTip of button "two" of %s to empty' % MAIN]) +
+                    tip_over(60) + after(['set the toolTipDelay to 0']) + tip_over(140, 60) +
+                    after(['set the toolTipDelay to 100']) + tip_over(140, 60) +
+                    after(['set the defaultStack to "Main"\ncreate card']) + tip_over(140) +
+                    after(['go card 1 of %s' % MAIN]) + tip_over(60) + after(['close ' + MAIN]) +
+                    ['do set the toolTipDelay to 500']))
     # What a window manager hears of the windows when the app ends. (Mutter, GNOME's, crashed when
     # a window's owner changed at that moment, and in a Wayland session that ends all that is open)
     if kind.startswith('linux'):
@@ -635,10 +700,15 @@ class Windows(Input):
         self.clear()
         luck = LUCK if self.platform == 'linux' and 'leave' not in actions else ()
         out = []
+        last = ''
         for action in actions:
             word, _, rest = action.partition(' ')
             if action == 'look':
-                out.append([line for line in self.look() if not line.startswith(luck)])
+                some = [line for line in self.look() if not line.startswith(luck)]
+                if self.platform == 'linux' and last in STEPS:
+                    some = as_one(some, moves=last != 'size')
+                out.append(some)
+                last = ''
             elif word == 'do':
                 self.do(rest)
             elif word == 'busy':
@@ -654,10 +724,47 @@ class Windows(Input):
                 out.append(self.quit(rest))
             else:
                 self.act(action)
+                last = word if word != 'wait' else last
         lines = []
         for number, some in enumerate(out):
             lines += (['--'] if number else []) + (some or ['nothing is different'])
         return lines
+
+
+RESIZED = re.compile(r'resizeStack\((\d+,\d+),(\d+,\d+)\) of (.*)')
+MOVED = re.compile(r'moveStack\(-?\d+,-?\d+\) of (.*)')
+# What a user does that comes in steps
+STEPS = {'size', 'maximize', 'restore'}
+
+
+def as_one(lines, moves=False):
+    """The steps while a user resizes a window, as one from the first size to the last, where the
+    first one was: how many there are, and of which sizes, depends on the speed of the computer.
+    That is so above all where the window manager gives a window a size that it may not have and
+    the engine puts it back, with each step of the mouse. A step that does not begin where the
+    one before it ended stays one of its own.
+    With "moves" the window has a new place too, as when it is maximized. Then the last place
+    comes after the sizes: the window manager says the two one by one, and the engine sees a
+    place in between, or the new place first, when the computer is busy."""
+    if moves:
+        places = {MOVED.fullmatch(line).group(1): line for line in lines if MOVED.fullmatch(line)}
+        steps = [i for i, line in enumerate(lines) if RESIZED.fullmatch(line) or MOVED.fullmatch(line)]
+        if steps:
+            lines = ([line for line in lines[:steps[-1] + 1] if not MOVED.fullmatch(line)] +
+                     list(places.values()) + lines[steps[-1] + 1:])
+    out, at = [], {}
+    for line in lines:
+        step = RESIZED.fullmatch(line)
+        if step:
+            now, before, stack = step.groups()
+            if stack in at and at[stack][1] == before:
+                place, _, first = at[stack]
+                at[stack] = (place, now, first)
+                out[place] = 'resizeStack(%s,%s) of %s' % (now, first, stack)
+                continue
+            at[stack] = (len(out), now, before)
+        out.append(line)
+    return out
 
 
 def may_be(line):
@@ -747,7 +854,13 @@ def compared(wanted, once, dragged=False):
     """Whether this comes, at the first time or a later one: "once" does it once. A note when
     it was a later one."""
     for count in range(1, TRIES + 1):
-        got = as_wanted(wanted, once(), dragged)
+        try:
+            got = as_wanted(wanted, once(), dragged)
+        except Wrong as error:
+            if count == 1:
+                raise
+            # (what came before says more)
+            raise Wrong('%s\n    and then %s' % (difference(nearest(wanted, got), got), error)) from error
         if is_as(wanted, got):
             return 'after %d tries' % count if count > 1 else None
     raise Wrong(difference(nearest(wanted, got), got))
@@ -763,7 +876,7 @@ def recorded(once):
 
 def also(kind, engine):
     """What the file is named after that has what comes otherwise in this engine, if it is one
-    that uses GTK 3: another number of steps while a user resizes a window"""
+    that uses GTK 3 and there is something"""
     return kind.replace('linux-', 'linux-gtk3-') if kind.startswith('linux-') and input_check.uses_gtk3(engine) else None
 
 
@@ -817,18 +930,39 @@ def checks(platform, kind, words, record=None, part=0, parts=1, *, windows=Windo
     return out
 
 
+# The bus of a Wayland session. It starts no program that this computer has for others to ask,
+# such as the desktop's own portal: what answers there is what a check has started
+BUS = """<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+<busconfig>
+  <type>session</type>
+  <listen>unix:tmpdir=/tmp</listen>
+  <policy context="default">
+    <allow send_destination="*" eavesdrop="true"/>
+    <allow eavesdrop="true"/>
+    <allow own="*"/>
+  </policy>
+</busconfig>
+"""
+
+
 def start_wayland(folder):
     """A Wayland session, and what a program in it has in its environment"""
     os.mkdir(folder, 0o700)
     env = {name: value for name, value in os.environ.items() if name not in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY')}
     env.update(XDG_RUNTIME_DIR=folder, XDG_SESSION_TYPE='wayland')
     said = os.path.join(folder, 'said')
+    bus = os.path.join(folder, 'bus.conf')
+    with open(bus, 'w', encoding='utf-8') as f:
+        f.write(BUS)
     # (mutter starts this in the session. It ends Xwayland when no program needs it any more,
     # and the last xprop here always does)
     tells = ('until xprop -root _NET_SUPPORTING_WM_CHECK | grep -q "window id"; do sleep 0.05; done; '
-             'printf "%s\\n" "$DISPLAY" "$XAUTHORITY" "$WAYLAND_DISPLAY" > "$0.new"; mv "$0.new" "$0"; '
+             'printf "%s\\n" "$DISPLAY" "$XAUTHORITY" "$WAYLAND_DISPLAY" "$DBUS_SESSION_BUS_ADDRESS" > "$0.new"; '
+             'mv "$0.new" "$0"; '
              'exec xprop -root -spy _NET_SUPPORTING_WM_CHECK')
-    session = subprocess.Popen(['dbus-run-session', '--'] + MANAGERS['wayland'] + ['--', 'sh', '-c', tells, said],
+    session = subprocess.Popen(['dbus-run-session', '--config-file=' + bus, '--'] + MANAGERS['wayland'] +
+                               ['--', 'sh', '-c', tells, said],
                                env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                start_new_session=True)
     end = time.time() + 30
@@ -838,7 +972,7 @@ def start_wayland(folder):
             raise RuntimeError('the Wayland session did not start')
         time.sleep(0.05)
     with open(said, encoding='utf-8') as f:
-        env.update(zip(('DISPLAY', 'XAUTHORITY', 'WAYLAND_DISPLAY'), f.read().splitlines()))
+        env.update(zip(('DISPLAY', 'XAUTHORITY', 'WAYLAND_DISPLAY', 'DBUS_SESSION_BUS_ADDRESS'), f.read().splitlines()))
     return session, env
 
 
@@ -855,7 +989,7 @@ def make_test(platform, engine, peer, manager, server=None):
     """The engine and the other program of this platform, and what that is given. "server" starts
     an X server for it that is no Xvfb."""
     if platform != 'linux':
-        return input_check.make_test(platform, engine, peer, server)
+        return input_check.make_test(platform, engine, peer, server, alone=manager.endswith('not-allowed'))
     from clipboard_exchange_check import X11Test
 
     class ManagedTest(X11Test):
@@ -897,7 +1031,8 @@ def make_test(platform, engine, peer, manager, server=None):
 
 
 def main(argv=None, doc=__doc__, *, windows=Windows, what=scenarios, folder=FOLDER, server=None,
-         managers=tuple(MANAGERS)):
+         managers=tuple(MANAGERS), kinds_of=lambda platform: [platform]):
+    """"kinds_of" says what another platform than Linux is checked as ("...-not-allowed": make_test)"""
     ap = arguments(doc.splitlines()[0])
     ap.add_argument('--platform', choices=('linux', 'windows', 'mac'), default=PLATFORM,
                     help='what the engine is made for (default: this computer)')
@@ -910,7 +1045,7 @@ def main(argv=None, doc=__doc__, *, windows=Windows, what=scenarios, folder=FOLD
                     help='where what is expected is written down (default: tools/ci/%s)' % folder)
     args = ap.parse_args(argv)
     linux = args.platform == 'linux'
-    kinds = ['linux-' + name for name in args.wm or managers] if linux else [args.platform]
+    kinds = ['linux-' + name for name in args.wm or managers] if linux else kinds_of(args.platform)
     status = 0
     for kind in kinds:
         manager = kind.partition('-')[2]

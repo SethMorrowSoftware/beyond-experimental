@@ -43,11 +43,16 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "styledtext.h"
 #include "cmds.h"
 #include "redraw.h"
+#include "scrollmessages.h"
 
 #include "globals.h"
+#include "scriptresult.h"
 #include "inputstate.h"
 #include "clipboard.h"
 #include "dragdrop.h"
+
+#include <algorithm>
+#include <vector>
 
 const char * const MCliststylestrings[] =
 {
@@ -67,6 +72,8 @@ const char * const MCliststylestrings[] =
 Exec_stat MCField::sort(MCExecContext &ctxt, uint4 parid, Chunk_term type,
                         Sort_type dir, Sort_type form, MCExpression *by)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (flags & F_SHARED_TEXT)
         parid = 0;
     else if (parid == 0)
@@ -78,6 +85,9 @@ Exec_stat MCField::sort(MCExecContext &ctxt, uint4 parid, Chunk_term type,
 
     // SN-2014-09-17: [[ Bug 13461 ]] CT_LINE and CT_PARAGRAPH are equivalent in
     // the way they don't modify the content of the paragraphs
+	// OXT-Beyond: (a function that says what to sort by can delete the field)
+	MCObjectHandle t_there(this);
+	
 	if (type != CT_PARAGRAPH && type != CT_LINE)
 	{
         
@@ -85,7 +95,8 @@ Exec_stat MCField::sort(MCExecContext &ctxt, uint4 parid, Chunk_term type,
 		// MW-2012-02-21: [[ FieldExport ]] Use the new text export method.
         MCAutoStringRef t_text_string, t_sorted;
 		exportastext(parid, 0, INT32_MAX, &t_text_string);
-        if (!MCInterfaceExecSortContainer(ctxt, *t_text_string, type, dir, form, by, &t_sorted))
+        if (!MCInterfaceExecSortContainer(ctxt, *t_text_string, type, dir, form, by, &t_sorted) ||
+            !t_there.IsValid())
             return ES_ERROR;
         
         settext(parid, *t_sorted, False);
@@ -94,46 +105,73 @@ Exec_stat MCField::sort(MCExecContext &ctxt, uint4 parid, Chunk_term type,
 
     MCAutoArrayZeroedNonPod<MCSortnode> items;
 	uint4 nitems = 0;
-	MCParagraph *pgptr;
-    
-    if (opened && parid == 0)
-        pgptr = paragraphs;
-    else
-        pgptr = getcarddata(fdata, parid, True)->getparagraphs();
+    auto t_get_lines = [this, parid](void) -> MCParagraph * {
+        if (opened && parid == 0)
+            return paragraphs;
+        return getcarddata(fdata, parid, True)->getparagraphs();
+    };
+	MCParagraph *pgptr = t_get_lines();
+	std::vector<MCParagraph *> t_lines;
     
     // MW-2008-02-29: [[ Bug 5763 ]] The crash report seems to suggest a problem with
     //   a NULL-pointer access on a paragraph - this is the only place I can see this
     //   happening, so we will guard against it.
     if (pgptr != NULL)
     {
+        // OXT-Beyond: all of the lines before the first is asked about, as a
+        //   function that says what to sort by can change the text of the field
         MCParagraph *tpgptr = pgptr;
         do
         {
-            nitems++;
+            t_lines.push_back(tpgptr);
             tpgptr = tpgptr->next();
         }
         while (tpgptr != pgptr);
-        items.Extend(nitems);
-        nitems = 0;
+        MCAutoStringRefArray t_strings;
+        /* UNCHECKED */ t_strings.New(t_lines.size());
+        for (size_t i = 0; i < t_lines.size(); i++)
+            /* UNCHECKED */ MCStringCopy(t_lines[i]->GetInternalStringRef(), t_strings[i]);
+        items.Extend(t_lines.size());
         
         extern void MCStringsSortAddItem(MCExecContext &ctxt, MCSortnode *items, uint4 &nitems, int form, MCValueRef p_input, MCExpression *by, MCErrorKeyCapture *p_capture);
         
         // QC 24321: when the sort ends in an error, the first failing
         // key's lines are added to it (mcerror.h)
         MCErrorKeyCapture t_capture;
-        do
+        for (size_t i = 0; i < t_lines.size(); i++)
         {
-            if (tpgptr->next() != pgptr || !tpgptr->IsEmpty())
-            {
-                MCAutoStringRef t_string;
-                /* UNCHECKED */ MCStringCopy(tpgptr->GetInternalStringRef(), &t_string);
-                MCStringsSortAddItem(ctxt, items.Ptr(), nitems, form, *t_string, by, by != nil ? &t_capture : nil);
-                items[nitems - 1].data = (void *)tpgptr;
-            }
-            tpgptr = tpgptr->next();
+            // (an empty line at the end stays there)
+            if (i + 1 == t_lines.size() && MCStringIsEmpty(t_strings[i]))
+                break;
+            MCStringsSortAddItem(ctxt, items.Ptr(), nitems, form, t_strings[i], by, by != nil ? &t_capture : nil);
+            items[nitems - 1].data = (void *)t_lines[i];
         }
-        while (tpgptr != pgptr);
         t_capture . Finish(ctxt);
+    }
+    
+    // OXT-Beyond: when a function has changed which lines there are, those that
+    //   are gone are left out, and those that are new stay behind the others
+    if (!t_there.IsValid())
+        return ES_ERROR;
+    if (by != NULL && pgptr != NULL)
+    {
+        std::vector<MCParagraph *> t_lines_now;
+        pgptr = t_get_lines();
+        MCParagraph *tpgptr = pgptr;
+        if (tpgptr != NULL)
+            do
+            {
+                t_lines_now.push_back(tpgptr);
+                tpgptr = tpgptr->next();
+            }
+            while (tpgptr != pgptr);
+        if (t_lines_now != t_lines)
+        {
+            std::sort(t_lines_now.begin(), t_lines_now.end());
+            for (uint4 i = 0; i < nitems; i++)
+                if (!std::binary_search(t_lines_now.begin(), t_lines_now.end(), (MCParagraph *)items[i].data))
+                    items[i].data = NULL;
+        }
     }
     
     extern void MCStringsSort(MCSortnode *p_items, uint4 nitems, Sort_type p_dir, Sort_type p_form, MCStringOptions p_options);
@@ -147,12 +185,14 @@ Exec_stat MCField::sort(MCExecContext &ctxt, uint4 parid, Chunk_term type,
 		for (i = 0 ; i < nitems ; i++)
 		{
 			MCParagraph *tpgptr = (MCParagraph *)items[i].data;
+			if (tpgptr == NULL)
+				continue;
 			tpgptr->remove(pgptr);
 			tpgptr->appendto(newparagraphs);
 
 		}
-		if (pgptr != NULL)
-			pgptr->appendto(newparagraphs);
+		while (pgptr != NULL)
+			pgptr->remove(pgptr)->appendto(newparagraphs);
 		getcarddata(fdata, parid, True)->setparagraphs(newparagraphs);
 		if (opened && (parid == 0 || parid == getcard()->getid()))
 		{
@@ -319,46 +359,6 @@ MCParagraph *MCField::indextoparagraph(MCParagraph *top, findex_t &si, findex_t 
 	return pgptr;
 }
 
-findex_t MCField::ytooffset(int4 y)
-{
-	findex_t si = 0;
-	MCParagraph *tptr = paragraphs;
-	while (True)
-	{
-		y -= tptr->getheight(fixedheight);
-		if (y <= 0)
-			break;
-		si += tptr->gettextlengthcr();
-		tptr = tptr->next();
-	}
-	return si;
-}
-
-int4 MCField::paragraphtoy(MCParagraph *target)
-{
-	int4 y = cury;
-	MCParagraph *tptr = curparagraph;
-	
-	while (tptr != target)
-	{
-		y += tptr->getheight(fixedheight);
-		tptr = tptr->next();
-		if (tptr == paragraphs)
-			break;
-	}
-	if (tptr != target)
-	{
-		y = cury;
-		tptr = curparagraph;
-		while (tptr != target && tptr != paragraphs)
-		{
-			tptr = tptr->prev();
-			y -= tptr->getheight(fixedheight);
-		}
-	}
-	return y;
-}
-
 #if TO_REMOVE
 int32_t MCField::mapnativeindex(uint4 parid, int32_t p_native_index, bool p_is_end)
 {
@@ -421,6 +421,8 @@ void MCField::setparagraphs(MCParagraph *newpgptr, uint4 parid, bool p_preserve_
 // SN-2014-06-23: [[ Bug 12303 ]] Refactoring of the bugfix: new param added
 void MCField::setparagraphs(MCParagraph *newpgptr, uint4 parid, findex_t p_start, findex_t p_end, bool p_preserve_zero_length_styles)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (flags & F_SHARED_TEXT)
 		parid = 0;
 	else if (parid == 0)
@@ -615,9 +617,8 @@ Exec_stat MCField::settext(uint4 parid, MCStringRef p_text, Boolean formatted)
 	state &= ~CS_CHANGED;
 	if (opened)
 	{
-		Ustruct *us = MCundos->getstate();
-		if (us != NULL && MCundos->getobject() == this)
-			MCundos->freestate();
+		if (MCUndoGetState(this) != nil)
+			MCUndoForget();
 		clearfound();
 		fdata->setparagraphs(paragraphs);
 		unselect(False, True);
@@ -719,9 +720,11 @@ MCParagraph *MCField::verifyindices(MCParagraph *p_top, findex_t& si, findex_t& 
 
 Exec_stat MCField::settextindex(uint4 parid, findex_t si, findex_t ei, MCStringRef p_text, Boolean undoing, MCFieldStylingMode p_styling_mode)
 {
+	MCScrollMessagesWait t_wait;
+
 	state &= ~CS_CHANGED;
 	if (!undoing)
-		MCundos->freestate();
+		MCUndoForget();
     
 	if (flags & F_SHARED_TEXT)
 		parid = 0;
@@ -769,6 +772,29 @@ Exec_stat MCField::settextindex(uint4 parid, findex_t si, findex_t ei, MCStringR
 
 	MCParagraph *pgptr;
 	pgptr = verifyindices(toppgptr, si, ei);
+
+	// The end can be beyond the end of the text: in "delete line 1 of field 1 and
+	// line 2 of field 1", where line 2 is has been worked out before line 1 is deleted.
+	if (pgptr->next() == pgptr)
+	{
+		// In a text of one paragraph, what is beyond its end has always been taken from
+		// its start: with the text "one two", "delete word 1 of field 1 and word 2 of
+		// field 1" leaves nothing. There is no more to take than what is left of it.
+		ei = MCU_min(ei, si + pgptr->gettextlengthcr());
+	}
+	else
+	{
+		// In a longer one it is the end of the text, as in a variable
+		MCParagraph *t_end_pgptr = pgptr;
+		findex_t t_end_offset = 0;
+		while (ei > t_end_offset + t_end_pgptr->gettextlength())
+		{
+			t_end_offset += t_end_pgptr->gettextlengthcr();
+			t_end_pgptr = t_end_pgptr->next();
+			if (t_end_pgptr == toppgptr)
+				ei = t_end_offset - 1;
+		}
+	}
 
 
 	// MW-2013-10-24: [[ FasterField ]] If affect_many is true then multiple
@@ -979,11 +1005,103 @@ void MCField::getlinkdata(MCRectangle &lrect, MCBlock *&sb, MCBlock *&eb)
 	lrect.x += getcontentx();
 }
 
+void MCField::marklink(bool p_marked)
+{
+	linkmarked = p_marked;
+
+	// (A handler can have put a return between them)
+	if (linkstart != nullptr && linkstart->getparent() != linkend->getparent())
+		linkstart = linkend = nullptr;
+
+	if (linkstart != nullptr)
+	{
+		MCBlock *bptr = linkstart;
+		do
+		{
+			bptr->sethilite(p_marked);
+			bptr = bptr->next();
+		}
+		while (bptr != linkend->next());
+	}
+
+	// MW-2011-08-18: [[ Layers ]] Invalidate the links part of the field.
+	layer_redrawlines(linkrect.y, linkrect.height);
+
+	// When a handler has changed the text meanwhile, parts of the link can be anywhere
+	// in the field, and copies of them have the mark too
+	if (!p_marked && paragraphs != nullptr
+	        && (linkstart == nullptr
+	            || linkend->GetOffset() + linkend->GetLength() - linkstart->GetOffset() != linkei - linksi))
+	{
+		MCParagraph *pgptr = paragraphs;
+		do
+		{
+			MCBlock *bptr = pgptr->getblocks();
+			do
+			{
+				bptr->sethilite(False);
+				bptr = bptr->next();
+			}
+			while (bptr != pgptr->getblocks());
+			pgptr = pgptr->next();
+		}
+		while (pgptr != paragraphs);
+		layer_redrawall();
+	}
+}
+
+bool MCField::clicklink(MCStringRef& r_clicked)
+{
+	if (!linkfield.IsBoundTo(this))
+		return false;
+
+	bool t_clicked = linkmarked;
+	if (t_clicked)
+	{
+		marklink(false);
+		MCStringRef t_link_text = nullptr;
+		if (linkstart != nullptr)
+		{
+			MCBlock *bptr = linkstart;
+			do
+			{
+				bptr->setvisited();
+				bptr = bptr->next();
+			}
+			while (bptr != linkend->next());
+			t_link_text = linkstart->getlinktext();
+		}
+		if (t_link_text != nullptr)
+			r_clicked = MCValueRetain(t_link_text);
+		else if (!returntext(linksi, linkei, r_clicked))
+			r_clicked = MCValueRetain(kMCEmptyString);
+	}
+	forgetlink();
+	return t_clicked;
+}
+
+void MCField::forgetlink(void)
+{
+	if (linkmarked && linkfield.IsValid())
+		linkfield->marklink(false);
+	linkfield = nullptr;
+	linkmarked = false;
+	linkstart = linkend = nullptr;
+}
+
+void MCField::forgetlinkblock(MCBlock *p_block)
+{
+	if (p_block == linkstart || p_block == linkend)
+		linkstart = linkend = nullptr;
+}
+
 // MW-2008-01-30: [[ Bug 5754 ]] If update is true the new selection will be
 //   updated - this is used by MCDispatch::dodrop to ensure dropped text is
 //   rendered selected.
 Exec_stat MCField::seltext(findex_t si, findex_t ei, Boolean focus, Boolean update)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (!opened || !(flags & F_TRAVERSAL_ON))
 		return ES_NORMAL;
 
@@ -1104,6 +1222,8 @@ void MCField::hilitedlines(MCAutoArray<uint32_t>& r_lines)
 
 Exec_stat MCField::sethilitedlines(const uint32_t *p_lines, uint32_t p_line_count, Boolean forcescroll)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (flags & F_LIST_BEHAVIOR)
 	{
 		uint4 line = 0;
@@ -1262,55 +1382,6 @@ Boolean MCField::locmark(Boolean wholeline, Boolean wholeword,
 	p . y = cy;
 	
 	return locmarkpoint(p, wholeline, wholeword, chunk, inc_cr, si, ei);
-}
-
-Boolean MCField::locmarkpoint(MCPoint p, Boolean wholeline, Boolean wholeword, Boolean chunk, Boolean inc_cr, int4 &si, int4 &ei)
-{
-	int4 cx, cy;
-	
-	cx = p . x;
-	cy = p . y;
-	
-	// MW-2012-01-25: [[ FieldMetrics ]] Convert them to field coords.
-	cx -= getcontentx();
-	cy -= getcontenty() + cury;
-	
-	MCParagraph *pgptr = paragraphs;
-	si = 0;
-	while (pgptr != curparagraph)
-	{
-		si += pgptr->gettextlengthcr();
-		pgptr = pgptr->next();
-	}
-	int4 y = 0;
-	uint2 pgheight = pgptr->getheight(fixedheight);
-	while (pgptr->next() != paragraphs && y + pgheight <= cy)
-	{
-		y += pgheight;
-		si += pgptr->gettextlengthcr();
-		pgptr = pgptr->next();
-		pgheight = pgptr->getheight(fixedheight);
-	}
-	cy -= y;
-	if (chunk && cy > pgptr->getheight(fixedheight))
-		return False;
-	if (wholeline || (wholeword && flags & F_LIST_BEHAVIOR))
-	{
-		ei = si + pgptr->gettextlengthcr();
-		if (!inc_cr || flags & F_LIST_BEHAVIOR || pgptr->next() == paragraphs)
-			ei--;
-	}
-	else
-	{
-		findex_t ssi, sei;
-		ei = si;
-		pgptr->getclickindex(cx, cy, fixedheight, ssi, sei, wholeword, chunk);
-		si += ssi;
-		ei += sei;
-	}
-	if (ei <= si && !wholeline)
-		return False;
-	return True;
 }
 
 bool MCField::foundchunk(MCStringRef& r_string)
@@ -1797,14 +1868,19 @@ bool MCField::pickleselection(MCDataRef& r_string)
 // Will reflow
 void MCField::cuttext()
 {
+	MCScrollMessagesWait t_wait;
+
 	// OXT-Beyond: what is cut has to be on the clipboard before it goes. It was
 	// lost if another program kept the clipboard to itself.
 	if (!copytext())
 	{
-		MCresult->sets("can't write to clipboard");
+		MCScriptResultSet("can't write to clipboard");
 		return;
 	}
 	
+	// (A handler of undoChanged may delete the field)
+	MCObjectKeeper t_keeper(this);
+
 	// MW-2012-02-16: [[ Bug ]] Bracket any actions that result in
 	//   textChanged message by a lock screen pair.
 	MCRedrawLockScreen();
@@ -1879,34 +1955,39 @@ void MCField::copytextindex(uint4 parid, findex_t si, findex_t ei)
 //   regardless.
 void MCField::pastetext(MCParagraph *newtext, Boolean dodel)
 {
+	MCScrollMessagesWait t_wait;
+
+	// A handler of undoChanged may delete the field, or close it
+	MCObjectKeeper t_keeper(this);
 	if ((flags & F_LOCK_TEXT) == 0 && !getstack()->islocked() && newtext != NULL && opened)
 	{
-		MCundos->freestate();
+		MCUndoForget();
 		deleteselection(False);
-		Ustruct *us = MCundos->getstate();
-		if (us == NULL || MCundos->getobject() != this)
+
+		// The text goes with the selection that it replaces, or has a record of its own
+		if (stillopen())
 		{
-			us = new (nothrow) Ustruct;
 			findex_t si, ei;
-			selectedmark(False, si, ei, False);
-			us->ud.text.index = si;
-			us->ud.text.newline = False;
-			us->ud.text.data = NULL;
-			MCundos->savestate(this, us);
+			selectedmark(False, si, ei, True);
+			Ustruct *us = MCUndoGetState(this);
+			if (us == nil || us->type != UT_DELETE_TEXT || us->ud.text.data == NULL || us->ud.text.index != (uint4)si)
+			{
+				MCUndoForget();
+				us = new (nothrow) Ustruct(UT_TYPE_TEXT);
+				us->ud.text.index = si;
+				MCUndoSave(this, us);
+			}
 		}
-		us->type = UT_TYPE_TEXT;
-		us->ud.text.undone = false;
-		us->ud.text.newchars = 0;
-		MCParagraph *tpgptr = newtext;
-		do
+
+		findex_t t_index = insertparagraph(newtext);
+		Ustruct *us = MCUndoGetState(this);
+		if (t_index >= 0 && us != nil && us->ud.text.index == (uint4)t_index
+			&& ((us->type == UT_DELETE_TEXT && us->ud.text.data != NULL)
+				|| (us->type == UT_TYPE_TEXT && us->ud.text.newchars == 0)))
 		{
-			us->ud.text.newchars += tpgptr->gettextlengthcr();
-			tpgptr = tpgptr->next();
+			us->type = UT_TYPE_TEXT;
+			us->ud.text.newchars = getpgsize(newtext) - 1;
 		}
-		while (tpgptr != newtext);
-		if (us->ud.text.newchars)
-			us->ud.text.newchars--;
-		insertparagraph(newtext);
 		// MW-2012-03-16: [[ Bug ]] When pasting text ensure we replace the cursor
 		//   forcing a scroll in view.
 		replacecursor(True, True);
@@ -1923,6 +2004,10 @@ void MCField::pastetext(MCParagraph *newtext, Boolean dodel)
 
 void MCField::movetext(MCParagraph *newtext, findex_t p_to_index)
 {
+	MCScrollMessagesWait t_wait;
+
+	// A handler of undoChanged may delete the field, or close it
+	MCObjectKeeper t_keeper(this);
 	if ((flags & F_LOCK_TEXT) == 0 && !getstack()->islocked() && opened)
 	{
 		findex_t si, ei;
@@ -1930,30 +2015,18 @@ void MCField::movetext(MCParagraph *newtext, findex_t p_to_index)
 		if (si < p_to_index)
 			p_to_index -= ei - si;
 
-		MCundos->freestate();
+		MCUndoForget();
 		deleteselection(False);
-		Ustruct *us = MCundos->getstate();
-		if (us == NULL || MCundos->getobject() != this)
+
+		// (Or it has done something else that can be undone)
+		Ustruct *us = MCUndoGetState(this);
+		if (us != nil && us->type == UT_DELETE_TEXT && us->ud.text.index == (uint4)si)
 		{
-			us = new (nothrow) Ustruct;
-			us->ud.text.index = si;
-			us->ud.text.newline = False;
-			us->ud.text.data = NULL;
-			MCundos->savestate(this, us);
+			us->type = UT_MOVE_TEXT;
+			us->ud.text.newchars = getpgsize(newtext) - 1;
+			us->ud.text.old_index = us->ud.text.index;
+			us->ud.text.index = p_to_index;
 		}
-		us->type = UT_MOVE_TEXT;
-		us->ud.text.newchars = 0;
-		us->ud.text.old_index = us->ud.text.index;
-		us->ud.text.index = p_to_index;
-		MCParagraph *tpgptr = newtext;
-		do
-		{
-			us->ud.text.newchars += tpgptr->gettextlengthcr();
-			tpgptr = tpgptr->next();
-		}
-		while (tpgptr != newtext);
-		if (us->ud.text.newchars)
-			us->ud.text.newchars--;
 		seltext(p_to_index, p_to_index, True);
 		insertparagraph(newtext);
 	}
@@ -1968,20 +2041,22 @@ void MCField::movetext(MCParagraph *newtext, findex_t p_to_index)
 
 void MCField::deletetext(findex_t si, findex_t ei)
 {
+	MCScrollMessagesWait t_wait;
+
 	MCParagraph *t_deleted_text;
 	t_deleted_text = clonetext(si, ei);
 	if (t_deleted_text == NULL)
 		return;
 
+	// (A handler of undoChanged may delete the field)
+	MCObjectKeeper t_keeper(this);
 	Ustruct *us;
-	us = new (nothrow) Ustruct;
-	us->type = UT_DELETE_TEXT;
+	us = new (nothrow) Ustruct(UT_DELETE_TEXT);
 	us->ud.text.index=si;
 	us->ud.text.data = t_deleted_text;
-	us->ud.text.newline = False;
-	us->ud.text.newchars = 0;
-	MCundos->savestate(this, us);
-	settextindex(0, si, ei, kMCEmptyString, True);
+	MCUndoSave(this, us);
+	if (!isdeleted())
+		settextindex(0, si, ei, kMCEmptyString, True);
 }
 
 MCParagraph *MCField::clonetext(findex_t si, findex_t ei)
@@ -1992,7 +2067,7 @@ MCParagraph *MCField::clonetext(findex_t si, findex_t ei)
 	MCParagraph *t_new_paragraphs;
 	t_new_paragraphs = NULL;
 
-	uint2 l;
+	findex_t l;
 	do
 	{
 		l = t_paragraph -> gettextlengthcr();
@@ -2013,11 +2088,26 @@ MCParagraph *MCField::clonetext(findex_t si, findex_t ei)
 	return t_new_paragraphs;
 }
 
-void MCField::insertparagraph(MCParagraph *newtext)
+findex_t MCField::insertparagraph(MCParagraph *newtext)
 {
+	MCScrollMessagesWait t_wait;
+
+	if (!stillopen())
+		return -1;
+
 	uint4 oldflags = flags;
 	flags &= ~F_VISIBLE;
 	deleteselection(False);
+	// (A handler of undoChanged may have changed the others, or closed the field)
+	oldflags = flags | (oldflags & F_VISIBLE);
+	if (!stillopen())
+	{
+		flags = oldflags;
+		return -1;
+	}
+
+	findex_t t_index, t_end;
+	selectedmark(False, t_index, t_end, True);
     // MW-2014-06-10: [[ Bug 12589 ]] Make sure the paragraph's selection is unset.
     //   If we don't do this portions of the paragraph will still think they are
     //   selected causing strange behavior.
@@ -2027,9 +2117,6 @@ void MCField::insertparagraph(MCParagraph *newtext)
 	MCParagraph *oldend = focusedparagraph->next();
 	MCParagraph *pgptr = newtext;
 	MCParagraph *tfptr = focusedparagraph;
-	MCStack *oldstack = newtext->getparent()->getstack();
-	if (oldstack == getstack())
-		oldstack = NULL;
 	do
 	{
 		MCParagraph *newptr = new (nothrow) MCParagraph(*pgptr);
@@ -2066,50 +2153,7 @@ void MCField::insertparagraph(MCParagraph *newtext)
 	firstparagraph = lastparagraph = NULL;
 	setfocus(x, y);
 	state |= CS_CHANGED;
+	return t_index;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-MCRectangle MCField::firstRectForCharacterRange(int32_t& si, int32_t& ei)
-{
-	MCParagraph *pgptr = resolveparagraphs(0);
-	
-	// These will be paragraph relative (after indextoparagraph).
-	int32_t t_si, t_ei;
-	t_si = si;
-	t_ei = ei;
-	
-	// Fetch the paragraph and indicies within it.
-	int4 t_line_index;
-	MCParagraph *sptr;
-	sptr = indextoparagraph(pgptr, t_si, t_ei, &t_line_index);
-	
-	// Restrict the range to the line t_si starts on.
-	sptr -> restricttoline(t_si, t_ei);
-	
-	// Now update the output range (the indices get munged in what follows)
-	si = si + t_si;
-	ei = si + t_ei;
-	
-	// Get the x, y of the initial index.
-	coord_t x, y;
-	sptr->indextoloc(t_si, fixedheight, x, y);
-	
-	// Get the offset for computing card coords.
-	int4 yoffset = getcontenty() + paragraphtoy(sptr);
-	
-	// Get the extent of the range.
-	coord_t minx, maxx;
-	sptr -> getxextents(t_si, t_ei, minx, maxx);
-	
-	MCRectangle t_rect;
-	t_rect . x = minx + getcontentx();
-	t_rect . y = y + yoffset;
-	t_rect . width = maxx - minx;
-	t_rect . height = sptr -> heightoflinewithindex(t_si, fixedheight);
-	
-	return t_rect;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-

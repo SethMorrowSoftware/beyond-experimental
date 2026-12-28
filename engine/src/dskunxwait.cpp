@@ -17,7 +17,6 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "prefix.h"
 
 #include "dskunxwait.h"
-#include "globals.h"
 #include "startup.h"
 #include "sysunxpipe.h"
 #include "wakeup.h"
@@ -98,6 +97,20 @@ int MCUnixPoll(struct pollfd *x_descriptors, size_t p_count, double p_seconds)
 #endif
 }
 
+// What every sleep ends for as well (MCUnixWaitAlsoFor)
+static int s_also_for = -1;
+
+MCUnixWaitAlsoFor::MCUnixWaitAlsoFor(int p_descriptor)
+	: m_before(s_also_for)
+{
+	s_also_for = p_descriptor;
+}
+
+MCUnixWaitAlsoFor::~MCUnixWaitAlsoFor(void)
+{
+	s_also_for = m_before;
+}
+
 bool MCUnixWait(double p_seconds, struct pollfd *x_others, size_t p_count)
 {
 	MCAutoArray<struct pollfd> t_all;
@@ -105,7 +118,7 @@ bool MCUnixWait(double p_seconds, struct pollfd *x_others, size_t p_count)
 		return false;
 	struct pollfd& t_shell = t_all[0];
 	struct pollfd& t_wake_up = t_all[1];
-	t_shell.fd = MCshellfd;
+	t_shell.fd = s_also_for;
 	t_shell.events = POLLIN;
 	t_wake_up.fd = s_wake_up.GetReadEnd();
 	t_wake_up.events = POLLIN;

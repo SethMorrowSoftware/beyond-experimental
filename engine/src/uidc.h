@@ -34,14 +34,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "object.h"
 #include "screens.h"
 
-// OXT-Beyond: how many seconds the engine waits at a time for whatever comes next
-// (MCUIDC::wait). In a page nothing has to be done in between.
-#if defined(__EMSCRIPTEN__)
-const real8 kMCMaxWait = HUGE_VAL;
-#else
-const real8 kMCMaxWait = 60.0;
-#endif
-
 enum
 {
     DRAG_ACTION_MOVE_BIT = 0,
@@ -253,6 +245,19 @@ struct MCColorSpaceInfo
 
 typedef void *MCColorTransformRef;
 
+// Whether a picture of the screen has all that is there. On some systems it is for the user to
+// decide whether a program sees what is not a window of its own
+enum MCSnapshotOutcome : uint32_t
+{
+	kMCSnapshotOutcomeComplete,
+
+	// Only windows are in it that the program can see, and the user does not let it see the rest
+	kMCSnapshotOutcomeNotAllowed,
+
+	// The same, and there is no way to get the rest
+	kMCSnapshotOutcomeNotAvailable,
+};
+
 class MCMovingList : public MCDLlist
 {
 public:
@@ -421,8 +426,6 @@ public:
 
 	virtual bool hasfeature(MCPlatformFeature p_feature);
 
-	virtual void setstatus(MCStringRef status);
-
 	virtual Boolean open();
 	virtual Boolean close(Boolean force);
 
@@ -439,7 +442,6 @@ public:
 	virtual uint2 getmaxpoints();
 	virtual uint2 getvclass();
 	virtual uint2 getdepth();
-	virtual uint2 getrealdepth(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -527,7 +529,6 @@ public:
 
 	// Set the name of 'window' to the UTF-8 string 'newname'
 	virtual void setname(Window window, MCStringRef newname);
-	virtual void setcmap(MCStack *sptr);
 
 	virtual void sync(Window w);
 
@@ -536,11 +537,6 @@ public:
 	virtual void beep();
 
 	virtual void setinputfocus(Window window);
-
-	virtual void setgraphicsexposures(Boolean on, MCStack *sptr);
-	virtual void copyarea(Drawable source, Drawable dest, int2 depth,
-	                      int2 sx, int2 sy, uint2 sw, uint2 sh,
-	                      int2 dx, int2 dy, uint4 rop);
 
 	virtual MCColorTransformRef createcolortransform(const MCColorSpaceInfo& info);
 	virtual void destroycolortransform(MCColorTransformRef transform);
@@ -562,10 +558,23 @@ public:
 
 	virtual MCImageBitmap *snapshot(MCRectangle &r, uint4 window, MCStringRef displayname, MCPoint *size);
 
-	virtual void enablebackdrop(bool p_hard = false);
-	virtual void disablebackdrop(bool p_hard = false);
-	virtual void configurebackdrop(const MCColor& p_colour, MCPatternRef p_pattern, MCImage *p_badge);
+	// The same, for a script that wants the picture itself and not just a color of it, say:
+	// where the user decides what the program sees, they can be asked for it
+	virtual MCImageBitmap *snapshotforscript(MCRectangle &r, uint4 window, MCStringRef displayname, MCPoint *size, MCSnapshotOutcome& r_outcome);
+
+	// The backdrop, a colour or a picture behind all stacks: shown, taken away, and what it
+	// is. A stack's window is made one of its own by the last, or of nobody without it
+	virtual void enablebackdrop(void);
+	virtual void disablebackdrop(void);
+	virtual void configurebackdrop(const MCColor& p_colour, MCPatternRef p_pattern);
 	virtual void assignbackdrop(Window_mode p_mode, Window p_window);
+	// Another program comes to the front, or this one does again (the hideBackdrop); and the
+	// screen has another size
+	virtual void hidebackdrop(bool p_hide);
+	virtual void placebackdrop(void);
+
+	// This program comes to the front of the others, as the IDE does when it has started
+	virtual void bringprogramtofront(void);
 
 	virtual void hidemenu();
 	virtual void hidetaskbar();
@@ -629,7 +638,6 @@ public:
 	
 	virtual void clearIME(Window w);
     virtual void configureIME(int32_t x, int32_t y);
-	virtual void openIME();
 	virtual void activateIME(Boolean activate);
 	virtual void closeIME();
 
@@ -642,13 +650,6 @@ public:
 
 	virtual MCPrinter *createprinter(void);
 	virtual bool listprinters(MCStringRef& r_printers);
-
-	//
-
-	virtual int4 getsoundvolume(void);
-	virtual void setsoundvolume(int4 p_volume);
-	virtual void startplayingsound(IO_handle p_stream, MCObject *p_callback, bool p_next, int p_volume);
-	virtual void stopplayingsound(void);
 
 	//
 
@@ -703,7 +704,6 @@ public:
 	virtual int32_t getcursorextentbelowhotspot(void);
 	
 	virtual void getsystemappearance(MCSystemAppearance &r_appearance);
-	virtual void updatesystemappearance(void);
 
 	// OXT-Beyond: while p_force is true the appearance is light, whatever
 	// the system's is: getsystemappearance says so, and what is drawn takes
@@ -756,9 +756,6 @@ public:
 	void dropper(Window w, int2 mx, int2 my, MCColor *cptr);
 	bool parsecolor(MCStringRef p_string, MCColor& r_color);
 	Boolean parsecolor(MCStringRef s, MCColor& r_color, MCStringRef *cname);
-	Boolean parsecolors(const MCString &values, MCColor *colors,
-	                    char *cnames[], uint2 ncolors);
-	Boolean setcolors(const MCString &);
 	bool getcolornames(MCStringRef&);
 	void getpaletteentry(uint4 n, MCColor &c);
 
@@ -774,10 +771,6 @@ public:
 	void setlockmods(Boolean l)
 	{
 		lockmods = l;
-	}
-	Boolean getlockmods()
-	{
-		return lockmods;
 	}
 	void dodrop(MCStack *dropstack);
 
@@ -801,6 +794,25 @@ public:
         return background_pixel;
     }
 };
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The screen: the windows, the pointer, the messages that wait and what else the system
+// gives. It is the MCScreenDC of the platform, or an MCUIDC in an engine without windows.
+// All of the engine reads MCscreen. Only the functions here say which one it is.
+extern MCUIDC *const& MCscreen;
+
+void MCScreenInitialize(void);
+
+// Makes that of the platform and opens it, or one without windows. False if there is none
+bool MCScreenOpen(bool p_has_windows);
+
+// This one takes its place, and that is not closed
+void MCScreenReplace(MCUIDC *p_screen);
+
+// (The cursors go in between)
+void MCScreenClose(void);
+void MCScreenDelete(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 

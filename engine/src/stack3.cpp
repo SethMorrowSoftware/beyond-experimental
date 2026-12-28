@@ -54,7 +54,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 #include "util.h"
 #include "date.h"
-#include "objectstream.h"
 #include "mode.h"
 #include "redraw.h"
 #include "font.h"
@@ -62,6 +61,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "widget.h"
 
 #include "globals.h"
+#include "messagepath.h"
+#include "scriptresult.h"
+#include "currentstacks.h"
+#include "lockmessages.h"
 #include "inputstate.h"
 #include "templateobjects.h"
 #include "mctheme.h"
@@ -72,727 +75,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec.h"
 #include "graphics_util.h"
 
-#include "stackfileformat.h"
 #include "interface-settings.h"
-
-#define STACK_EXTRA_ORIGININFO (1U << 0)
-
-IO_stat MCStack::load_substacks(IO_handle stream, uint32_t version)
-{
-	IO_stat stat;
-
-	while (True)
-	{
-		uint1 type;
-		if ((stat = IO_read_uint1(&type, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		switch (type)
-		{
-		case OT_STACK:
-		case OT_ENCRYPT_STACK:
-			{
-				MCStack *newstk = nil;
-				/* UNCHECKED */ MCStackSecurityCreateStack(newstk);
-				newstk->setparent(this);
-				if ((stat = newstk->load(stream, version, type)) != IO_NORMAL)
-				{
-					delete newstk;
-					return checkloadstat(stat);
-				}
-				newstk->appendto(substacks);
-				
-				// MW-2011-08-09: [[ Groups ]] Make sure F_GROUP_SHARED is set
-				//   appropriately.
-				newstk -> checksharedgroups();
-			}
-			break;
-		default:
-			MCS_seek_cur(stream, -1);
-			return IO_NORMAL;
-		}
-	}
-	return IO_NORMAL;
-}
-
-IO_stat MCStack::extendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_remaining)
-{
-	IO_stat t_stat;
-	t_stat = IO_NORMAL;
-
-	// MW-2013-03-28: Read the legacy origininfo section - this isn't generated in
-	//   6.0+ stackfiles.
-	if (p_remaining > 0)
-	{
-		uint4 t_flags, t_length, t_header_length;
-		t_stat = checkloadstat(p_stream . ReadTag(t_flags, t_length, t_header_length));
-
-		if (t_stat == IO_NORMAL)
-			t_stat = checkloadstat(p_stream . Mark());
-
-		uint32_t t_origin_info;
-		if (t_stat == IO_NORMAL && (t_flags & STACK_EXTRA_ORIGININFO))
-			t_stat = checkloadstat(p_stream . ReadU32(t_origin_info));
-
-		if (t_stat == IO_NORMAL)
-			t_stat = checkloadstat(p_stream . Skip(t_length));
-
-		if (t_stat == IO_NORMAL)
-			p_remaining -= t_length + t_header_length;
-	}
-
-	if (t_stat == IO_NORMAL)
-		t_stat = MCObject::extendedload(p_stream, p_version, p_remaining);
-
-	return t_stat;
-}
-
-IO_stat MCStack::load(IO_handle stream, uint32_t version)
-{
-	MCUnreachableReturn(IO_ERROR);
-}
-
-IO_stat MCStack::load(IO_handle stream, uint32_t version, uint1 type)
-{
-	IO_stat stat;
-	
-	// FG-2013-09-20 [[ Bugfix 10846 ]]
-	// Community edition cannot read encrypted stacks
-	if (type != OT_STACK)
-	{
-		if (MCresult->isclear() && type == OT_ENCRYPT_STACK)
-			MCresult->sets("Encrypted stacks cannot be opened in Community Edition");
-		return IO_ERROR;
-	}
-	
-	uint32_t t_reserved = 0;
-	
-	if ((stat = MCObject::load(stream, version)) != IO_NORMAL)
-		return checkloadstat(stat);
-	if ((stat = IO_read_uint4(&t_reserved, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	
-	stat = load_stack(stream, version);
-	
-	return checkloadstat(stat);
-}
-
-IO_stat MCStack::load_stack(IO_handle stream, uint32_t version)
-{
-	IO_stat stat;
-	
-//---- 2.7+:
-//  . F_OPAQUE now valid - default true
-	if (version < kMCStackFileFormatVersion_2_7)
-	{
-		flags |= F_OPAQUE;
-	}
-//----
-
-	if (IO_is_other_charset())
-		state |= CS_TRANSLATED;
-	if ((stat = IO_read_uint4(&iconid, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	if (version > kMCStackFileFormatVersion_1_0)
-	{
-		if (flags & F_TITLE)
-		{
-			// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-			if (version >= kMCStackFileFormatVersion_7_0)
-			{
-				if ((stat = IO_read_stringref_new(title, stream, true)) != IO_NORMAL)
-					return checkloadstat(stat);
-			}
-			else if (version >= kMCStackFileFormatVersion_5_5)
-			{
-				// MW-2012-03-04: [[ StackFile5500 ]] If the version is 5.5 or above, then the
-				//   stack title will be UTF-8 already.
-				if ((stat = IO_read_stringref_legacy_utf8(title, stream)) != IO_NORMAL)
-					return checkloadstat(stat);
-			}
-			else
-			{
-				// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv < 5500, then legacy string
-				if ((stat = IO_read_stringref_legacy(title, stream, false)) != IO_NORMAL)
-					return checkloadstat(stat);
-			}
-		}
-		if (flags & F_DECORATIONS)
-		{
-			if ((stat = IO_read_uint2(&decorations, stream)) != IO_NORMAL)
-				return checkloadstat(stat);
-			if (!(decorations & WD_WDEF) && decorations & WD_SHAPE)
-				if ((stat = IO_read_uint4(&windowshapeid, stream)) != IO_NORMAL)
-					return checkloadstat(stat);
-		}
-	}
-	else
-		flags &= ~(F_TITLE | F_DECORATIONS);
-	if (version < kMCStackFileFormatVersion_2_3)
-		flags &= ~(F_SHOW_BORDER | F_3D | F_OPAQUE | F_FORMAT_FOR_PRINTING);
-	if (flags & F_RESIZABLE)
-	{
-		if ((stat = IO_read_uint2(&minwidth, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if ((stat = IO_read_uint2(&minheight, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if ((stat = IO_read_uint2(&maxwidth, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if ((stat = IO_read_uint2(&maxheight, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if (maxwidth == 1280 && maxheight == 1024)
-			maxwidth = maxheight = MAXUINT2;
-	}
-	
-	// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-	if ((stat = IO_read_stringref_new(externalfiles, stream, version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
-		return checkloadstat(stat);
-	
-	if (version > kMCStackFileFormatVersion_1_3)
-	{
-		if ((stat = MCLogicalFontTableLoad(stream, version)) != IO_NORMAL)
-			return checkloadstat(stat);
-
-		// MW-2012-02-17: [[ LogFonts ]] Now we have a fonttable, we can resolve the
-		//   stack's font attrs.
-		if (getflag(F_FONT))
-		{
-			// MW-2012-02-19: [[ SplitTextAttrs ]] Clearout the font flag now that we've
-			//   used it to determine whether to resolve font attrs or not.
-			flags &= ~F_FONT;
-			loadfontattrs(s_last_font_index);
-		}
-	}
-	
-	// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-	if (flags & F_STACK_FILES)
-	{
-		MCAutoStringRef sf;
-		if ((stat = IO_read_stringref_new(&sf, stream, version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
-			return checkloadstat(stat);
-		setstackfiles(*sf);
-		
-	}
-	
-	// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-	if (flags & F_MENU_BAR)
-	{
-		MCNameRef t_menubar;
-		if ((stat = IO_read_nameref_new(t_menubar, stream, version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
-			return checkloadstat(stat);
-		MCValueRelease(_menubar);
-		_menubar = t_menubar;
-	}
-	
-	if (flags & F_LINK_ATTS)
-	{
-		linkatts = new (nothrow) Linkatts;
-		memset(linkatts, 0, sizeof(Linkatts));
-		
-		// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-		if ((stat = IO_read_mccolor(linkatts->color, stream)) != IO_NORMAL
-		        || (stat = IO_read_stringref_new(linkatts->colorname, stream, version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
-			return checkloadstat(stat);
-		
-		// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-		if ((stat = IO_read_mccolor(linkatts->hilitecolor, stream)) != IO_NORMAL
-		        || (stat=IO_read_stringref_new(linkatts->hilitecolorname, stream, version >= kMCStackFileFormatVersion_7_0))!=IO_NORMAL)
-			return checkloadstat(stat);
-		
-		// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-		if ((stat = IO_read_mccolor(linkatts->visitedcolor, stream)) != IO_NORMAL
-		        || (stat=IO_read_stringref_new(linkatts->visitedcolorname, stream, version >= kMCStackFileFormatVersion_7_0))!=IO_NORMAL)
-			return checkloadstat(stat);
-
-        uint1 t_underline = 0;
-		if ((stat = IO_read_uint1(&t_underline, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-        linkatts->underline = (t_underline != 0);
-        
-        // for interface colors, empty name means unset whereas nil name means
-        // defer to rgb values. Therefore set values to nil if they are empty.
-        if (MCStringIsEmpty(linkatts -> colorname))
-        {
-            MCValueRelease(linkatts -> colorname);
-            linkatts -> colorname = nil;
-        }
-        
-        if (MCStringIsEmpty(linkatts -> hilitecolorname))
-        {
-            MCValueRelease(linkatts -> hilitecolorname);
-            linkatts -> hilitecolorname = nil;
-        }
-        
-        if (MCStringIsEmpty(linkatts -> visitedcolorname))
-        {
-            MCValueRelease(linkatts -> visitedcolorname);
-            linkatts -> visitedcolorname = nil;
-        }
-	}
-
-	if ((stat = loadpropsets(stream, version)) != IO_NORMAL)
-		return checkloadstat(stat);
-
-	mode_load();
-
-	// OXT-Beyond: before any of the stack's scripts can compile
-	loadhypertalkcompatible();
-
-	while (True)
-	{
-		uint1 type;
-		if ((stat = IO_read_uint1(&type, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		switch (type)
-		{
-		case OT_CARD:
-			{
-				MCCard *newcard = new (nothrow) MCCard;
-				newcard->setparent(this);
-				if ((stat = newcard->load(stream, version)) != IO_NORMAL)
-				{
-					delete newcard;
-					return checkloadstat(stat);
-				}
-				newcard->appendto(cards);
-				if (curcard == NULL)
-					curcard = cards;
-			}
-			break;
-		case OT_GROUP:
-			{
-				MCGroup *newgroup = new (nothrow) MCGroup;
-				newgroup->setparent(this);
-				if ((stat = newgroup->load(stream, version)) != IO_NORMAL)
-				{
-					delete newgroup;
-					return checkloadstat(stat);
-				}
-				MCControl *newcontrol = newgroup;
-				newcontrol->appendto(controls);
-			}
-			break;
-		case OT_BUTTON:
-			{
-				MCButton *newbutton = new (nothrow) MCButton;
-				newbutton->setparent(this);
-				if ((stat = newbutton->load(stream, version)) != IO_NORMAL)
-				{
-					delete newbutton;
-					return checkloadstat(stat);
-				}
-				MCControl *cptr = (MCControl *)newbutton;
-				cptr->appendto(controls);
-			}
-			break;
-		case OT_FIELD:
-			{
-				MCField *newfield = new (nothrow) MCField;
-				newfield->setparent(this);
-				if ((stat = newfield->load(stream, version)) != IO_NORMAL)
-				{
-					delete newfield;
-					return checkloadstat(stat);
-				}
-				MCControl *cptr = (MCControl *)newfield;
-				cptr->appendto(controls);
-			}
-			break;
-		case OT_IMAGE:
-			{
-				MCImage *newimage = new (nothrow) MCImage;
-				newimage->setparent(this);
-				if ((stat = newimage->load(stream, version)) != IO_NORMAL)
-				{
-					delete newimage;
-					return checkloadstat(stat);
-
-				}
-				MCControl *cptr = (MCControl *)newimage;
-				cptr->appendto(controls);
-			}
-			break;
-		case OT_SCROLLBAR:
-			{
-				MCScrollbar *newscrollbar = new (nothrow) MCScrollbar;
-				newscrollbar->setparent(this);
-				if ((stat = newscrollbar->load(stream, version)) != IO_NORMAL)
-				{
-					delete newscrollbar;
-					return checkloadstat(stat);
-				}
-				newscrollbar->appendto(controls);
-			}
-			break;
-		case OT_GRAPHIC:
-			{
-				MCGraphic *newgraphic = new (nothrow) MCGraphic;
-				newgraphic->setparent(this);
-				if ((stat = newgraphic->load(stream, version)) != IO_NORMAL)
-				{
-					delete newgraphic;
-					return checkloadstat(stat);
-				}
-				newgraphic->appendto(controls);
-			}
-			break;
-		case OT_PLAYER:
-			{
-				MCPlayer *newplayer = new (nothrow) MCPlayer;
-				newplayer->setparent(this);
-				if ((stat = newplayer->load(stream, version)) != IO_NORMAL)
-				{
-					delete newplayer;
-					return checkloadstat(stat);
-				}
-				MCControl *cptr = (MCControl *)newplayer;
-				cptr->appendto(controls);
-			}
-			break;
-		case OT_MCEPS:
-			{
-				MCEPS *neweps = new (nothrow) MCEPS;
-				neweps->setparent(this);
-				if ((stat = neweps->load(stream, version)) != IO_NORMAL)
-				{
-					delete neweps;
-					return checkloadstat(stat);
-				}
-				neweps->appendto(controls);
-			}
-			break;
-        case OT_WIDGET:
-            {
-                MCWidget *newwidget = new (nothrow) MCWidget;
-                newwidget->setparent(this);
-                if ((stat = newwidget->load(stream, version)) != IO_NORMAL)
-                {
-                    delete newwidget;
-                    return checkloadstat(stat);
-                }
-                newwidget->appendto(controls);
-            }
-            break;
-		case OT_MAGNIFY:
-			{
-				MCMagnify *newmag = new (nothrow) MCMagnify;
-				newmag->setparent(this);
-				if ((stat = newmag->load(stream, version)) != IO_NORMAL)
-				{
-					delete newmag;
-					return checkloadstat(stat);
-				}
-				newmag->appendto(controls);
-			}
-			break;
-		case OT_COLORS:
-			{
-				MCColors *newcolors = new (nothrow) MCColors;
-				newcolors->setparent(this);
-				if ((stat = newcolors->load(stream, version)) != IO_NORMAL)
-				{
-					delete newcolors;
-					return checkloadstat(stat);
-				}
-				newcolors->appendto(controls);
-			}
-			break;
-		case OT_AUDIO_CLIP:
-			{
-				MCAudioClip *newaclip = new (nothrow) MCAudioClip;
-				newaclip->setparent(this);
-				if ((stat = newaclip->load(stream, version)) != IO_NORMAL)
-				{
-					delete newaclip;
-					return checkloadstat(stat);
-				}
-				newaclip->appendto(aclips);
-			}
-			break;
-		case OT_VIDEO_CLIP:
-			{
-				MCVideoClip *newvclip = new (nothrow) MCVideoClip;
-				newvclip->setparent(this);
-				if ((stat = newvclip->load(stream, version)) != IO_NORMAL)
-				{
-					delete newvclip;
-					return checkloadstat(stat);
-				}
-				newvclip->appendto(vclips);
-			}
-			break;
-		default:
-            MCS_seek_cur(stream, -1);
-
-            // IM-2013-09-30: [[ FullscreenMode ]] ensure old_rect is initialized for fullscreen stacks
-            old_rect = rect;
-
-            // OXT-Beyond: a stack with no card gets one from the template
-            //   card, as the engine gives one where it first needs a card
-            //   (getchild, open). The engine always writes a card, so only
-            //   a damaged file has none, and its controls then had no card
-            //   to be on: anything that went through the current card
-            //   before that (the number of controls of the stack, this
-            //   background, saving it) went through none, and the engine
-            //   crashed (a fuzzed stack file, December 2026:
-            //   tests/lcs-input-files/damaged-stacks/no-card.livecode).
-            if (cards == nil)
-            {
-                curcard = cards = MCTemplatesGetCard()->clone(False, False);
-                cards->setparent(this);
-            }
-
-            return IO_NORMAL;
-		}
-	}
-}
-
-IO_stat MCStack::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
-{
-	uint32_t t_size, t_flags;
-	t_size = 0;
-	t_flags = 0;
-
-	// The extended data area for a stack is:
-	//    taginfo tag
-	//    if origininfo then
-	//      uint32_t origin_info
-
-	// MW-2013-03-28: The origininfo is no longer emitted into the stackfile as it
-	//   serves no purpose. (There used to be code emitting it here!)
-
-	IO_stat t_stat;
-	t_stat = p_stream . WriteTag(t_flags, t_size);
-	if (t_stat == IO_NORMAL)
-		t_stat = MCObject::extendedsave(p_stream, p_part, p_version);
-
-	return t_stat;
-}
-
-IO_stat MCStack::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
-{
-	IO_stat stat;
-	
-	// MW-2012-02-17: [[ LogFonts ]] Build the logical font table for the stack and
-	//   its children.
-	MCLogicalFontTableBuild(this, 0, p_version);
-
-	if (editing != NULL)
-		stopedit();
-	
-	if (linkatts != NULL)
-		flags |= F_LINK_ATTS;
-	else
-		flags &= ~F_LINK_ATTS;
-	
-	if (!MCStringIsEmpty(title))
-		flags |= F_TITLE;
-	else
-		flags &= ~F_TITLE;
-
-	// MW-2013-03-28: Make sure we never save a stack with F_CANT_STANDALONE set.
-	flags &= ~F_CANT_STANDALONE;
-	
-//---- 2.7+:
-//  . F_OPAQUE now valid -  previous versions must be true
-	uint4 t_old_flags;
-	if (p_version < kMCStackFileFormatVersion_2_7)
-	{
-		t_old_flags = flags;
-		flags |= F_OPAQUE;
-	}
-//----
-	
-	// Store the current rect, fetching the old_rect if fullscreen.
-	MCRectangle t_rect_to_restore;
-	t_rect_to_restore = rect;
-	if (is_fullscreen())
-		rect = old_rect;
-
-	if ((stat = IO_write_uint1(OT_STACK, stream)) != IO_NORMAL)
-		return stat;
-
-	// MW-2009-06-30: We always write out an extended data block for the
-	//   stack as we always want to store the full origin info.
-	// MW-2011-09-12: [[ MacScroll ]] As the scroll is a transient thing,
-	//   we don't want to apply it to the rect that we save, so temporarily
-	//   adjust around object save. 
-	rect . height += getscroll();
-	stat = MCObject::save(stream, p_part, true, p_version);
-	rect = t_rect_to_restore;
-	if (stat != IO_NORMAL)
-		return stat;
-	
-	// MW-2013-11-20: [[ UnicodeFileFormat ]] These are for backwards compatibility
-	//   so legacy.
-	if ((stat = IO_write_cstring_legacy(NULL, stream, 2)) != IO_NORMAL)
-		return stat;
-	if ((stat = IO_write_cstring_legacy(NULL, stream, 2)) != IO_NORMAL)
-		return stat;
-
-//---- 2.7+:
-	if (p_version < kMCStackFileFormatVersion_2_7)
-	{
-		flags = t_old_flags;
-	}
-//
-	
-	stat = save_stack(stream, p_part, p_force_ext, p_version);
-	
-	return stat;
-}
-
-IO_stat MCStack::save_stack(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
-{
-	IO_stat stat;
-	
-	if ((stat = IO_write_uint4(iconid, stream)) != IO_NORMAL)
-		return stat;
-	if (flags & F_TITLE)
-	{
-		// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-		if (p_version >= kMCStackFileFormatVersion_7_0)
-		{
-			if ((stat = IO_write_stringref_new(title, stream, true)) != IO_NORMAL)
-				return stat;
-		}
-		else if (p_version >= kMCStackFileFormatVersion_5_5)
-		{
-			// MW-2012-03-04: [[ StackFile5500 ]] If the stackfile version is 5.5, then
-			//   write out UTF-8 directly.
-			if ((stat = IO_write_stringref_legacy_utf8(title, stream)) != IO_NORMAL)
-				return stat;
-		}
-		else
-        {
-            if ((stat = IO_write_stringref_legacy(title, stream, false)) != IO_NORMAL)
-				return stat;
-		}
-	}
-	if (flags & F_DECORATIONS)
-	{
-		if ((stat = IO_write_uint2(decorations, stream)) != IO_NORMAL)
-			return stat;
-		if (!(decorations & WD_WDEF) && decorations & WD_SHAPE)
-			if ((stat = IO_write_uint4(windowshapeid, stream)) != IO_NORMAL)
-				return stat;
-	}
-	if (flags & F_RESIZABLE)
-	{
-		if ((stat = IO_write_uint2(minwidth, stream)) != IO_NORMAL)
-			return stat;
-		if ((stat = IO_write_uint2(minheight, stream)) != IO_NORMAL)
-			return stat;
-		if ((stat = IO_write_uint2(maxwidth, stream)) != IO_NORMAL)
-			return stat;
-		if ((stat = IO_write_uint2(maxheight, stream)) != IO_NORMAL)
-			return stat;
-    }
-	
-	// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-    if ((stat = IO_write_stringref_new(externalfiles, stream, p_version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
-		return stat;
-
-	// MW-2012-02-17: [[ LogFonts ]] Save the stack's logical font table.
-	if ((stat = MCLogicalFontTableSave(stream, p_version)) != IO_NORMAL)
-		return stat;
-	
-	// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-	if (flags & F_STACK_FILES)
-	{
-		MCAutoStringRef t_sf;
-		if (!getstackfiles(&t_sf))
-			return IO_ERROR;
-		if ((stat = IO_write_stringref_new(*t_sf, stream, p_version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
-			return stat;
-	}
-	
-	// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-	if (flags & F_MENU_BAR)
-		if ((stat = IO_write_nameref_new(_menubar, stream, p_version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
-			return stat;
-	
-	if (flags & F_LINK_ATTS)
-	{
-        // linkatts color names may be nil.
-        
-		// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-        if ((stat = IO_write_mccolor(linkatts->color, stream)) != IO_NORMAL
-            || (stat = IO_write_stringref_new(linkatts->colorname != nil ? linkatts->colorname : kMCEmptyString, stream, p_version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
-			return stat;
-		
-		// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-        if ((stat = IO_write_mccolor(linkatts->hilitecolor, stream)) != IO_NORMAL
-                || (stat=IO_write_stringref_new(linkatts->hilitecolorname != nil ? linkatts->hilitecolorname : kMCEmptyString, stream, p_version >= kMCStackFileFormatVersion_7_0))!=IO_NORMAL)
-			return stat;
-		
-		// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-        if ((stat = IO_write_mccolor(linkatts->visitedcolor, stream)) != IO_NORMAL
-                || (stat=IO_write_stringref_new(linkatts->visitedcolorname != nil ? linkatts->visitedcolorname : kMCEmptyString, stream, p_version >= kMCStackFileFormatVersion_7_0))!=IO_NORMAL)
-			return stat;
-		
-		if ((stat = IO_write_uint1(linkatts->underline, stream)) != IO_NORMAL)
-			return stat;
-	}
-	if ((stat = savepropsets(stream, p_version)) != IO_NORMAL)
-		return stat;
-	if (cards != NULL)
-	{
-		MCCard *cptr = cards;
-		do
-		{
-			if ((stat = cptr->save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
-				return stat;
-			cptr = (MCCard *)cptr->next();
-		}
-		while (cptr != cards);
-	}
-	if (controls != NULL)
-	{
-		MCControl *cptr = controls;
-		do
-		{
-			if ((stat = cptr->save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
-				return stat;
-			cptr = (MCControl *)cptr->next();
-		}
-		while (cptr != controls);
-	}
-	if (aclips != NULL)
-	{
-		MCAudioClip *acptr = aclips;
-		do
-		{
-			if ((stat = acptr->save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
-				return stat;
-			acptr = (MCAudioClip *)acptr->next();
-		}
-		while (acptr != aclips);
-	}
-	if (vclips != NULL)
-	{
-		MCVideoClip *vptr = vclips;
-		do
-		{
-			if ((stat = vptr->save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
-				return stat;
-			vptr = (MCVideoClip *)vptr->next();
-		}
-		while (vptr != vclips);
-	}
-	if (substacks != NULL)
-	{
-		MCStack *sptr = substacks;
-		do
-		{
-			if ((stat = sptr->save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
-				return stat;
-			sptr = (MCStack *)sptr->nptr;
-		}
-		while (sptr != substacks);
-	}
-
-	return IO_NORMAL;
-}
 
 // I don't think this gets called from anywhere...
 Exec_stat MCStack::resubstack(MCStringRef p_data)
@@ -1052,7 +335,7 @@ MCObject *MCStack::getAVid(Chunk_term type, uint4 inid)
 	{
 		if (tobj->getid() == inid)
 			return tobj;
-		tobj = (MCControl *)tobj->next();
+		tobj = tobj->next();
 	}
 	while (tobj != objs);
 	return NULL;
@@ -1091,7 +374,7 @@ bool MCStack::getAVname(Chunk_term type, MCNameRef p_name, MCObject*& r_object)
 			r_object = tobj;
             return true;
         }
-		tobj = (MCControl *)tobj->next();
+		tobj = tobj->next();
 	}
 	while (tobj != objs);
 	return false;
@@ -1106,10 +389,11 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 	Boolean abort = False;
 
 	if (editing != NULL && card != curcard)
-		stopedit();
+		leaveedit();
 	if (!opened)
 	{
 		curcard = card;
+		m_own_card = nil;
 		return ES_NORMAL;
 	}
 
@@ -1123,7 +407,7 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 	MCRedrawLockScreen();
     
 	MCCard *oldcard = curcard;
-	Boolean oldlock = MClockmessages;
+	bool oldlock = MCMessagesAreLocked();
 
 	// A handler of the messages below may delete the stack or one of the cards
 	MCObjectKeeper t_keeper(this);
@@ -1168,16 +452,21 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 		}
 
 		if (dynamic && flags & F_DYNAMIC_PATHS)
-			MCdynamiccard = card;
+			MCMessagePathSetDynamicCard(card);
 		
 		MCscreen->cancelmessageobject(curcard, MCM_idle);
 		uint2 oldscroll = getscroll();
+		// OXT-Beyond: (the open one, when the stack was only looking at oldcard.
+		// It can be the very card that the stack goes to)
+		MCCard *t_open_card = getowncard();
+		m_own_card = nil;
 		curcard = card;
 
 		// MW-2012-02-01: [[ Bug 9966 ]] Make sure we open the new card *then* close
 		//   the old card. This prevents any shared groups being closed then opened
 		//   again - in particular, players will keep playing.
-		curcard->open();
+		if (t_open_card != card)
+			curcard->open();
 		
         
 		// Commit any in-progress paint edit before closing the old card.
@@ -1189,7 +478,8 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 
 		// MW-2011-11-23: [[ Bug ]] Close the old card here to ensure no players
 		//   linger longer than they should.
-		oldcard -> close();
+		if (t_open_card != card)
+			t_open_card -> close();
 		
 		// (A handler of its last messages may have deleted the stack)
 		if (isdeleted())
@@ -1249,7 +539,7 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 			}
 		}
         
-		MClockmessages = True;
+		MCMessagesSetLocked(true);
 
 		if (mode == WM_TOP_LEVEL || mode == WM_TOP_LEVEL_LOCKED)
 		{
@@ -1276,7 +566,7 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 
 		if (card != oldcard)
 		{
-			MClockmessages = oldlock;
+			MCMessagesSetLocked(oldlock);
  
 			// MW-2008-10-31: [[ ParentScripts ]] Send openControl appropriately
 			if (curcard -> openbackgrounds(false, oldcard) == ES_ERROR
@@ -1303,7 +593,7 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 	else
 		effectrect(curcard->getrect(), abort);
 
-	MClockmessages = oldlock;
+	MCMessagesSetLocked(oldlock);
 	if (oldcard != NULL && oldcard != curcard)
 	{
 		// MW-2008-10-31: [[ ParentScripts ]] Send openControl appropriately
@@ -1497,8 +787,11 @@ void MCStack::appendaclip(MCAudioClip *aptr)
 void MCStack::removeaclip(MCAudioClip *aptr)
 {
     // AL-2014-11-27: [[ NewIdeMEssages ]] Send deleteAudioclip message
-    aptr->message(MCM_delete_audioclip);
-	aptr->remove(aclips);
+    if (MCObjectDeletion::sends(aptr, MCM_delete_audioclip))
+        aptr->message(MCM_delete_audioclip);
+    // OXT-Beyond: (a handler of it may have deleted the clip)
+    if (!aptr->isdeleted())
+        aptr->remove(aclips);
 }
 
 void MCStack::appendvclip(MCVideoClip *vptr)
@@ -1514,8 +807,11 @@ void MCStack::appendvclip(MCVideoClip *vptr)
 void MCStack::removevclip(MCVideoClip *vptr)
 {
     // AL-2014-11-27: [[ NewIdeMEssages ]] Send deleteVideoclip message
-    vptr->message(MCM_delete_videoclip);
-	vptr->remove(vclips);
+    if (MCObjectDeletion::sends(vptr, MCM_delete_videoclip))
+        vptr->message(MCM_delete_videoclip);
+    // OXT-Beyond: (a handler of it may have deleted the clip)
+    if (!vptr->isdeleted())
+        vptr->remove(vclips);
 }
 
 void MCStack::appendcontrol(MCControl *optr)
@@ -1689,15 +985,40 @@ void MCStack::appendcard(MCCard *cptr)
 	cptr->message(MCM_new_card);
 }
 
+void MCStack::lookatcard(MCCard *p_card)
+{
+	if (m_own_card == nil)
+		m_own_card = curcard;
+	curcard = p_card;
+	if (curcard == m_own_card)
+		m_own_card = nil;
+}
+
+void MCStack::stoplooking(void)
+{
+	curcard = getowncard();
+	m_own_card = nil;
+}
+
 void MCStack::removecard(MCCard *cptr)
 {
+	// OXT-Beyond: (the card that the stack is at, while it looks at another one)
+	if (m_own_card == cptr)
+		stoplooking();
+
+	// A handler of closeCard or deleteCard may have started to edit a group. While it is
+	// edited the cards are the saved ones
+	MCObjectKeeper t_keeper(this);
+	stopeditof(cptr);
+	if (cptr->isdeleted())
+		return;
 	if (state & CS_IGNORE_CLOSE)
 	{
 		// The stack is closing, and of its cards only the current one is open
 		if (curcard == cptr)
 			curcard = cptr->next();
 		cptr->close();
-		cptr->remove(cards);
+		cptr->remove(editing != NULL ? savecards : cards);
 		if (cards == NULL)
 		{
 			cards = curcard = MCTemplatesGetCard()->clone(False, False);
@@ -1710,22 +1031,27 @@ void MCStack::removecard(MCCard *cptr)
 			setcard(cptr->next(), True, False);
 		// If there is no other, an empty one takes its place. When a handler
 		// deletes that one, too, the next comes without a message.
-		for (int i = 0; i < 2 && curcard == cptr; i++)
+		for (int i = 0; i < 2; i++)
 		{
+			// (One of preOpenCard may have gone back to it, or edit a group)
+			stopeditof(cptr);
+			if (curcard != cptr)
+				break;
 			MCCard *newcard = MCTemplatesGetCard()->clone(False, False);
 			newcard->setparent(this);
 			newcard->appendto(cards);
-			Boolean t_old_lock = MClockmessages;
-			if (i > 0)
-				MClockmessages = True;
-			setcard(newcard, True, False);
-			if (i > 0)
-				MClockmessages = t_old_lock;
+			if (i == 0)
+				setcard(newcard, True, False);
+			else
+			{
+				MCMessagesLocked t_locked;
+				setcard(newcard, True, False);
+			}
 		}
 		// (A handler may have deleted this one before)
 		if (cptr->isdeleted())
 			return;
-		cptr->remove(cards);
+		cptr->remove(editing != NULL ? savecards : cards);
 		dirtywindowname();
 	}
 	MCRecentCardsForgetCard(cptr);
@@ -1886,8 +1212,6 @@ void MCStack::createmenu(MCControl *nc, uint2 width, uint2 height)
 				curcard->setsprop(P_3D, MCSTR(MCfalsestring));
 		}
 	
-	MCWidgetInfo wmenu;
-	wmenu.type = WTHEME_TYPE_MENU;
 	if ( nc->gettype() != CT_FIELD && (MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEWIN))
 	{
 		uint2 i;
@@ -1896,25 +1220,25 @@ void MCStack::createmenu(MCControl *nc, uint2 width, uint2 height)
 		if  (!tparent->getcindex(DI_BACK, i) && !tparent->getpindex(DI_BACK,i))
         {
             MCAutoStringRef colorbuf;
-            MCThemeGetCurrent()->getthemecolor(wmenu, WCOLOR_BACK, &colorbuf);
+            MCThemeGetCurrent()->getmenucolor(WCOLOR_BACK, &colorbuf);
 			setsprop(P_BACK_COLOR, *colorbuf);
         }
 		if  (!tparent->getcindex(DI_BORDER, i) && !tparent->getpindex(DI_BORDER,i))
         {
             MCAutoStringRef colorbuf;
-            MCThemeGetCurrent()->getthemecolor(wmenu, WCOLOR_BORDER, &colorbuf);
+            MCThemeGetCurrent()->getmenucolor(WCOLOR_BORDER, &colorbuf);
 			setsprop(P_BORDER_COLOR, *colorbuf);
         }
 		if  (!tparent->getcindex(DI_FORE, i) && !tparent->getpindex(DI_FORE,i))
         {
             MCAutoStringRef colorbuf;
-            MCThemeGetCurrent()->getthemecolor(wmenu, WCOLOR_TEXT, &colorbuf);
+            MCThemeGetCurrent()->getmenucolor(WCOLOR_TEXT, &colorbuf);
 			setsprop(P_FORE_COLOR, *colorbuf);
         }
 		if  (!tparent->getcindex( DI_HILITE, i) && !tparent->getpindex( DI_HILITE,i))
         {
             MCAutoStringRef colorbuf;
-            MCThemeGetCurrent()->getthemecolor(wmenu, WCOLOR_HILIGHT, &colorbuf);
+            MCThemeGetCurrent()->getmenucolor(WCOLOR_HILIGHT, &colorbuf);
 			setsprop(P_HILITE_COLOR, *colorbuf);
         }
 	}
@@ -2122,61 +1446,198 @@ void MCStack::flip(uint2 count)
 	// (openxtalk.org p=25427)
 }
 
+// OXT-Beyond: "sort cards by", "mark cards where" and "find" look at one card
+//   of a stack after the other as if the stack was at it: "this card" is that
+//   card then, and "field 1" its field. What they look for can come from a
+//   function of the script, and that can delete cards or make some, go to
+//   another card, or close or delete the stack. So this goes through the cards
+//   that there were at the beginning, leaves out those that are gone, and has
+//   the stack at its own card again at the end.
+class MCStackCardsWalk
+{
+public:
+	MCStackCardsWalk(MCStack *p_stack, MCCard *p_first)
+		: m_stack(p_stack), m_keeper(p_stack), m_own_card(p_stack -> curcard),
+		  m_is_inner(p_stack -> m_own_card != nil), m_editing(p_stack -> editing),
+		  m_next(0), m_is_finished(false)
+	{
+		if (p_first == nil)
+			return;
+		MCCard *t_card = p_first;
+		do
+		{
+			m_cards . emplace_back(t_card);
+			t_card = t_card -> next();
+		}
+		while (t_card != p_first);
+	}
+
+	~MCStackCardsWalk(void)
+	{
+		Finish();
+	}
+
+	// Look at the next card. False when there is none, or no stack any more.
+	bool Next(void)
+	{
+		while (!m_stack -> isdeleted() && m_next < m_cards . size())
+			if (m_cards[m_next++] . IsValid())
+			{
+				m_stack -> lookatcard(m_cards[m_next - 1] . Get());
+				return true;
+			}
+		return false;
+	}
+
+	// The number of the card that is looked at, and the card with a number: nil
+	// when it is gone.
+	uindex_t GetNumber(void) const
+	{
+		return m_next - 1;
+	}
+
+	MCCard *GetCard(uindex_t p_number) const
+	{
+		if (m_stack -> isdeleted() || !m_cards[p_number] . IsValid())
+			return nil;
+		return m_cards[p_number] . Get();
+	}
+
+	// Whether the stack has another card now than at the beginning.
+	bool IsAway(void) const
+	{
+		return !m_own_card . IsValid() || m_stack -> curcard != m_own_card . Get();
+	}
+
+	// Have the stack at its own card again.
+	void Finish(void);
+
+private:
+	MCStackCardsWalk(const MCStackCardsWalk&);
+	MCStackCardsWalk& operator = (const MCStackCardsWalk&);
+
+	MCStack *m_stack;
+	MCObjectKeeper m_keeper;
+	MCCardHandle m_own_card;
+	bool m_is_inner;
+	MCGroup *m_editing;
+	std::vector<MCCardHandle> m_cards;
+	uindex_t m_next;
+	bool m_is_finished;
+};
+
+void MCStackCardsWalk::Finish(void)
+{
+	if (m_is_finished)
+		return;
+	m_is_finished = true;
+
+	// (A card that is gone, or was put away when a group began to be edited, is
+	// not one to go back to)
+	if (m_stack -> isdeleted())
+		return;
+	if (!m_own_card . IsValid() || m_stack -> editing != m_editing)
+	{
+		m_stack -> stoplooking();
+		return;
+	}
+
+	// The function that began another walk is still looking at this card
+	if (m_is_inner)
+	{
+		m_stack -> lookatcard(m_own_card . Get());
+		return;
+	}
+
+	// When a function went to another card, the stack comes back without a message
+	MCCard *t_open_card = m_stack -> getowncard();
+	m_stack -> curcard = m_own_card . Get();
+	m_stack -> m_own_card = nil;
+	if (!m_stack -> opened || t_open_card == m_stack -> curcard)
+		return;
+	m_stack -> curcard -> open();
+	t_open_card -> close();
+	if (m_stack -> isdeleted())
+		return;
+	m_stack -> updatecardsize();
+	m_stack -> dirtyall();
+	m_stack -> dirtywindowname();
+}
+
 bool MCStack::sort(MCExecContext &ctxt, Sort_type dir, Sort_type form,
                         MCExpression *by, Boolean marked)
 {
 	if (by == NULL)
 		return false;
-	if (editing != NULL)
-		stopedit();
+	// OXT-Beyond: (the templateStack has no cards, and this never ended)
+	if (cards == NULL)
+		return false;
+	leaveedit();
 
-	MCStack *olddefault = MCdefaultstackptr;
-	MCdefaultstackptr = this;
-	MCCard *cptr = curcard;
+	MCDefaultStackBefore t_default_before;
+	MCDefaultStackSet(this);
+	MCStackCardsWalk t_walk(this, curcard);
 	MCAutoArrayZeroedNonPod<MCSortnode> items;
 	uint4 nitems = 0;
-	MCerrorlock++;
     
     extern void MCStringsSortAddItem(MCExecContext &ctxt, MCSortnode *items, uint4 &nitems, int form, MCValueRef p_input, MCExpression *by, MCErrorKeyCapture *p_capture);
     extern void MCStringsSort(MCSortnode *p_items, uint4 nitems, Sort_type p_dir, Sort_type p_form, MCStringOptions p_options);
     
-	do
 	{
-		items.Extend(nitems + 1);
-		items[nitems].data = (void *)curcard;
-        
-        if (!marked || curcard->getmark())
-            MCStringsSortAddItem(ctxt, items . Ptr(), nitems, form, nil, by, nil);
-        else
-        {
-            if (form == ST_DATETIME || form == ST_NUMERIC)
-                /* UNCHECKED */ MCNumberCreateWithReal(-MAXREAL8, items[nitems].nvalue);
-            else if (form == ST_BINARY)
-                items[nitems] . dvalue = MCValueRetain(kMCEmptyData);
+		MCErrorsLocked t_locked;
+		while (t_walk.Next())
+		{
+			// OXT-Beyond: (the number of the card, as it can be deleted meanwhile)
+			items.Extend(nitems + 1);
+			items[nitems].data = (void *)(uintptr_t)t_walk.GetNumber();
+
+            if (!marked || curcard->getmark())
+            {
+                MCStringsSortAddItem(ctxt, items . Ptr(), nitems, form, nil, by, nil);
+
+                // OXT-Beyond: an error for this card (it has no such field) is not one
+                //   for the next. It stayed, so all cards after it counted as empty.
+                ctxt . IgnoreLastError();
+            }
             else
-                items[nitems] . svalue = MCValueRetain(kMCEmptyString);
-            // AL-2014-05-20: [[ Bug 12457 ]] Increment items when 'default' item is added
-            nitems++;
-        }
-		curcard = (MCCard *)curcard->next();
+            {
+                if (form == ST_DATETIME || form == ST_NUMERIC)
+                    /* UNCHECKED */ MCNumberCreateWithReal(-MAXREAL8, items[nitems].nvalue);
+                else if (form == ST_BINARY)
+                    items[nitems] . dvalue = MCValueRetain(kMCEmptyData);
+                else
+                    items[nitems] . svalue = MCValueRetain(kMCEmptyString);
+                // AL-2014-05-20: [[ Bug 12457 ]] Increment items when 'default' item is added
+                nitems++;
+            }
+		}
 	}
-	while (curcard != cptr);
-	MCerrorlock--;
+	t_walk.Finish();
+	leaveedit();
+	
+	// OXT-Beyond: (a function has deleted the stack, or the one from before)
+	t_default_before.giveback();
+	if (isdeleted())
+		return false;
+	
 	if (nitems > 1)
 		MCStringsSort(items . Ptr(), nitems, dir, form, ctxt . GetStringComparisonType());
 	MCCard *newcards = NULL;
 	uint4 i;
 	for (i = 0 ; i < nitems ; i++)
 	{
-		const MCCard *tcptr = (const MCCard *)items[i].data;
-		cptr = (MCCard *)tcptr;
+		MCCard *cptr = t_walk.GetCard((uindex_t)(uintptr_t)items[i].data);
+		if (cptr == nil)
+			continue;
 		cptr->remove(cards);
 		cptr->appendto(newcards);
 	}
+	// OXT-Beyond: (those that a function has made meanwhile stay behind them)
+	while (cards != NULL)
+		cards->remove(cards)->appendto(newcards);
 	cards = newcards;
 	setcard(cards, True, False);
 	dirtywindowname();
-	MCdefaultstackptr = olddefault;
     
     // SN-2014-03-21: [[ Bug 11953 ]] sort card of stack crashes
     // This function must discard a bad target expression error, since a -MAXREAL8/empty string  is provided in that case
@@ -2251,37 +1712,29 @@ Boolean MCStack::findone(MCExecContext &ctxt, Find_mode fmode,
 	{
 		MCObject *optr;
 		uint4 parid;
-		MCerrorlock++;
+		MCErrorsLocked t_locked;
 		// IM-2016-11-15: [[ Bug 14080 ]] Create new execcontext so errors in getobj don't affect subsequent evaluations
 		MCExecContext t_context(ctxt);
-		if (field->getobj(t_context, optr, parid, True))
+		if (field->getobj(t_context, optr, parid, True) && !isdeleted())
 		{
 			// IM-2016-11-14: [[ Bug 18666 ]] If the resolved object is not on the current card then don't search it.
 			if (parid != 0 && parid != curcard->getid())
-			{
-				MCerrorlock--;
 				return False;
-			}
 			
 			if (optr->gettype() == CT_FIELD)
 			{
 				MCField *searchfield = (MCField *)optr;
 				while (i < nstrings)
 					if (!searchfield->find(t_context, curcard->getid(), fmode, strings[i], firstword))
-					{
-						MCerrorlock--;
 						return False;
-					}
 					else
 					{
 						firstword = False;
 						i++;
 					}
-				MCerrorlock--;
 				return True;
 			}
 		}
-		MCerrorlock--;
 		return False;
 	}
 	else
@@ -2304,13 +1757,13 @@ void MCStack::find(MCExecContext &ctxt, Find_mode fmode,
 	MCStringRef *strings = NULL;
 	uindex_t nstrings;
 	breakstring(tofind, strings, nstrings, fmode);
-	MCCard *ocard = curcard;
 	MCFieldHandle oldfound(MCField::getfound());
 	Boolean firstcard = oldfound.IsValid();
 	
 	// A handler of the messages about the cards may delete the stack
 	MCObjectKeeper t_keeper(this);
-	do
+	MCStackCardsWalk t_walk(this, curcard);
+	while (t_walk.Next())
 	{
 		if (findone(ctxt, fmode, strings, nstrings, field, firstcard))
 		{
@@ -2320,11 +1773,12 @@ void MCStack::find(MCExecContext &ctxt, Find_mode fmode,
             MCMemoryDeleteArray(strings);
             
 			MCField *newfound = MCField::getfound();
-			if (curcard != ocard)
+			MCCard *newcard = curcard;
+			t_keeper.keep(newcard);
+			if (t_walk.IsAway())
 			{
-				MCCard *newcard = curcard;
-				curcard = ocard;
 				MCFieldHandle t_found = MCField::takefound();
+				t_walk.Finish();
 				setcard(newcard, True, False);
 				
 				// The handlers of the messages about the cards may have deleted the field, or
@@ -2338,9 +1792,12 @@ void MCStack::find(MCExecContext &ctxt, Find_mode fmode,
 				if (newfound != nil)
 					MCField::givebackfound(newfound);
 			}
-			if (newfound != nil && opened)
+			// (A handler of scrollbarDrag may go to another card, and the stack stays there.
+			// The card is not open when a function that "sort" or "mark" asks finds this.)
+			t_walk.Finish();
+			if (newfound != nil && newfound->getopened())
 				newfound->centerfound();
-			MCresult->clear(False);
+			MCScriptResultClear();
 			return;
 		}
 		firstcard = False;
@@ -2348,16 +1805,15 @@ void MCStack::find(MCExecContext &ctxt, Find_mode fmode,
 		if (oldfound.IsValid())
 			oldfound->clearfound();
 		oldfound = nil;
-		curcard = (MCCard *)curcard->next();
 	}
-	while (curcard != ocard);
-	curcard = ocard;
+	t_walk.Finish();
 	// MW-2011-08-17: [[ Redraw ]] Tell the stack to dirty all of itself.
-	dirtyall();
+	if (!isdeleted())
+		dirtyall();
     for (int i = 0 ; i < nstrings ; i++)
         MCValueRelease(strings[i]);
 	MCMemoryDeleteArray(strings);
-	MCresult->sets(MCnotfoundstring);
+	MCScriptResultSet(MCnotfoundstring);
 }
 
 void MCStack::markfind(MCExecContext &ctxt, Find_mode fmode,
@@ -2367,17 +1823,14 @@ void MCStack::markfind(MCExecContext &ctxt, Find_mode fmode,
 	MCStringRef *strings = NULL;
 	uindex_t nstrings;
 	breakstring(tofind, strings, nstrings, fmode);
-	MCCard *ocard = curcard;
-	do
-	{
+	MCStackCardsWalk t_walk(this, curcard);
+	while (t_walk.Next())
 		if (findone(ctxt, fmode, strings, nstrings, field, False))
 		{
 			MCField::forgetfound();
 			curcard->setmark(mark);
 		}
-		curcard = (MCCard *)curcard->next();
-	}
-	while (curcard != ocard);
+	t_walk.Finish();
     for (uint4 i = 0 ; i < nstrings ; i++)
         MCValueRelease(strings[i]);
 	MCMemoryDeleteArray(strings);
@@ -2398,22 +1851,25 @@ void MCStack::mark(MCExecContext& ctxt, MCExpression *p_where, bool p_mark)
 	}
 	else
 	{
-		MCCard *oldcard = curcard;
-		curcard = cards;
-		MCerrorlock++;
-		do
+		MCStackCardsWalk t_walk(this, cards);
+		MCErrorsLocked t_locked;
+		while (t_walk.Next())
 		{
             MCAutoBooleanRef t_condition;
             if (ctxt . EvalExprAsBooleanRef(p_where, EE_MARK_BADSTRING, &t_condition))
 			{
-                if (*t_condition == kMCTrue)
-					curcard->setmark(p_mark);
+				MCCard *t_card = t_walk.GetCard(t_walk.GetNumber());
+                if (*t_condition == kMCTrue && t_card != nil)
+					t_card->setmark(p_mark);
 			}
-			curcard = (MCCard *)curcard->next();
+            else
+            {
+                // OXT-Beyond: an error for this card (it has no such field) is not
+                //   one for the next. It stayed, so no card after it was marked.
+                ctxt . IgnoreLastError();
+            }
 		}
-		while (curcard != cards);
-		curcard = oldcard;
-		MCerrorlock--;
+		t_walk.Finish();
 	}
 }
 
@@ -2421,219 +1877,3 @@ const Linkatts *MCStack::getlinkatts()
 {
 	return linkatts != NULL ? linkatts : &MCInterfaceLinkSettings();
 }
-
-////////////////////////////////////////////////////////////////////////////////
-
-// MW-2009-01-28: [[ Inherited parentScripts ]]
-// This method returns false if there was not enough memory to complete the
-// resolution.
-bool MCStack::resolveparentscripts(void)
-{
-	// MW-2010-01-08: [[ Bug 8280 ]] Make sure the stack resolves its own behavior!
-	resolveparentscript();
-
-	if (cards != NULL)
-	{
-		MCCard *t_card;
-		t_card = cards;
-		do
-		{
-			if (!t_card -> resolveparentscript())
-				return false;
-			t_card = t_card -> next();
-		}
-		while(t_card != cards);
-	}
-
-	if (controls != NULL)
-	{
-		MCControl *t_control;
-		t_control = controls;
-		do
-		{
-			if (!t_control -> resolveparentscript())
-				return false;
-			t_control = t_control -> next();
-		}
-		while(t_control != controls);
-	}
-
-	if (substacks != NULL)
-	{
-		MCStack *t_substack;
-		t_substack = substacks;
-		do
-		{
-			if (!t_substack -> resolveparentscripts())
-				return false;
-			t_substack = t_substack -> next();
-		}
-		while(t_substack != substacks);
-	}
-
-	return true;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-struct MCGroupPlacementCount
-{
-	uint4 id;
-	uint4 count;
-	MCControl *group;
-};
-
-static int32_t MCGroupPlacementCountCompare(const void *a, const void *b)
-{
-	return ((MCGroupPlacementCount *)a) -> id - ((MCGroupPlacementCount *)b) -> id;
-}
-
-// MW-2011-08-09: [[ Groups ]] This method ensures that F_GROUP_SHARED is set
-//   appropriately on all shared groups. This process is run on every stack
-//   after load - note that it only ever *sets* F_GROUP_SHARED, it doesn't
-//   ever unset it.
-void MCStack::checksharedgroups(void)
-{
-	// No cards means nothing to do.
-	if (cards == nil || controls == nil)
-		return;
-
-	MCGroupPlacementCount *t_groups;
-	uint32_t t_group_count;
-	t_groups = nil;
-	t_group_count = 0;
-	
-	// First make a list of all the non-shared groups on the stack (we don't need
-	// to consider shared groups as we might be turning groups into sg's as a result
-	// of this method!).
-	MCControl *t_control;
-	t_control = controls;
-	do
-	{
-		if (t_control -> gettype() == CT_GROUP && !static_cast<MCGroup *>(t_control) -> isshared())
-        {
-			if (MCMemoryResizeArray(t_group_count + 1, t_groups, t_group_count))
-			{
-				t_groups[t_group_count - 1] . id = t_control -> getid();
-				t_groups[t_group_count - 1] . group = t_control;
-			}
-			else
-			{
-				// If resizing the array failed, then we must use a quadratic
-				// algorithm for checking.
-				MCMemoryDeleteArray(t_groups);
-				checksharedgroups_slow();
-				return;
-			}
-        }
-		t_control = t_control -> next();
-	}
-	while(t_control != controls);
-	
-	// Sort the list of groups by id
-	qsort(t_groups, t_group_count, sizeof(MCGroupPlacementCount), MCGroupPlacementCountCompare);
-	
-	// Next loop through all cards, and their objptrs
-	MCCard *t_card;
-	t_card = cards;
-	do
-	{
-		MCObjptr *t_refs;
-		t_refs = t_card -> getobjptrs();
-		if (t_refs != nil)
-		{
-			MCObjptr *t_ref;
-			t_ref = t_refs;
-			do
-			{
-				uint4 t_id;
-				t_id = t_ref -> getid();
-				
-				MCGroupPlacementCount t_key;
-				t_key . id = t_id;
-				t_key . count = 0;
-				t_key . group = nil;
-				
-				MCGroupPlacementCount *t_group;
-				t_group = (MCGroupPlacementCount *)bsearch(&t_key, t_groups, t_group_count, sizeof(MCGroupPlacementCount), MCGroupPlacementCountCompare);
-				if (t_group != nil)
-					t_group -> count += 1;
-				
-				t_ref = t_ref -> next();
-			}
-			while(t_ref != t_refs);
-		}
-		
-		t_card = t_card -> next();
-	}
-	while(t_card != cards);
-
-	// Loop through all the unshared groups we listed before, applying the shared
-	// flag for any that do not have a count of 1.
-	for(uint32_t i = 0; i < t_group_count; i++)
-		if (t_groups[i] . count != 1)
-			t_groups[i] . group -> setflag(True, F_GROUP_SHARED);
-	
-	MCMemoryDeleteArray(t_groups);
-}
-
-// This method performs the same task as 'checksharedgroups' except that it uses
-// no extra memory to do so.
-void MCStack::checksharedgroups_slow(void)
-{
-	// Loop over all controls in the stack.
-	MCControl *t_control;
-	t_control = controls;
-	do
-	{
-		// Check to see if the current control is a group.
-		MCGroup *t_group;
-		t_group = nil;
-		if (t_control -> gettype() == CT_GROUP)
-			t_group = static_cast<MCGroup *>(t_control);
-
-		// Advance 't_control' (so we can use continue for fall through).
-		t_control = t_control -> next();
-
-		// If this wasn't a group, continue.
-		if (t_group == nil)
-			continue;
-
-		// If the group is already shared, continue.
-		if (t_group -> isshared())
-			continue;
-
-		// The number of finds of the group we've had.
-		int t_found;
-		t_found = 0;
-
-		// Loop through all cards.
-		MCCard *t_card;
-		t_card = cards;
-		do
-		{
-			// Look to see if the group is on the card.
-			if (t_card -> getchildid(t_group -> getid()))
-			{
-				t_found += 1;
-
-				// If we've found the group more than once, we need search no
-				// more.
-				if (t_found > 1)
-					break;
-			}
-
-			// Advance to the next card
-			t_card = t_card -> next();
-		}
-		while(t_card != cards);
-
-		// If the group was not found, or it was found more than once it must
-		// be shared.
-		if (t_found != 1)
-			t_group -> setflag(True, F_GROUP_SHARED);
-	}
-	while(t_control != controls);
-}
-
-////////////////////////////////////////////////////////////////////////////////

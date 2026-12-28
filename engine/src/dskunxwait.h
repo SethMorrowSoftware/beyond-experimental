@@ -26,11 +26,28 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // without windows. (With windows macOS waits for their events: mac-core.mm.)
 
 // Sleeps for p_seconds at most. What another thread has for the engine ends that
-// (MCWakeUp, wakeup.h), and so do what shell() waits for (MCshellfd), and what the
-// caller waits for itself: x_others, as for poll(). A descriptor of -1 is none.
+// (MCWakeUp, wakeup.h), and so do what shell() waits for (MCUnixWaitAlsoFor), and
+// what the caller waits for itself: x_others, as for poll(). A descriptor of -1 is
+// none.
 //
 // Whether something came. What did for the caller is in the revents.
 bool MCUnixWait(double p_seconds, struct pollfd *x_others, size_t p_count);
+
+// As long as this is there, every sleep ends when something comes from
+// p_descriptor too. Then it is again what it was: a script can say shell() where the
+// engine waits for another shell().
+class MCUnixWaitAlsoFor
+{
+public:
+	explicit MCUnixWaitAlsoFor(int p_descriptor);
+	~MCUnixWaitAlsoFor(void);
+
+	MCUnixWaitAlsoFor(const MCUnixWaitAlsoFor&) = delete;
+	MCUnixWaitAlsoFor& operator=(const MCUnixWaitAlsoFor&) = delete;
+
+private:
+	int m_before;
+};
 
 // poll() with a time in seconds, of which it keeps the part of a millisecond too
 int MCUnixPoll(struct pollfd *x_descriptors, size_t p_count, double p_seconds);

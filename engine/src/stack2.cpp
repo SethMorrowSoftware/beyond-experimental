@@ -42,6 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "button.h"
 #include "group.h"
 #include "stacklst.h"
+#include "closedstacks.h"
 #include "cardlst.h"
 #include "sellst.h"
 #include "hndlrlst.h"
@@ -50,6 +51,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "printer.h"
 #include "license.h"
 #include "globals.h"
+#include "messagepath.h"
+#include "debug.h"
+#include "scriptresult.h"
+#include "currentstacks.h"
+#include "lockmessages.h"
 #include "inputstate.h"
 #include "menustate.h"
 #include "toolstate.h"
@@ -60,7 +66,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec.h"
 #include "interface-settings.h"
 #include "mctheme.h"
-#include "mode.h"
 #include "redraw.h"
 #include "region.h"
 #include "tilecache.h"
@@ -82,23 +87,23 @@ void MCStack::external_idle()
 void MCStack::setidlefunc(void (*newfunc)())
 {
 	idlefunc = newfunc;
-	hashandlers |= HH_IDLE;
+	m_script . SetIsKnownToHear(HH_IDLE);
 	MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
 }
 
 // MW-2014-10-24: [[ Bug 13796 ]] Separate script setting from commandline from other cases.
 Boolean MCStack::setscript_from_commandline(MCStringRef newscript)
 {
-	MCValueAssign(_script, newscript);
-	parsescript(False, True);
-	if (hlist == NULL)
+	setscript(newscript);
+	m_script . Recompile();
+	if (gethandlers() == NULL)
 	{
 		uint2 line, pos;
 		MCperror->geterrorloc(line, pos);
 		MCDiagnosticsWriteEngineLine("Script parsing error at line %d, column %d", line, pos);
 		return False;
 	}
-	if (!hlist->hashandlers())
+	if (!gethandlers()->hashandlers())
 	{
 		MCDiagnosticsWriteEngineLine("Script has no handlers");
 		return False;
@@ -128,8 +133,7 @@ void MCStack::checkdestroy()
 					}
 					while (sptr != substacks);
 				}
-                MCtodestroy -> remove(this); // prevent duplicates
-                MCtodestroy -> add(this);
+                MCClosedStacksAdd(this);
 			}
 	}
 	// (The templateStack is on nothing)
@@ -226,8 +230,8 @@ void MCStack::iconify()
 {
 	if (changestate(true, CS_ICONIC))
     {
-        MCtooltip->cleartip();
-		MCstacks->top(NULL);
+        MCTooltipClear();
+		MCOpenStacksTop(nil);
 		redrawicon();
 		curcard->message(MCM_iconify_stack);
 	}
@@ -237,7 +241,7 @@ void MCStack::uniconify()
 {
 	if (changestate(false, CS_ICONIC))
 	{
-		MCstacks->top(this);
+		MCOpenStacksTop(this);
 		curcard->message(MCM_uniconify_stack);
 		// MW-2011-08-17: [[ Redraw ]] Tell the stack to dirty all of itself.
 		dirtyall();
@@ -287,32 +291,6 @@ bool MCStack::ishypertalkcompatible(void)
 	return false;
 }
 
-/* OXT-Beyond: the stack keeps its hyperTalkCompatible as a custom
- * property of that name in its unnamed set, so the file format does not
- * change and an engine without the property keeps the stack's other
- * behaviour. Read with messages locked, as no script of the stack may run
- * while it loads. */
-void MCStack::loadhypertalkcompatible(void)
-{
-	m_hypertalk_compatible = false;
-	if (props == nil)
-		return;
-
-	bool t_old_lock = MClockmessages;
-	MClockmessages = true;
-	MCExecValue t_value;
-	MCExecContext ctxt(nil, nil, nil);
-	bool t_got = getcustomprop(ctxt, kMCEmptyName, MCNAME("hyperTalkCompatible"), nil, t_value);
-	MClockmessages = t_old_lock;
-	if (!t_got)
-		return;
-
-	bool t_compatible = false;
-	MCExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value, kMCExecValueTypeBool, &t_compatible);
-	if (!ctxt . HasError())
-		m_hypertalk_compatible = t_compatible;
-}
-
 Boolean MCStack::islocked()
 {
 	return (flags & F_CANT_MODIFY) != 0;
@@ -355,7 +333,7 @@ void MCStack::hidecursor()
 
 void MCStack::setcursor(MCCursorRef newcursor, Boolean force)
 {
-	if (window == NULL && MCModeMakeLocalWindows())
+	if (window == NULL)
 		return;
 	
 	newcursor = MCCursorsChoose(newcursor);
@@ -664,6 +642,7 @@ void MCStack::destroywindow()
 	
 	OnDetach();
 	
+	MCDebugger::ForgetWindow(window);
 	MCscreen->destroywindow(window);
 }
 
@@ -701,7 +680,6 @@ void MCStack::kfocusset(MCControl *target)
 	if (MCField::getactive() != nil && target != NULL)
 	{
 		curcard->kfocus();
-		MCstacks -> ensureinputfocus(window);
 		return;
 	}
 	if (opened && flags & F_VISIBLE
@@ -714,20 +692,18 @@ void MCStack::kfocusset(MCControl *target)
 
 	if (target != NULL)
 		curcard->kfocusset(target);	
-	MCstacks -> ensureinputfocus(window);
 }
 
 MCStack *MCStack::clone()
 {
-	if (editing != NULL)
-		stopedit();
+	leaveedit();
 	MCStack *newsptr = nil;
 	/* UNCHECKED */ MCStackSecurityCopyStack(this, newsptr);
 	MCdispatcher->appendstack(newsptr);
 	newsptr->parent = MCdispatcher->gethome();
 	if (this != MCTemplatesGetStack() || (rect.x == 0 && rect.y == 0))
 	{
-		newsptr->positionrel(MCdefaultstackptr->rect, OP_CENTER, OP_MIDDLE);
+		newsptr->positionrel(MCDefaultStackGet()->rect, OP_CENTER, OP_MIDDLE);
 		newsptr->rect.x += MCcloneoffset;
 		newsptr->rect.y += MCcloneoffset;
 	}
@@ -779,30 +755,6 @@ Boolean MCStack::checkid(uint4 cardid, uint4 controlid)
 	return False;
 }
 
-IO_stat MCStack::saveas(const MCStringRef p_fname, uint32_t p_version)
-{
-	// OXT-Beyond: a stack with no card is not saved: the templateStack is
-	//   the only one (a stack file's stacks are given one when they are
-	//   read, and a new stack when it is made), and it is no stack file's
-	//   stack. This sent saveStackRequest to no card, and the engine
-	//   crashed ("save the templateStack as ...").
-	if (curcard == nil)
-	{
-		MCresult->sets("stack does not have a card");
-		return IO_ERROR;
-	}
-
-	Exec_stat stat = curcard->message(MCM_save_stack_request);
-	if (stat == ES_NOT_HANDLED || stat == ES_PASS)
-	{
-		MCStack *sptr = this;
-		if (!MCdispatcher->ismainstack(sptr))
-			sptr = sptr->parent.GetAs<MCStack>();
-		return MCdispatcher->savestack(sptr, p_fname, p_version);
-	}
-	return IO_NORMAL;
-}
-
 MCStack *MCStack::findname(Chunk_term type, MCNameRef p_name)
 { // should do case-sensitive match on filename on UNIX...
 	if (type == CT_STACK)
@@ -840,9 +792,10 @@ void MCStack::clearmark()
 	state &= ~CS_MARKED;
 }
 
-void MCStack::setbackground(MCControl *bptr)
+// OXT-Beyond: only while cards are looked for (MCInterfaceEvalCardOfBackground...)
+void MCStack::setbackground(uint4 p_id)
 {
-	backgroundid = bptr->getid();
+	backgroundid = p_id;
 }
 
 void MCStack::clearbackground()
@@ -857,7 +810,7 @@ void MCStack::ungroup(MCGroup *source)
 	MCObjectKeeper t_keeper(this);
 	t_keeper.keep(source);
 
-	MCselected->clear(True);
+	MCSelectedObjectsClear(true);
 	if (isdeleted() || source->isdeleted())
 		return;
 
@@ -865,6 +818,9 @@ void MCStack::ungroup(MCGroup *source)
 	source->getcontrols();
 	if (!curcard->removecontrol(source, False, True))
 		return;
+	// (A card that the stack is just leaving has it open still, as in startedit())
+	while (source->getopened())
+		source->close();
 	// (A shared group that relayer has put into a group of another card comes out of it)
 	if (source->isshared() && getgroupwith(source) != nullptr)
 	{
@@ -895,7 +851,7 @@ void MCStack::ungroup(MCGroup *source)
 		if (!t_card)
 			t_card = curcard->GetHandle();
 		t_card->newcontrol(tptr, False);
-		MCselected->add(tptr);
+		MCSelectedObjectsAdd(tptr);
 		if (isdeleted())
 			return;
 	}
@@ -923,11 +879,12 @@ void MCStack::startedit(MCGroup *group)
 	// stack, or start to edit a group itself
 	MCObjectKeeper t_keeper(this);
 	t_keeper.keep(group);
+	stoplooking();
 	if (editing != NULL)
 		stopedit();
 	else
 	{
-		MCselected->clear(True);
+		MCSelectedObjectsClear(true);
 		kunfocus();
 	}
 	if (isdeleted() || group->isdeleted() || !opened || editing != NULL)
@@ -953,6 +910,10 @@ void MCStack::startedit(MCGroup *group)
 	while (curcard != t_card);
 
 	MCscreen->cancelmessageobject(curcard, NULL);
+	// (When the stack is just leaving the card of the group, that is still open: this
+	// happens in the last messages about its focus. The controls would stay open after it)
+	while (group->getopened())
+		group->close();
 	group->rejoinstack();
 	editing = group;
 
@@ -1023,12 +984,21 @@ void MCStack::stopedit()
 	// A handler of a message that these send may stop the editing itself, as
 	// deleting the stack or going to another card does
 	MCObjectKeeper t_keeper(this);
-	MCselected->clear(True);
+	stoplooking();
+	MCSelectedObjectsClear(true);
 	if (editing == NULL)
 		return;
-	curcard->close();
+	MCCard *t_card = curcard;
+	t_card->close();
 	if (editing == NULL)
 		return;
+	if (curcard != t_card)
+	{
+		// (A handler has stopped it and begun to edit again. That ends, too, without
+		// messages)
+		MCMessagesLocked t_locked;
+		curcard->close();
+	}
 
 	// The group takes back what is on its card, in the order that it has there. What
 	// is not on it any more, as a group that was removed from the card, stays with the
@@ -1069,13 +1039,15 @@ void MCStack::stopedit()
 	cards = savecards;
 	MCObject *oldcard = curcard;
 	curcard = savecard;
-	MCGroup *oldediting = editing;
+	MCGroupHandle t_edited = editing->GetHandle();
 	editing = NULL;
 	
     // MM-2013-02-21: [[ Bug 10620 ]] Remove the card created for the edit from the cache.
 	uncacheobjectbyid(oldcard);
 	
-	curcard->open();
+	// (A stack that closed meanwhile keeps its card closed)
+	if (opened)
+		curcard->open();
 	updatecardsize();
 	// MW-2011-08-17: [[ Redraw ]] Tell the stack to dirty all of itself.
 	dirtyall();
@@ -1083,8 +1055,53 @@ void MCStack::stopedit()
 	oldcard->scheduledelete();
 	kfocus();
 	dirtywindowname();
-	if (gettool(this) == T_POINTER)
-		MCselected->add(oldediting);
+	// (A handler of the messages about the focus may delete the group, or leave its card)
+	if (t_edited.IsValid() && t_edited->getopened() && gettool(this) == T_POINTER)
+		MCSelectedObjectsAdd(t_edited);
+}
+
+void MCStack::leaveedit()
+{
+	stopedit();
+	if (editing != NULL)
+	{
+		MCMessagesLocked t_locked;
+		stopedit();
+	}
+}
+
+bool MCStack::iscardofediting(MCObject *p_card)
+{
+	return editing != NULL && p_card == curcard;
+}
+
+// Whether the editing of a group needs an object to go on, and to end
+static bool isineditof(MCGroup *p_edited, MCCard *p_shown_after, MCObject *p_object)
+{
+	if (p_object == p_shown_after)
+		return true;
+	MCObject *t_group = p_edited;
+	while (t_group != p_object && t_group->getparent() != nullptr && t_group->getparent()->gettype() == CT_GROUP)
+		t_group = t_group->getparent();
+	if (t_group == p_object)
+		return true;
+	// (A group that the cards share stays when one of them goes)
+	return p_object->gettype() == CT_CARD && !static_cast<MCGroup *>(t_group)->isshared()
+			&& static_cast<MCCard *>(p_object)->checkid(t_group->getid());
+}
+
+void MCStack::stopeditof(MCObject *p_object)
+{
+	if (editing == NULL || !isineditof(editing, savecard, p_object))
+		return;
+	stopedit();
+
+	// (A handler of what that sends may have started it again)
+	if (editing != NULL && !p_object->isdeleted() && isineditof(editing, savecard, p_object))
+	{
+		MCMessagesLocked t_locked;
+		stopedit();
+	}
 }
 
 void MCStack::updatemenubar()
@@ -2274,7 +2291,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	// and there is nothing to open any more. That is no error
 	MCObjectKeeper t_keeper(this);
 
-    MCtodestroy -> remove(this);
+    MCClosedStacksRemove(this);
 	if (wm == WM_LAST)
     {
 		if (opened)
@@ -2291,16 +2308,13 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	        && (flags & F_CANT_MODIFY || m_is_ide_stack || !MCdispatcher->cut(True)))
 		wm = WM_TOP_LEVEL_LOCKED;
 
-	Boolean oldlock = MClockmessages;
-	Boolean reopening = False;
+	bool oldlock = MCMessagesAreLocked();
+	bool reopening = false;
 	
 	// MW-2005-07-18: If this stack has substacks that have been opened, then it is marked as open even though
 	//   it might not be.
 	if (opened)
 	{
-		if (window == NULL && !MCModeMakeLocalWindows() && ((wm != WM_MODAL && wm != WM_SHEET) || wm == mode))
-			return ES_NORMAL;
-
 		if (wm == mode && parentptr == NULL)
 		{
 			bool t_topped;
@@ -2317,7 +2331,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 				// MW-2008-03-27: [[ Bug 3880 ]] Make sure we move the window to the top of the stack
 				//   list to before raising windows.
 				t_topped = true;
-				MCstacks -> top(this);
+				MCOpenStacksTop(this);
 				MCscreen->raisewindow(window);
 				if (mode < WM_PULLDOWN && mode != WM_PALETTE)
 					kfocusset(NULL);
@@ -2328,14 +2342,15 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 				MCRedrawScheduleUpdateForStack(this);
 			}
 			if (!t_topped)
-				MCstacks->top(this);
+				MCOpenStacksTop(this);
 			if (flags & F_DYNAMIC_PATHS)
-				MCdynamiccard = curcard;
+				MCMessagePathSetDynamicCard(curcard);
 			return ES_NORMAL;
 		}
 		else
 		{
-			MClockmessages = reopening = True;
+			reopening = true;
+			MCMessagesSetLocked(true);
 			close();
 		}
 	}
@@ -2351,10 +2366,10 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	{
 		if (parentptr == NULL)
 		{
-			if (MCdefaultstackptr -> getwindow() != NULL)
-				parentptr = MCdefaultstackptr;
-			else if (MCtopstackptr -> getwindow() != NULL)
-				parentptr = MCtopstackptr;
+			if (MCDefaultStackGet() -> getwindow() != NULL)
+				parentptr = MCDefaultStackGet();
+			else if (MCTopStackGet() != NULL && MCTopStackGet() -> getwindow() != NULL)
+				parentptr = MCTopStackGet();
 		}
 
 		extern bool MCPlatformIsWindowVisible(MCPlatformWindowRef window);
@@ -2413,7 +2428,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	{
 	case WM_TOP_LEVEL:
 	case WM_TOP_LEVEL_LOCKED:
-		MCstaticdefaultstackptr = this;
+		MCDefaultStackSetForLater(this);
 	case WM_MODELESS:
 	case WM_PALETTE:
 		break;
@@ -2536,11 +2551,10 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
 	MCRedrawLockScreen();
 	sethints();
-	MCstacks->add(this);
+	MCOpenStacksAdd(this);
 	
 	curcard->open();
-	if (MCLegacyUsesPrivateColors())
-		MCscreen->setcmap(this);
+	m_own_card = nil;
 	
 	// MW-2011-09-12: [[ MacScroll / Bug 5268 ]] Make sure the scroll of the stack
 	//   reflects what it should be taking into account menu settings.
@@ -2580,7 +2594,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	
 	state |= CS_NO_FOCUS;
 	if (flags & F_DYNAMIC_PATHS)
-		MCdynamiccard = curcard;
+		MCMessagePathSetDynamicCard(curcard);
     
 #ifdef FEATURE_PLATFORM_PLAYER
     // PM-2014-10-13: [[ Bug 13569 ]] Detach all players before any messages are sent
@@ -2624,7 +2638,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 			MCRedrawUnlockScreen();
 		}
 		if (reopening)
-			MClockmessages = oldlock;
+			MCMessagesSetLocked(oldlock);
 	};
 
 	if (isdeleted())
@@ -2837,10 +2851,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 		if (MCU_point_in_rect(curcard->getrect(), x, y))
 			resetcursor(True);
 
-		// Only enter a modal loop if we are making local windows.
-		// the rev supplied answer/ask dialogs.
-		if ((mode == WM_MODAL || mode == WM_SHEET) &&
-			MCModeMakeLocalWindows())
+		if (mode == WM_MODAL || mode == WM_SHEET)
 		{
 			// If opening the dialog failed for some reason, this will return false.
 			if (mode_openasdialog())
@@ -3295,7 +3306,11 @@ void MCStack::view_surface_redrawwindow(MCStackSurface *p_surface, MCGRegionRef 
 	
     // SN-2014-08-25: [[ Bug 13187 ]] The players' syncbuffering relocated
     MCPlayer::SyncPlayers(this, nil);
-	if (t_tilecache == nil || !MCTileCacheIsValid(t_tilecache))
+
+	// OXT-Beyond: A tilecache that is clean has no tiles yet. The system can ask for the
+	// window's picture before the next frame makes them, and while the screen is locked
+	// there is no next frame: the window was black then.
+	if (t_tilecache == nil || !MCTileCacheIsValid(t_tilecache) || MCTileCacheIsClean(t_tilecache))
 	{
         MCGIntegerRectangle t_bounds;
         t_bounds = MCGRegionGetBounds(p_region);
@@ -3594,4 +3609,3 @@ bool MCStack::foreachchildstack(MCStackForEachCallback p_callback, void *p_conte
 	
 	return t_continue;
 }
-

@@ -568,13 +568,14 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 #endif
             if (nlines == 1)
             {
-                // Centre things on the middle of the ascent
+                // Centre things on the middle of the ascent. OXT-Beyond: Half a pixel is rounded
+                // down the page beside the window's edges too, where 'roundf' goes up.
 #if defined(_MACOSX) /* OXT-TOM: macOS */
                 sx = shadowrect.x + leftmargin + borderwidth - DEFAULT_BORDER;
-                sy = roundf(centery + (fascent-fdescent)/2) - t_mac_label_lift;  // Shift text up 2px
+                sy = floorf(centery + (fascent-fdescent)/2 + 0.5f) - t_mac_label_lift;  // Shift text up 2px
 #else /* OXT-TOM: Windows */
                 sx = shadowrect.x + leftmargin + borderwidth - DEFAULT_BORDER;
-                sy = roundf(centery + (fascent-fdescent)/2);
+                sy = floorf(centery + (fascent-fdescent)/2 + 0.5f);
 #endif /* OXT-TOM */
                 theight = fascent;
             }
@@ -609,7 +610,8 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 					          - (icons->curicon->getrect().width >> 1);
 					break;
 				case F_ALIGN_CENTER:
-                        centery -= (theight / 2) + 1;
+                        // OXT-Beyond: (rounded the same way above the window's edge)
+                        centery = floorf(centery - ((theight / 2) + 1));
                         sy = shadowrect.y + shadowrect.height - bottommargin - theight
                             + fascent - fdescent - 1;
 					break;
@@ -695,7 +697,7 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 					dc -> setforeground(t_disabled_ink);
 				else if ((flags & F_DISABLED) != 0 && !t_themed_menu && MCThemeGetLook() == LF_WIN95)
 				{
-					drawlabel(dc, sx + 1 + loff, sy + 1 + loff, twidth, shadowrect, line, fontstyle, t_mnemonic);
+					drawlabel(dc, floorf(sx + 1 + loff), floorf(sy + 1 + loff), twidth, shadowrect, line, fontstyle, t_mnemonic);
 					if (getstyleint(flags) == F_MENU && menumode == WM_CASCADE)
 					{
 						shadowrect.x++;
@@ -713,7 +715,7 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
                 // tperry 18th October 2025: Extended to handle default buttons with accent color
                 // OXT-Beyond: a hilited one only before macOS 11. From
                 // macOS 11 AppKit draws a hilited push button (setHighlighted,
-                // osxtheme.mm) a light grey in the light appearance, not in
+                // mac-theme-draw.mm) a light grey in the light appearance, not in
                 // the accent colour, and a white label on it could hardly be
                 // seen (the Dictionary's chosen syntax, "xTalk Script"); it
                 // takes the label's own colour there, as an unhilited one
@@ -767,7 +769,7 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
         
 #endif
 #endif /* OXT-TOM */
-				drawlabel(dc, sx + loff, sy + loff, twidth, shadowrect, line, fontstyle, t_mnemonic);
+				drawlabel(dc, floorf(sx + loff), floorf(sy + loff), twidth, shadowrect, line, fontstyle, t_mnemonic);
 
 				if (getstyleint(flags) == F_MENU && menumode == WM_CASCADE && !t_themed_menu)
 					drawcascade(dc, shadowrect); // draw arrow in text color
@@ -1505,8 +1507,6 @@ void MCButton::drawpulldown(MCDC *dc, MCRectangle &srect)
 #ifdef _MACOSX
 				uint2 i;
 				if (!getcindex(DI_BACK, i) && !getpindex(DI_BACK, i))
-					//-- tperry 18th October 2025
-					// Dark background is drawn in osxtheme.mm before HITheme draws
 					MCThemeGetCurrent()->drawwidget(dc, widgetinfo, srect);
 				else
 					draw3d(dc, srect, ETCH_RAISED, borderwidth);
@@ -1543,13 +1543,6 @@ void MCButton::drawoption(MCDC *dc, MCRectangle &srect, MCRectangle& r_content_r
 		getwidgetthemeinfo(widgetinfo);
 		
 		r_content_rect . width -= MCThemeGetCurrent() -> getmetric(WTHEME_METRIC_OPTIONBUTTONARROWSIZE);
-#if defined(_MACOSX) /* OXT-TOM: macOS */
-
-		//-- tperry 18th October 2025
-		// Dark background is drawn in osxtheme.mm before HITheme draws
-#else /* OXT-TOM: Windows */
-
-#endif /* OXT-TOM */
 		MCThemeGetCurrent()->drawwidget(dc, widgetinfo, rect);
 		return;
 	}
@@ -1812,7 +1805,7 @@ bool MCButton::getwebthemeface(MCContextType p_type, MCColor &r_face)
 }
 
 /* OXT-Beyond: the face that a Mac draws under the words of this button
- * (osxtheme.mm): a push button's, standard or bevelled, and a pulldown
+ * (mac-theme-draw.mm): a push button's, standard or bevelled, and a pulldown
  * menu's with its border, where the button has no background colour or
  * pattern of its own; an option menu's and a combo box's; and that of a tab
  * which is not the one selected.
@@ -2000,7 +1993,15 @@ void MCButton::drawtabs(MCDC *dc, MCRectangle &srect)
 	if (state & CS_MFOCUSED && tabselectonmouseup())
 		curtab = t_mousetab == starttab ? starttab : MAXUINT2;
 	if (IsMacEmulatedLF())
+	{
 		theight -= 2;
+
+		// The box below the tabs has a gap where the chosen one is. Where none is, its two
+		// ends lie one on the other
+		box[0].x = srect.x + srect.width / 2 + 1;
+		box[5].x = box[0].x - 2;
+		box[0].y = box[5].y = srect.y + theight;
+	}
 	MCWidgetInfo tabwinfo;
 	tabwinfo.type = WTHEME_TYPE_TAB;
 	getwidgetthemeinfo(tabwinfo);
@@ -2021,7 +2022,9 @@ void MCButton::drawtabs(MCDC *dc, MCRectangle &srect)
 			t_range.offset++;
 			t_range.length--;
 		}
-		uint2 textx; //x coord of the begining of the button text
+		// The x coord of the beginning of the button text. OXT-Beyond: It is less than 0 where the
+		// tab begins left of the window.
+		int2 textx;
         // MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
         uint2 twidth = MCFontMeasureTextSubstring(m_font, t_tab, t_range, getstack() -> getdevicetransform());
 
@@ -2050,7 +2053,7 @@ void MCButton::drawtabs(MCDC *dc, MCRectangle &srect)
 				tabpanelwinfo.type = WTHEME_TYPE_TABPANE;
 				getwidgetthemeinfo(tabpanelwinfo);
 				tabpanelwinfo.state = flags & F_DISABLED? WTHEME_STATE_DISABLED: 0;
-				MCWidgetTabPaneInfo inf;
+				MCWidgetTabPaneInfo inf = { 0, 0 };
 				if (i + 1 == menuhistory)
 				{
 					//tell tab pane where not to draw border for selected tab
@@ -2482,22 +2485,13 @@ void MCButton::drawstandardbutton(MCDC *dc, MCRectangle &srect)
 				winfo.state |= WTHEME_STATE_SUPPRESSDEFAULT;
 #endif
 			
-			if (!(winfo.state & WTHEME_STATE_PRESSED) && winfo.state & WTHEME_STATE_HASDEFAULT && IsMacLFAM() && dc -> gettype() == CONTEXT_TYPE_SCREEN && !(flags & F_DISABLED) && getstyleint(flags) == F_STANDARD)
-			{
-				MCThemeGetCurrent()->drawwidget(dc, winfo, srect);
-                
-                // MM-2014-07-31: [[ ThreadedRendering ]] Make sure only a single thread posts the timer message (i.e. the first that gets here)
-                if (!m_animate_posted)
-                {
-                    if (!m_animate_posted)
-                    {
-                        m_animate_posted = true;
-                        MCscreen->addtimer(this, MCM_internal, THROB_RATE);
-                    }
-                }
-			}
-			else
-				MCThemeGetCurrent()->drawwidget(dc, winfo, srect);
+			MCThemeGetCurrent()->drawwidget(dc, winfo, srect);
+
+#ifdef _MAC_DESKTOP
+			if ((winfo.state & WTHEME_STATE_HASDEFAULT) != 0 && (winfo.state & WTHEME_STATE_PRESSED) == 0 &&
+			    dc -> gettype() == CONTEXT_TYPE_SCREEN && (flags & F_DISABLED) == 0 && getstyleint(flags) == F_STANDARD)
+				posttick(MCM_internal, THROB_RATE);
+#endif
 
 			return;
 		}

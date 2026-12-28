@@ -27,7 +27,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 #include "mcio.h"
 
-#include "globals.h"
 #include "util.h"
 #include "mcssl.h"
 
@@ -170,31 +169,20 @@ void MCSecurityExecBlockDecryptWithKey(MCExecContext& ctxt, MCStringRef p_data, 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// OXT-Beyond: the sslCertificates, which mcssl.cpp reads (network-settings.h). They
-// are none as the engine starts, and the thread that runs scripts is the only one
-// that uses them.
-static char *s_ssl_certificates = nil;
-
-const char *MCSecuritySslCertificates(void)
-{
-	return s_ssl_certificates;
-}
-
+// OXT-Beyond: the sslCertificates are none as the engine starts
 void MCSecurityInitialize(void)
 {
-	s_ssl_certificates = nil;
+	MCSecurityTakeSslCertificates(nil);
 }
 
 void MCSecurityFinalize(void)
 {
-	// (MCStringConvertToCString's string: malloc)
-	MCMemoryDeallocate(s_ssl_certificates);
-	s_ssl_certificates = nil;
+	MCSecurityTakeSslCertificates(nil);
 }
 
 void MCSecurityGetSslCertificates(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	if (MCStringCreateWithCString(s_ssl_certificates, r_value))
+	if (MCStringCreateWithCString(MCSecuritySslCertificates(), r_value))
 		return;
 
 	ctxt . Throw();
@@ -202,10 +190,9 @@ void MCSecurityGetSslCertificates(MCExecContext& ctxt, MCStringRef& r_value)
 
 void MCSecuritySetSslCertificates(MCExecContext& ctxt, MCStringRef p_value)
 {
-	MCMemoryDeallocate(s_ssl_certificates);
     char* t_value;
     /* UNCHECKED */ MCStringConvertToCString(p_value, t_value);
-	s_ssl_certificates = t_value;
+	MCSecurityTakeSslCertificates(t_value);
 }
 
 void MCSecurityExecSecureSocket(MCExecContext& ctxt, MCNameRef p_socket, bool p_secure_verify, MCNameRef p_end_hostname)

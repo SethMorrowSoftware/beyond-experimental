@@ -35,6 +35,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "inputstate.h"
 #include "engine-settings.h"
+#include "alarm.h"
 
 #include "lnxdc.h"
 
@@ -173,10 +174,9 @@ Boolean MCScreenDC::abortkey()
 {
 	if (MCEngineAreScriptsAborted())
 		return True;
-	if (!MCalarm)
+	if (!MCAlarmHasGoneOff())
 		return False;
 	MCU_play();
-	MCalarm = False;
 	flush(DNULL);
 	EnqueueGdkEvents();
 	return takeabortkey();

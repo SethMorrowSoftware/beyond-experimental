@@ -26,18 +26,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 #include "osspec.h"
 
+#include "command-host.h"
 #include "object.h"
-#include "stack.h"
-#include "card.h"
-#include "mcerror.h"
 
-#include "param.h"
-#include "handler.h"
-#include "util.h"
-#include "globals.h"
 #include "network-settings.h"
 
 #include "socket.h"
+#include "socket_list.h"
 #include "notify.h"
 
 #include "ports.cpp"
@@ -360,7 +355,7 @@ bool MCSocketHostNameResolve(const char *p_name, const char *p_port, int p_sockt
 			while (!t_info->m_finished)
 			{
 				// MW-2010-09-09: This call shouldn't allow dispatch.
-				MCscreen->wait(MCNetworkConnectionSettings() . socket_timeout, false, true);
+				MCsockets.GetScriptHost()->Wait(MCNetworkConnectionSettings() . socket_timeout, true);
 			}
 			t_success = t_info->m_success;
 			free_addrinfo_lookup_info(t_info);
@@ -432,7 +427,7 @@ bool MCS_name_to_host_and_port(MCStringRef p_name, MCStringRef &r_host, MCNumber
         MCAutoStringRef t_port_string;
         if (!MCStringDivideAtIndex(p_name, t_colon, &t_host, &t_port_string))
         {
-            MCresult->sets("not a valid host:port string");
+            MCsockets.GetScriptHost()->SetResult("not a valid host:port string");
             return false;
         }
         
@@ -445,7 +440,7 @@ bool MCS_name_to_host_and_port(MCStringRef p_name, MCStringRef &r_host, MCNumber
                 {
                     if (!MCNumberCreateWithUnsignedInteger(port_table[i].port, &t_port))
                     {
-                        MCresult->sets("can't set port");
+                        MCsockets.GetScriptHost()->SetResult("can't set port");
                         return false;
                     }
                     break;
@@ -454,21 +449,21 @@ bool MCS_name_to_host_and_port(MCStringRef p_name, MCStringRef &r_host, MCNumber
             
             if (i == ELEMENTS(port_table))
             {
-                MCresult->sets("not a valid port");
+                MCsockets.GetScriptHost()->SetResult("not a valid port");
                 return false;
             }
         }
 
         if (!MCNumberIsInteger(*t_port))
         {
-            MCresult->sets("not a valid port");
+            MCsockets.GetScriptHost()->SetResult("not a valid port");
             return false;
         }
 
         integer_t t_port_int = MCNumberFetchAsInteger(*t_port);
         if (t_port_int < 0 || t_port_int > UINT16_MAX)
         {
-            MCresult->sets("not a valid port");
+            MCsockets.GetScriptHost()->SetResult("not a valid port");
             return false;
         }
     }
@@ -495,7 +490,7 @@ bool MCS_host_and_port_to_sockaddr(MCStringRef p_host, MCNumberRef p_port, struc
     // says so, as it does for a host name that no server knows.
     if (p_host == nil || p_port == nil)
     {
-        MCresult->sets("can't resolve hostname");
+        MCsockets.GetScriptHost()->SetResult("can't resolve hostname");
         return false;
     }
 
@@ -604,7 +599,7 @@ bool MCSocketAddrToString(struct sockaddr *p_sockaddr, int p_addrlen, bool p_loo
 		{
 			while (!t_info->m_finished)
 			{
-				MCscreen->wait(MCNetworkConnectionSettings() . socket_timeout, false, true);
+				MCsockets.GetScriptHost()->Wait(MCNetworkConnectionSettings() . socket_timeout, true);
 			}
 			t_success = t_info->m_success;
 			free_sockaddr_to_string_info(t_info);

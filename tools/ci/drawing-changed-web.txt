@@ -9,7 +9,80 @@
 screen/text-arabic-*    a number in a label from right to left is not back to front
 screen/text-hebrew-*    a number in a label from right to left is not back to front
 
-# engine/src/paragraf.cpp (MCParagraph::draw);
+# engine/src/fieldtext-painting.cpp (MCParagraph::draw);
 # tests/lcs/core/field/list-bullets.livecodescript
 screen/styled-html      a list in Arimo has no replacement sign behind its bullet
 screen/field-lists      a list in Arimo has no replacement sign behind its bullet
+
+# tests/lcs/core/field/listStyle.livecodescript
+measured/field-lists/formattedText   the labels of a list in the text are the ones that the field shows
+
+# tests/lcs/core/field/right-to-left-places.livecodescript compares them with
+# where the field draws the text
+measured/text-arabic-*/*Rects   text from right to left is measured where it is drawn
+measured/text-hebrew-*/*Rects   text from right to left is measured where it is drawn
+measured/text-mixed-*/*Rects    text from right to left is measured where it is drawn
+measured/text-nofont-*/*Rects   text from right to left is measured where it is drawn
+measured/field-bidi/*Rects      text from right to left is measured where it is drawn
+
+# libgraphics/src/harfbuzztext.cpp (skia_get_replacement_glyph);
+# tests/lcs/core/field/missing-letters.livecodescript. The signs for letters that no font
+# has lay on top of each other. (Only DroidSansFallback has the Chinese ones)
+measured/text-arabic-*/*Width              each sign for a missing letter has its width
+measured/text-arabic-*/themedAreas         the button is as wide as its label
+measured/text-arabic-*/lines               the wider line wraps
+measured/text-arabic-*/formattedText       the wider line wraps
+measured/text-arabic-*/formattedHeight     the wider line wraps
+measured/text-hebrew-*/*Width              each sign for a missing letter has its width
+measured/text-hebrew-*/themedAreas         the button is as wide as its label
+measured/text-hebrew-*/lines               the wider line wraps
+measured/text-hebrew-*/formattedText       the wider line wraps
+measured/text-hebrew-*/formattedHeight     the wider line wraps
+screen/text-devanagari-*                   each sign for a missing letter has its width
+measured/text-devanagari-*/*Width          each sign for a missing letter has its width
+measured/text-devanagari-*/*Rects          each sign for a missing letter has its width
+measured/text-devanagari-*/themedAreas     the button is as wide as its label
+measured/text-devanagari-*/lines           the wider line wraps
+measured/text-devanagari-*/formattedText   the wider line wraps
+measured/text-devanagari-*/formattedHeight the wider line wraps
+screen/text-thai-*                         each sign for a missing letter has its width
+measured/text-thai-*/*Width                each sign for a missing letter has its width
+measured/text-thai-*/*Rects                each sign for a missing letter has its width
+measured/text-thai-*/themedAreas           the button is as wide as its label
+measured/text-thai-*/lines                 the wider line wraps
+measured/text-thai-*/formattedText         the wider line wraps
+measured/text-thai-*/formattedHeight       the wider line wraps
+screen/text-emoji-*                        each sign for a missing letter has its width
+measured/text-emoji-*/*Width               each sign for a missing letter has its width
+measured/text-emoji-*/*Rects               each sign for a missing letter has its width
+measured/text-emoji-*/themedAreas          the button is as wide as its label
+measured/text-emoji-*/lines                the wider line wraps
+measured/text-emoji-*/formattedText        the wider line wraps
+measured/text-emoji-*/formattedHeight      the wider line wraps
+screen/text-mixed-*                        each sign for a missing letter has its width
+measured/text-mixed-*/*Width               each sign for a missing letter has its width
+measured/text-mixed-*/themedAreas          the button is as wide as its label
+measured/text-mixed-*/lines                the wider line wraps
+measured/text-mixed-*/formattedText        the wider line wraps
+measured/text-mixed-*/formattedHeight      the wider line wraps
+screen/text-nofont-*                       each sign for a missing letter has its width
+measured/text-nofont-*/*Width              each sign for a missing letter has its width
+measured/text-nofont-*/themedAreas         the button is as wide as its label
+measured/text-nofont-*/lines               the wider line wraps
+measured/text-nofont-*/formattedText       the wider line wraps
+measured/text-nofont-*/formattedHeight     the wider line wraps
+screen/text-cjk-[!d]*                      each sign for a missing letter has its width
+measured/text-cjk-[!d]*/*Width             each sign for a missing letter has its width
+measured/text-cjk-[!d]*/*Rects             each sign for a missing letter has its width
+measured/text-cjk-[!d]*/themedAreas        the button is as wide as its label
+measured/text-cjk-[!d]*/lines              the wider line wraps
+measured/text-cjk-[!d]*/formattedText      the wider line wraps
+measured/text-cjk-[!d]*/formattedHeight    the wider line wraps
+screen/field-bidi                          each sign for a missing letter has its width
+measured/field-bidi/formattedWidth         each sign for a missing letter has its width
+measured/field-bidi/formattedText          the wider lines wrap
+measured/field-bidi/formattedHeight        the wider lines wrap
+measured/field-bidi/pageHeights            the wider lines wrap
+screen/text-tabs-*                         the sign for a tab in a label has its width
+measured/text-tabs-*/buttonFormattedWidth  the sign for a tab in a label has its width
+measured/text-tabs-*/themedAreas           the button is as wide as its label

@@ -22,8 +22,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define __MC_SYSDEFS__
 
 
-#include "globdefs.h"
-
+#include "platformdefs.h"
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -53,8 +52,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define FEATURE_PLATFORM_APPLICATION
 #define FEATURE_PLATFORM_PLAYER
 #define FEATURE_PLATFORM_WINDOW
-#define FEATURE_PLATFORM_RECORDER
-#define FEATURE_PLATFORM_AUDIO
 #define FEATURE_NOTIFY 1
 
 #elif defined(_LINUX_DESKTOP)
@@ -331,18 +328,6 @@ extern void _dbg_MCU_realloc(char **data, uint4 osize, uint4 nsize, uint4 csize,
 // VS before 2013 doesn't provide this function
 inline float roundf(float f) { return f >= 0.0f ? floorf(f + 0.5f) : ceilf(f - 0.5f); }
 
-struct MCFontStruct
-{
-	MCSysFontHandle fid;
-	uint16_t size;
-	Boolean printer;
-    
-    coord_t m_ascent;
-    coord_t m_descent;
-    coord_t m_leading;
-    coord_t m_xheight;
-};
-
 #define SECONDS_MIN 0.0
 #define SECONDS_MAX 32535244799.0
 
@@ -390,20 +375,6 @@ inline uint1 MCS_toupper(uint1 p_char)
 {
 	return MCuppercasingtable[p_char];
 }
-
-struct MCFontStruct
-{
-	MCSysFontHandle fid;
-	uint2 size;
-	uint2 style;
-    
-    coord_t m_ascent;
-    coord_t m_descent;
-    coord_t m_em;
-    coord_t m_xheight;
-    coord_t m_capheight;
-    coord_t m_leading;
-};
 
 #define fixmaskrop(a) (a)
 #define fixmaskcolor(a) (a)
@@ -473,17 +444,6 @@ static inline bool MCctypeHas(unsigned int p_char, int p_class)
 #define isgraph(x) (_ctype(x, 9))
 #define iscntrl(x) (_ctype(x, 10))
 
-struct MCFontStruct
-{
-    MCSysFontHandle fid;
-    uint16_t size;
-    
-    coord_t m_ascent;
-    coord_t m_descent;
-    coord_t m_leading;
-    coord_t m_xheight;
-};
-
 #define fixmaskrop(a) (a)
 #define fixmaskcolor(a) (a)
 
@@ -522,19 +482,6 @@ inline uint1 MCS_toupper(uint1 p_char)
 	return MCuppercasingtable[p_char];
 }
 
-// MM-2013-09-13: [[ RefactorGraphics ]] Updated for server font support.
-struct MCFontStruct
-{
-	MCSysFontHandle fid;
-	uint2 size;
-	uint2 style;
-    
-    coord_t m_ascent;
-    coord_t m_descent;
-    coord_t m_leading;
-    coord_t m_xheight;
-};
-
 #define fixmaskrop(a) (a)
 #define fixmaskcolor(a) (a)
 
@@ -568,17 +515,6 @@ inline uint1 MCS_toupper(uint1 p_char)
 	return MCuppercasingtable[p_char];
 }
 
-struct MCFontStruct
-{
-	uint16_t size;
-	MCSysFontHandle fid;
-    
-    coord_t m_ascent;
-    coord_t m_descent;
-    coord_t m_leading;
-    coord_t m_xheight;
-};
-
 #define fixmaskrop(a) (a)
 #define fixmaskcolor(a) (a)
 
@@ -586,6 +522,33 @@ struct MCFontStruct
 #define SECONDS_MAX 32535244799.0
 
 #endif
+
+//////////////////////////////////////////////////////////////////////
+//
+//  FONTS
+//
+
+// A font that the system has made (systemfonts.h), and how high its lines are
+struct MCFontStruct
+{
+	// What the system knows it by: a PangoFontDescription on Linux, an HFONT on Windows,
+	// a CTFontRef on the Mac, an MCSkiaFont with Android and in a web page
+	MCSysFontHandle fid = nullptr;
+	// What its text is drawn with (the fid of an MCGFont): the same, but with Android and
+	// in a web page the typeface of the MCSkiaFont
+	void *typeface = nullptr;
+	// Whether its letters are drawn slanted because its typeface has no italic ones
+	bool synthetic_italic = false;
+
+	uint16_t size = 0;
+	// Whether its text is laid out as on paper. Only Windows has such fonts
+	Boolean printer = False;
+
+	coord_t m_ascent = 0;
+	coord_t m_descent = 0;
+	coord_t m_leading = 0;
+	coord_t m_xheight = 0;
+};
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -753,30 +716,17 @@ typedef MCSysWindowHandle Drawable;
 
 #elif defined(_LINUX_DESKTOP) || defined(_LINUX_SERVER)
 
-// MDW-2013-04-15: [[ x64 ]] added 64-bit-safe typedefs
-/*#ifndef __LP64__
-#   if !defined(Window)
-        typedef unsigned long Window;
-#   endif
-#   if !defined(Pixmap)
-        typedef unsigned long Pixmap;
-#   endif
-#   if !defined(Drawable)
-        typedef unsigned long Drawable;
-#   endif
+// GDK's own names, as its headers have them: a file that all systems share does not
+// need those headers for a pointer to one of these.
+#ifdef _LINUX_GTK3
+typedef struct _GdkWindow GdkWindow;
+typedef struct _cairo_surface cairo_surface_t;
 #else
-#   if !defined(Window)
-        typedef unsigned long int Window;
-#   endif
-#   if !defined(Pixmap)
-        typedef unsigned long int Pixmap;
-#   endif
-#   if !defined(Drawable)
-        typedef unsigned long int Drawable;
-#   endif
-#endif*/
-
-#include <gdk/gdk.h>
+typedef struct _GdkDrawable GdkDrawable;
+typedef struct _GdkDrawable GdkPixmap;
+typedef struct _GdkDrawable GdkWindow;
+#endif
+typedef struct _GdkAtom *GdkAtom;
 
 typedef GdkWindow*      Window;
 #ifdef _LINUX_GTK3
@@ -1201,10 +1151,7 @@ struct MCPickleContext;
 
 class MCUIDC;
 class MCTransferlist;
-class MCUndolist;
-class MCSellist;
 class MCIdlelist;
-class MCStacklist;
 class MCCardlist;
 class MCDispatch;
 class MCStack;

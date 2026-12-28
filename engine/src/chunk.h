@@ -81,6 +81,8 @@ class MCChunk : public MCExpression
     // MW-2014-05-28: [[ Bug 11928 ]] This is set to true after 'destvar' has been evaluated
     //   as a chunk. This stops stale chunk information being used in MCChunk::del.
     bool m_transient_text_chunk : 1;
+
+    void evalfirstnumber(MCExecContext& ctxt);
 public:
 	MCChunk *next;
 	MCChunk(Boolean isdest);
@@ -103,7 +105,7 @@ public:
     bool evalobjectchunk(MCExecContext& ctxt, bool p_whole_chunk, bool p_force, MCObjectChunkPtr& r_chunk);
     bool evalvarchunk(MCExecContext& ctxt, bool whole_chunk, bool force, MCVariableChunkPtr& r_chunk);
     bool evalurlchunk(MCExecContext& ctxt, bool p_whole_chunk, bool p_force, int p_preposition, MCUrlChunkPtr& r_chunk);
-	bool evalelementchunk(MCExecContext& ctxt, MCProperListRef& r_elements);
+	bool evalelementchunk(MCExecContext& ctxt, MCObject *p_object, MCProperListRef& r_elements);
     
 	void take_components(MCChunk *tchunk);
 
@@ -201,7 +203,6 @@ public:
     }
 };
 
-MCChunkType MCChunkTypeFromChunkTerm(Chunk_term p_chunk_term);
 inline bool MCChunkTermIsControl(Chunk_term p_chunk_term)
 {
 	return p_chunk_term >= CT_FIRST_CONTROL && p_chunk_term <= CT_LAST_CONTROL;

@@ -92,7 +92,7 @@ public:
 	
 	virtual bool PutBack(char p_char)
 	{
-		return ungetc(p_char, m_stream) != EOF;
+		return ungetc((unsigned char)p_char, m_stream) != EOF;
 	}
 	
 	virtual int64_t Tell(void)
@@ -211,7 +211,7 @@ public:
 	
 	virtual bool PutBack(char p_char)
 	{
-		if (ungetc(p_char, m_stream) == EOF)
+		if (ungetc((unsigned char)p_char, m_stream) == EOF)
 			return false;
 		m_position--;
 		return true;

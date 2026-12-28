@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -49,19 +53,6 @@ bool MCObjptr::visit(MCObjectVisitorOptions p_options, uint32_t p_part, MCObject
     return Get()->visit(p_options, p_part, p_visitor);
 }
 
-IO_stat MCObjptr::load(IO_handle stream)
-{
-	return checkloadstat(IO_read_uint4(&m_id, stream));
-}
-
-IO_stat MCObjptr::save(IO_handle stream, uint4 p_part)
-{
-	IO_stat stat;
-	if ((stat = IO_write_uint1(OT_PTR, stream)) != IO_NORMAL)
-		return stat;
-	return IO_write_uint4(m_id, stream);
-}
-
 void MCObjptr::setparent(MCObject *newparent)
 {
     // Assumption: the new parent is a valid object pointer
@@ -77,26 +68,11 @@ void MCObjptr::setparent(MCObject *newparent)
     m_parent = newparent;
 }
 
-MCObjectHandle MCObjptr::Get()
+void MCObjptr::find()
 {
-    // If the object pointer hasn't yet been bound, resolve it using the ID
-    if (!m_objptr.IsBound() && m_parent . IsValid())
-    {
-        // Note that this may return null if the control doesn't exist
+    // Note that this may return null if the control doesn't exist
+    if (m_parent . IsValid())
         m_objptr = m_parent->getstack()->getcontrolid(CT_LAYER, m_id);
-    }
-    
-    return m_objptr;
-}
-
-MCControl* MCObjptr::getref()
-{
-    // A number of callers expect this method to return null when not valid
-    MCObjectHandle t_handle = Get();
-    if (!Get().IsValid())
-        return nullptr;
-    
-    return t_handle.GetAs<MCControl>();
 }
 
 void MCObjptr::setref(MCControl *optr)

@@ -33,13 +33,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "keywords.h"
 #include "literal.h"
 #include "mcerror.h"
-#include "object.h"
+#include "scriptcontexts.h"
+#include "scriptobject.h"
 #include "util.h"
-#include "debug.h"
-#include "parentscript.h"
 #include "variable.h"
+#include "mcstring.h"
 
-#include "globals.h"
 #include "engine-settings.h"
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -203,7 +202,7 @@ Parse_stat MCHandlerlist::findvar(MCNameRef p_name, bool p_ignore_uql, MCVarref 
 			return PS_NORMAL;
 		}
 
-	uint2 i;
+	uindex_t i;
 	for (i = 0 ; i < nglobals ; i++)
 	{
 		if (globals[i]->hasname(p_name))
@@ -215,13 +214,13 @@ Parse_stat MCHandlerlist::findvar(MCNameRef p_name, bool p_ignore_uql, MCVarref 
 
 	if (MCNameIsEqualToCaseless(p_name, MCN_msg))
 	{
-		*dptr = new (nothrow) MCVarref(MCmb);
+		*dptr = new (nothrow) MCVarref(MCGlobalVariablesGetMessageBox());
 		return PS_NORMAL;
 	}
 
 	if (MCNameIsEqualToCaseless(p_name, MCN_each))
 	{
-		*dptr = new (nothrow) MCVarref(MCeach);
+		*dptr = new (nothrow) MCVarref(MCGlobalVariablesGetEach());
 		return PS_NORMAL;
 	}
 
@@ -230,7 +229,7 @@ Parse_stat MCHandlerlist::findvar(MCNameRef p_name, bool p_ignore_uql, MCVarref 
 	// 'code' in 'global' scope).
 	if (MCStringGetNativeCharAtIndex(MCNameGetString(p_name), 0) == '$')
 	{
-		for (tmp = MCglobals ; tmp != NULL ; tmp = tmp->getnext())
+		for (tmp = MCGlobalVariablesGetNewest() ; tmp != NULL ; tmp = tmp->getnext())
 			if (tmp->hasname(p_name))
 			{
 				*dptr = tmp -> newvarref();
@@ -242,12 +241,13 @@ Parse_stat MCHandlerlist::findvar(MCNameRef p_name, bool p_ignore_uql, MCVarref 
 		return PS_NORMAL;
 	}
 
-	if (MCdebugcontext != MAXUINT2)
+	MCExecContext *ctxtptr = MCScriptContexts::GetDebugged();
+	if (ctxtptr != nil)
 	{
-		MCExecContext *ctxtptr = MCexecutioncontexts[MCdebugcontext];
 		if (ctxtptr->GetHandlerList() != this)
 		{
-			if (ctxtptr->GetHandler()->findvar(p_name, dptr) != PS_NORMAL)
+			// (A page of the server's has no handler)
+			if (ctxtptr->GetHandler() == nil || ctxtptr->GetHandler()->findvar(p_name, dptr) != PS_NORMAL)
 				return ctxtptr->GetHandlerList()->findvar(p_name, false, dptr);
 			else
 				return PS_NORMAL;
@@ -276,9 +276,8 @@ Parse_stat MCHandlerlist::newvar(MCNameRef p_name, MCValueRef p_init, MCVarref *
 			t_new_variable -> setnext(NULL);
 			s_old_variables[t_index] = NULL;
 
-			// MW-2008-10-28: [[ ParentScripts ]] If there is a variable map to fill in, do so.
-			if (s_old_variable_map != NULL)
-				s_old_variable_map[t_index] = nvars;
+			// MW-2008-10-28: [[ ParentScripts ]] Fill in the variable map.
+			s_old_variable_map[t_index] = nvars;
 		}
 	}
 	else
@@ -331,7 +330,7 @@ Parse_stat MCHandlerlist::newvar(MCNameRef p_name, MCValueRef p_init, MCVarref *
 
 Parse_stat MCHandlerlist::findconstant(MCNameRef p_name, MCExpression **dptr)
 {
-	uint2 i;
+	uindex_t i;
 	for (i = 0 ; i < nconstants ; i++)
 		if (MCNameIsEqualToCaseless(p_name, cinfo[i].name))
 		{
@@ -394,12 +393,12 @@ void MCHandlerlist::appendglobalnames(MCStringRef& r_string, bool first)
 }
 
 // OK-2008-06-25: <Bug where the variableNames property would return duplicate global names>
-uint2 MCHandlerlist::getnglobals(void)
+uindex_t MCHandlerlist::getnglobals(void)
 {
 	return nglobals;
 }
 
-MCVariable *MCHandlerlist::getglobal(uint2 p_index)
+MCVariable *MCHandlerlist::getglobal(uindex_t p_index)
 {
 	return globals[p_index];
 }
@@ -422,21 +421,40 @@ void MCHandlerlist::newglobal(MCNameRef p_name)
 	globals[nglobals++] = gptr;
 }
 
-void MCHandlerlist::getdeclarations(uint2 r_counts[3])
+void MCHandlerlist::getdeclarations(uindex_t r_counts[3])
 {
 	r_counts[0] = nvars;
 	r_counts[1] = nconstants;
 	r_counts[2] = nglobals;
 }
 
-void MCHandlerlist::undeclare(const uint2 p_counts[3])
+// If newvar took this variable from the old ones, which keep their values, it is one of
+// them again: the declaration that is read once more will take it once more
+bool MCHandlerlist::returnoldvariable(MCVariable *p_variable, uint32_t p_new_index)
+{
+	if (s_old_variables == NULL)
+		return false;
+
+	for(uint32_t i = 0; i < s_old_variable_count; ++i)
+		if (s_old_variable_map[i] == p_new_index)
+		{
+			p_variable -> setnext(nil);
+			s_old_variables[i] = p_variable;
+			s_old_variable_map[i] = 0xffffffff;
+			return true;
+		}
+
+	return false;
+}
+
+void MCHandlerlist::undeclare(const uindex_t p_counts[3])
 {
 	if (nvars > p_counts[0])
 	{
 		// The variables are a list, in the order newvar appends them
 		MCVariable *t_last = nil;
 		MCVariable *t_var = vars;
-		for(uint2 i = 0; i < p_counts[0]; i++)
+		for(uindex_t i = 0; i < p_counts[0]; i++)
 		{
 			t_last = t_var;
 			t_var = t_var -> getnext();
@@ -445,10 +463,11 @@ void MCHandlerlist::undeclare(const uint2 p_counts[3])
 			t_last -> setnext(nil);
 		else
 			vars = nil;
-		while (t_var != nil)
+		for(uint32_t i = p_counts[0]; t_var != nil; i++)
 		{
 			MCVariable *t_next = t_var -> getnext();
-			delete t_var;
+			if (!returnoldvariable(t_var, i))
+				delete t_var;
 			t_var = t_next;
 		}
 
@@ -466,7 +485,7 @@ void MCHandlerlist::undeclare(const uint2 p_counts[3])
 		MCValueRelease(cinfo[nconstants] . value);
 	}
 
-	// (Only the references: MCglobals has the globals themselves)
+	// (Only the references: the globals themselves are nobody's, variable.h)
 	if (nglobals > p_counts[2])
 		nglobals = p_counts[2];
 }
@@ -514,11 +533,12 @@ Parse_stat MCHandlerlist::parse(MCObject *objptr, MCDataRef script_utf8)
 
 	// MW-2008-11-02: Its possible for the objptr to be NULL if this is inert execution
 	//   (for example 'getdefaultprinter()' on Linux) so don't indirect in this case.
+	// OXT-Beyond: the script of the object alone is a parentscript. A statement that is
+	//   sent to the object is compiled for it too, and so is an expression of which the
+	//   value is asked there. (The objects that have it as their behavior lost all that
+	//   they had in its variables then)
 	bool t_is_parent_script;
-	if (objptr != NULL)
-		t_is_parent_script = objptr -> getisparentscript();
-	else
-		t_is_parent_script = false;
+	t_is_parent_script = MCScriptObjectIsBehavior(objptr, this);
 
 	// MW-2009-11-24: [[ Bug 8448 ]] Make sure we don't do any variable preservation stuff
 	//   if there are no variables to preserve.
@@ -531,16 +551,13 @@ Parse_stat MCHandlerlist::parse(MCObject *objptr, MCDataRef script_utf8)
 		for(uint32_t i = 0; vars != NULL; vars = vars -> getnext(), i++)
 			s_old_variables[i] = vars;
 		
-		// MW-2008-10-28: [[ ParentScripts ]] Allocate an array for the var remapping
-		//   but only if this object is used as a parentscript.
-		if (t_is_parent_script)
-		{
-			s_old_variable_map = new (nothrow) uint32_t[nvars];
+		// MW-2008-10-28: [[ ParentScripts ]] Allocate an array for the var remapping.
+		//   (OXT-Beyond: also if this object is no parentscript, for undeclare)
+		s_old_variable_map = new (nothrow) uint32_t[nvars];
 
-			// We initialize the map to all 0xffffffff's - this indicates that the existing
-			// value should not be brought forward.
-			memset(s_old_variable_map, 255, sizeof(uint32_t) * nvars);
-		}
+		// We initialize the map to all 0xffffffff's - this indicates that the existing
+		// value should not be brought forward.
+		memset(s_old_variable_map, 255, sizeof(uint32_t) * nvars);
 	}
 	else
 		s_old_variables = NULL;
@@ -571,11 +588,18 @@ Parse_stat MCHandlerlist::parse(MCObject *objptr, MCDataRef script_utf8)
 					if (te -> which == HT_PRIVATE)
 					{
 						sp.next(type);
+
+						// OXT-Beyond: only a handler can be private. "private
+						// constant kFoo", "private local sFoo" and "private
+						// private foo" were compiled as a handler up to an
+						// "end kFoo", and that was then put into a list of
+						// handlers that there isn't: the engine ended
 						if (sp.lookup(SP_HANDLER, te) != PS_NORMAL ||
+								te -> type != TT_HANDLER || te -> which == HT_PRIVATE ||
 								te -> which == HT_GETPROP || te -> which == HT_SETPROP ||
 								te -> which == HT_BEFORE || te -> which == HT_AFTER)
 						{
-							MCperror -> add(PE_HANDLERLIST_BADHANDLER, sp);
+							sp.adderror(PE_HANDLERLIST_BADHANDLER);
 							status = PS_ERROR;
 							break;
 						}
@@ -612,7 +636,7 @@ Parse_stat MCHandlerlist::parse(MCObject *objptr, MCDataRef script_utf8)
 					{
 						sp.sethandler(NULL);
 						delete newhandler;
-						MCperror->add(PE_HANDLERLIST_BADHANDLER, sp);
+						sp.adderror(PE_HANDLERLIST_BADHANDLER);
 						status = PS_ERROR;
 						break;
 					}
@@ -637,7 +661,7 @@ Parse_stat MCHandlerlist::parse(MCObject *objptr, MCDataRef script_utf8)
 							MCGlobal *gptr = new (nothrow) MCGlobal;
 							if (gptr->parse(sp) != PS_NORMAL)
 							{
-								MCperror->add(PE_HANDLER_BADVAR, sp);
+								sp.adderror(PE_HANDLER_BADVAR);
 								status = PS_ERROR;
 							}
 							delete gptr;
@@ -647,7 +671,7 @@ Parse_stat MCHandlerlist::parse(MCObject *objptr, MCDataRef script_utf8)
 						{
 							if (MCHandlerlistParseDeclaration<MCLocalVariable>(sp) != PS_NORMAL)
 							{
-								MCperror->add(PE_HANDLER_BADVAR, sp);
+								sp.adderror(PE_HANDLER_BADVAR);
 								status = PS_ERROR;
 							}
 							break;
@@ -656,7 +680,7 @@ Parse_stat MCHandlerlist::parse(MCObject *objptr, MCDataRef script_utf8)
 						{
 							if (MCHandlerlistParseDeclaration<MCLocalConstant>(sp) != PS_NORMAL)
 							{
-								MCperror->add(PE_HANDLER_BADVAR, sp);
+								sp.adderror(PE_HANDLER_BADVAR);
 								status = PS_ERROR;
 							}
 							break;
@@ -676,12 +700,12 @@ Parse_stat MCHandlerlist::parse(MCObject *objptr, MCDataRef script_utf8)
 		case PS_EOL:
 			if (sp.skip_eol() != PS_NORMAL)
 			{
-				MCperror->add(PE_HANDLERLIST_BADEOL, sp);
+				sp.adderror(PE_HANDLERLIST_BADEOL);
 				status = PS_ERROR;
 			}
 			break;
 		default:
-			MCperror->add(PE_HANDLERLIST_BADCHAR, sp);
+			sp.adderror(PE_HANDLERLIST_BADCHAR);
 			status = PS_ERROR;
 			break;
 		}
@@ -707,13 +731,13 @@ Parse_stat MCHandlerlist::parse(MCObject *objptr, MCDataRef script_utf8)
 	if (t_is_parent_script)
 	{
 		if (s_old_variable_map != NULL && status != PS_ERROR)
-			MCParentScript::PreserveVars(objptr, s_old_variable_map, vinits, nvars);
+			MCScriptObjectKeepBehaviorVariables(objptr, s_old_variable_map, vars, vinits, nvars);
 		else
-			MCParentScript::ClearVars(objptr);
-
-		delete[] s_old_variable_map;
-		s_old_variable_map = NULL;
+			MCScriptObjectClearBehaviorVariables(objptr);
 	}
+
+	delete[] s_old_variable_map;
+	s_old_variable_map = NULL;
 
 	return status;
 }
@@ -794,7 +818,7 @@ static bool enumerate_handlers(MCExecContext& ctxt, bool p_include_private, cons
 		if (p_first && p_object != nil)
         {
             t_format = "%s%s %@ %d %d %@";
-            p_object -> GetLongId(ctxt, 0, &t_long_id);
+            MCScriptObjectGetLongId(ctxt, p_object, &t_long_id);
         }
         else
             t_format = "%s%s %@ %d %d";
@@ -843,7 +867,7 @@ bool MCHandlerlist::enumerate(MCExecContext& ctxt, bool p_include_private, bool 
 
 bool MCHandlerlist::listconstants(MCHandlerlistListConstantsCallback p_callback, void *p_context)
 {
-	for(uint2 i = 0; i < nconstants; i++)
+	for(uindex_t i = 0; i < nconstants; i++)
 	{
 		if (!p_callback(p_context,
 						&cinfo[i]))
@@ -892,7 +916,7 @@ bool MCHandlerlist::listhandlers(MCHandlerlistListHandlersCallback p_callback, v
 	{
         int t_htype_index = static_cast<int>(t_htype - HT_MIN);
         
-		for(uint2 i = 0; i < handlers[t_htype_index].count(); i++)
+		for(uindex_t i = 0; i < handlers[t_htype_index].count(); i++)
 		{
 			if (!p_callback(p_context,
 							static_cast<Handler_type>(t_htype),

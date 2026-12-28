@@ -38,8 +38,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // Standard fixed-width integer types are available from system headers
 // Remove the typedefs that conflict with standard library definitions
 
-static uint32_t g_current_background_colour = 0;
-
 // The operation enums have a fixed underlying type so that every int is one
 // of their values: the templates below cast each operation number to all four
 // of them, and current clang (the web build's) rejects a cast of an
@@ -298,11 +296,6 @@ static INLINE uint16_t upscale(uint8_t a)
 	return (a << 8) - a;
 }
 
-static INLINE uint32_t upscale(uint16_t a)
-{
-	return (a << 8) - a;
-}
-
 static INLINE uint8_t downscale(uint16_t a)
 {
 	uint32_t r = ((a + 0x80) + ((a + 0x80) >> 8)) >> 8;
@@ -314,14 +307,37 @@ static INLINE uint16_t scaled_divide(uint16_t n, uint8_t s, uint8_t d)
 	return d != 0 ? uint16_t((n * s) / d) : 0;
 }
 
-static INLINE uint16_t long_scaled_divide(uint32_t n, uint8_t s, uint16_t d)
-{
-	return d != 0 ? uint16_t((n * s) / d) : 0;
-}
-
+// The square root, rounded to the nearest whole number. OXT-Beyond: It was 1 for every number.
 static INLINE uint8_t sqrt(uint16_t n)
 {
-	return 1;
+	uint32_t r, t_bit;
+	r = 0;
+	for(t_bit = 128; t_bit != 0; t_bit >>= 1)
+		if ((r + t_bit) * (r + t_bit) <= n)
+			r += t_bit;
+	if (r < 255 && r * (r + 1) < n)
+		r += 1;
+	return uint8_t(r);
+}
+
+// OXT-Beyond: One colour of 'soft light', as the W3C's "Compositing and Blending" defines it and as
+// it is drawn without the tile cache. The colours s and d have their alphas sa and da multiplied in,
+// and the result is scaled up by 255 as the other products here are. The formulas before were those
+// of an old draft, with the wrong sign, and they went beyond what 16 bits hold.
+static INLINE uint16_t soft_light(uint8_t s, uint8_t sa, uint8_t d, uint8_t da)
+{
+	int32_t r;
+	r = sa * d;
+	if (da != 0)
+	{
+		if (2 * s <= sa)
+			r -= (sa - 2 * s) * d * (da - d) / da;
+		else if (4 * d <= da)
+			r += (2 * s - sa) * (16 * d * d * d / (da * da) - 12 * d * d / da + 3 * d);
+		else
+			r += (2 * s - sa) * (sqrt(uint16_t(da * d)) - d);
+	}
+	return uint16_t(r);
 }
 
 template<typename Type> INLINE Type fastmin(Type a, Type b)
@@ -433,7 +449,6 @@ template<BitwiseOperation x_combiner, bool x_dst_alpha, bool x_src_alpha> INLINE
 	return r;
 }
 
-extern uint32_t g_current_background_colour;
 template<ArithmeticOperation x_combiner, bool x_dst_alpha, bool x_src_alpha> INLINE uint32_t arithmetic_combiner(uint32_t dst, uint32_t src)
 {
 	uint8_t sa, da;
@@ -505,7 +520,10 @@ template<ArithmeticOperation x_combiner, bool x_dst_alpha, bool x_src_alpha> INL
 	}
 	break;
 	case OPERATION_TRANSPARENT:
-		r = (s == g_current_background_colour) ? d : s;
+		// OXT-Beyond: The object as it is, which is what this ink draws without the tile cache.
+		// It left out what had a certain colour. That was always black, and only where the black
+		// was partly transparent: the edges of black letters were missing.
+		r = s;
 	break;
 	case OPERATION_AD_MAX:
 	{
@@ -672,12 +690,10 @@ template<AdvancedImagingOperation x_combiner, bool x_dst_alpha, bool x_src_alpha
 {
 	uint8_t t_src_red, t_src_green, t_src_blue, t_src_alpha;
 	uint8_t t_dst_red, t_dst_green, t_dst_blue, t_dst_alpha;
-	uint16_t t_dst_alpha_src_red, t_dst_alpha_src_green, t_dst_alpha_src_blue, t_dst_alpha_src_alpha, t_dst_alpha_dst_alpha;
-	uint16_t t_dst_alpha_dst_red, t_dst_alpha_dst_green, t_dst_alpha_dst_blue;
+	uint16_t t_dst_alpha_src_red, t_dst_alpha_src_green, t_dst_alpha_src_blue, t_dst_alpha_src_alpha;
 	uint16_t t_src_alpha_dst_red, t_src_alpha_dst_green, t_src_alpha_dst_blue, t_src_alpha_dst_alpha;
 	uint16_t t_inv_dst_alpha_src_red, t_inv_dst_alpha_src_green, t_inv_dst_alpha_src_blue, t_inv_dst_alpha_src_alpha ATTRIBUTE_UNUSED;
 	uint16_t t_inv_src_alpha_dst_red, t_inv_src_alpha_dst_green, t_inv_src_alpha_dst_blue, t_inv_src_alpha_dst_alpha ATTRIBUTE_UNUSED;
-	uint32_t t_dst_alpha_dst_alpha_src_alpha;
 	uint8_t t_red, t_green, t_blue, t_alpha;
 
 	t_src_red = src & 0xff;
@@ -740,13 +756,6 @@ template<AdvancedImagingOperation x_combiner, bool x_dst_alpha, bool x_src_alpha
 		t_dst_alpha_src_blue = 0;
 		t_dst_alpha_src_alpha = 0;
 
-		t_dst_alpha_dst_red = 0;
-		t_dst_alpha_dst_blue = 0;
-		t_dst_alpha_dst_green = 0;
-		t_dst_alpha_dst_alpha = 0;
-
-		t_dst_alpha_dst_alpha_src_alpha = 0;
-
 		t_inv_dst_alpha_src_red = upscale(t_src_red);
 		t_inv_dst_alpha_src_green = upscale(t_src_green);
 		t_inv_dst_alpha_src_blue = upscale(t_src_blue);
@@ -759,12 +768,6 @@ template<AdvancedImagingOperation x_combiner, bool x_dst_alpha, bool x_src_alpha
 		t_dst_alpha_src_blue = upscale(t_src_blue);
 		t_dst_alpha_src_alpha = upscale(t_src_alpha);
 
-		t_dst_alpha_dst_red = upscale(t_dst_red);
-		t_dst_alpha_dst_green = upscale(t_dst_green);
-		t_dst_alpha_dst_blue = upscale(t_dst_blue);
-		t_dst_alpha_dst_alpha = upscale((uint8_t)255);
-		t_dst_alpha_dst_alpha_src_alpha = t_src_alpha == 255 ? upscale(upscale(uint8_t(255))) : upscale(uint16_t(255 * t_src_alpha));
-
 		t_inv_dst_alpha_src_red = 0;
 		t_inv_dst_alpha_src_green = 0;
 		t_inv_dst_alpha_src_blue = 0;
@@ -776,12 +779,6 @@ template<AdvancedImagingOperation x_combiner, bool x_dst_alpha, bool x_src_alpha
 		t_dst_alpha_src_green = t_dst_alpha * t_src_green;
 		t_dst_alpha_src_blue = t_dst_alpha * t_src_blue;
 		t_dst_alpha_src_alpha = t_dst_alpha * t_src_alpha;
-
-		t_dst_alpha_dst_red = t_dst_alpha * t_dst_red;
-		t_dst_alpha_dst_green = t_dst_alpha * t_dst_green;
-		t_dst_alpha_dst_blue = t_dst_alpha * t_dst_blue;
-		t_dst_alpha_dst_alpha = t_dst_alpha * t_dst_alpha;
-		t_dst_alpha_dst_alpha_src_alpha = t_dst_alpha_dst_alpha * t_src_alpha;
 
 		t_inv_dst_alpha_src_red = (255 - t_dst_alpha) * t_src_red;
 		t_inv_dst_alpha_src_green = (255 - t_dst_alpha) * t_src_green;
@@ -816,25 +813,32 @@ template<AdvancedImagingOperation x_combiner, bool x_dst_alpha, bool x_src_alpha
 		t_alpha = t_src_alpha + t_dst_alpha - downscale(t_src_alpha_dst_alpha);
 	break;
 	case OPERATION_BLEND_DODGE:
-		t_red = t_dst_alpha_src_red + t_src_alpha_dst_red >= t_src_alpha_dst_alpha ?
+		// OXT-Beyond: What is black below stays black, and white stays white for the next one.
+		t_red = t_dst_red != 0 && t_dst_alpha_src_red + t_src_alpha_dst_red >= t_src_alpha_dst_alpha ?
 				downscale(t_dst_alpha_src_alpha + t_inv_dst_alpha_src_red + t_inv_src_alpha_dst_red) :
 				downscale(scaled_divide(t_src_alpha_dst_red, t_src_alpha, t_src_alpha - t_src_red) + t_inv_dst_alpha_src_red + t_inv_src_alpha_dst_red);
-		t_green = t_dst_alpha_src_green + t_src_alpha_dst_green >= t_src_alpha_dst_alpha ?
+		t_green = t_dst_green != 0 && t_dst_alpha_src_green + t_src_alpha_dst_green >= t_src_alpha_dst_alpha ?
 				downscale(t_dst_alpha_src_alpha + t_inv_dst_alpha_src_green + t_inv_src_alpha_dst_green) :
 				downscale(scaled_divide(t_src_alpha_dst_green, t_src_alpha, t_src_alpha - t_src_green) + t_inv_dst_alpha_src_green + t_inv_src_alpha_dst_green);
-		t_blue = t_dst_alpha_src_blue + t_src_alpha_dst_blue >= t_src_alpha_dst_alpha ?
+		t_blue = t_dst_blue != 0 && t_dst_alpha_src_blue + t_src_alpha_dst_blue >= t_src_alpha_dst_alpha ?
 				downscale(t_dst_alpha_src_alpha + t_inv_dst_alpha_src_blue + t_inv_src_alpha_dst_blue) :
 				downscale(scaled_divide(t_src_alpha_dst_blue, t_src_alpha, t_src_alpha - t_src_blue) + t_inv_dst_alpha_src_blue + t_inv_src_alpha_dst_blue);
 		t_alpha = t_src_alpha + t_dst_alpha - downscale(t_src_alpha_dst_alpha);
 	break;
 	case OPERATION_BLEND_BURN:
-		t_red = t_dst_alpha_src_red + t_src_alpha_dst_red <= t_src_alpha_dst_alpha ?
+		t_red = t_dst_red == t_dst_alpha ?
+				downscale(t_src_alpha_dst_alpha + t_inv_dst_alpha_src_red + t_inv_src_alpha_dst_red) :
+				t_dst_alpha_src_red + t_src_alpha_dst_red <= t_src_alpha_dst_alpha ?
 				downscale(t_inv_dst_alpha_src_red + t_inv_src_alpha_dst_red) :
 				downscale(scaled_divide(t_dst_alpha_src_red + t_src_alpha_dst_red - t_src_alpha_dst_alpha, t_src_alpha, t_src_red) + t_inv_dst_alpha_src_red + t_inv_src_alpha_dst_red);
-		t_green = t_dst_alpha_src_green + t_src_alpha_dst_green <= t_src_alpha_dst_alpha ?
+		t_green = t_dst_green == t_dst_alpha ?
+				downscale(t_src_alpha_dst_alpha + t_inv_dst_alpha_src_green + t_inv_src_alpha_dst_green) :
+				t_dst_alpha_src_green + t_src_alpha_dst_green <= t_src_alpha_dst_alpha ?
 				downscale(t_inv_dst_alpha_src_green + t_inv_src_alpha_dst_green) :
 				downscale(scaled_divide(t_dst_alpha_src_green + t_src_alpha_dst_green - t_src_alpha_dst_alpha, t_src_alpha, t_src_green) + t_inv_dst_alpha_src_green + t_inv_src_alpha_dst_green);
-		t_blue = t_dst_alpha_src_blue + t_src_alpha_dst_blue <= t_src_alpha_dst_alpha ?
+		t_blue = t_dst_blue == t_dst_alpha ?
+				downscale(t_src_alpha_dst_alpha + t_inv_dst_alpha_src_blue + t_inv_src_alpha_dst_blue) :
+				t_dst_alpha_src_blue + t_src_alpha_dst_blue <= t_src_alpha_dst_alpha ?
 				downscale(t_inv_dst_alpha_src_blue + t_inv_src_alpha_dst_blue) :
 				downscale(scaled_divide(t_dst_alpha_src_blue + t_src_alpha_dst_blue - t_src_alpha_dst_alpha, t_src_alpha, t_src_blue) + t_inv_dst_alpha_src_blue + t_inv_src_alpha_dst_blue);
 		t_alpha = t_src_alpha + t_dst_alpha - downscale(t_src_alpha_dst_alpha);
@@ -852,27 +856,9 @@ template<AdvancedImagingOperation x_combiner, bool x_dst_alpha, bool x_src_alpha
 		t_alpha = t_src_alpha + t_dst_alpha - downscale(t_src_alpha_dst_alpha);
 	break;
 	case OPERATION_BLEND_SOFT_LIGHT:
-		if (2 * t_src_red < t_src_alpha)
-			t_red = downscale(scaled_divide(t_src_alpha_dst_alpha + (t_dst_alpha - t_dst_red) * (t_src_alpha - 2 * t_src_red), t_dst_red, t_dst_alpha) + t_inv_dst_alpha_src_red + t_inv_src_alpha_dst_red);
-		else if (8 * t_dst_red < t_dst_alpha)
-			t_red = downscale(long_scaled_divide(t_dst_alpha_dst_alpha_src_alpha - (t_dst_alpha - t_dst_red) * (2 * t_src_red - t_src_alpha) * (3 * t_dst_alpha - 8 * t_dst_red), t_dst_red, t_dst_alpha_dst_alpha) + t_inv_dst_alpha_src_red + t_inv_src_alpha_dst_red);
-		else
-			t_red = downscale(t_src_alpha_dst_red + (sqrt(t_dst_alpha_dst_red) - t_dst_red) * (2 * t_src_red - t_src_alpha) + t_inv_dst_alpha_src_red + t_inv_src_alpha_dst_red);
-
-		if (2 * t_src_green < t_src_alpha)
-			t_green = downscale(scaled_divide(t_src_alpha_dst_alpha + (t_dst_alpha - t_dst_green) * (t_src_alpha - 2 * t_src_green), t_dst_green, t_dst_alpha) + t_inv_dst_alpha_src_green + t_inv_src_alpha_dst_green);
-		else if (8 * t_dst_green < t_dst_alpha)
-			t_green = downscale(long_scaled_divide(t_dst_alpha_dst_alpha_src_alpha - (t_dst_alpha - t_dst_green) * (2 * t_src_green - t_src_alpha) * (3 * t_dst_alpha - 8 * t_dst_green), t_dst_green, t_dst_alpha_dst_alpha) + t_inv_dst_alpha_src_green + t_inv_src_alpha_dst_green);
-		else
-			t_green = downscale(t_src_alpha_dst_green + (sqrt(t_dst_alpha_dst_green) - t_dst_green) * (2 * t_src_green - t_src_alpha) + t_inv_dst_alpha_src_green + t_inv_src_alpha_dst_green);
-
-		if (2 * t_src_blue < t_src_alpha)
-			t_blue = downscale(scaled_divide(t_src_alpha_dst_alpha + (t_dst_alpha - t_dst_blue) * (t_src_alpha - 2 * t_src_blue), t_dst_blue, t_dst_alpha) + t_inv_dst_alpha_src_blue + t_inv_src_alpha_dst_blue);
-		else if (8 * t_dst_blue < t_dst_alpha)
-			t_blue = downscale(long_scaled_divide(t_dst_alpha_dst_alpha_src_alpha - (t_dst_alpha - t_dst_blue) * (2 * t_src_blue - t_src_alpha) * (3 * t_dst_alpha - 8 * t_dst_blue), t_dst_blue, t_dst_alpha_dst_alpha) + t_inv_dst_alpha_src_blue + t_inv_src_alpha_dst_blue);
-		else
-			t_blue = downscale(t_src_alpha_dst_blue + (sqrt(t_dst_alpha_dst_blue) - t_dst_blue) * (2 * t_src_blue - t_src_alpha) + t_inv_dst_alpha_src_blue + t_inv_src_alpha_dst_blue);
-
+		t_red = downscale(soft_light(t_src_red, t_src_alpha, t_dst_red, t_dst_alpha) + t_inv_dst_alpha_src_red + t_inv_src_alpha_dst_red);
+		t_green = downscale(soft_light(t_src_green, t_src_alpha, t_dst_green, t_dst_alpha) + t_inv_dst_alpha_src_green + t_inv_src_alpha_dst_green);
+		t_blue = downscale(soft_light(t_src_blue, t_src_alpha, t_dst_blue, t_dst_alpha) + t_inv_dst_alpha_src_blue + t_inv_src_alpha_dst_blue);
 		t_alpha = t_src_alpha + t_dst_alpha - downscale(t_src_alpha_dst_alpha);
 	break;
 	case OPERATION_BLEND_DIFFERENCE:
@@ -891,10 +877,12 @@ template<AdvancedImagingOperation x_combiner, bool x_dst_alpha, bool x_src_alpha
         MCUnreachableReturn(0);
 	}
 
-	if (x_dst_alpha)
-		return t_red | (t_green << 8) | (t_blue << 16) | (t_alpha << 24);
+	// OXT-Beyond: A destination without an alpha of its own is opaque, and stays so: on Linux and in
+	// a browser the byte is looked at, and with 0 in it what was drawn here was black.
+	if (!x_dst_alpha)
+		t_alpha = downscale((dst >> 24) * (255 - t_src_alpha) + 255 * t_src_alpha);
 
-	return t_red | (t_green << 8) | (t_blue << 16);
+	return t_red | (t_green << 8) | (t_blue << 16) | (uint32_t(t_alpha) << 24);
 }
 
 // These are commented out until a particular bug in Visual Studio (described
@@ -939,10 +927,35 @@ template<int x_combiner, bool x_dst_alpha, bool x_src_alpha> INLINE uint32_t pix
         MCUnreachable();
 }
 
+// OXT-Beyond: Whether a combiner gives something else for a source that is drawn with an
+// opacity than for a mix of its result with what was there before. The inks of the first kind
+// change the destination where the source is transparent, or stop at white. Without the tile
+// cache it is always the source that has the opacity.
+template<class T> static INLINE bool opacity_belongs_to_source(T p_combiner)
+{
+	return false;
+}
+
+template<> INLINE bool opacity_belongs_to_source(BasicImagingOperation p_combiner)
+{
+	switch(p_combiner)
+	{
+	case OPERATION_BLEND_CLEAR:
+	case OPERATION_BLEND_SRC_IN:
+	case OPERATION_BLEND_DST_IN:
+	case OPERATION_BLEND_SRC_OUT:
+	case OPERATION_BLEND_DST_ATOP:
+	case OPERATION_BLEND_PLUS:
+		return true;
+	default:
+		return false;
+	}
+}
+
 template<class T, T x_combiner, bool x_dst_alpha, bool x_src_alpha>
 INLINE void surface_combine(void *p_dst, int32_t p_dst_stride, const void *p_src, uint32_t p_src_stride, uint32_t p_width, uint32_t p_height, uint8_t p_opacity)
 {
-	if (p_opacity == 0)
+	if (p_opacity == 0 && !opacity_belongs_to_source(x_combiner))
 		return;
 
 	uint32_t *t_dst_ptr;
@@ -966,10 +979,19 @@ INLINE void surface_combine(void *p_dst, int32_t p_dst_stride, const void *p_src
 
 			t_src = *t_src_ptr++;
 			t_dst = *t_dst_ptr;
-			t_pixel = pixel_combine<x_combiner, x_dst_alpha, x_src_alpha>(t_dst, t_src);
+			if (p_opacity != 255 && opacity_belongs_to_source(x_combiner))
+			{
+				if (!x_src_alpha)
+					t_src |= 0xff000000;
+				t_pixel = pixel_combine<x_combiner, x_dst_alpha, true>(t_dst, packed_scale_bounded(t_src, p_opacity));
+			}
+			else
+			{
+				t_pixel = pixel_combine<x_combiner, x_dst_alpha, x_src_alpha>(t_dst, t_src);
 
-			if (p_opacity != 255)
-				t_pixel = packed_bilinear_bounded(t_pixel, p_opacity, t_dst, 255 - p_opacity);
+				if (p_opacity != 255)
+					t_pixel = packed_bilinear_bounded(t_pixel, p_opacity, t_dst, 255 - p_opacity);
+			}
 
 			*t_dst_ptr++ = t_pixel;
 		}
@@ -1074,6 +1096,11 @@ void surface_combine_blendSrcOver(void *p_dst, int32_t p_dst_stride, const void 
 				}
 
 				// Compute [ dst * (1 - src_alpha) + src ]
+				// OXT-Beyond: An opaque pixel is that. What it covers is not read: below the
+				// first tile of a frame it is new memory, that nothing has set.
+				if ((t_src >> 24) == 255)
+					t_pixel = t_src;
+				else
 				{
 					uint32_t x;
 					uint8_t a;

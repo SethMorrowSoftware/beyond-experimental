@@ -19,16 +19,17 @@ setProp cSavingStack tStackName
    put the substacks of stack tMainStack into tSubStacks
    
    repeat for each line l in tSubStacks
-      put tab & tab & tab & l & cr after tSubTabbed
+      -- OXT-Beyond: one tab before each name; the field's tab stop is
+      -- behind the widest of the words on the left
+      put tab & l & cr after tSubTabbed
    end repeat
-   delete char 1 of tSubTabbed
    delete last char of tSubTabbed
    put tSubTabbed into tSubStacks
    
-   put revIDELocalise("Saving...") & cr & cr & "Stack:" & tab & tab & tStackName & cr into tOutput
-   put revIDELocalise("Main stack:") & tab & tab & tMainStack & cr after tOutput
+   put revIDELocalise("Saving...") & cr & cr & "Stack:" & tab & tStackName & cr into tOutput
+   put revIDELocalise("Main stack:") & tab & tMainStack & cr after tOutput
    put revIDELocalise("Sub stacks:") & tSubStacks & cr after tOutput
-   put revIDELocalise("File name:") & tab & tab & the effective fileName of stack tStackName after tOutput
+   put revIDELocalise("File name:") & tab & the effective fileName of stack tStackName after tOutput
    put tOutput into field 1 of stack "revSaving"
    
    put cr & cr & revIDELocalise("Please wait") after fld 1

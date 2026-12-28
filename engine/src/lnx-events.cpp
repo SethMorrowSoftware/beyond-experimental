@@ -38,6 +38,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "debug.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "inputstate.h"
 #include "clipboard.h"
 #include "engine-settings.h"
@@ -50,7 +51,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include <gdk/gdkkeysyms.h>
 
-Boolean tripleclick = False;
 static Boolean dragclick;
 
 extern void MCLinuxSetPalettesOwner(MCStack *p_owner);
@@ -94,70 +94,6 @@ static bool focus_window_is_ours(GdkDisplay *p_display, x11::Window p_window)
     gdk_error_trap_pop();
     
     return t_ours;
-}
-
-// OXT-Beyond: is the stack's window one the keyboard can be given to: open,
-// shown, not iconified and mapped on the screen, in a mode a window takes the
-// keys in (not a menu, a popup or a tooltip).
-static bool backdrop_focus_candidate(MCStack *p_stack, bool p_modal)
-{
-    if (p_stack == nil || !p_stack->getopened() || p_stack->isiconic() || !p_stack->isvisible(false))
-        return false;
-
-    Window_mode t_mode = p_stack->getmode();
-    if (p_modal ? (t_mode != WM_MODAL && t_mode != WM_SHEET) : (t_mode < WM_TOP_LEVEL || t_mode > WM_SHEET))
-        return false;
-
-    Window t_window = p_stack->getwindow();
-    return t_window != nil && gdk_window_is_viewable(t_window);
-}
-
-// OXT-Beyond: the window of ours the keyboard belongs in when the window
-// manager has put it in the backdrop. While the backdrop is shown every
-// stack's window is transient for it (assignbackdrop), and a window manager
-// that loses the window with the focus gives the focus to the window that one
-// was transient for: Mutter does, under Wayland (XWayland) at least, when a
-// palette closes (the IDE's Ctrl+M closes the Message Box, Ctrl+T the Tools
-// palette). The backdrop is no stack, so the keys went nowhere, and as it
-// skips the taskbar the dock showed no application active, until a click.
-// A modal dialog first, then the topStack, then the frontmost other stack on
-// the screen, one that is not a palette before a palette; nil when no stack
-// is on the screen (the keys then stay in the backdrop, as before).
-static Window backdrop_focus_target(void)
-{
-    MCStacknode *t_top = MCstacks != nil ? MCstacks->topnode() : nil;
-    if (t_top == nil)
-        return nil;
-
-    MCStacknode *t_node = t_top;
-    do
-    {
-        if (backdrop_focus_candidate(t_node->getstack(), true))
-            return t_node->getstack()->getwindow();
-        t_node = t_node->next();
-    }
-    while (t_node != t_top);
-
-    if (MCtopstackptr.IsValid() && backdrop_focus_candidate(MCtopstackptr, false))
-        return MCtopstackptr->getwindow();
-
-    Window t_palette = nil;
-    t_node = t_top;
-    do
-    {
-        MCStack *t_stack = t_node->getstack();
-        if (backdrop_focus_candidate(t_stack, false))
-        {
-            if (t_stack->getmode() != WM_PALETTE)
-                return t_stack->getwindow();
-            if (t_palette == nil)
-                t_palette = t_stack->getwindow();
-        }
-        t_node = t_node->next();
-    }
-    while (t_node != t_top);
-
-    return t_palette;
 }
 
 static bool motion_event_filter_fn(GdkEvent *p_event, void*)
@@ -273,6 +209,14 @@ bool MCScreenDC::HandleEvent(GdkEvent *&x_event, Boolean& x_abort)
             HandleWindowState(x_event->window_state);
             return true;
         
+        case GDK_MAP:
+            if (MCdispatcher->findstackd(x_event->any.window) != NULL)
+            {
+                extern void MCLinuxWindowHasCome(GdkWindow *p_window);
+                MCLinuxWindowHasCome(x_event->any.window);
+            }
+            return false;
+
         case GDK_PROPERTY_NOTIFY:
         case GDK_DESTROY:
             // Not required for the engine's own windows: GDK has more
@@ -316,14 +260,18 @@ void MCScreenDC::HandleFocusIn(const GdkEventFocus& p_event)
     if (!m_application_has_focus)
     {
         m_application_has_focus = true;
-        hidebackdrop(true);
-        if (MCdefaultstackptr)
-            MCdefaultstackptr->getcard()->message(MCM_resume);
+        if (m_backdrop_away)
+        {
+            hidebackdrop(false);
+            raisestacks(p_event.window);
+        }
+        if (MCDefaultStackGet() != nil)
+            MCDefaultStackGet()->getcard()->message(MCM_resume);
         
-        MCstacks->hidepalettes(false);
+        MCOpenStacksSetActive(true);
     }
     
-    if (p_event.window != MCtracewindow)
+    if (p_event.window != MCDebugger::GetWindow())
         MCdispatcher->wkfocus(p_event.window);
     
     // OXT-Beyond: under labwc the palettes follow the stack that was clicked
@@ -331,7 +279,7 @@ void MCScreenDC::HandleFocusIn(const GdkEventFocus& p_event)
     MCLinuxSetPalettesOwner(MCdispatcher->findstackd(p_event.window));
     
     // OXT-Beyond: the window manager put the keyboard in the backdrop
-    // (backdrop_focus_target says when): it goes on to the stack it belongs in.
+    // (MCLinuxGetFocusOfBackdrop says when): it goes on to the stack it belongs in.
     // That stack is given the keyboard focus at once, as if the window manager
     // had done it: a window manager may not hand the X focus on (Mutter and
     // xfwm4 keep it in a backdrop that was clicked), and the keys the backdrop
@@ -340,11 +288,11 @@ void MCScreenDC::HandleFocusIn(const GdkEventFocus& p_event)
     // finds it focused already (kfocus).
     if (backdrop != DNULL && p_event.window == backdrop)
     {
-        Window t_target = backdrop_focus_target();
+        Window t_target = MCLinuxGetFocusOfBackdrop();
         if (t_target != nil)
         {
             setinputfocus(t_target);
-            if (t_target != MCtracewindow)
+            if (t_target != MCDebugger::GetWindow())
                 MCdispatcher->wkfocus(t_target);
         }
     }
@@ -364,14 +312,14 @@ void MCScreenDC::HandleFocusOut(const GdkEventFocus& p_event)
             // Another application gained focus
             m_application_has_focus = false;
             hidebackdrop(true);
-            if (MCdefaultstackptr)
-                MCdefaultstackptr->getcard()->message(MCM_suspend);
+            if (MCDefaultStackGet() != nil)
+                MCDefaultStackGet()->getcard()->message(MCM_suspend);
             
-            MCstacks->hidepalettes(true);
+            MCOpenStacksSetActive(false);
         }
     }
     
-    if (p_event.window != MCtracewindow)
+    if (p_event.window != MCDebugger::GetWindow())
         MCdispatcher->wkunfocus(p_event.window);
 }
 
@@ -395,7 +343,7 @@ void MCScreenDC::HandleKey(GdkEventKey& p_event, Boolean& x_abort)
         }
     }
     
-    if (p_event.window == MCtracewindow)
+    if (p_event.window == MCDebugger::GetWindow())
         return;
     
     // Let the IME have the key event first. No further processing of the event if
@@ -420,7 +368,7 @@ void MCScreenDC::HandleKey(GdkEventKey& p_event, Boolean& x_abort)
     Window t_window = p_event.window;
     if (backdrop != DNULL && t_window == backdrop)
     {
-        Window t_target = backdrop_focus_target();
+        Window t_target = MCLinuxGetFocusOfBackdrop();
         if (t_target != nil)
             t_window = t_target;
     }
@@ -440,7 +388,7 @@ void MCScreenDC::HandleCrossing(const GdkEventCrossing& p_event)
     {
         // The mouse is not within any of our stacks
         MCInputSetMouseStack(nil);
-        if (p_event.window != MCtracewindow)
+        if (p_event.window != MCDebugger::GetWindow())
             MCdispatcher->wmunfocus(p_event.window);
         return;
     }
@@ -451,7 +399,7 @@ void MCScreenDC::HandleCrossing(const GdkEventCrossing& p_event)
         return;
     
     MCInputGetMouseStack()->resetcursor(True);
-    if (p_event.window == MCtracewindow)
+    if (p_event.window == MCDebugger::GetWindow())
         return;
     
     // Send a window focus event
@@ -531,7 +479,7 @@ void MCScreenDC::HandleMotion(GdkEvent *&x_event)
         }
     }
     
-    if (t_event.window != MCtracewindow)
+    if (t_event.window != MCDebugger::GetWindow())
     {
         MCInputSetEventTime(t_event.time);
         MCdispatcher->wmfocus(t_event.window, t_mouseloc.x, t_mouseloc.y);
@@ -552,7 +500,7 @@ void MCScreenDC::HandleScroll(const GdkEventScroll& p_event)
     MCscreen->setmouseloc(MCdispatcher->findstackd(p_event.window), t_clickloc);
     MCscreen->setclickloc(MCInputGetMouseStack(), t_clickloc);
     
-    if (p_event.window == MCtracewindow)
+    if (p_event.window == MCDebugger::GetWindow())
         return;
     
     MCInputSetEventTime(p_event.time);
@@ -615,7 +563,7 @@ void MCScreenDC::HandleButtonPress(const GdkEventButton& p_event)
     // IM-2013-10-09: [[ FullscreenMode ]] Update clicklock with MCscreen getters & setters
     MCscreen->setclickloc(MCInputGetMouseStack(), t_clickloc);
     
-    if (p_event.window == MCtracewindow)
+    if (p_event.window == MCDebugger::GetWindow())
         return;
     
     MCInputSetEventTime(p_event.time);
@@ -624,7 +572,7 @@ void MCScreenDC::HandleButtonPress(const GdkEventButton& p_event)
     // into another window there, which the first one opened, belongs to the first.)
     uint32_t t_count;
     t_count = m_clicks.Press(p_event.button, t_clickloc, p_event.time, MCInterfacePointerSettings() . double_time, MCInterfacePointerSettings() . double_delta);
-    tripleclick = t_count > 2;
+    MCInputSetTripleClick(t_count > 2);
     
     // A click into a stack while the keyboard focus is in a window a native layer
     // embeds in a stack (the browser widget's CEF window, which takes the focus when
@@ -649,7 +597,7 @@ void MCScreenDC::HandleButtonPress(const GdkEventButton& p_event)
     
     // Was the click on the background window?
     if (backdrop != DNULL && p_event.window == backdrop)
-        MCdefaultstackptr->getcard()->message_with_args(MCM_mouse_down_in_backdrop, p_event.button);
+        MCDefaultStackGet()->getcard()->message_with_args(MCM_mouse_down_in_backdrop, p_event.button);
     else if (is_double_click(t_count))
         MCdispatcher->wdoubledown(p_event.window, p_event.button);
     else
@@ -671,9 +619,9 @@ void MCScreenDC::HandleButtonRelease(const GdkEventButton& p_event)
     if (backdrop != DNULL && p_event.window == backdrop)
     {
         // Don't send mouse events to the backdrop
-        MCdefaultstackptr->getcard()->message_with_args(MCM_mouse_up_in_backdrop, p_event.button);
+        MCDefaultStackGet()->getcard()->message_with_args(MCM_mouse_up_in_backdrop, p_event.button);
     }
-    else if (p_event.window != MCtracewindow)
+    else if (p_event.window != MCDebugger::GetWindow())
     {
         MCInputSetEventTime(p_event.time);
         if (is_double_click(m_clicks.GetCountOf(p_event.button)))
@@ -780,7 +728,7 @@ void MCScreenDC::HandleSelectionClear(const GdkEventSelection& p_event)
         t_clipboard = static_cast<MCLinuxRawClipboard*> (MCClipboard::GetSystemSelectionClipboard()->GetRawClipboard());
     else if (p_event.selection == GDK_SELECTION_CLIPBOARD)
         t_clipboard = static_cast<MCLinuxRawClipboard*> (MCClipboard::GetSystemClipboard()->GetRawClipboard());
-    else if (p_event.selection == MCdndselectionatom)
+    else if (p_event.selection == MCLinuxGetDragSelection())
         t_clipboard = static_cast<MCLinuxRawClipboard*> (MCClipboard::GetSystemDragboard()->GetRawClipboard());
     if (t_clipboard)
         t_clipboard->LostSelection();
@@ -856,9 +804,4 @@ void MCScreenDC::waitfocus()
         MCdispatcher->wkunfocus(((GdkEventFocus*)e)->window);
         gdk_event_free(e);
     }
-}
-
-Boolean MCScreenDC::istripleclick()
-{
-	return tripleclick;
 }

@@ -97,7 +97,7 @@ protected:
 		MCStartupSetHasUI(false);
 		m_screen = MCscreen;
 		// (The screen makes the queue of notifications and takes it away again)
-		MCscreen = new (nothrow) MCUIDC;
+		MCScreenReplace(new (nothrow) MCUIDC);
 		m_count = 0;
 		// (GLib wakes itself once when it starts, that of Ubuntu 20.04 does)
 		turn(0);
@@ -106,7 +106,7 @@ protected:
 	void TearDown() override
 	{
 		delete MCscreen;
-		MCscreen = m_screen;
+		MCScreenReplace(m_screen);
 		MCStartupSetHasUI(m_has_ui);
 		MCSFinalize();
 		MCFinalize();

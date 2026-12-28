@@ -34,11 +34,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "context.h"
 
 #include "native-layer.h"
+#include "objecthandle.h"
+#include "objectscript.h"
 
 #include <utility>
-
-// OXT-Beyond: a handler list kept while it runs (MCObject::retirehandlers)
-struct MCRetiredHandlers;
 
 enum {
     MAC_SHADOW,
@@ -197,56 +196,6 @@ struct MCObjectVisitor
 #define OBJECT_EXTRA_THEME_INFO     (1U << 5)       // "theme" and/or "themeClass" properties are present
 
 
-// Forward declaration of MCObjectCast safe-casting utility function
-template <typename T>
-inline T* MCObjectCast(MCObject*);
-
-
-// Proxy allowing for weak references to MCObjects
-class MCObjectProxyBase
-{
-public:
-    
-    // Create a proxy for the given object
-    MCObjectProxyBase(MCObject* p_proxy_form);
-    
-    // Inform the proxy that the bound object no longer exists
-    void Clear();
-    
-protected:
-    
-    uint32_t    m_refcount;
-    MCObject*   m_object;
-    
-    // The proxy can only be deleted by itself
-    ~MCObjectProxyBase();
-    
-    void Retain();
-    void Release();
-    
-    MCObject* Get();
-    
-    bool ObjectExists() const;
-};
-
-
-template <class T = MCObject>
-class MCObjectProxy : public MCObjectProxyBase
-{
-public:
-    
-    // RAII handle class
-    class Handle;
-    
-private:
-    
-    T* Get()
-    {
-        return static_cast<T*>(MCObjectProxyBase::Get());
-    }
-};
-
-
 // Mixin class for adding MC<...>Handle support to classes
 template <class T>
 class MCMixinObjectHandle
@@ -256,238 +205,21 @@ public:
     // Returns a handle of the appropriate type
     typename MCObjectProxy<T>::Handle GetHandle() const
     {
+        return typename MCObjectProxy<T>::Handle(GetProxy());
+    }
+
+    // Returns what the handles to the object share, for a handle to take
+    MCObjectProxy<T>* GetProxy() const
+    {
         // Note: m_weak_proxy is in MCObject therefore always refers to MCObject
         // and casting is required when returning a non-nil handle.
         //
         // The casting here looks evil but is actually well-defined and safe.
-        MCObjectProxyBase*& t_weak_proxy = static_cast<const T*>(this)->MCObject::m_weak_proxy;
-	MCAssert(t_weak_proxy != nil);
-        return typename MCObjectProxy<T>::Handle(static_cast<MCObjectProxy<T>*>(t_weak_proxy));
+        MCObjectProxyBase* t_weak_proxy = static_cast<const T*>(this)->MCObject::m_weak_proxy;
+        MCAssert(t_weak_proxy != nil);
+        return static_cast<MCObjectProxy<T>*>(t_weak_proxy);
     }
 };
-
-// Slightly more readable name for handles to MCObjects
-typedef MCObjectProxy<MCObject>::Handle MCObjectHandle;
-
-// Automatic (RAII) class for storage of object handles
-template <class T>
-class MCObjectProxy<T>::Handle
-{
-public:
-    
-	constexpr Handle() = default;
-    
-    Handle(MCObjectProxy* p_proxy)
-    {
-        Set(p_proxy);
-    }
-    
-    explicit Handle(const T* p_object)
-    {
-        Set(p_object);
-    }
-    
-    Handle(const Handle& p_handle)
-    {
-        Set(p_handle.m_proxy);
-    }
-    
-    Handle(Handle&& p_handle)
-    {
-        std::swap(m_proxy, p_handle.m_proxy);
-    }
-
-    constexpr Handle(decltype(nullptr)) {}
-    
-    Handle& operator= (MCObjectProxy* p_proxy)
-    {
-        Set(p_proxy);
-        return *this;
-    }
-    
-    Handle& operator= (T* p_object)
-    {
-        Set(p_object);
-        return *this;
-    }
-    
-    Handle& operator= (const Handle& p_handle)
-    {
-        Set(p_handle.m_proxy);
-        return *this;
-    }
-    
-    Handle& operator=(Handle&& p_handle)
-    {
-        Set(nullptr);
-        std::swap(m_proxy, p_handle.m_proxy);
-        return *this;
-    }
-
-    Handle& operator= (decltype(nullptr))
-    {
-        Set(nullptr);
-        return *this;
-    }
-    
-    ~Handle()
-    {
-        if (m_proxy != nil)
-            m_proxy->Release();
-    }
-    
-    // Returns true if this handle refers to an object (even if that object has
-    // since been deleted)
-    bool IsBound() const
-    {
-        return m_proxy != NULL;
-    }
-    
-    // Returns true if this handle refers to a valid object
-    bool IsValid() const
-    {
-        return m_proxy != NULL && m_proxy->ObjectExists();
-    }
-    operator bool() const
-    {
-        return IsValid();
-    }
-    
-    // Pointer-like access
-    T* Get() const
-    {
-        MCAssert(!IsBound() || IsValid());
-        
-        if (!IsBound())
-            return nullptr;
-        
-        return m_proxy->Get();
-    }
-    T* operator-> () const
-    {
-        MCAssert(IsValid());
-        return m_proxy->Get();
-    }
-    operator T* () const
-    {
-        return Get();
-    }
-    
-    // Unsafe get (the returned pointer is *not* safe to dereference!)
-    void* UnsafeGet() const
-    {
-        if (m_proxy != nullptr)
-            return m_proxy->m_object;
-        return nullptr;
-    }
-    
-    bool IsBoundTo(const T* ptr) const
-    {
-        return IsBound() && m_proxy->m_object == ptr;
-    }
-    
-    // Checked fetch as the given type
-    template <typename U>
-    U* GetAs() const
-    {
-        return MCObjectCast<U> (Get());
-    }
-    
-    // Two Handles are the same if they use the same proxy
-    bool operator==(const Handle& other) const
-    {
-        return m_proxy == other.m_proxy;
-    }
-    bool operator!=(const Handle& other) const
-    {
-        return !(operator==(other));
-    }
-    
-    template <class U>
-    bool operator==(const typename MCObjectProxy<U>::Handle& other) const
-    {
-        return m_proxy == other.m_proxy;
-    }
-    template <class U>
-    bool operator!=(const typename MCObjectProxy<U>::Handle& other) const
-    {
-        return !(operator==(other));
-    }
-    
-    // Performs a retain on the underlying proxy without an RAII wrapper. This
-    // is only provided for the use of the EventQueue and the ExternalV1
-    // interface.
-    // **DANGEROUS** Will lead to memory leaks if not balanced
-    MCObjectProxy* ExternalRetain()
-    {
-        MCAssert(IsBound());
-        m_proxy->Retain();
-        return m_proxy;
-    }
-    
-    // Performs a release on the underlying proxy without an RAII wrapper. This
-    // is only provided for the use of the EventQueue and the ExternalV1
-    // interface.
-    // **DANGEROUS** Will cause memory corruption if not balanced
-    void ExternalRelease()
-    {
-        MCAssert(IsBound());
-        m_proxy->Release();
-    }
-    
-    // Conversion to handles to compatible types
-    // [[ C++11 ]] Currently disabled due to lack of required C++11 support on all platforms
-#if NEEDS_CPP_11 && __cplusplus >= 201103L
-    template <class U, class = typename std::enable_if<std::is_convertible<T*, U*>::value, void>::type>
-    operator typename MCObjectProxy<U>::Handle () const
-    {
-        return MCObjectProxy<U>::Handle(static_cast<MCObjectProxy<U>*>(m_proxy));
-    }
-#endif
-
-    /* Swap the contents of two object handles. Allows std::swap() to be
-     * used on MCObjectHandle instances of exactly the same type. */
-    void swap(Handle& x_other)
-    {
-        using std::swap;
-        swap(m_proxy, x_other.m_proxy);
-    }
-
-    friend void swap(Handle& x_left, Handle& x_right)
-    {
-	    x_left.swap(x_right);
-    }
-
-private:
-    
-    // The proxy for the object this is a handle to
-    MCObjectProxy*  m_proxy = nullptr;
-    
-    void Set(MCObjectProxy* p_proxy)
-    {
-        if (m_proxy != p_proxy)
-        {
-            if (m_proxy != nil)
-                m_proxy->Release();
-            m_proxy = p_proxy;
-            if (m_proxy != nil)
-                m_proxy->Retain();
-        }
-    }
-    
-    void Set(decltype(nullptr))
-    {
-        Set(static_cast<MCObjectProxy*>(nullptr));
-    }
-    
-    // For MCObject and derivatives
-    template <class U>
-    void Set(const U* p_object)
-    {
-        Set(p_object != nullptr ? (p_object->GetHandle().m_proxy) : nullptr);
-    }
-};
-
 
 // MW-2012-02-17: [[ LogFonts ]] The font attrs struct for the object.
 struct MCObjectFontAttrs
@@ -520,6 +252,7 @@ struct MCExecValue;
 
 struct MCDeletedObjectPool;
 void MCDeletedObjectsSetup(void);
+void MCDeletedObjectsDrainAll(void);
 void MCDeletedObjectsTeardown(void);
 void MCDeletedObjectsFreezePool(void);
 void MCDeletedObjectsThawPool(void);
@@ -534,6 +267,7 @@ void MCDeletedObjectsOnObjectSuspendDeletion(MCObject *object, void*& r_cookie);
 // until the wait that all this is in ends, else: what has called goes on with it, often.
 // In a handler that runs for long that can be never)
 void MCDeletedObjectsOnObjectResumeDeletion(MCObject *object, void *cookie, bool free_now = false);
+void MCDeletedObjectsOnObjectNoLongerInUse(void);
 
 void MCDeletedObjectsDoDrain(void);
 
@@ -558,18 +292,14 @@ protected:
 	MCRectangle rect;
 	MCColor *colors;
 	MCStringRef *colornames;
-	MCStringRef _script;
 	MCPatternInfo *patterns;
-	MCHandlerlist *hlist;
 	MCObjectPropertySet *props;
 	uint4 state;
-	uint4 scriptdepth;
 	uint2 fontheight;
 	uint2 dflags;
 	uint2 ncolors;
 	uint2 npatterns;
 	uint2 altid;
-	uint1 hashandlers;
 	uint1 borderwidth;
 	int1 shadowoffset;
 	uint1 ink;
@@ -590,12 +320,6 @@ protected:
 	// MW-2012-10-10: [[ IdCache ]]
 	bool m_in_id_cache : 1;
 	
-	// IM-2013-04-16: [[ BZ 10848 ]] // flag to record encrypted state of object script
-	bool m_script_encrypted : 1;
-    
-    // If this is true, then this object is in the parentScript resolution table.
-    bool m_is_parent_script : 1;
-	
 	// If this is true, then the object is currently suspended from deletion.
 	bool m_deletion_is_suspended : 1;
 	
@@ -607,15 +331,14 @@ protected:
 	
 	MCStringRef tooltip;
 	
-	// MW-2008-10-20: Pointer to the parent script's weak object reference.
-	MCParentScriptUse *parent_script;
+	MCObjectScript m_script;
 
 	// Pointer to the object's weak reference (if any).
 	// [[ C++11 ]] The various compilers we support disagree about what this friend declaration should look like
 #if defined(__clang__) || defined(_MSC_VER)
 	template <class T> friend class MCMixinObjectHandle;
 #else
-	template <class T> friend typename MCObjectProxy<T>::Handle MCMixinObjectHandle<T>::GetHandle() const;
+	template <class T> friend MCObjectProxy<T>* MCMixinObjectHandle<T>::GetProxy() const;
 #endif
 	mutable MCObjectProxyBase* m_weak_proxy;
 
@@ -638,7 +361,6 @@ protected:
 	static int2 startx;
 	static int2 starty;
 	static uint1 menudepth;
-	static MCStack *attachedmenu;
 	static MCColor maccolors[MAC_NCOLORS];
 
 	// MW-2012-02-17: [[ LogFonts ]] We store the last loaded font index for
@@ -650,11 +372,6 @@ protected:
 	//   at some point since it was last unset an object has been loaded that
 	//   requires parentScript resolution.
 	static bool s_loaded_parent_script_reference;
-
-	// OXT-Beyond: the handler lists of scripts that a HyperCard stack set
-	//   while they ran, each kept until no handler of its object runs
-	//   (retirehandlers)
-	static MCRetiredHandlers *s_retired_handlers;
 
 	static MCPropertyInfo kProperties[];
 	static MCObjectPropertyTable kPropertyTable;
@@ -780,6 +497,7 @@ public:
 	MCFontRef getfontref(void) const { return m_font; }
 
     
+    // (ES_NOT_FOUND: a handler deleted the object and passed the message)
     Exec_stat sendgetprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNameRef p_prop_name, MCValueRef& r_value);
     Exec_stat sendsetprop(MCExecContext& ctxt, MCNameRef set_name, MCNameRef prop_name, MCValueRef p_value);
     
@@ -874,10 +592,6 @@ public:
 	{
 		return opened;
 	}
-	uint1 gethashandlers() const
-	{
-		return hashandlers;
-	}
 	bool getflag(uint4 flag) const
 	{
 		return (flags & flag) != 0;
@@ -892,11 +606,11 @@ public:
 	}
 	MCStringRef _getscript(void)
 	{
-		return _script;
+		return m_script . GetText();
 	}
 	MCHandlerlist *gethandlers(void)
 	{
-		return hlist;
+		return m_script . GetHandlers();
 	}
 
 	uint32_t getopacity(void) { return blendlevel * 255 / 100; }
@@ -942,30 +656,22 @@ public:
 	
 	uint4 getscriptdepth() const
 	{
-		return scriptdepth;
+		return m_script . GetRunning();
 	}
 	
 	void lockforexecution(void)
 	{
-		scriptdepth += 1;
+		m_script . Lock();
 	}
 	
 	void unlockforexecution(void)
 	{
-		scriptdepth -= 1;
-		// OXT-Beyond: once no handler of this object runs, the handlers of
-		//   a script set while they ran can go (retirehandlers)
-		if (scriptdepth == 0 && s_retired_handlers != nullptr)
-			freeretiredhandlers();
+		m_script . Unlock();
+		
+		// (A clip that has deleted the stack that it is in)
+		if (isdeleted() && getscriptdepth() == 0)
+			MCDeletedObjectsOnObjectNoLongerInUse();
 	}
-
-	// OXT-Beyond: keeps this object's handlers, which run, apart from it
-	//   until none of them runs, so that a new script can be compiled into
-	//   new ones (SetScript, in a HyperCard stack). Returns false when they
-	//   cannot be kept
-	bool retirehandlers(void);
-	// The handlers retirehandlers kept for this object, deleted
-	void freeretiredhandlers(void);
 	
 	void setparent(MCObject *newparent)
 	{
@@ -1072,6 +778,11 @@ public:
 	// True if the script of this object has the handler (HH_CLOSE_CONTROL, say),
 	// or that of its behavior or of one of the behavior's
 	bool hashandler(uint32_t p_flag);
+	// The same for its own script alone, as far as that has been compiled
+	bool hasownhandler(uint32_t p_flag) const
+	{
+		return m_script . IsKnownToHear(p_flag);
+	}
 	// Sends p_message if it has. ES_NORMAL if not
 	Exec_stat conditionalmessage(uint32_t p_flag, MCNameRef p_message);
 	
@@ -1099,7 +810,12 @@ public:
 	bool names(Properties which, MCValueRef& r_name);
     bool getnameproperty(Properties which, uint32_t p_part_id, MCValueRef& r_name_val);
     
-	Boolean parsescript(Boolean report, Boolean force = False);
+	// Compiles the script of this object if that was not done yet. False if there is
+	// a mistake in it, which report tells (MCObjectScript::Compile)
+	bool parsescript(bool report)
+	{
+		return m_script . Compile(report);
+	}
 	void drawshadow(MCDC *dc, const MCRectangle &drect, int2 soffset);
 	void draw3d(MCDC *dc, const MCRectangle &drect,
 	            Etch style, uint2 bwidth);
@@ -1119,11 +835,22 @@ public:
     void editscript(MCStringRef p_at = nil);
 
 	Boolean attachmenu(MCStack *sptr);
+	// When a stack that is open as the menu of an object is deleted: the object has no menu then.
+	// (nil is for one that has gone already)
+	static void attachedmenuisdeleted(MCStack *p_menu);
+	// Whether the stack is the menu of this object, open or not
+	virtual bool hasmenu(MCStack *p_stack);
 	void alloccolors();
 
     bool handlesmessage(MCNameRef p_message);
-	Bool hashandler(Handler_type p_type, MCNameRef name);
-	MCHandler *findhandler(Handler_type p_type, MCNameRef name);
+	bool hashandler(Handler_type p_type, MCNameRef name)
+	{
+		return findhandler(p_type, name) != nullptr;
+	}
+	MCHandler *findhandler(Handler_type p_type, MCNameRef name)
+	{
+		return m_script . Find(p_type, name);
+	}
 
 	Exec_stat exechandler(MCHandler *p_handler, MCParameter *p_params);
 
@@ -1131,7 +858,7 @@ public:
 	//   in 'parent' execution context.
 	// MW-2009-01-28: [[ Inherited parentScripts ]] The context parameter indicates
 	//   which parentScript we are currently executing inside.
-	Exec_stat execparenthandler(MCHandler *p_handler, MCParameter *p_params, MCParentScriptUse *p_parentscript);
+	Exec_stat execparenthandler(MCHandler *p_handler, MCParameter *p_params, MCParentScriptUse *p_parentscript, MCObject *p_parentscript_object);
 
 	// MW-2009-01-29: [[ Bug ]] Cards and stack parentScripts don't work.
 	// This method attempts to handle the given message in this object, invoking
@@ -1258,12 +985,12 @@ public:
     
     void setisparentscript(bool p_value)
     {
-        m_is_parent_script = p_value;
+        m_script . SetIsBehavior(p_value);
     }
     
     bool getisparentscript(void)
     {
-        return m_is_parent_script;
+        return m_script . IsBehavior();
     }
     
     MCRectangle measuretext(MCStringRef p_text, bool p_is_unicode);
@@ -1647,7 +1374,10 @@ protected:
 	//   font attrs after the font table loads.
 	void loadfontattrs(uint2 index);
 	
-	void setscript(MCStringRef);
+	void setscript(MCStringRef p_script)
+	{
+		m_script . SetText(p_script);
+	}
 	void setscript_cstring(const char *script)
 	{
 		MCAutoStringRef t_script;
@@ -1676,7 +1406,7 @@ private:
 	// MW-2013-12-05: [[ UnicodeFileFormat ]] These are all the legacy propset pickle routines.
 	//   If sfv >= 7000, then they are written out more directly.
 	bool hasarraypropsets_legacy(void);
-	uint32_t measurearraypropsets_legacy(void);
+	bool measurearraypropsets_legacy(uint32_t& r_size);
 	IO_stat loadpropsets_legacy(IO_handle stream);
 	IO_stat savepropsets_legacy(IO_handle stream);
 	IO_stat loadunnamedpropset_legacy(IO_handle stream);
@@ -1789,27 +1519,26 @@ inline MCObject* MCObjectCast<MCObject>(MCObject* p_object)
  *        MCObjectExecutionLock obj_lock {obj};
  *        // ... do stuff
  *    }
+ *
+ * OXT-Beyond: the object stays in memory for that long, also when it is
+ * deleted meanwhile (MCDeletedObjectIsInUse). A clip can be, with its stack,
+ * by a handler of its own. No handle leads to it then, so this holds none: the
+ * lock would never go.
  */
 class MCObjectExecutionLock
 {
-    MCObjectHandle m_handle;
+    MCObject *m_object;
 public:
-    MCObjectExecutionLock(const MCObjectHandle& obj) : m_handle(obj)
+    explicit MCObjectExecutionLock(MCObject* p_object) : m_object(p_object)
     {
-        if (m_handle.IsValid())
-            m_handle->lockforexecution();
-    }
-
-    MCObjectExecutionLock(MCObject* obj) : m_handle(obj)
-    {
-        if (m_handle.IsValid())
-            m_handle->lockforexecution();
+        m_object->lockforexecution();
     }
     ~MCObjectExecutionLock()
     {
-        if (m_handle.IsValid())
-            m_handle->unlockforexecution();
+        m_object->unlockforexecution();
     }
+    MCObjectExecutionLock(const MCObjectExecutionLock&) = delete;
+    MCObjectExecutionLock& operator=(const MCObjectExecutionLock&) = delete;
 };
 
 /* Object handle class that incorporates a part ID, allowing objects
@@ -1932,6 +1661,11 @@ public:
 	// Sends the object a message, unless a deletion that this one is in has.
 	void message(MCNameRef p_message);
 
+	// Whether it is this deletion that takes the object from where it is. (A control
+	// that is selected, or has the focus, gets one more message while it is taken away.
+	// When its handler deletes the control, too, that comes too late.)
+	bool takes(void);
+
 	// The same question for what goes to others, like the messages to the groups
 	// of a card. Always true for an object that is not being deleted.
 	static bool sends(MCObject *p_object, MCNameRef p_message);
@@ -1947,6 +1681,7 @@ private:
 	MCObject *m_object;
 	MCNameRef m_sent[kMaxMessages];
 	uindex_t m_count;
+	bool m_takes;
 	MCObjectDeletion *m_outer;
 	static MCObjectDeletion *s_innermost;
 };

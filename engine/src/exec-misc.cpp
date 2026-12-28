@@ -26,8 +26,9 @@
 #include "parsedef.h"
 #include "mcio.h"
 
+#include "mcerror.h"
 #include "globals.h"
-#include "debug.h"
+#include "messagepath.h"
 #include "handler.h"
 #include "eventqueue.h"
 #include "globals.h"
@@ -243,8 +244,8 @@ void MCMiscExecClearTouches(MCExecContext& ctxt)
     MCEventQueueClearTouches();
 
     // PM-2015-03-16: [[ Bug 14333 ]] Make sure the object that triggered a mouse down msg is not focused, as this stops later mouse downs from working
-    if (MCtargetptr)
-        MCtargetptr -> munfocus();
+    if (MCMessagePathGetTarget())
+        MCMessagePathGetTarget() -> munfocus();
 }
 
 void MCMiscGetSystemIdentifier(MCExecContext& ctxt, MCStringRef& r_identifier)
@@ -290,7 +291,7 @@ void MCMiscGetReachabilityTarget(MCExecContext& ctxt, MCStringRef& r_hostname)
 
 void MCMiscExecLibUrlDownloadToFile(MCExecContext& ctxt, MCStringRef p_url, MCStringRef p_filename)
 {
-    MCS_downloadurl(MCtargetptr, p_url, p_filename);
+    MCS_downloadurl(MCMessagePathGetTarget(), p_url, p_filename);
 }
 
 void MCMiscExecLibUrlSetSSLVerification(MCExecContext& ctxt, bool p_enabled)
@@ -364,16 +365,19 @@ void MCMiscExecExportImageToAlbum(MCExecContext& ctxt, MCStringRef p_data_or_id,
         MCLog("Type not found");
 		uint4 parid;
 		MCObject *objptr;
-		MCChunk *tchunk = new (nothrow) MCChunk(False);
-        MCerrorlock++;
 		MCScriptPoint sp(p_data_or_id);
-		Parse_stat stat = tchunk->parse(sp, False);
-        if (stat != PS_NORMAL || !tchunk->getobj(ctxt, objptr, parid, True))
+		bool t_is_object;
+		{
+			// (Only here: what goes wrong after this is told of again)
+			MCErrorsLocked t_locked;
+			MCAutoPointer<MCChunk> tchunk = new (nothrow) MCChunk(False);
+			t_is_object = tchunk->parse(sp, False) == PS_NORMAL &&
+				tchunk->getobj(ctxt, objptr, parid, True);
+		}
+		if (!t_is_object)
 		{
             MCLog("could not find image");
 			ctxt.SetTheResultToStaticCString("could not find image");
-			MCerrorlock--;
-			delete tchunk;
             return;
 		}
 		

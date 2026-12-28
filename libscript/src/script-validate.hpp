@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <libscript/script.h>
 
 #include "script-private.h"
@@ -47,10 +51,17 @@ struct MCScriptValidateState
 	uindex_t argument_count;
 	
 	// The current instruction's list of (decoded) arguments.
-	uindex_t arguments[256];
+	uindex_t arguments[kMCScriptBytecodeMaxArguments];
+	
+	// For each address of the handler's bytecode, from its start, whether an
+	// operation begins there.
+	const bool *operation_starts;
 	
 	// The total number of registers required to run the bytecode.
 	uindex_t register_limit;
+	
+	// More than this it can't be.
+	uindex_t maximum_register_limit;
 };
 
 class MCScriptValidateContext
@@ -107,10 +118,7 @@ public:
 	void CheckAddress(uindex_t target_address);
 	
 	// Check the given index is a valid register.
-	// Note: At the point of checking, a maximum upper bound is used to check
-	// the register index is 'sane'. At the end of validation an extra check
-	// is performed to ensure that register indicies form a dense sequence from
-	// 0..n where n is the maximum register index specified in the bytecode.
+	// Note: A maximum upper bound is used to check the register index is 'sane'.
 	void CheckRegister(uindex_t register_index);
 	
 	// Check the given index is a valid constant index
@@ -240,7 +248,11 @@ inline void MCScriptValidateContext::CheckAddress(uindex_t p_address)
 		return;
 	}
 	
-	// TODO: Validate that p_address is the start of an opcode.
+	if (!m_state.operation_starts[p_address - m_state.handler->start_address])
+	{
+		ReportInvalidAddress();
+		return;
+	}
 }
 
 inline void MCScriptValidateContext::CheckRegister(uindex_t p_register)
@@ -250,7 +262,9 @@ inline void MCScriptValidateContext::CheckRegister(uindex_t p_register)
 		return;
 	}
 	
-	if (p_register == UINDEX_MAX)
+	// Registers are numbered without gaps, and all but those of the parameters
+	// and variables are in some operation, where each takes at least a byte.
+	if (p_register >= m_state.maximum_register_limit)
 	{
 		ReportInvalidRegister();
 		return;
@@ -269,7 +283,7 @@ inline void MCScriptValidateContext::CheckValue(uindex_t p_index)
 		return;
 	}
 	
-	if (p_index > m_state.module->value_count)
+	if (p_index >= m_state.module->value_count)
 	{
 		ReportInvalidValue();
 		return;
@@ -283,7 +297,7 @@ inline void MCScriptValidateContext::CheckHandler(uindex_t p_index)
 		return;
 	}
 	
-	if (p_index > m_state.module->definition_count)
+	if (p_index >= m_state.module->definition_count)
 	{
 		ReportInvalidDefinition();
 		return;
@@ -307,7 +321,7 @@ inline void MCScriptValidateContext::CheckFetchable(uindex_t p_index)
 		return;
 	}
 	
-	if (p_index > m_state.module->definition_count)
+	if (p_index >= m_state.module->definition_count)
 	{
 		ReportInvalidDefinition();
 		return;
@@ -332,7 +346,7 @@ inline void MCScriptValidateContext::CheckVariable(uindex_t p_index)
 		return;
 	}
 	
-	if (p_index > m_state.module->definition_count)
+	if (p_index >= m_state.module->definition_count)
 	{
 		ReportInvalidDefinition();
 		return;

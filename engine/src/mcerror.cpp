@@ -25,18 +25,46 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 #include "filedefs.h"
 
-#include "scriptpt.h"
-
 #include "mcerror.h"
-#include "util.h"
 
-#include "globals.h"
-#include "exec.h"
+#include "exec-context.h"
 
-void MCError::add(uint2 id, MCScriptPoint &sp)
+////////////////////////////////////////////////////////////////////////////////
+
+MCError *MCeerror;
+MCError *MCperror;
+static MCObjectHandle s_object;
+int MCErrorsLocked::s_count;
+
+MCObject *MCErrorsGetObject(void)
 {
-	add(id, sp.getline(), sp.getpos(), sp.gettoken_stringref());
+	return s_object.IsValid() ? s_object.Get() : nil;
 }
+
+void MCErrorsSetObject(const MCObjectHandle &p_object)
+{
+	s_object = p_object;
+}
+
+bool MCErrorsInitialize(void)
+{
+	MCErrorsFinalize();
+	MCeerror = new (nothrow) MCError;
+	MCperror = new (nothrow) MCError;
+	s_object = nil;
+	MCErrorsLocked::SetCount(0);
+	return MCeerror != nil && MCperror != nil;
+}
+
+void MCErrorsFinalize(void)
+{
+	delete MCeerror;
+	MCeerror = nil;
+	delete MCperror;
+	MCperror = nil;
+}
+
+////////////////////////////////////////////////////////////////////////////////
 
 void MCError::add(uint2 id, uint2 line, uint2 pos)
 {
@@ -68,7 +96,7 @@ void MCError::add(uint2 id, uint2 line, uint2 pos, MCValueRef n)
     MCStringRef t_token;
     t_token = n != nil ? *t_string : kMCEmptyString;
     
-    if (MCerrorlock)
+    if (MCErrorsLocked::Any())
     {
         // QC 24321: a sort's key keeps what it would have said
         MCErrorKeyCapture::Capture(this, id, line, pos, t_token);
@@ -162,7 +190,7 @@ void MCError::clear()
     /* UNCHECKED */ MCStringCreateMutable(0, &buffer);
 	thrown = False;
 	if (this == MCeerror)
-		MCerrorptr = nil;
+		s_object = nil;
 }
 
 void MCError::geterrorloc(uint2 &line, uint2 &pos)
@@ -171,10 +199,10 @@ void MCError::geterrorloc(uint2 &line, uint2 &pos)
 	pos = errorpos;
 }
 
-void MCError::adderrorowner(MCObject *p_owner)
+void MCError::adderrorowner(const MCObjectHandle &p_owner)
 {
 	// (What is locked is not written down, as in add, but a throw always is)
-	if (MCerrorlock && !thrown)
+	if (MCErrorsLocked::Any() && !thrown)
 		MCErrorKeyCapture::CaptureOwner(this, p_owner);
 	else if (!errorowner.IsBound())
 		errorowner = p_owner;
@@ -189,7 +217,7 @@ MCErrorKeyCapture *MCErrorKeyCapture::s_current = nil;
 MCErrorKeyCapture::MCErrorKeyCapture()
 	: m_have_first(false), m_live(true)
 {
-	m_level = int(MCerrorlock) + 1;
+	m_level = MCErrorsLocked::Count() + 1;
 	m_previous = s_current;
 	s_current = this;
 }
@@ -222,23 +250,23 @@ void MCErrorKeyCapture::Finish(MCExecContext& ctxt)
 		s_current = m_previous;
 		m_live = false;
 	}
-	if (m_have_first && ctxt . HasError() && !MCerrorlock && !MCeerror -> isthrown())
+	if (m_have_first && ctxt . HasError() && !MCErrorsLocked::Any() && !MCeerror -> isthrown())
 		MCeerror -> appendchain(m_first);
 }
 
 bool MCErrorKeyCapture::Capture(MCError *p_error, uint2 id, uint2 line, uint2 pos, MCStringRef p_token)
 {
 	if (s_current == nil || p_error != MCeerror ||
-		int(MCerrorlock) != s_current -> m_level)
+		MCErrorsLocked::Count() != s_current -> m_level)
 		return false;
 	s_current -> m_current . doadd(id, line, pos, p_token);
 	return true;
 }
 
-bool MCErrorKeyCapture::CaptureOwner(MCError *p_error, MCObject *p_owner)
+bool MCErrorKeyCapture::CaptureOwner(MCError *p_error, const MCObjectHandle &p_owner)
 {
 	if (s_current == nil || p_error != MCeerror ||
-		int(MCerrorlock) != s_current -> m_level)
+		MCErrorsLocked::Count() != s_current -> m_level)
 		return false;
 	if (!s_current -> m_current . errorowner . IsBound())
 		s_current -> m_current . errorowner = p_owner;
@@ -247,7 +275,7 @@ bool MCErrorKeyCapture::CaptureOwner(MCError *p_error, MCObject *p_owner)
 
 MCError *MCErrorKeyCapture::Mark(void)
 {
-	if (s_current == nil || int(MCerrorlock) != s_current -> m_level)
+	if (s_current == nil || MCErrorsLocked::Count() != s_current -> m_level)
 		return nil;
 	MCError *t_mark;
 	t_mark = new (nothrow) MCError;
@@ -258,6 +286,6 @@ MCError *MCErrorKeyCapture::Mark(void)
 
 void MCErrorKeyCapture::Caught(MCError *p_mark)
 {
-	if (p_mark != nil && s_current != nil && int(MCerrorlock) == s_current -> m_level)
+	if (p_mark != nil && s_current != nil && MCErrorsLocked::Count() == s_current -> m_level)
 		s_current -> m_current . copyfrom(*p_mark);
 }

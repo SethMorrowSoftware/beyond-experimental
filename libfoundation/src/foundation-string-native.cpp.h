@@ -629,13 +629,13 @@ struct __MCNativeStr_Reverse
         if (p_needle_length == 0)
             return 0;
         
-        p_haystack_length -= p_needle_length;
-        
         size_t t_count;
         t_count = 0;
         
+        // The offset is that of the char after the first one of a possible
+        // occurrence, so that 0 is the end of the search.
         size_t t_char_offset;
-        t_char_offset = p_haystack_length;
+        t_char_offset = p_haystack_length - p_needle_length + 1;
         
         size_t t_offset = 0;
         while(t_char_offset > 0)
@@ -649,6 +649,9 @@ struct __MCNativeStr_Reverse
                 t_count += 1;
                 
                 if (t_count == p_max_count)
+                    break;
+                
+                if (t_char_offset <= p_needle_length)
                     break;
                 
                 t_char_offset -= p_needle_length;
@@ -726,6 +729,25 @@ static hash_t __MCNativeOp_Hash(const char_t *p_chars,
 
     return __MCNativeStr_Hash<__MCNativeChar_NoFold>(p_chars,
                                                      p_char_count);
+}
+
+// OXT-Beyond: Hash the given string of native chars that is held as UTF-16, so
+// that it has the hash that the same string has when it is held as native chars.
+static hash_t __MCNativeOp_HashWide(const unichar_t *p_chars,
+                                    size_t p_char_count,
+                                    MCStringOptions p_options)
+{
+    MCHashCharsContext t_context;
+    while (p_char_count--)
+    {
+        char_t t_char;
+        if (!MCUnicodeCharMapToNative(*p_chars++, t_char))
+            t_char = '?';
+        if (__MCNativeOp_IsFolded(p_options))
+            t_char = __MCNativeChar_Fold(t_char);
+        t_context.consume(MCUnicodeCharMapFromNative(t_char));
+    }
+    return t_context;
 }
 
 // Return the length of maximum shared prefix of the two strings, taking into
@@ -1152,6 +1174,11 @@ bool MCNativeCharsFormatV(char_t*& r_string, uindex_t& r_size, const char *p_for
 #else
 #error "Implement MCCStringFormat"
 #endif
+    
+	// OXT-Beyond: with a width that makes the text longer than an int can say, the C
+	//   library gives -1, which was taken for its length (format("%*d", 3000000000, 1))
+	if (t_count < 0 || t_count == INT_MAX)
+		return false;
     
 	char_t *t_new_string;
 	if (!MCMemoryAllocate((size_t)(t_count + 1), t_new_string))

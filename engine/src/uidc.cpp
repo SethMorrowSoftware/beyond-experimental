@@ -28,12 +28,17 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 #include "mcio.h"
 
+#include "colornames.h"
 #include "sellst.h"
 #include "undolst.h"
 #include "util.h"
 #include "param.h"
 #include "globals.h"
+#include "scriptresult.h"
+#include "currentstacks.h"
+#include "lockmessages.h"
 #include "engine-settings.h"
+#include "scriptflow.h"
 #include "inputstate.h"
 #include "menustate.h"
 #include "interface-settings.h"
@@ -52,6 +57,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "notify.h"
 #include "dispatch.h"
 #include "notify.h"
+#include "usersignals.h"
 #include "wakeup.h"
 #include "mode.h"
 #include "eventqueue.h"
@@ -88,73 +94,6 @@ protected:
 	MCPrinterResult DoBeginPrint(MCStringRef p_document, MCPrinterDevice*& r_device) {return PRINTER_RESULT_ERROR;}
 	MCPrinterResult DoEndPrint(MCPrinterDevice* p_device) {return PRINTER_RESULT_ERROR;}
 };
-
-typedef struct
-{
-	uint1 red;
-	uint1 green;
-	uint1 blue;
-}
-SCCLUT;
-
-static const SCCLUT sccolors[] =
-    {
-        {255,255,255}, {255,255,204}, {255,255,153}, {255,255,102},
-        {255,255,51}, {255,255,0}, {255,204,255}, {255,204,204},
-        {255,204,153}, {255,204,102}, {255,204,51}, {255,204,0},
-        {255,153,255}, {255,153,204}, {255,153,153}, {255,153,102},
-        {255,153,51}, {255,153,0}, {255,102,255}, {255,102,204},
-        {255,102,153}, {255,102,102}, {255,102,51}, {255,102,0},
-        {255,51,255}, {255,51,204}, {255,51,153}, {255,51,102}, {255,51,51},
-        {255,51,0}, {255,0,255}, {255,0,204}, {255,0,153}, {255,0,102},
-        {255,0,51}, {255,0,0}, {204,255,255}, {204,255,204}, {204,255,153},
-        {204,255,102}, {204,255,51}, {204,255,0}, {204,204,255},
-        {204,204,204}, {204,204,153}, {204,204,102}, {204,204,51},
-        {204,204,0}, {204,153,255}, {204,153,204}, {204,153,153},
-        {204,153,102}, {204,153,51}, {204,153,0}, {204,102,255},
-        {204,102,204}, {204,102,153}, {204,102,102}, {204,102,51},
-        {204,102,0}, {204,51,255}, {204,51,204}, {204,51,153}, {204,51,102},
-        {204,51,51}, {204,51,0}, {204,0,255}, {204,0,204}, {204,0,153},
-        {204,0,102}, {204,0,51}, {204,0,0}, {153,255,255}, {153,255,204},
-        {153,255,153}, {153,255,102}, {153,255,51}, {153,255,0},
-        {153,204,255}, {153,204,204}, {153,204,153}, {153,204,102},
-        {153,204,51}, {153,204,0}, {153,153,255}, {153,153,204},
-        {153,153,153}, {153,153,102}, {153,153,51}, {153,153,0},
-        {153,102,255}, {153,102,204}, {153,102,153}, {153,102,102},
-        {153,102,51}, {153,102,0}, {153,51,255}, {153,51,204}, {153,51,153},
-        {153,51,102}, {153,51,51}, {153,51,0}, {153,0,255}, {153,0,204},
-        {153,0,153}, {153,0,102}, {153,0,51}, {153,0,0}, {102,255,255},
-        {102,255,204}, {102,255,153}, {102,255,102}, {102,255,51},
-        {102,255,0}, {102,204,255}, {102,204,204}, {102,204,153},
-        {102,204,102}, {102,204,51}, {102,204,0}, {102,153,255},
-        {102,153,204}, {102,153,153}, {102,153,102}, {102,153,51},
-        {102,153,0}, {102,102,255}, {102,102,204}, {102,102,153},
-        {102,102,102}, {102,102,51}, {102,102,0}, {102,51,255},
-        {102,51,204}, {102,51,153}, {102,51,102}, {102,51,51}, {102,51,0},
-        {102,0,255}, {102,0,204}, {102,0,153}, {102,0,102}, {102,0,51},
-        {102,0,0}, {51,255,255}, {51,255,204}, {51,255,153}, {51,255,102},
-        {51,255,51}, {51,255,0}, {51,204,255}, {51,204,204}, {51,204,153},
-        {51,204,102}, {51,204,51}, {51,204,0}, {51,153,255}, {51,153,204},
-        {51,153,153}, {51,153,102}, {51,153,51}, {51,153,0}, {51,102,255},
-        {51,102,204}, {51,102,153}, {51,102,102}, {51,102,51}, {51,102,0},
-        {51,51,255}, {51,51,204}, {51,51,153}, {51,51,102}, {51,51,51},
-        {51,51,0}, {51,0,255}, {51,0,204}, {51,0,153}, {51,0,102},
-        {51,0,51}, {51,0,0}, {0,255,255}, {0,255,204}, {0,255,153},
-        {0,255,102}, {0,255,51}, {0,255,0}, {0,204,255}, {0,204,204},
-        {0,204,153}, {0,204,102}, {0,204,51}, {0,204,0}, {0,153,255},
-        {0,153,204}, {0,153,153}, {0,153,102}, {0,153,51}, {0,153,0},
-        {0,102,255}, {0,102,204}, {0,102,153}, {0,102,102}, {0,102,51},
-        {0,102,0}, {0,51,255}, {0,51,204}, {0,51,153}, {0,51,102},
-        {0,51,51}, {0,51,0}, {0,0,255}, {0,0,204}, {0,0,153}, {0,0,102},
-        {0,0,51}, {238,0,0}, {221,0,0}, {187,0,0}, {170,0,0}, {136,0,0},
-        {119,0,0}, {85,0,0}, {68,0,0}, {34,0,0}, {17,0,0}, {0,238,0},
-        {0,221,0}, {0,187,0}, {0,170,0}, {0,136,0}, {0,119,0}, {0,85,0},
-        {0,68,0}, {0,34,0}, {0,17,0}, {0,0,238}, {0,0,221}, {0,0,187},
-        {0,0,170}, {0,0,136}, {0,0,119}, {0,0,85}, {0,0,68}, {0,0,34},
-        {0,0,17}, {238,238,238}, {221,221,221}, {187,187,187},
-        {170,170,170}, {136,136,136}, {119,119,119}, {85,85,85}, {68,68,68},
-        {34,34,34}, {17,17,17}, {0,0,0}
-    };
 
 static const uint4 stdcmap[256] =
     {
@@ -349,6 +288,45 @@ void MCPendingMessagesList::ShiftMessageTo(size_t p_to, size_t p_from, real64_t 
 
 ////////////////////////////////////////////////////////////////////////////////
 
+static MCUIDC *s_screen = nil;
+MCUIDC *const& MCscreen = s_screen;
+
+extern MCUIDC *MCCreateScreenDC(void);
+
+void MCScreenInitialize(void)
+{
+	s_screen = nil;
+}
+
+bool MCScreenOpen(bool p_has_windows)
+{
+	if (!p_has_windows)
+	{
+		s_screen = new (nothrow) MCUIDC;
+		return s_screen != nil;
+	}
+
+	s_screen = MCCreateScreenDC();
+	return s_screen != nil && s_screen->open();
+}
+
+void MCScreenReplace(MCUIDC *p_screen)
+{
+	s_screen = p_screen;
+}
+
+void MCScreenClose(void)
+{
+	s_screen->close(True);
+}
+
+void MCScreenDelete(void)
+{
+	delete s_screen;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
 bool MCUIDC::s_application_is_active = false;
 
 MCUIDC::MCUIDC()
@@ -431,8 +409,6 @@ bool MCUIDC::hasfeature(MCPlatformFeature p_feature)
 	return false;
 }
 
-void MCUIDC::setstatus(MCStringRef status)
-{ }
 Boolean MCUIDC::open()
 {
 	return True;
@@ -719,8 +695,6 @@ void MCUIDC::uniconifywindow(Window window)
 { }
 void MCUIDC::setname(Window window, MCStringRef newname)
 { }
-void MCUIDC::setcmap(MCStack *sptr)
-{ }
 void MCUIDC::sync(Window w)
 { }
 
@@ -732,22 +706,10 @@ void MCUIDC::beep()
 void MCUIDC::setinputfocus(Window window)
 { }
 
-uint2 MCUIDC::getrealdepth(void)
-{
-	//fprintf(stderr,"UIDC::getrealdepth() called\n");
-	return 0;
-}
 uint2 MCUIDC::getdepth(void)
 {
 	return 0;
 }
-
-void MCUIDC::setgraphicsexposures(Boolean on, MCStack *sptr)
-{ }
-void MCUIDC::copyarea(Drawable source, Drawable dest, int2 depth,
-                      int2 sx, int2 sy, uint2 sw, uint2 sh,
-                      int2 dx, int2 dy, uint4 rop)
-{ }
 
 MCColorTransformRef MCUIDC::createcolortransform(const MCColorSpaceInfo& info)
 {
@@ -818,19 +780,38 @@ MCImageBitmap *MCUIDC::snapshot(MCRectangle &r, uint4 window,
 	return NULL;
 }
 
-void MCUIDC::enablebackdrop(bool p_hard)
+MCImageBitmap *MCUIDC::snapshotforscript(MCRectangle &r, uint4 window,
+                           MCStringRef displayname, MCPoint *size, MCSnapshotOutcome& r_outcome)
+{
+	r_outcome = kMCSnapshotOutcomeComplete;
+	return snapshot(r, window, displayname, size);
+}
+
+void MCUIDC::enablebackdrop(void)
 {
 }
 
-void MCUIDC::disablebackdrop(bool p_hard)
+void MCUIDC::disablebackdrop(void)
 {
 }
 
-void MCUIDC::configurebackdrop(const MCColor&, MCPatternRef p_pattern, MCImage *)
+void MCUIDC::configurebackdrop(const MCColor& p_colour, MCPatternRef p_pattern)
 {
 }
 
 void MCUIDC::assignbackdrop(Window_mode p_mode, Window p_window)
+{
+}
+
+void MCUIDC::hidebackdrop(bool p_hide)
+{
+}
+
+void MCUIDC::placebackdrop(void)
+{
+}
+
+void MCUIDC::bringprogramtofront(void)
 {
 }
 
@@ -863,6 +844,12 @@ void MCUIDC::expose()
 Boolean MCUIDC::abortkey()
 {
 	return False;
+}
+
+// (scriptflow.h)
+bool MCScriptsAreStoppedByUser(void)
+{
+	return MCscreen != nil && MCscreen->abortkey();
 }
 
 void MCUIDC::waitfocus()
@@ -1094,7 +1081,7 @@ void MCUIDC::flushevents(uint2 e)
 
 Boolean MCUIDC::istripleclick()
 {
-	return False;
+	return MCInputIsTripleClick();
 }
 
 bool MCUIDC::getkeysdown(MCListRef& r_list)
@@ -1108,8 +1095,6 @@ uint1 MCUIDC::fontnametocharset(MCStringRef p_fontname)
 	return 0;
 }
 
-void MCUIDC::openIME()
-{}
 void MCUIDC::activateIME(Boolean activate)
 {}
 void MCUIDC::clearIME(Window w)
@@ -1326,7 +1311,7 @@ bool MCUIDC::addusermessage(MCObject* optr, MCNameRef name, real8 time, MCParame
     // MW-2014-05-28: [[ Bug 12463 ]] Set the result to the pending message id.
 	char buffer[U4L];
 	sprintf(buffer, "%u", messageid);
-	MCresult->copysvalue(buffer);
+	MCScriptResultSet(buffer);
     
     return true;
 }
@@ -1634,7 +1619,7 @@ void MCUIDC::handlemoves(real8 &curtime, real8 &eventtime)
 				mptr->remove(moving);
 				if (!mptr->waiting)
                 {
-					if (MClockmessages)
+					if (MCMessagesAreLocked())
 						delaymessage(mptr->object, MCM_move_stopped);
 					else
 						mptr->object->message(MCM_move_stopped);
@@ -1663,120 +1648,12 @@ void MCUIDC::handlemoves(real8 &curtime, real8 &eventtime)
 
 bool MCUIDC::siguser()
 {
-	bool t_sent = false;
-	while (MCsiguser1)
-	{
-		MCsiguser1--;
-		t_sent = true;
-		MCdefaultstackptr->getcurcard()->message_with_valueref_args(MCM_signal, MCSTR("1"));
-	}
-	while (MCsiguser2)
-	{
-		MCsiguser2--;
-		t_sent = true;
-		MCdefaultstackptr->getcurcard()->message_with_valueref_args(MCM_signal, MCSTR("2"));
-	}
+	bool t_sent = MCUserSignalsAnswer();
 #if defined(_LINUX_DESKTOP) || defined(_LINUX_SERVER)
 	if (MCS_answerendsignal())
 		t_sent = true;
 #endif
 	return t_sent;
-}
-
-#include "rgb.cpp"
-
-Boolean MCUIDC::lookupcolor(MCStringRef s, MCColor *color)
-{
-	MCAutoStringRefAsCString t_cstring;
-	if (!t_cstring.Lock(s))
-		return false;
-
-    uint4 slength = strlen(*t_cstring);
-    /* UNCHECKED */ MCAutoPointer<char[]> startptr = new (nothrow) char[slength + 1];
-
-    MCU_lower(*startptr, *t_cstring);
-
-    (*startptr)[slength] = '\0';
-
-    char* sptr = *startptr;
-
-	if (*sptr == '#')
-	{
-		uint2 r, g, b;
-		sptr++;
-		slength--;
-		if (slength != 3 && slength != 6 && slength != 9 && slength != 12)
-			return False;
-		slength /= 3;
-		g = b = 0;
-		do
-		{
-			r = g;
-			g = b;
-			b = 0;
-			int4 i;
-			for (i = slength ; --i >= 0 ; )
-			{
-				char c = *sptr++;
-				b <<= 4;
-				if (c >= '0' && c <= '9')
-					b |= c - '0';
-				else
-					if (c >= 'a' && c <= 'f')
-						b |= c - ('a' - 10);
-					else
-						return False;
-			}
-		}
-		while (*sptr != '\0');
-		int4 goodbits = slength << 2;
-		int4 shiftbits = 16 - goodbits;
-		color->red = color->blue = color->green = 0;
-		while (shiftbits > -goodbits)
-		{
-			if (shiftbits < 0)
-			{
-				color->red |= r >> -shiftbits;
-				color->green |= g >> -shiftbits;
-				color->blue |= b >> -shiftbits;
-			}
-			else
-			{
-				color->red |= r << shiftbits;
-				color->green |= g << shiftbits;
-				color->blue |= b << shiftbits;
-			}
-			shiftbits -= goodbits;
-		}
-		return True;
-	}
-	char *tptr = sptr;
-	while (*tptr)
-		if (isspace((uint1)*tptr))
-            memmove(tptr, tptr + 1, strlen(tptr));
-		else
-			tptr++;
-	uint2 high = ELEMENTS(color_table);
-	uint2 low = 0;
-	int2 cond;
-	while (low < high)
-	{
-		uint2 mid = low + ((high - low) >> 1);
-		uint4 length = MCU_min(slength, strlen(color_table[mid].token)) + 1;
-		if ((cond = MCU_strncasecmp(sptr, color_table[mid].token, length)) < 0)
-			high = mid;
-		else
-			if (cond > 0)
-				low = mid + 1;
-			else
-			{
-				color->red = (color_table[mid].red << 8) + color_table[mid].red;
-				color->green = (color_table[mid].green << 8) + color_table[mid].green;
-				color->blue = (color_table[mid].blue << 8) + color_table[mid].blue;
-				return True;
-			}
-	}
-	return False;
 }
 
 void MCUIDC::dropper(Window w, int2 mx, int2 my, MCColor *cptr)
@@ -1804,9 +1681,11 @@ void MCUIDC::dropper(Window w, int2 mx, int2 my, MCColor *cptr)
 	MCImageBitmap *image = snapshot(t_rect, 0, nil, nil);
 
 	// If fetching the mouse pixel fails, then just return black.
+	// (A click with the dropper picks nothing then.)
 	if (image == NULL)
 	{
-		*cptr = MCscreen -> getblack();
+		if (cptr != NULL)
+			*cptr = MCscreen -> getblack();
 		return;
 	}
 
@@ -1827,87 +1706,26 @@ void MCUIDC::dropper(Window w, int2 mx, int2 my, MCColor *cptr)
 	}
 }
 
+// (colornames.cpp)
+Boolean MCUIDC::lookupcolor(MCStringRef s, MCColor *color)
+{
+	return MCColorLookup(s, color);
+}
+
 /* WRAPPER */
 bool MCUIDC::parsecolor(MCStringRef p_string, MCColor& r_color)
 {
-	return True == parsecolor(p_string, r_color, nil);
+	return True == MCColorParse(p_string, r_color, nil);
 }
 
 Boolean MCUIDC::parsecolor(MCStringRef s, MCColor& color, MCStringRef *cname)
 {
-	if (cname != nil)
-	{
-		MCValueRelease(*cname);
-		*cname = nil;
-	}
-	
-	int2 i1, i2, i3;
-    Boolean done;
-	MCAutoStringRefAsCString t_cstring;
-	if (!t_cstring.Lock(s))
-		return false;
-	const char *sptr = *t_cstring;
-    uint4 l = strlen(sptr);
-	
-	// check for numeric first argument
-	i1 = MCU_strtol(sptr, l, ',', done);
-	if (!done)
-	{
-        // not numeric, check against the colornames	
-		if (lookupcolor(s, &color))
-        {
-			if (cname)
-				*cname = MCValueRetain(s);
-			return True;
-		}
-		return False;
-	}
-	// check for a numeric second argument (Green value)
-	i2 = MCU_strtol(sptr, l, ',', done);
-	if (!done)
-	{
-		// MDW-2013-06-12: [[ Bug 10950 ]] non-numeric second argument present
-		if (l != 0)
-			return False;
-		// only a single integer as the color specification,
-		// restrict it to 0-255 and get values from sccolors array
-		i1 = MCU_max(1, MCU_min(i1, 256)) - 1;
-		i3 = sccolors[i1].blue;
-		i2 = sccolors[i1].green;
-		i1 = sccolors[i1].red;
-	}
-	else
-	{
-		// check for a numeric third argument (Blue value)
-		i3 = MCU_strtol(sptr, l, ',', done);
-		// MDW-2013-06-12: [[ Bug 10950 ]] third argument not present or not numeric
-		// or fourth argument present
-		if (!done || (l != 0))
-			return False;
-	}
-	color.red = (uint2)(i1 << 8) + i1;
-	color.green = (uint2)(i2 << 8) + i2;
-	color.blue = (uint2)(i3 << 8) + i3;
-	
-	return True;
+	return MCColorParse(s, color, cname);
 }
-
 
 bool MCUIDC::getcolornames(MCStringRef& r_string)
 {
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable('\n', &t_list))
-		return false;
-
-	uint2 end = ELEMENTS(color_table);
-	uint2 i;
-	for (i = 0 ; i < end ; i++)
-	{
-		if (!MCListAppendCString(*t_list, color_table[i].token))
-			return false;
-	}
-
-	return MCListCopyAsString(*t_list, r_string);
+	return MCColorListNames(r_string);
 }
 
 void MCUIDC::seticon(uint4 p_icon)
@@ -1931,25 +1749,6 @@ bool MCUIDC::listprinters(MCStringRef& r_printers)
 {
 	r_printers = (MCStringRef)MCValueRetain(kMCEmptyString);
 	return true;
-}
-
-//
-
-int4 MCUIDC::getsoundvolume(void)
-{
-	return 0;
-}
-
-void MCUIDC::setsoundvolume(int4 p_volume)
-{
-}
-
-void MCUIDC::startplayingsound(IO_handle p_stream, MCObject *p_callback, bool p_next, int p_volume)
-{
-}
-
-void MCUIDC::stopplayingsound(void)
-{
 }
 
 //
@@ -2056,12 +1855,6 @@ void MCUIDC::modalLoopEnd()
 void MCUIDC::getsystemappearance(MCSystemAppearance &r_appearance)
 {
 	r_appearance = kMCSystemAppearanceLight;
-}
-
-void MCUIDC::updatesystemappearance(void)
-{
-	// Default implementation does nothing
-	// Subclasses should override to update colors and redraw
 }
 
 bool MCUIDC::forcelightappearance(bool p_force)

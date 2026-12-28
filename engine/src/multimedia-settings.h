@@ -17,27 +17,12 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef __MC_MULTIMEDIA_SETTINGS__
 #define __MC_MULTIMEDIA_SETTINGS__
 
-// What scripts set for sound that is recorded, and for players. The functions of
-// these global properties, in exec-multimedia.cpp, keep it: the rest of the
-// engine can only read it, here. All of it is on the thread that scripts run on.
+// What scripts set for players. The functions of this global property, in
+// exec-multimedia.cpp, keep it: the rest of the engine can only read it, here, on
+// the thread that scripts run on.
 //
-// A setting begins as it says here, and does so again when an engine starts in a
-// process that had one before (MCMultimediaInitialize).
-
-////////////////////////////////////////////////////////////////////////////////
-
-struct MCRecordSettings
-{
-	// 8 or 16 bits
-	uint2 sample_size = 8;
-	// 1 or 2
-	uint2 channels = 1;
-	// In thousands of samples a second
-	real8 rate = 22.050;
-};
-
-const MCRecordSettings& MCMultimediaRecordSettings(void);
-
+// It begins as true, and does so again when an engine starts in a process that had
+// one before (MCMultimediaInitialize).
 bool MCMultimediaDontUseQT(void);
 
 ////////////////////////////////////////////////////////////////////////////////

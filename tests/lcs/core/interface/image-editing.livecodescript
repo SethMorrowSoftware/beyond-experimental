@@ -220,6 +220,22 @@ private command _MakeBrush
    set the spray to the id of image "Dot"
 end _MakeBrush
 
+-- A click with the dropper on the card takes the colour of the screen there. (Without a
+-- screen there is none to take: the engine ended then)
+on TestImageEditingDropper
+   _Prepare
+   set the script of this card to "on colorChanged" & return & \
+         "set the uTold of me to the uTold of me & the short name of the target & slash" & return & "end colorChanged"
+   set the name of this card to "Table"
+   choose dropper tool
+   drag from 50,150 to 50,150
+   TestAssertIs "the card hears of the colour", the uTold of this card, "Table/"
+   TestAssertIs "   and the dropper stays the tool", the tool, "dropper tool"
+   drag from 50,50 to 50,50
+   TestAssertIs "a click on an image leaves what it shows", _Map("Paper"), kWhite
+   TestAssertIs "   and the dropper stays the tool", the tool, "dropper tool"
+end TestImageEditingDropper
+
 on TestImageEditingStrokes
    _Prepare
    _MakeBrush

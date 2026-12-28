@@ -38,6 +38,8 @@
 
 #include "script-execute.hpp"
 
+size_t MCScriptExecuteContext::s_frames_size = 0;
+
 typedef void (*__MCScriptValueDrop)(void *);
 
 static void __MCScriptDropValueRef(void *p_value)
@@ -84,6 +86,10 @@ public:
 				  size_t p_align,
 				  void*& r_ptr)
 	{
+		// (A structure without anything in it has no alignment)
+		if (p_align == 0)
+			p_align = 1;
+		
 		// Compute any padding needed for alignment (t_align_delta will
 		// be the number of pad bytes).
 		size_t t_align_delta;
@@ -442,6 +448,32 @@ private:
 	char m_stack_storage[kMaxStorage];
 };
 
+// OXT-Beyond: how a number of a structure lies in memory
+static size_t
+__MCScriptAlignmentOfPrimitive(MCForeignPrimitiveType p_type)
+{
+	switch(p_type)
+	{
+	case kMCForeignPrimitiveTypeUInt16:
+	case kMCForeignPrimitiveTypeSInt16:
+		return alignof(uint16_t);
+	case kMCForeignPrimitiveTypeUInt32:
+	case kMCForeignPrimitiveTypeSInt32:
+		return alignof(uint32_t);
+	case kMCForeignPrimitiveTypeUInt64:
+	case kMCForeignPrimitiveTypeSInt64:
+		return alignof(uint64_t);
+	case kMCForeignPrimitiveTypeFloat32:
+		return alignof(float);
+	case kMCForeignPrimitiveTypeFloat64:
+		return alignof(double);
+	case kMCForeignPrimitiveTypePointer:
+		return alignof(void *);
+	default:
+		return 1;
+	}
+}
+
 inline void
 __MCScriptComputeSlotAttributes(MCTypeInfoRef p_slot_type,
 								size_t& r_slot_size,
@@ -457,6 +489,16 @@ __MCScriptComputeSlotAttributes(MCTypeInfoRef p_slot_type,
 		r_slot_size = t_desc->size;
 		r_slot_align = t_desc->size;
 		r_slot_drop = t_desc->finalize;
+		
+		// OXT-Beyond: a structure lies as the one of its numbers that asks
+		// for the most, and C fills it up to a multiple of that.
+		if (t_desc->layout_size > 1)
+		{
+			r_slot_align = 1;
+			for(uindex_t i = 0; i < t_desc->layout_size; i++)
+				r_slot_align = MCMax(r_slot_align, __MCScriptAlignmentOfPrimitive(t_desc->layout[i]));
+			r_slot_size = (r_slot_size + r_slot_align - 1) / r_slot_align * r_slot_align;
+		}
 		
 		return;
 	}
@@ -1027,7 +1069,7 @@ MCScriptExecuteContext::ConvertToResolvedType(MCValueRef p_value,
         else
         {
             // Export the foreign value
-            if (!MCForeignValueExport(p_to_type.named_type,
+            if (!MCForeignValueExport(p_to_type.GetTypeForValue(),
                                       p_value,
                                       (MCForeignValueRef&)r_new_value))
             {
@@ -1058,7 +1100,7 @@ MCScriptExecuteContext::BoxingConvert(const MCResolvedTypeInfo& p_slot_type,
 		{
 			r_new_value = MCValueRetain(kMCNull);
 		}
-		else if (!MCForeignValueCreateAndRelease(p_slot_type.named_type,
+		else if (!MCForeignValueCreateAndRelease(p_slot_type.GetTypeForValue(),
 												 p_slot_ptr,
 												 (MCForeignValueRef&)r_new_value))
 		{
@@ -1068,6 +1110,20 @@ MCScriptExecuteContext::BoxingConvert(const MCResolvedTypeInfo& p_slot_type,
 	}
 	else if (p_slot_type.named_type == kMCNullTypeInfo)
 	{
+		r_new_value = MCValueRetain(kMCNull);
+	}
+	else if (MCTypeInfoIsHandler(p_slot_type.type) &&
+			 MCHandlerTypeInfoIsForeign(p_slot_type.type))
+	{
+		// This is the address of a function, and there is no handler value for
+		// one that isn't a handler's.
+		if (*(void **)p_slot_ptr != nil)
+		{
+			MCErrorThrowGeneric(MCSTR("a function of a library cannot be used as a handler"));
+			Rethrow();
+			return false;
+		}
+		
 		r_new_value = MCValueRetain(kMCNull);
 	}
 	else
@@ -1097,9 +1153,13 @@ MCScriptExecuteContext::UnboxingConvert(MCValueRef p_value,
 	{
 		if (MCTypeInfoIsForeign(p_slot_type.type))
 		{
-			// The value is foreign, so if it has an initializer - use it.
+			// The value is foreign, so if it has an initializer - use it. If it
+			// has none it is zero, should the function not set it.
 			const MCForeignTypeDescriptor *t_desc =
 					MCForeignTypeInfoGetDescriptor(p_slot_type.type);
+			
+			MCMemoryClear(x_slot_ptr,
+						  t_desc->size);
 			
 			if (t_desc->initialize != nil)
 			{
@@ -1177,10 +1237,14 @@ MCScriptExecuteContext::UnboxingConvert(MCValueRef p_value,
 		else
 		{
 			// If the source value is null, then it must mean the target type
-			// is nullable.
+			// is nullable. (A C number is not, though it can be 'optional')
 			if (p_value == kMCNull)
 			{
-				if (!t_slot_desc->initialize(x_slot_ptr))
+				if (t_slot_desc->initialize == nil)
+				{
+					x_slot_ptr = nil;
+				}
+				else if (!t_slot_desc->initialize(x_slot_ptr))
 				{
 					Rethrow();
 					return false;

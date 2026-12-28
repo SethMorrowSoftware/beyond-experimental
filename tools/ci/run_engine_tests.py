@@ -188,6 +188,9 @@ SERIAL_FILES = (
     'core/engine/clipboard',
     'core/chunks/cut',      # the clipboard
     'core/execution/deletion-in-messages',  # the clipboard, in TestCutTheSelection
+    'core/execution/deletion-in-functions',  # the clipboard, in TestSeveral
+    'core/interface/hypercard-scripts',  # the clipboard, in two of them
+    'xtalkassistant/plugin',  # the clipboard, in four of them
     'core/files/files',     # Notepad or TextEdit, Test.txt on the Desktop, the registry
     'core/files/process-list',  # programs it starts and the list of them
     # exec: the legacy file tests make, rename and delete the same test.tmp
@@ -218,9 +221,18 @@ CLIPBOARD = (
     # copy and paste objects and cards
     r'^lcs: core/engine/clipboard-objects: ',
     r'^lcs: core/chunks/cut: TestCutVar$',
-    # cuts and copies a button
-    r'^lcs: core/execution/deletion-in-messages: TestCutTheSelection$',
+    # cut, copy and paste a button
+    r'^lcs: core/execution/deletion-in-messages: Test(CutTheSelection|CutTwoThings|DeleteWhatIsPasted)$',
+    # copy and cut a button, with others that are not there
+    r'^lcs: core/execution/deletion-in-functions: TestSeveral$',
+    r'^lcs: core/network/socket-of-deleted-object: TestCut$',
     r'^exec: pasteboard/',
+    # copy a text or a picture, and put back only the text of what was there, or
+    # nothing
+    r'^ext: script-libraries/mobileweb/tests/mobileweb: TestShareOffTheWeb$',
+    r'^lcs: core/interface/hypercard-scripts: TestHyperCardScripts(PICTWriters|CorpusExternals)$',
+    r'^lcs: xtalkassistant/plugin: Test(ACutOffAnswerIsShown|AnAllowanceIsForCodeTheCheckCanSee|'
+    r'AnAnswerIsLaidOut|CopyTheConversation)$',
 )
 
 
@@ -1053,9 +1065,11 @@ def run_runner_suite(suite, tools, repo, args):
             current = result
         log('%-5s %s: %s' % (outcome.upper(), suite, name))
     # The runner exits with 1 when a test failed; anything else, or no
-    # results at all, is the runner itself failing; so is an ide run that
-    # never printed its summary (it quits with 0 either way)
-    if status not in (0, 1) or not results or (suite == 'ide' and not SUMMARY_LINE.search(ANSI.sub('', out))):
+    # results at all, is the runner itself failing. So is a run that never
+    # printed its summary: an ide run quits with 0 either way, and the others
+    # stop with 1 at a test that they cannot read (a word after "%" that they
+    # do not know, two tests of one name), so that no test after it runs
+    if status not in (0, 1) or not results or not SUMMARY_LINE.search(ANSI.sub('', out)):
         details = ['the %s test runner %s with %d result(s)' % (suite, describe_status(status), len(results))]
         details += ['    ' + x for x in (out + err).splitlines() if x.strip()][-40:]
         results.append(Result(suite, '(the test runner)', 'fail', details=details))

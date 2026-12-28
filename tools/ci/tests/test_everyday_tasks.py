@@ -516,7 +516,7 @@ class ReleaseHandledBeforeTheTaskGoesOn(unittest.TestCase):
         m = re.search(r'^void MCInterfaceExecClickCmd\(.*?^}', source, re.M | re.S)
         self.assertTrue(m, 'no MCInterfaceExecClickCmd in exec-interface.cpp')
         click = m.group(0)
-        self.assertLess(click.index('MCscreen->setmouseloc(MCdefaultstackptr, t_view_clickloc);'),
+        self.assertLess(click.index('MCscreen->setmouseloc(MCDefaultStackGet(), t_view_clickloc);'),
                         click.index('MCscreen->wait(CLICK_INTERVAL, False, False);'))
 
     def test_a_drags_record_says_what_the_mouse_was_over(self):
@@ -631,7 +631,7 @@ class TheTaskGoesOnWhenTheEngineHasLetGo(unittest.TestCase):
         source = read(os.path.join(ROOT, 'engine', 'src', 'card.cpp'))
         m = re.search(r'^Boolean MCCard::mfocus\(.*?^}', source, re.M | re.S)
         self.assertTrue(m, 'no MCCard::mfocus in card.cpp')
-        self.assertIn('!(mgrabbed && mfocused->getref()->mfocus(x, y))', m.group(0))
+        self.assertIn('!(mgrabbed && MCKeptControl(mfocused->getref())->mfocus(x, y))', m.group(0))
         source = read(os.path.join(ROOT, 'engine', 'src', 'mac-mouse.mm'))
         m = re.search(r'^void MCMacPlatformHandleMouseMove\(.*?^}', source, re.M | re.S)
         self.assertTrue(m, 'no MCMacPlatformHandleMouseMove in mac-mouse.mm')

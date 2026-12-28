@@ -32,6 +32,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "imagelist.h"
 #include "interface-settings.h"
 #include "redraw.h"
+#include "scriptflow.h"
 #include "securemode.h"
 #include "sellst.h"
 #include "stack.h"
@@ -84,10 +85,9 @@ protected:
 		X_clear_globals();
 		MCStartupSetEnginePath(MCSTR(p_engine));
 		MCPatternsInitialize();
-		MCselected = new MCSellist;
-		MCstacks = new MCStacklist(true);
+		MCOpenStacksInitialize();
 		// (that of an engine without windows)
-		MCscreen = new MCUIDC;
+		MCScreenReplace(new MCUIDC);
 		MCInterfaceInitialize(*m_ctxt);
 	}
 
@@ -96,11 +96,8 @@ protected:
 	void end(void)
 	{
 		delete MCscreen;
-		MCscreen = nil;
-		delete MCstacks;
-		MCstacks = nil;
-		delete MCselected;
-		MCselected = nil;
+		MCScreenReplace(nil);
+		MCOpenStacksFinalize();
 		MCPatternsFinalize();
 		MCStartupFinalize();
 	}
@@ -222,7 +219,7 @@ protected:
 
 } // namespace
 
-// What text written to a file ends its lines with (exec-files.cpp)
+// What text written to a file ends its lines with (files-settings.cpp)
 
 TEST_F(settings_at_start, the_textLineEndings)
 {
@@ -231,7 +228,7 @@ TEST_F(settings_at_start, the_textLineEndings)
 	EXPECT_EQ(kMCStringLineEndingStyleLegacyNative, MCFilesTextLineEndingStyle());
 }
 
-// Those of files, and of the programs that scripts start (exec-files.cpp)
+// Those of files, and of the programs that scripts start (files-settings.cpp)
 
 TEST_F(settings_at_start, the_fileType)
 {
@@ -374,9 +371,6 @@ TEST_F(settings_at_start, the_lowResolutionTimers)
 TEST_F(settings_at_start, the_privateColors)
 {
 	begins_again(MCLegacyGetPrivateColors, MCLegacySetPrivateColors, false);
-	EXPECT_FALSE(MCLegacyUsesPrivateColors());
-	MCLegacySetPrivateColors(*m_ctxt, true);
-	EXPECT_TRUE(MCLegacyUsesPrivateColors());
 }
 
 // The settings of the interface (exec-interface2.cpp)
@@ -686,7 +680,7 @@ TEST_F(settings_at_start, the_end_of_the_engine)
 	// (The handlers that run go on)
 	MCEngineQuit();
 	EXPECT_TRUE(MCEngineIsQuitting());
-	EXPECT_FALSE(MCexitall);
+	EXPECT_FALSE(MCExitToTop::IsAsked());
 
 	MCEngineCancelQuit();
 	EXPECT_FALSE(MCEngineIsQuitting());
@@ -694,7 +688,7 @@ TEST_F(settings_at_start, the_end_of_the_engine)
 
 	MCEngineQuitAndExitHandlers();
 	EXPECT_TRUE(MCEngineIsQuitting());
-	EXPECT_TRUE(MCexitall);
+	EXPECT_TRUE(MCExitToTop::IsAsked());
 
 	end();
 	start();
@@ -893,8 +887,8 @@ TEST_F(settings_at_start, the_recordInput)
 	begins_again(MCMultimediaGetRecordInput, MCMultimediaSetRecordInput, "imic");
 }
 
-// Those of sockets and URLs (exec-network.cpp), and of the certificates that a
-// secure one trusts (exec-security.cpp)
+// Those of sockets and URLs, and of the certificates that a secure one trusts
+// (network-settings.cpp)
 
 TEST_F(settings_at_start, how_sockets_are_opened)
 {

@@ -52,10 +52,16 @@ Software Foundation. */
 #include "newobj.h"
 #include "cmds.h"
 #include "mcerror.h"
+#include "scriptflow.h"
 #include "globals.h"
+#include "scriptresult.h"
+#include "currentstacks.h"
+#include "lockmessages.h"
+#include "mainloop.h"
 #include "startup.h"
 #include "inputstate.h"
 #include "messagepath.h"
+#include "closedstacks.h"
 #include "engine-settings.h"
 #include "express.h"
 #include "internal.h"
@@ -75,9 +81,6 @@ Software Foundation. */
 #else /* OXT-TOM: Windows */
 #include "respring.h"
 #include "license.h"
-#if defined(_WINDOWS)
-#include "w32dc.h"
-#endif
 
 extern uint4 MCstartupstack_length;
 extern uint1 MCstartupstack[];
@@ -94,26 +97,12 @@ Boolean MCRespringIsPending(void)
     return s_respring_pending;
 }
 
-// OXT-Beyond: every platform's main loop calls the respring through these
-// pointers (desktop.cpp on macOS), so that the standalone and installer
-// engines, which do not link this file, need no respring code
-// Function pointers in dskmain.cpp — register ourselves at startup
-#if defined(__EMSCRIPTEN__)
-// OXT-Beyond: the web IDE's engine has no dskmain.cpp, and its main loop
-// (em-dc-mainloop.cpp) never respins, so the pointers are defined here
-// and nothing calls them: _internal respring does nothing on the web
-Boolean (*MCRespringIsPendingPtr)(void) = nil;
-Boolean (*MCRespringDoRespringPtr)(void) = nil;
-#else
-extern Boolean (*MCRespringIsPendingPtr)(void);
-extern Boolean (*MCRespringDoRespringPtr)(void);
-#endif
-
-// Auto-register via static initializer
+// The standalone and installer engines do not link this file: the main loop is told of it here
+// (mainloop.h). The web IDE's engine has a main loop of its own (em-dc-mainloop.cpp) that never
+// asks: _internal respring does nothing on the web.
 static struct MCRespringRegistrar {
     MCRespringRegistrar() {
-        MCRespringIsPendingPtr = MCRespringIsPending;
-        MCRespringDoRespringPtr = MCRespringDoRespring;
+        MCMainLoopSetRespring(MCRespringIsPending, MCRespringDoRespring);
     }
 } s_respring_registrar;
 
@@ -180,36 +169,30 @@ Boolean MCRespringDoRespring(void)
     //
 
     // Lock messages so no scripts fire during teardown
-    MClockmessages = True;
+    MCMessagesSetLocked(true);
 
-    // Close all open stack windows (MCstacks is the open-window list)
-    if (MCstacks != nil)
-        MCstacks->closeall();
+    // Close all open stack windows
+    MCOpenStacksCloseAll();
 #if defined(_MACOSX) /* OXT-TOM: macOS */
 
 #else /* OXT-TOM: Windows */
 
     // Closing the home stack quits — the engine goes on
     MCEngineCancelQuit();
-    MCexitall = False;
+    MCExitToTop::SetAsked(false);
 
 #endif /* OXT-TOM */
-    // Drain the pending-destroy list
-    if (MCtodestroy != nil && !MCtodestroy->isempty())
-#if defined(_MACOSX) /* OXT-TOM: macOS */
-        MCtodestroy->destroy();
-#else /* OXT-TOM: Windows */
-        MCtodestroy->destroy();
+    // The closed stacks that wait to be destroyed
+    MCClosedStacksDestroy();
+#if !defined(_MACOSX) /* OXT-TOM: Windows */
 
     // Once more, in case destroy triggered it
     MCEngineCancelQuit();
 #endif /* OXT-TOM */
 
     // Clear selection and undo state
-    if (MCselected != nil)
-        MCselected->clear(False);
-    if (MCundos != nil)
-        MCundos->freestate();
+    MCSelectedObjectsClear(false);
+    MCUndoForget();
 
     // Clear card history lists
     MCRecentCardsForgetAll();
@@ -217,13 +200,10 @@ Boolean MCRespringDoRespring(void)
     // Clear front/backscript lists (these are object reference chains)
     MCMessagePathForgetScripts();
 
-    // Null out all global stack handle pointers
-    MCtopstackptr = nil;
-    MCdefaultstackptr = nil;
-    MCstaticdefaultstackptr = nil;
+    // No stack is the default stack, in front or has the mouse or the keyboard
+    MCCurrentStacksForgetAll();
     MCInputSetMouseStack(nil);
     MCInputSetClickStack(nil);
-    MCfocusedstackptr = nil;
 
     // Clear the message stack reference of the clip that plays
     if (MCAudioClip::getplaying() != nil)
@@ -247,15 +227,15 @@ Boolean MCRespringDoRespring(void)
 
     // Reset quit/exit flags so the engine doesn't shut down
     MCEngineCancelQuit();
-    MCexitall = False;
-    MCtraceabort = False;
-    MCtracereturn = False;
+    MCExitToTop::SetAsked(false);
+    MCDebugger::SetTraceAbort(false);
+    MCDebugger::SetTraceReturn(false);
 
     // Unlock messages before startup (scripts need to run)
-    MClockmessages = False;
+    MCMessagesSetLocked(false);
 
     // Clear the result
-    MCresult->clear();
+    MCScriptResultClear();
 #if defined(_MACOSX) /* OXT-TOM: macOS */
 
     // Re-run the dispatcher's startup sequence.
@@ -308,18 +288,16 @@ Boolean MCRespringDoRespring(void)
             return False;
     }
 
-#if defined(_WINDOWS)
-    SetForegroundWindow(((MCScreenDC *)MCscreen) -> getinvisiblewindow());
-#endif
+    MCscreen -> bringprogramtofront();
 
     // Step 2: Send startup message to the environment stack
-    MCenvironmentactive = True;
+    MCLicenseSetEnvironmentActive(true);
     sptr -> setfilename(MCStartupGetEnginePath());
-    MCdefaultstackptr = MCstaticdefaultstackptr = MCdispatcher->getstacks();
+    MCDefaultStackSetForGood(MCdispatcher->getstacks());
 
-    MCdefaultstackptr -> setextendedstate(true, ECS_DURING_STARTUP);
-    MCdefaultstackptr -> message(MCM_start_up, nil, False, True);
-    MCdefaultstackptr -> setextendedstate(false, ECS_DURING_STARTUP);
+    MCDefaultStackGet() -> setextendedstate(true, ECS_DURING_STARTUP);
+    MCDefaultStackGet() -> message(MCM_start_up, nil, False, True);
+    MCDefaultStackGet() -> setextendedstate(false, ECS_DURING_STARTUP);
 
     if (MCEngineIsQuitting())
     {
@@ -336,15 +314,15 @@ Boolean MCRespringDoRespring(void)
     {
         MCExecContext ctxt(nil, nil, nil);
         MCValueRef t_valueref = nil;
-        MCresult -> eval(ctxt, t_valueref);
+        MCScriptResultCopy(t_valueref);
 
         if (!MCValueIsEmpty(t_valueref))
         {
             // Step 3a: Destroy the startup/environment stack
             MCdispatcher->destroystack(sptr, True);
-            MCtopstackptr = nil;
+            MCTopStackSet(nil);
             MCEngineCancelQuit();
-            MCenvironmentactive = False;
+            MCLicenseSetEnvironmentActive(false);
 
             // Step 4: Load the home stack by name
 
@@ -373,7 +351,7 @@ Boolean MCRespringDoRespring(void)
     {
         MCEngineChangeAllowInterrupts(true);
         sptr -> setparent(MCdispatcher);
-        MCdefaultstackptr = MCstaticdefaultstackptr = MCdispatcher->getstacks();
+        MCDefaultStackSetForGood(MCdispatcher->getstacks());
 
         send_startup_message(false);
 

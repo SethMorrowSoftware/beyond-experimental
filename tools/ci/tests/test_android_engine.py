@@ -1918,10 +1918,13 @@ class Workflow(unittest.TestCase):
             'python3 tools/ci/android_check.py ide --install "$IDE" --platform "$PLATFORM" --work "$WORK/app" '
             '--sdk "$SDK" --jdk "$JDK" --no-units --builds debug --android-engine beyond',
             'python3 tools/ci/android_check.py ide --install "$IDE" --platform "$PLATFORM" --work "$WORK/java" '
-            '--sdk "$SDK" --jdk "$JDK" --no-units --builds debug --probe java --android-engine beyond'])
-        self.assertIn('for probe in app java; do', built)
+            '--sdk "$SDK" --jdk "$JDK" --no-units --builds debug --probe java --android-engine beyond',
+            'python3 tools/ci/android_check.py ide --install "$IDE" --platform "$PLATFORM" --work "$WORK/size" '
+            '--sdk "$SDK" --jdk "$JDK" --no-units --builds debug --probe size --android-engine beyond'])
+        self.assertIn('for probe in app java size; do', built)
         self.assertIn('python3 tools/ci/android_check.py verify --work "$WORK/$probe" --sdk "$SDK" --jdk "$JDK" '
-                      '--builds debug --target 36 --engine "$WORK/engine"', built)
+                      '--builds debug --target 36 --engine "$WORK/engine" '
+                      '$([ "$probe" = size ] && echo --fills-large-screens)', built)
         # the debug build has every architecture, so verify --engine checks
         # every engine built here
         sys.path.insert(0, os.path.join(REPO, 'tools', 'ci'))
@@ -1933,6 +1936,8 @@ class Workflow(unittest.TestCase):
         # engine hangs
         app = '--within-bars --font-scale --density --density-in-wait --relaunch'
         java = '--allow android.permission.POST_NOTIFICATIONS --picture oxt-beyond-probe.png --back --within-bars'
+        # and the size probe: its stack takes every size of its window
+        size = '--within-bars --sizes'
         for step, where in (('Run the probes on Android 13', 'api33'), ('Run the probes with 16 KB pages', '16k')):
             runs = [x for x in lines(step) if ' device ' in x]
             self.assertEqual(runs, [
@@ -1941,9 +1946,12 @@ class Workflow(unittest.TestCase):
                 % (where, where, app),
                 'python3 tools/ci/android_check.py device --apk "$WORK/java/out/debug.apk" --serial emulator-5554 '
                 '--sdk "$SDK" --out "$WORK/screen-%s-java.png" --log-out "$WORK/logcat-%s-java.txt" %s'
-                % (where, where, java)], step)
+                % (where, where, java),
+                'python3 tools/ci/android_check.py device --apk "$WORK/size/out/debug.apk" --serial emulator-5554 '
+                '--sdk "$SDK" --out "$WORK/screen-%s-size.png" --log-out "$WORK/logcat-%s-size.txt" %s'
+                % (where, where, size)], step)
         # options the check has
-        for flag in set(re.findall(r'(--[a-z-]+)', app + ' ' + java)):
+        for flag in set(re.findall(r'(--[a-z-]+)', ' '.join((app, java, size)))):
             self.assertIn("d.add_argument('%s'" % flag, read('tools', 'ci', 'android_check.py'), flag)
         sixteen = steps['Run the probes with 16 KB pages']['run']
         self.assertIn('[ "$page" = 16384 ]', sixteen)

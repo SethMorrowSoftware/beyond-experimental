@@ -25,7 +25,7 @@ and the IDE tour's checks that hold it (tools/ci/ui-tour.livecodescript):
   step script-editor-search measures the first result's contrast on the
   pane.
 - On Linux and Windows the engine draws a field's selected text in the
-  field's background colour (engine/src/block.cpp), and the index lists of
+  field's background colour (engine/src/fieldtext-painting.cpp), and the index lists of
   Release Notes, the How-to and the Academy (the kit's fields, with none
   set) took the dark window's in the dark appearance: the selected line
   read dark on violet. The kit gives them, its inputs and its code panels
@@ -1050,10 +1050,12 @@ class TheAssistantNotes(unittest.TestCase):
 
     def test_the_notes_beside_a_box(self):
         build = handler(read(ASSISTANT), 'command', 'xtaBuildSettings')
-        for name in ('Context Length Note', 'Max Tokens Note', 'Fix Rounds Note', 'Timeout Note'):
-            # at the row's top: with the margin of 6 their words are where
-            # they were, 2 points down with a margin of 4
-            self.assertIn('xtaSettingsNote "%s", tLeft + 88, tTop, tRight, 20' % name, build)
+        for name in ('Context Length Note', 'Max Tokens Note', 'Fix Rounds Note', 'Tool Calls Note', 'Timeout Note'):
+            # as high as the box, with their words in its middle, level with
+            # the row's label (tests/lcs/xtalkassistant/plugin measures it)
+            self.assertIn('xtaSettingsNote "%s", tLeft + 88, tTop, tRight, 24' % name, build)
+        note = handler(read(ASSISTANT), 'command', 'xtaSettingsNote')
+        self.assertIn('   if pHeight <= 24 then\n      xtaUiMiddle pName\n   end if\n', note)
 
     def test_the_notes_under_a_box(self):
         build = handler(read(ASSISTANT), 'command', 'xtaBuildSettings')

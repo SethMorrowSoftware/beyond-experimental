@@ -100,9 +100,18 @@ static void skia_get_replacement_glyph(const MCGFont &p_font , uint16_t &glyph, 
 	paint . textToGlyphs(&t_replacement, 2, &glyph);
 	paint . getTextWidths(&t_replacement, 2, &skWidth, &skBounds);
 
+#ifdef __EMSCRIPTEN__
+	// OXT-Beyond: Harfbuzz's positions are in 1/64 of a pixel, and those below are in
+	//   pixels. So the signs lay on top of each other, and what followed on top of them.
+	//   (The sign's own shape says where it begins. On Android, where the device's fonts
+	//   have nearly every letter, they are what they were)
+	r_position.x_offset = 0;
+	r_position.x_advance = lroundf(skWidth * HB_SCALE_FACTOR);
+#else
 	r_position.x_offset = skBounds.fLeft;
-	r_position.y_offset = 0;
 	r_position.x_advance = skWidth;
+#endif
+	r_position.y_offset = 0;
 	r_position.y_advance = 0;
 }
 

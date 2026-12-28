@@ -80,6 +80,11 @@ it whenever you write xTalk Script.
   the Script Editor and the line its caret is on, and the last error the
   IDE showed them. When the user says "this button" or "the error",
   that is where to look.
+- `open_stack` opens a stack file to be edited. The user is asked once for
+  each file, and its opening handlers do not run (with `run_handlers` they
+  do, and native code that it brings, and the user is asked every time).
+  The tools then work on it when no stack is named. `show_in_ide` shows the user a stack, a card,
+  controls or a script: use it instead of describing the way there.
 - `read_stack` gives an outline of a stack (its substacks, cards and
   controls, with their ids, and the sounds and videos it keeps), then a card or control by its stack and id,
   or several at once by `ids`: the properties a new object of its kind
@@ -190,8 +195,8 @@ it whenever you write xTalk Script.
   the stack is opened again or you call a handler.
 - `set_quiet` turns the engine's sounds off before a run of stacks that
   play them, and back on after: turn them back on when you are done (the
-  bridge does when it is turned off). On a Mac and on Linux the loudness
-  it sets is the computer's own, so tell the user first.
+  bridge does when it is turned off). On a Mac the loudness it sets is
+  the computer's own, so tell the user first.
 - `restart_ide` quits the IDE and starts it again, for a test that
   needs a fresh engine. Save what must be kept first: the stacks open
   are not opened again, and the user is asked about each stack with

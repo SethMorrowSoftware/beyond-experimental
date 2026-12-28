@@ -6,13 +6,31 @@ script "stack_revSearch_group_id_1160"
 
 global gREVFinalResult
 
+-- OXT-Beyond: the column that is chosen (the hilitedButtonName of this
+-- group) has an arrow after its heading, the others their word alone
+command markSortedColumn
+  local tName, tHeading, tChosen
+  put the hilitedButtonName of me into tChosen
+  repeat for each item tName in "Type,Name,Card,Stack"
+    put tName into tHeading
+    if tName is tChosen then put space & numToCodepoint(9650) after tHeading
+    set the label of button tName of me to tHeading
+  end repeat
+end markSortedColumn
+
 on mouseUp
   local tHilited
   if the owner of the target is not me then exit mouseUp
   
   put the hilitedText of fld "stack" of stack "revSearch" into tHilited
   
-  set the itemDel to tab
+  -- OXT-Beyond: an arrow at the column that the results are sorted by
+  if the short name of the target is among the items of "type,name,card,stack" then
+    set the hilitedButtonName of me to the short name of the target
+    markSortedColumn
+  end if
+  
+  set the itemDelimiter to tab
   if the short name of the target is "type" then sort lines of gREVFinalResult by item 1 of each
   if the short name of the target is "name" then sort lines of gREVFinalResult by item 2 of each
   if the short name of the target is "card" then sort lines of gREVFinalResult by item 3 of each

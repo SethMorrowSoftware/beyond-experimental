@@ -1581,6 +1581,75 @@ supplements of their own: `tools/ci/engine-tests-baseline-linux-x86.txt`
 `tools/ci/engine-tests-baseline-windows-x86.txt` (the 32-bit
 `naturalfloat`).
 
+### What the tests run
+
+Before a part of the engine is changed, it helps to know how much of it the
+tests see. On Linux an engine can be built to count which of its lines it
+runs, and [`tools/ci/engine_coverage.py`](tools/ci/engine_coverage.py)
+(Python 3) makes a report of the counts: how much of each part of the engine
+was run, and which functions no test ran, those that a script's words come to
+first.
+
+Configure as for a normal build ([Building on Linux](#12-building-on-linux)),
+in a checkout of its own, and build the engines with these flags for the
+compiler and the linker:
+
+```bash
+FLAGS="--coverage -fprofile-update=prefer-atomic -O1"
+make -C build-linux-x86_64/livecode standalone server development \
+  external-revdb dbsqlite external-revxml external-revzip external-revpdfprinter \
+  BUILDTYPE=Release -j"$(nproc)" CFLAGS="$FLAGS" CXXFLAGS="$FLAGS" \
+  LDFLAGS=--coverage LDFLAGS.host=--coverage
+```
+
+Unpack the `-binaries.tar.xz` of a nightly build or a release into the
+checkout, so that it has a `linux-x86_64-bin`, and copy the engines and
+externals from `build-linux-x86_64/livecode/out/Release` over those in it (the
+externals also as `server-<name>.so`). The folder has to be inside the
+checkout: the IDE looks for its own files from there. Then run the tests as
+the sections around this one say, each kind with a folder of its own in
+`GCOV_PREFIX`, which is where an engine adds its counts when it ends:
+
+```bash
+GCOV_PREFIX=/tmp/counts/scripts python3 tools/ci/run_engine_tests.py \
+  --bin linux-x86_64-bin --suite lcs --suite ext --jobs 4 --xvfb --timeout 600 \
+  --filter '^(?!.*(FailsPartWay|TooBigForMemory|long-append|TestRecursionDepth))'
+GCOV_PREFIX=/tmp/counts/ide python3 tools/ci/run_engine_tests.py \
+  --bin linux-x86_64-bin --suite ide --baseline tools/ci/ide-tests-baseline.txt
+python3 tools/ci/engine_coverage.py report --build build-linux-x86_64/livecode \
+  --data scripts=/tmp/counts/scripts --data ide=/tmp/counts/ide --out what-the-tests-run.md
+```
+
+(The tests that the filter leaves out fill the memory or the stack, which
+takes such an engine very long.) An engine that is stopped in the middle, by a
+crash or a time limit, writes nothing. A line that was run has not been
+checked by anyone, so the report says where tests are missing, not where there
+are enough.
+
+[`tools/ci/engine_links.py`](tools/ci/engine_links.py) answers another
+question, from any Linux build: which source files of the engine need which
+others. Most of them need each other, some way round. The rest need nothing of
+that knot, so each of them can be built, tested and changed without it. Files
+and folders, the programs that scripts start, sockets, sound and the clock are
+among these.
+
+```bash
+python3 tools/ci/engine_links.py report --build build-linux-x86_64/livecode
+python3 tools/ci/engine_links.py check --build build-linux-x86_64/livecode
+```
+
+`report` lists both kinds, and the files that are closest to getting free with
+the links that hold them. `check` fails when a file that
+[`engine-links-baseline.json`](tools/ci/engine-links-baseline.json) has as
+free needs something of the knot again, and names what it uses there. The
+Linux builds run it (on x86-64), so such a pull request does not pass. Often
+the file can be given what it needs instead of asking for it: the sockets are
+given an `MCScriptHost`, which waits, sends messages to scripts and holds the
+result of a command, and a test gives them one of its own. `update` writes the
+list again when a file has come free, or when one has to need more. That is a
+decision, so explain it in the pull request. The list is written from the GTK 2
+build, as above: two files that draw are free in the GTK 3 build only.
+
 ### Standalone check
 
 [`tools/ci/standalone_check.py`](tools/ci/standalone_check.py) builds a
@@ -1687,7 +1756,9 @@ name and target API (`--target`, 33 unless given, or with
 IDE installed there: 36 when its Java layer has the classes the builder
 looks for, which one built from this repository's sources has, and 33
 for LiveCode 9.6.3's; at 36 the manifest must keep the stack's
-orientation on large screens, below it must not say so), and the
+orientation on large screens, below it, and with `--fills-large-screens`
+for the size probe, it must not say so, and the size probe must go on
+through a change of the density), and the
 builder's warnings (the `legacy` build must be told that it
 has no arm64 build). For the `bundle` build it also checks `bundle.aab`:
 it holds the package's files with the same bytes, in the base module
@@ -1754,6 +1825,12 @@ the manifest names is `drawable/icon` in both the default configuration
 foreground and monochrome layers each name a resource, and its pictures
 are in `res/drawable-nodpi-v4` (the builder's `res/drawable-nodpi`, which
 aapt packages under that name).
+`ide --probe size` builds the size probe (`AndroidSizeProbe`): the app
+probe whose stack has no `fullscreenMode`, so that it has the size of its
+window, and which may be turned (`kTurns`). It says its size in the log as
+it opens and with each `resizeStack`, and a tap on it puts the insertion
+point into its field or takes it out again, for which Android shows the
+keyboard and hides it.
 `device` installs a package with adb (an App Bundle as Google Play
 installs it: `bundletool build-apks --connected-device`, signed with a
 key made for it, then `install-apks`, and the app must be installed as
@@ -1792,7 +1869,20 @@ opposite (`device` refuses the two together), the edge probe must be
 drawn under the see-through status bar (the screen's first row mostly its
 green), and the last `effective working screenRect` it said must lie
 inside its `screenRect` and leave the status bar out; `device` prints
-both rects and how much of the first and last rows is its green. With `--back` `device`
+both rects and how much of the first and last rows is its green. With
+`--sizes`, for the size probe, `device` gives its window other sizes:
+twice as wide and 0.8 times as high, as a foldable that is opened, whose
+screen has another density too (`wm density`) and which Android 16 must
+give it as it is, and 0.6 times as high, as a
+part of a shared screen (`wm size`, reset after each), the first again
+while the keyboard shows, and turned on its side (the emulator's
+accelerometer). Each time, within 30 seconds, the stack's green must fill
+the window but for the bars and have the shape of the size that the stack
+says it has, in points of the screen's density, a window it has been in
+before must give it the size it had
+there, the keyboard alone must give it none, and all of it must be in the
+process it started in (`-size-1.png` and on beside `--out` keep the
+screens). With `--back` `device`
 then presses the back key,
 and the probe's `backKey` must turn the screen blue (`-back.png` beside
 `--out` keeps that screen). Three more check that the engine runs once in
@@ -1897,8 +1987,10 @@ the back key quit it. Three things keep the engine to one start:
   change nothing the engine has read: `fontScale`,
   `fontWeightAdjustment`, `locale`, `layoutDirection`, `keyboard`,
   `navigation`, `touchscreen`, `colorMode`, `mcc` and `mnc`. Not
-  `density`, which the engine reads as it starts. This holds with any
-  Java layer.
+  `density`, which the engine reads as it starts, unless the stack fills
+  large screens (its `"android,fill large screens"` setting): its script
+  then sets the `pixelScale` to `mobilePixelDensity()`, with either engine.
+  This holds with any Java layer.
 - With a Java layer that has `com.runrev.android.RelaunchActivity` (this
   checkout's), the builder declares it in a process of its own
   (`android:process=":relaunch"`, translucent, not in the recents list,
@@ -2020,7 +2112,14 @@ in `Runtime/Android/Classes`). Google Play asks for 36 of a new app or
 an update. At 36 the manifest also says
 `android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY`, so that
 Android 16 keeps the stack's orientation and size on a large screen as
-before. A stack can pin the API with
+before. A stack with
+`set the cRevStandaloneSettings["android,fill large screens"] of stack "<name>" to true`
+(the Android card's **Fill large screens** box, beside the title of its
+User Interface Options, made by the `android-card-large-screens-*.txt`
+IDE stack patches as the Edge to edge box below is; the UI tour clicks it,
+`tourAndroidLargeScreens`) has no such property and fills such a screen in
+every position, and its manifest lists `density` among the changes that the
+app goes on through (`androidConfigChanges`). A stack can pin the API with
 `set the cRevStandaloneSettings["android,target sdk"] of stack "<name>" to 33`
 (any of 33 to 36; the build stops with an error for anything else), and
 an empty one leaves it to the runtime. The builder compiles against
@@ -2041,7 +2140,7 @@ script stores, true when ticked and false when not, and the card's
 behaviour shows; the UI tour clicks it, and `tourAndroidEngine` checks
 that the group, grown down to hold it, takes no click from the controls
 under it; `android-card-targets-group.txt` declares the group's growth
-for its three boxes)
+for its boxes there)
 asks to be drawn under the bars instead: the builder writes the
 meta-data `com.runrev.android.EDGE_TO_EDGE` into the manifest's
 application (`androidAskForEdgeToEdge`), and stops with an error when the
@@ -2441,20 +2540,35 @@ the file. A line that starts with `- ` names a test that is not run with
 that engine: `prepare --engine <name>` leaves it out of the package. It is
 for a test of a fault in LiveCode 9.6.3's engine that writes past its
 memory and lets the app go on, which can then stop in a later test that
-the engine passes otherwise (as in run 51870063763). A test that always
-stops the app itself needs no such mark, as the app is started again
-after it. `--check-engine <runtime>` first checks that the package's
+the engine passes otherwise (as in run 51870063763), and for a test
+that it never ends, which would be waited for until `--timeout`. A test
+that always stops the app itself needs no such mark, as the app is
+started again after it. `--check-engine <runtime>` first checks that the package's
 engine is the one built here (as `android_check.py verify --engine`
 does). `compare` says which tests fail with the second engine and pass
 with the first, and which the other way round; it decides nothing
 unless `--strict`.
 
-The "Script tests on the emulator" job of the "Android engine" workflow
-([`android-engine.yml`](.github/workflows/android-engine.yml)) runs it
-on an Android 13 emulator with each engine, after the build jobs, and
-keeps both results and logs as `android-script-tests`. The "Runtimes
-asset" workflow does not wait for it: it is evidence about the engine,
-not a gate on the asset.
+The "Script tests on the emulator" jobs of the "Android engine" workflow
+([`android-engine.yml`](.github/workflows/android-engine.yml)) run it
+after the build jobs, each on an Android 13 emulator of its own: one with
+LiveCode 9.6.3's engine and one with the engine built here. Each keeps its
+result and logs as `android-script-tests-<engine>`, and a third job
+compares the two, which decides nothing. The "Runtimes asset" workflow does
+not wait for them: they are evidence about the engine, not a gate on the
+asset.
+
+A test that fails says why in the job's log as soon as it has failed. To
+look at a few tests again without the rest, start the workflow by hand
+("Run workflow") on the branch, with a part of their names as `filter`,
+and with the id of an earlier run whose engine will do as `engine_run`:
+nothing is built then.
+
+An emulator is about fifteen times slower than a computer in the tests that
+make many stacks, and a test is stopped after 60 seconds. A test that goes
+through hundreds of cases therefore asks `TestTakesCase`
+(`tests/_testlib.livecodescript`) before each one: a computer runs all of
+them, and a phone one in several.
 
 ### IDE screenshots
 
@@ -3010,7 +3124,10 @@ products that compile it (as gyp works them out), what it includes, and
 which files use each variable of `globals.h`. The job's summary shows it.
 `test_engine_map.py` fails when a pull request makes the engine harder to
 take apart: a new variable in `globals.h`, a file all platforms share that
-includes one platform's own header, a header that includes itself through
+includes one platform's own header, a file of the script language that
+includes another part of the engine
+([`docs/development/script-pipeline.md`](docs/development/script-pipeline.md)),
+a header that includes itself through
 others, a source no build compiles, or a listed file that is not there.
 What there was of each in December 2026 is in `engine-map-baseline.json`.
 Locally it takes about eight seconds, on Linux or a Mac (gyp runs Unix

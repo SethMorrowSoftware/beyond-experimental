@@ -82,6 +82,15 @@ private:
 	MCEditTool *m_edit_tool;
 	real4 m_stroke_miter_limit;
 
+	// OXT-Beyond: true from the first point of a polygon that is drawn by hand
+	// to its last: until then the mouse is held for the polygon's window
+	bool m_holds_pointer;
+
+	void releasepointer();
+	bool setnumpoints(uint2 p_count);
+	void deleteoldpoints();
+	void deletegradient(MCEditMode p_mode);
+
 	static MCPropertyInfo kProperties[];
 	static MCObjectPropertyTable kPropertyTable;
 public:
@@ -105,6 +114,8 @@ public:
 	virtual Boolean mup(uint2 which, bool p_release);
 	virtual Boolean doubledown(uint2 which);
 	virtual Boolean doubleup(uint2 which);
+	virtual void letgo(bool p_send_mouse_up, bool p_release);
+	virtual void close();
 	virtual void applyrect(const MCRectangle &nrect);
 
 	// MW-2011-11-23: [[ Array Chunk Props ]] Add 'effective' param to arrayprop access.
@@ -123,6 +134,7 @@ public:
     /* The drawselection method of the graphic renders any editMode decorations
      * which have been requested. */
     virtual void drawselection(MCDC *dc, const MCRectangle& dirty);
+	virtual void dirtyhandles(void);
 
 	virtual Boolean maskrect(const MCRectangle &srect);
 	virtual void fliph();
@@ -143,6 +155,9 @@ public:
 	void drawlabel(MCDC *dc, int2 sx, int sy, uint2 twidth, const MCRectangle &srect, const MCStringRef& s, uint2 fstyle);
 
 	MCGradientFill *getgradient();
+	// OXT-Beyond: the gradient that an editMode edits, or NULL when the graphic
+	// has none
+	MCGradientFill *geteditedgradient(MCEditMode p_mode);
 	MCPoint *getpoints();
 	uint2 getnumpoints();
 	void setpoint(uint4 i, int2 x, int2 y, bool redraw = true);

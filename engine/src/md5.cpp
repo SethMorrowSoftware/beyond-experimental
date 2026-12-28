@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 ////////////////////////////////////////////////////////////////////////////////
 //
 //  Private Source File:
@@ -113,7 +117,7 @@ md5_process(md5_state_t *pms, const md5_byte_t *data /*[64]*/)
 
 	md5_word_t xbuf[16];
 	const md5_word_t *X;
-	if (MCswapbytes)
+	if (kMCByteOrderHost == kMCByteOrderLittleEndian)
 	{
 		if (!((data - (const md5_byte_t *)0) & 3))
 			X = (const md5_word_t *)data;

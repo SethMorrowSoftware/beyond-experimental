@@ -468,7 +468,7 @@ class TheCheckBoxes(unittest.TestCase):
 
 
 def web_pdf(field, card, made='20261226143438', spot=None, pixels=web_check.PROBE_PRINT_PIXELS):
-    """A PDF as the web engine writes one (em-printer.cpp): a page that is a
+    """A PDF as the web engine writes one (em-printer-pdf.cpp): a page that is a
     picture, white but for a card of 200 by 100 points in its top left, with
     a field in the card; spot is a colour at 20,65 (a check box's place)."""
     width, height = pixels

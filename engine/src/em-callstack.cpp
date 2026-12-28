@@ -134,9 +134,20 @@ bytes_needed(void)
 	return MCMax(s_most_left / 8, kLeastNeeded);
 }
 
+/* What has to be left to go on to one more thing in a thing (an expression in
+ * an expression, a "try" in a "try"): seven eighths of that. It is less, so that
+ * a handler which calls itself in a value() stops as others do, at the handler
+ * that is one too many, and not because its value() cannot be read. */
+static uint32_t
+bytes_needed_in_a_handler(void)
+{
+	return bytes_needed() / 8 * 7;
+}
+
 /* The most that the engine's functions take of the browser's stack for each
  * byte that they take of the C stack. (Chrome came to 3 to 6 for most scripts,
- * and to 14 with all of the engine optimized.) */
+ * and to 14 with all of the engine optimized. Functions that keep next to
+ * nothing on the C stack would come to more: MCCallStackMark.) */
 static const uint32_t kMostForAByte = 16;
 
 /* The least that the C stack has held at a handler since it was last tried
@@ -146,7 +157,7 @@ static uint32_t s_least_taken = 0;
 static uint32_t s_can_grow = 0;
 
 bool
-MCEmscriptenIsCallStackFull(uint32_t p_taken)
+MCEmscriptenIsCallStackFull(uint32_t p_taken, bool p_in_a_handler)
 {
 	if (p_taken < s_least_taken)
 		s_least_taken = p_taken;
@@ -158,7 +169,7 @@ MCEmscriptenIsCallStackFull(uint32_t p_taken)
 	uint32_t t_needed = bytes_needed();
 	s_least_taken = p_taken;
 	s_can_grow = t_left > t_needed ? (t_left - t_needed) / kMostForAByte : 0;
-	return t_left < t_needed;
+	return t_left < (p_in_a_handler ? bytes_needed_in_a_handler() : t_needed);
 }
 
 /* While the engine waits, its functions are off the browser's stack, and those

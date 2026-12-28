@@ -41,10 +41,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "handler.h"
 #include "scriptpt.h"
 #include "mcerror.h"
+#include "scriptcontexts.h"
 #include "param.h"
 #include "font.h"
 #include "util.h"
-#include "debug.h"
 #include "aclip.h"
 #include "vclip.h"
 #include "field.h"
@@ -54,9 +54,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "bitmapeffect.h"
 #include "objectpropsets.h"
 #include "exec.h"
-#include "flst.h"
 
 #include "globals.h"
+#include "scriptresult.h"
+#include "currentstacks.h"
+#include "lockmessages.h"
 #include "inputstate.h"
 #include "messagepath.h"
 #include "mctheme.h"
@@ -286,32 +288,26 @@ Exec_stat MCObject::sendgetprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNam
 		t_getprop_name = p_set_name, t_param_name = p_prop_name;
     
 	Exec_stat t_stat = ES_NOT_HANDLED;
-	if (!MClockmessages && (ctxt . GetObject() != this || !ctxt . GetHandler() -> hasname(t_getprop_name)))
+	if (!MCMessagesAreLocked() && (ctxt . GetObject() != this || !ctxt . GetHandler() -> hasname(t_getprop_name)))
 	{
 		MCParameter p1;
 		p1.setvalueref_argument(t_param_name);
         
-        MCStackHandle t_old_defaultstack = MCdefaultstackptr;
-        MCdefaultstackptr = getstack();
-        MCObjectPartHandle oldtargetptr(this);
-        swap(MCtargetptr, oldtargetptr);
-		Boolean added = False;
-		if (MCnexecutioncontexts < MAX_CONTEXTS)
-		{
-			MCexecutioncontexts[MCnexecutioncontexts++] = &ctxt;
-			added = True;
-		}
+        MCDefaultStackBefore t_default_before;
+        MCDefaultStackSet(getstack());
+        MCObjectHandle t_self(this);
+        MCMessageTarget t_target(this);
+		MCScriptContextsEntry t_entry(ctxt);
 		t_stat = MCMessagePathHandleInFront(HT_GETPROP, t_getprop_name, &p1);
 		if (t_stat == ES_NOT_HANDLED || t_stat == ES_PASS)
         {
             /* If the target object was deleted in the frontscript, prevent
              * normal message dispatch as if the frontscript did not pass the
              * message. */
-            MCAssert(!MCtargetptr || MCtargetptr.IsBoundTo(this));
-            if (MCtargetptr)
+            if (t_self.IsValid())
             {
-                // MAY-DELETE: Handle the message - this/MCtargetptr might be unbound after
-                // this call if it is deleted.
+                // MAY-DELETE: Handle the message - this might be unbound after this call
+                // if it is deleted.
                 t_stat = handle(HT_GETPROP, t_getprop_name, &p1, this);
             }
             else
@@ -320,16 +316,17 @@ Exec_stat MCObject::sendgetprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNam
             }
         }
         
-        if (t_old_defaultstack.IsValid())
-            MCdefaultstackptr = t_old_defaultstack;
+        t_default_before.giveback();
+        t_target.giveback();
 
-        swap(MCtargetptr, oldtargetptr);
-		if (added)
-			MCnexecutioncontexts--;
+        // OXT-Beyond: a handler can delete the object and pass the message on:
+        //   then there is no property of it to go on with
+        if (!t_self.IsValid() && (t_stat == ES_PASS || t_stat == ES_NOT_HANDLED))
+            t_stat = ES_NOT_FOUND;
 	}
     
     if (t_stat == ES_NORMAL)
-        t_stat = MCresult -> eval(ctxt, r_value) ? ES_NORMAL : ES_ERROR;
+        t_stat = MCScriptResultCopy(r_value) ? ES_NORMAL : ES_ERROR;
     
 	return t_stat;
 }
@@ -344,6 +341,12 @@ bool MCObject::getcustomprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNameRe
     
 	Exec_stat t_stat;
 	t_stat = sendgetprop(ctxt, p_set_name, p_prop_name, r_value . valueref_value);
+	if (t_stat == ES_NOT_FOUND)
+	{
+		r_value . stringref_value = MCValueRetain(kMCEmptyString);
+		r_value . type = kMCExecValueTypeStringRef;
+		return true;
+	}
 	if (t_stat == ES_NOT_HANDLED || t_stat == ES_PASS)
 	{
         MCValueRef t_value;
@@ -387,7 +390,7 @@ Exec_stat MCObject::sendsetprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNam
 	// The parameter list is auto-adjusted if it is of array type in MCHandler::exec.
     
 	Exec_stat t_stat = ES_NOT_HANDLED;
-	if (!MClockmessages && (ctxt . GetObject() != this || !ctxt . GetHandler()->hasname(t_setprop_name)))
+	if (!MCMessagesAreLocked() && (ctxt . GetObject() != this || !ctxt . GetHandler()->hasname(t_setprop_name)))
 	{
 		MCParameter p1, p2;
 		p1.setnext(&p2);
@@ -395,16 +398,11 @@ Exec_stat MCObject::sendsetprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNam
 		p1.setvalueref_argument(t_param_name);
 		p2.setvalueref_argument(p_value);
 		
-		MCStackHandle t_old_defaultstack = MCdefaultstackptr;
-		MCdefaultstackptr = getstack();
-        MCObjectPartHandle oldtargetptr(this);
-        swap(MCtargetptr, oldtargetptr);
-		Boolean added = False;
-		if (MCnexecutioncontexts < MAX_CONTEXTS)
-		{
-			MCexecutioncontexts[MCnexecutioncontexts++] = &ctxt;
-			added = True;
-		}
+		MCDefaultStackBefore t_default_before;
+		MCDefaultStackSet(getstack());
+        MCObjectHandle t_self(this);
+        MCMessageTarget t_target(this);
+		MCScriptContextsEntry t_entry(ctxt);
 
 		t_stat = MCMessagePathHandleInFront(HT_SETPROP, t_setprop_name, &p1);
 		if (t_stat == ES_NOT_HANDLED || t_stat == ES_PASS)
@@ -412,11 +410,10 @@ Exec_stat MCObject::sendsetprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNam
             /* If the target object was deleted in the frontscript, prevent
              * normal message dispatch as if the frontscript did not pass the
              * message. */
-            MCAssert(!MCtargetptr || MCtargetptr.IsBoundTo(this));
-            if (MCtargetptr)
+            if (t_self.IsValid())
             {
-                // MAY-DELETE: Handle the message - this/MCtargetptr might be unbound after
-                // this call if it is deleted.
+                // MAY-DELETE: Handle the message - this might be unbound after this call
+                // if it is deleted.
                 t_stat = handle(HT_SETPROP, t_setprop_name, &p1, this);
             }
             else
@@ -425,13 +422,13 @@ Exec_stat MCObject::sendsetprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNam
             }
         }
         
-		if (added)
-			MCnexecutioncontexts--;
-        
-        if (t_old_defaultstack.IsValid())
-            MCdefaultstackptr = t_old_defaultstack;
+        t_default_before.giveback();
+        t_target.giveback();
 
-        swap(MCtargetptr, oldtargetptr);
+        // OXT-Beyond: a handler can delete the object and pass the message on:
+        //   then there is no property of it to go on with
+        if (!t_self.IsValid() && (t_stat == ES_PASS || t_stat == ES_NOT_HANDLED))
+            t_stat = ES_NOT_FOUND;
 	}
     
 	return t_stat;
@@ -456,7 +453,7 @@ bool MCObject::setcustomprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNameRe
 			return false;
 		return true;
 	}
-	return t_stat == ES_NORMAL;
+	return t_stat == ES_NORMAL || t_stat == ES_NOT_FOUND;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -768,7 +765,7 @@ void MCObject::setvariantprop(MCExecContext& ctxt, uint32_t p_part_id, Propertie
 void MCObject::setdataprop(MCExecContext& ctxt, uint32_t p_part_id, Properties p_which, Boolean p_effective, MCDataRef p_value)
 {
     MCExecValue t_value;
-    t_value . dataref_value = p_value;
+    t_value . dataref_value = MCValueRetain(p_value);
     t_value . type = kMCExecValueTypeDataRef;
 	if (setprop(ctxt, p_part_id, p_which, nil, p_effective, t_value))
 		return;

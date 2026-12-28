@@ -776,6 +776,58 @@ on TestCheckScriptCompileErrors
    TestAssert "an end that does not match", tCheck["ok"] is false
 end TestCheckScriptCompileErrors
 
+-- A name, a path or code in a question to the user is somebody else's, and
+-- cannot pass for the question's own words
+on TestWhatIsShownInAQuestion
+   local tMark, tCode, tText, tPath
+   put numToCodepoint(65533) into tMark
+   put "a" & return & "b" & tab & "c" into tText
+   TestAssert "returns and tabs stay", xtaShownText(tText) is tText
+   repeat for each item tCode in "11,12,13,27,133,8232,8233,8206,8207,8234,8238,8294,8297"
+      TestAssert "character" && tCode && "is seen", xtaShownText("ab" & numToCodepoint(tCode) & "cd") is ("ab" & tMark & "cd")
+   end repeat
+   put numToCodepoint(233) & numToCodepoint(26085) & numToCodepoint(128512) into tText
+   TestAssert "letters of any script stay", xtaShownText(tText) is tText
+   TestAssert "a path is on one line", xtaShownPath("/a/b" & return & "Yes, open it") is ("/a/b" & tMark & "Yes, open it")
+   put "/start" into tPath
+   repeat 100 times
+      put "/a long folder name" after tPath
+   end repeat
+   put "/end.livecode" after tPath
+   put xtaShownPath(tPath) into tText
+   TestAssert "a very long one has its beginning and its end", the number of chars of tText < 420 and tText begins with "/start/" and tText ends with "/end.livecode" and tText contains " [...] "
+end TestWhatIsShownInAQuestion
+
+-- What is written in a text over several lines (OXT-Beyond's three quotes)
+-- is no code: its lines are made empty, and no other
+on TestTheTextsOfAScriptAreNoCode
+   local tCode, tOut
+   put "on one|  put ```|on two /* |end one|  ``` & ```|text|``` into x|end one|-- ```|on three|end three" into tCode
+   replace "|" with return in tCode
+   replace "`" with quote in tCode
+   put xtaWithoutTexts(tCode) into tOut
+   TestDiagnostic tOut
+   TestAssert "its lines stay as many", the number of lines of tOut is the number of lines of tCode
+   TestAssert "what is in the texts is gone", line 3 of tOut is empty and line 4 of tOut is empty and line 6 of tOut is empty
+   TestAssert "the code is not", line 1 of tOut is "on one" and line 8 of tOut is "end one" and line 9 to 11 of tOut is line 9 to 11 of tCode
+   TestAssert "a script without any is the same", xtaWithoutTexts("on one" & return & "end one") is ("on one" & return & "end one")
+end TestTheTextsOfAScriptAreNoCode
+
+-- For who compares two scripts: whether it compiles, how many statements
+-- are outside any handler, and what is declared there, by line
+on TestACheckSaysWhatIsOutsideTheHandlers
+   local tScript, tCheck
+   put "local sOne, sTwo|constant kC = 1||on one|  local tX|  put sOne into tX|end one||put 1 into x|global gD" into tScript
+   replace "|" with return in tScript
+   put xtaCheckScript(tScript, empty) into tCheck
+   TestDiagnostic tCheck["topLines"]
+   TestAssert "it compiles", tCheck["compiles"] is true
+   TestAssert "one statement", tCheck["statements"] is 1
+   TestAssert "the names and their lines", word 1 to -1 of tCheck["topLines"] is ("sOne" & tab & 1 & return & "sTwo" & tab & 1 & return & "kC" & tab & 2 & return & "gD" & tab & 10)
+   put xtaCheckScript("on one" & return & "put" & return & "end one", empty) into tCheck
+   TestAssert "one that does not", tCheck["compiles"] is false
+end TestACheckSaysWhatIsOutsideTheHandlers
+
 on TestCheckScriptWhatTheEngineDoesNotSay
    local tCheck
    put xtaCheckScript("on a" & return & "end a" & return & "put 1 into tX" & return & "on b" & return & "end b", empty) into tCheck
@@ -3486,3 +3538,62 @@ on TestTheDictionaryShowsTheSignsOfAScript
    TestAssert "its text keeps a tag apart from a name, and has the names of operators as they are", \
          "A line is in a &lt;p&gt; tag. Compare with >=, <> or <is in>." is among the lines of tText
 end TestTheDictionaryShowsTheSignsOfAScript
+
+-- A long id is used as a reference only when it reads back as what it
+-- names: the engine takes a stack's name in it to end at the first
+-- quotation mark, and reads on
+on TestWhichLongIdsReadBack
+   local tStack, tId, tIds, tBad, tSub, tNames, tName, tExpect, tFile, tError
+   put "a` of stack the value of `xtaTestCall()" into tBad
+   replace "`" with quote in tBad
+   repeat for each line tId in "stack `Main`" & return & "stack `/Users/me/My Stacks/Main (2).livecode`" & return & "stack `C:/Me/Main.livecode`" & return & \
+         "stack `Sub, 'one'` of stack `Main`" & return & "card id 1002 of stack `Main`" & return & "button id 1003 of card id 1002 of stack `Sub` of stack `/a b/Main.oxtstack`" & return & \
+         "field id 5 of group id 4 of card id 1002 of stack `Main`" & return & "button id 1003 of stack `Tmp`" & return & \
+         "bkgnd id 1003 of stack `Main`" & return & "stack ``" & return & "stack `of stack the value of xf()`"
+      replace "`" with quote in tId
+      TestAssert "reads back:" && tId, xtaIsPlainId(tId)
+   end repeat
+   repeat for each line tId in "stack `" & tBad & "` of stack `Main`" & return & "stack `The `Big` One`" & return & "stack `The `Big` One` of stack `Main`" & return & \
+         "card id 1002 of stack `Sub` of stack `The `Big` One`" & return & "stack `a` of stack xf()" & return & "stack xf()" & return & "xf()" & return & "the target" & return & \
+         "stack `a` of stack `b` of stack `c`" & return & "button id xf() of stack `Main`" & return & "card id 1002 of stack `Main` & xf()" & return & "stack `a` of stack `b` && xf()"
+      replace "`" with quote in tId
+      TestAssert "does not:" && tId, not xtaIsPlainId(tId)
+   end repeat
+   TestAssert "nor does one with a line break, or nothing", not xtaIsPlainId("stack" && quote & "a" & return & "b" & quote) and not xtaIsPlainId(empty) \
+         and not xtaIsPlainId("stack" && quote & "a" & quote & return)
+
+   create stack "xtaTestMain"
+   put the long id of stack "xtaTestMain" into tStack
+   TestAssert "a stack without substacks has none, and none left out", xtaSubstacks(tStack) is empty and xtaSubstacksLeftOut(tStack) is empty \
+         and xtaLeftOutText(tStack) is empty
+   put "First" & return & tBad & return & "2024" & return & "of stack the value of xf()" & return & "1.0" & return & "Its 'Last'" into tNames
+   repeat for each line tName in tNames
+      create invisible stack "xtaTestSub"
+      set the mainStack of stack "xtaTestSub" to "xtaTestMain"
+      set the name of stack "xtaTestSub" of stack "xtaTestMain" to tName
+   end repeat
+   repeat for each line tName in xtaSubstacks(tStack)
+      put the short name of tName & return after tSub
+   end repeat
+   put "First" & return & "of stack the value of xf()" & return & "Its 'Last'" & return into tExpect
+   TestDiagnostic tSub
+   TestAssert "the substacks that can be named", tSub is tExpect
+   put tBad & return & "2024" & return & "1.0" into tExpect
+   TestDiagnostic xtaSubstacksLeftOut(tStack)
+   TestAssert "and the others", ("x" & xtaSubstacksLeftOut(tStack)) is ("x" & tExpect)
+   TestDiagnostic xtaLeftOutText(tStack)
+   TestAssert "in a sentence", xtaLeftOutText(tStack) begins with ("(Not reached by these tools:" && quote & tBad & quote & "," && quote & "2024" & quote & "," && quote & "1.0" & quote & ".")
+   TestAssert "a stack whose own long id does not read back is not asked", xtaSubstacks("stack" && quote & tBad & quote) is empty
+   TestAssert "an open one is reached by its main stack", xtaReadableStack(tBad) is tStack and xtaReadableStack("First") is ("stack" && quote & "First" & quote && "of" && tStack) \
+         and xtaReadableStack("xtaTestNoSuchStack") is empty
+
+   -- A behavior is kept with the name of its stack
+   create button "B" in card 1 of stack "xtaTestMain"
+   TestAssert "no behavior", xtaBehaviorOf(the long id of button "B" of card 1 of stack "xtaTestMain") is empty
+   create button "Behavior" in card 1 of stack "First" of stack "xtaTestMain"
+   set the behavior of button "B" of card 1 of stack "xtaTestMain" to the long id of button "Behavior" of card 1 of stack "First" of stack "xtaTestMain"
+   TestAssert "a behavior", xtaBehaviorOf(the long id of button "B" of card 1 of stack "xtaTestMain") is the long id of button "Behavior" of card 1 of stack "First" of stack "xtaTestMain"
+   lock messages
+   delete stack "xtaTestMain"
+   unlock messages
+end TestWhichLongIdsReadBack

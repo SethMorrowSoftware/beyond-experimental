@@ -26,7 +26,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 #include "filedefs.h"
 #include "mcstring.h"
-#include "globals.h"
 #include "mctheme.h"
 #include "util.h"
 #include "object.h"
@@ -45,19 +44,16 @@ uint2 MCTheme::getthemefamilyid()
 {
 	return 0;
 }
+
 int4 MCTheme::getmetric(Widget_Metric wmetric)
 {
 	return 0;
 }
+
 Boolean MCTheme::iswidgetsupported(Widget_Type wtype)
 {
 	return False;
 }
-
-int4 MCTheme::getwidgetmetric(const MCWidgetInfo &winfo,Widget_Metric wmetric)
-{
-	return 0;
-};
 
 void MCTheme::getwidgetrect(const MCWidgetInfo &winfo, Widget_Metric wmetric, const MCRectangle &srect, MCRectangle &drect)
 {
@@ -77,9 +73,10 @@ Boolean MCTheme::getthemepropbool(Widget_ThemeProps themeprop)
 {
 	return False;
 }
-void MCTheme::getthemecolor(const MCWidgetInfo &winfo,Widget_Color ctype, MCStringRef &r_themecolor )
+
+void MCTheme::getmenucolor(Widget_Color p_which, MCStringRef& r_color)
 {
-	r_themecolor = MCValueRetain(kMCEmptyString);
+	r_color = MCValueRetain(kMCEmptyString);
 }
 
 void MCTheme::unload()

@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "libscript/script.h"
 #include "script-private.h"
 
@@ -55,6 +59,7 @@ struct MCBuiltinModule
 static MCBuiltinModule *s_builtin_modules = nil;
 static MCScriptModuleRef s_builtin_module = nil;
 static MCScriptLoadLibraryCallback s_load_library_callback = nil;
+static MCScriptCallStackCallback s_call_stack_callback = nil;
 
 extern "C" MC_DLLEXPORT_DEF void MCScriptRegisterBuiltinModule(MCBuiltinModule *p_module)
 {
@@ -136,6 +141,7 @@ bool MCScriptInitialize(void)
     }
     
     s_load_library_callback = nullptr;
+    s_call_stack_callback = nullptr;
     
     return true;
 }
@@ -163,6 +169,18 @@ void MCScriptFinalize(void)
 void MCScriptSetLoadLibraryCallback(MCScriptLoadLibraryCallback p_callback)
 {
     s_load_library_callback = p_callback;
+}
+
+void MCScriptSetCallStackCallback(MCScriptCallStackCallback p_callback)
+{
+    s_call_stack_callback = p_callback;
+}
+
+bool MCScriptIsCallStackNearlyFull(void)
+{
+    char t_here;
+    return s_call_stack_callback != nullptr &&
+        s_call_stack_callback(&t_here);
 }
 
 bool MCScriptLoadLibrary(MCScriptModuleRef p_module, MCStringRef p_name, MCSLibraryRef& r_library)

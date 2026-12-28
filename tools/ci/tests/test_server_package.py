@@ -533,55 +533,104 @@ class ServerCheckTest(unittest.TestCase):
     # short when that byte was a space. The report of the session check,
     # the cookie cases and the memcheck pass
     VALGRIND = (b'==12== Memcheck, a memory error detector\n'
+                b'==12== \n'
                 b'==12== Invalid read of size 1\n'
                 b'==12==    at 0x6B9694: MCDataGetByteAtIndex (in /x/livecode-community-server)\n'
                 b'==12==    by 0x6700D2: ??? (in /x/livecode-community-server)\n'
                 b'==12==    by 0x6702A1: ??? (in /x/livecode-community-server)\n'
+                b'==12== \n'
                 b'==12== Mismatched free() / delete / delete []\n'
                 b'==12==    at 0x484A164: operator delete(void*)\n')
 
-    def test_memcheck_names_reads_outside_memory_only(self):
-        errors = server_check.memcheck_errors(self.VALGRIND)
-        self.assertEqual(len(errors), 1)
-        self.assertIn('Invalid read of size 1', errors[0])
-        self.assertIn('MCDataGetByteAtIndex', errors[0])
-        # (the engine's "Mismatched free()" as it quits is not one)
-        self.assertEqual(server_check.memcheck_errors(b'==12== Mismatched free() / delete / delete []\n'), [])
+    def test_memcheck_names_every_report(self):
+        errors = server_check.memcheck_errors(b'the engine\'s own words\n' + self.VALGRIND.partition(b'\n')[2])
+        self.assertEqual(errors, [
+            'Invalid read of size 1 / at 0x6B9694: MCDataGetByteAtIndex (in /x/livecode-community-server) / '
+            'by 0x6700D2: ??? (in /x/livecode-community-server)',
+            'Mismatched free() / delete / delete [] / at 0x484A164: operator delete(void*)'])
+        self.assertEqual(server_check.memcheck_errors(b'the engine\'s own words\n'), [])
+
+    def test_unescaped_characters_are_asked_for_and_told_apart(self):
+        sent = []
+
+        def answers(a, b, k):
+            def fake_run(argv, env, body, cwd):
+                sent.append(env)
+                r = server_check.parse_cgi(('Content-Type: text/html\n\na=%s;\nb=%s;\nk=%s;\n' % (a, b, k)).encode())
+                r.returncode, r.stderr = 0, b''
+                return r
+            results = server_check.Results(quiet)
+            orig = server_check.run_cgi
+            server_check.run_cgi = fake_run
+            try:
+                server_check.run_unescaped('/srv/oxt-beyond-server', '/www', results)
+            finally:
+                server_check.run_cgi = orig
+            return [row[2] for row in results.rows]
+
+        utf8 = '\u65e5\u672c'.encode('utf-8').hex()
+        self.assertEqual(answers(utf8, b'after'.hex(), utf8), [True, True, True])
+        self.assertEqual((sent[0]['QUERY_STRING'], sent[0]['HTTP_COOKIE']),
+                         ('a=\u65e5\u672c&b=after', 'one=1; k=\u65e5\u672c'))
+        # What 0.2.10 gives: names nobody asked for, so nothing by these
+        self.assertEqual(answers('', '', ''), [False, False, False])
+        with open(os.path.join(REPO, 'tools', 'ci', 'server_check.py'), encoding='utf-8') as f:
+            self.assertIn('        run_unescaped(engine, www, results)\n', f.read())
 
     def test_memcheck_runs_the_engine_under_valgrind(self):
-        seen = {}
+        seen = {'requests': []}
 
         def fake_run(argv, env, body, cwd):
-            seen['argv'], seen['cookie'] = argv, env.get('HTTP_COOKIE')
-            seen.setdefault('queries', []).append(env.get('QUERY_STRING'))
-            r = server_check.parse_cgi(b'Content-Type: text/html\n\nsession=x;a=61;')
-            r.returncode, r.stderr = 0, self.VALGRIND
+            seen['argv'] = argv
+            seen['requests'].append((os.path.basename(env['PATH_TRANSLATED']), env.get('HTTP_COOKIE'),
+                                     env.get('QUERY_STRING'), body))
+            r = server_check.parse_cgi(b'Content-Type: text/html\n\nsession=x;\na=61;\np=61;\n')
+            r.returncode, r.stderr = 0, seen['stderr']
             return r
 
-        results = server_check.Results(quiet)
-        orig = server_check.run_cgi
-        server_check.run_cgi = fake_run
-        try:
-            server_check.run_memcheck('/srv/livecode-community-server', '/www', '/usr/bin/valgrind', results)
-        finally:
-            server_check.run_cgi = orig
+        def run(stderr):
+            results = server_check.Results(quiet)
+            seen['stderr'], seen['requests'] = stderr, []
+            orig = server_check.run_cgi
+            server_check.run_cgi = fake_run
+            try:
+                server_check.run_memcheck('/srv/livecode-community-server', '/www', '/usr/bin/valgrind', results)
+            finally:
+                server_check.run_cgi = orig
+            return results
+
+        results = run(self.VALGRIND)
         self.assertEqual(seen['argv'][0], '/usr/bin/valgrind')
         self.assertEqual(seen['argv'][-1], '/srv/livecode-community-server')
-        asked = len(server_check.MEMCHECK_COOKIES) + len(server_check.MEMCHECK_QUERIES)
-        self.assertEqual(len(results.rows), asked)
-        self.assertEqual(results.failed, asked)
+        asked = seen['requests']
+        self.assertEqual(len(asked), len(server_check.MEMCHECK_COOKIES) + len(server_check.MEMCHECK_QUERIES)
+                         + len(server_check.MEMCHECK_FORMS) + len(server_check.MEMCHECK_PAGES))
+        self.assertEqual(len(results.rows), len(asked))
+        self.assertEqual(results.failed, len(asked))
         self.assertIn('MCDataGetByteAtIndex', results.rows[0][3])
+        self.assertEqual(run(b'').failed, 0)
+        for page in set(a[0] for a in asked):
+            self.assertIn(page, server_check.PAGES)
         # the cookies where the parser read past the header's end are asked
-        self.assertIn('LCSESSION=0123456789ABCDEF0123456789ABCDEF', server_check.MEMCHECK_COOKIES)
-        self.assertIn('one=abc; ', server_check.MEMCHECK_COOKIES)
-        self.assertIn('cookies.lc', server_check.PAGES)
+        self.assertIn('LCSESSION=0123456789ABCDEF0123456789ABCDEF', [a[1] for a in asked])
+        self.assertIn('one=abc; ', [a[1] for a in asked])
         # and the queries where the URL decoder read past its data: after
         # an encoded CR LF, and after a "%" with no hex digits (the 0.2.8
         # engine crashed on that one)
         for query in server_check.MEMCHECK_QUERIES:
-            self.assertIn(query, seen['queries'])
+            self.assertIn(query, [a[2] for a in asked])
         self.assertIn('a=ab%zzz', server_check.MEMCHECK_QUERIES)
-        self.assertIn('decode.lc', server_check.PAGES)
+        # and a form, whose bytes were not given back as they were got
+        self.assertIn(('decode.lc', None, '', b'p=ab%zzz'), asked)
+        # and the page of files that end where a tag may begin
+        self.assertIn(('ends.lc', None, '', b''), asked)
+
+    def test_the_files_that_end_early_are_all_asked_for(self):
+        ends = [n for n in server_check.PAGES if n.startswith('ends-')]
+        self.assertGreaterEqual(len(ends), 6)
+        for name in ends:
+            self.assertIn(name[len('ends-'):-len('.lc')], server_check.PAGES['ends.lc'])
+            self.assertFalse(server_check.PAGES[name].endswith('\n'))
 
     def _fake_engine(self, body):
         path = os.path.join(self.tmp, 'fake-server')

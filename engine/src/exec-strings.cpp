@@ -25,27 +25,40 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
-#include "mcio.h"
 
-#include "globals.h"
+#include "scriptresult.h"
 #include "engine-settings.h"
 #include "mcerror.h"
-#include "handler.h"
 #include "variable.h"
-#include "hndlrlst.h"
 #include "osspec.h"
 
 #include "scriptpt.h"
 #include "util.h"
 
-#include "exec.h"
 #include "exec-strings.h"
 
-#include "chunk.h"
 #include "date.h"
 
 #include "foundation-chunk.h"
 #include "patternmatcher.h"
+
+////////////////////////////////////////////////////////////////////////////////
+
+// What toLower, toUpper and what is sorted or compared as "international" go by
+static MCLocaleRef s_locale = nil;
+
+bool MCStringsInitialize(void)
+{
+	s_locale = MCS_getsystemlocale();
+	return s_locale != nil;
+}
+
+void MCStringsFinalize(void)
+{
+	if (s_locale != nil)
+		MCLocaleRelease(s_locale);
+	s_locale = nil;
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -111,7 +124,7 @@ void MCStringsEvalToLower(MCExecContext& ctxt, MCStringRef p_string, MCStringRef
 {
 	MCStringRef t_string = nil;
 	if (!MCStringMutableCopy(p_string, t_string) ||
-		!MCStringLowercase(t_string, kMCSystemLocale) ||
+		!MCStringLowercase(t_string, s_locale) ||
 		!MCStringCopyAndRelease(t_string, r_lower))
 	{
 		MCValueRelease(t_string);
@@ -123,7 +136,7 @@ void MCStringsEvalToUpper(MCExecContext& ctxt, MCStringRef p_string, MCStringRef
 {
 	MCStringRef t_string = nil;
 	if (!MCStringMutableCopy(p_string, t_string) ||
-		!MCStringUppercase(t_string, kMCSystemLocale) ||
+		!MCStringUppercase(t_string, s_locale) ||
 		!MCStringCopyAndRelease(t_string, r_upper))
 	{
 		MCValueRelease(t_string);
@@ -1497,26 +1510,27 @@ bool MCStringsMerge(MCExecContext& ctxt, MCStringRef p_format, MCStringRef& r_st
 
 				MCExecContext t_ctxt(ctxt);
 
-				MCerrorlock++;
-				if (t_is_expression)
 				{
-                    // SN-2015-06-03: [[ Bug 11277 ]] MCHandler::eval refactored
-                    // OXT-Beyond: as text, with no literal arrays, so that
-                    //   one that did not compile before is left as it was
-                    ctxt.eval(t_ctxt, *t_expression, &t_value, true);
-				}
-				else
-                {
-                    // SN-2015-06-03: [[ Bug 11277 ]] MCHandler::doscript refactored
-                    // OXT-Beyond: as text, with no literal arrays (above)
-                    ctxt.doscript(t_ctxt, *t_expression, 0, 0, true);
+					MCErrorsLocked t_locked;
+					if (t_is_expression)
+					{
+                        // SN-2015-06-03: [[ Bug 11277 ]] MCHandler::eval refactored
+                        // OXT-Beyond: as text, with no literal arrays, so that
+                        //   one that did not compile before is left as it was
+                        ctxt.eval(t_ctxt, *t_expression, &t_value, true);
+					}
+					else
+                    {
+                        // SN-2015-06-03: [[ Bug 11277 ]] MCHandler::doscript refactored
+                        // OXT-Beyond: as text, with no literal arrays (above)
+                        ctxt.doscript(t_ctxt, *t_expression, 0, 0, true);
 
-					t_value = MCresult->getvalueref();
-                    // SN-2014-08-11: [[ Bug 13139 ]] The result must be emptied after a doscript()
-                    ctxt . SetTheResultToEmpty();
+						t_value = MCScriptResultGet();
+                        // SN-2014-08-11: [[ Bug 13139 ]] The result must be emptied after a doscript()
+                        ctxt . SetTheResultToEmpty();
+					}
+					t_valid = !t_ctxt.HasError();
 				}
-				t_valid = !t_ctxt.HasError();
-				MCerrorlock--;
 
 				if (t_valid && !ctxt.ForceToString(*t_value, &t_replacement))
 					return false;
@@ -1630,16 +1644,23 @@ void MCStringsEvalContains(MCExecContext& ctxt, MCStringRef p_whole, MCStringRef
     
 	MCStringOptions t_compare_option = ctxt.GetStringComparisonType();
     
-    bool t_found;
+    // OXT-Beyond: what is found can be a part of a character, such as the first
+    //   person of an emoji of two. Only the first place was looked at, so a text
+    //   with that emoji did not contain a person who comes on their own behind it.
+    uindex_t t_from = 0;
     MCRange t_range;
-    t_found = MCStringFind(p_whole, MCRangeMake(0, MCStringGetLength(p_whole)), p_part, t_compare_option, &t_range);
-    if (!t_found)
+    while (MCStringFind(p_whole, MCRangeMake(t_from, UINDEX_MAX), p_part, t_compare_option, &t_range))
     {
-        r_result = false;
-        return;
+        if (MCStringsCheckGraphemeBoundaries(p_whole, t_range))
+        {
+            r_result = true;
+            return;
+        }
+        
+        t_from = t_range . offset + 1;
     }
     
-    r_result = MCStringsCheckGraphemeBoundaries(p_whole, t_range);
+    r_result = false;
 }
 
 void MCStringsEvalDoesNotContain(MCExecContext& ctxt, MCStringRef p_whole, MCStringRef p_part, bool& r_result)
@@ -1779,17 +1800,6 @@ void MCStringsEvalIsAmongTheTokensOf(MCExecContext& ctxt, MCStringRef p_chunk, M
 void MCStringsEvalIsNotAmongTheTokensOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result)
 {
     MCStringsEvalIsAmongTheTokensOf(ctxt, p_chunk, p_string, r_result);
-	r_result = !r_result;
-}
-
-void MCStringsEvalIsAmongTheCharsOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result)
-{
-    r_result = MCStringsEvalIsAmongTheChunksOf(ctxt, p_chunk, p_string, CT_CHARACTER);
-}
-
-void MCStringsEvalIsNotAmongTheCharsOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result)
-{
-    MCStringsEvalIsAmongTheCharsOf(ctxt, p_chunk, p_string, r_result);
 	r_result = !r_result;
 }
 
@@ -2237,7 +2247,7 @@ void MCStringsDoSort(MCSortnode *b, uint4 n, MCSortnode *t, Sort_type form, bool
                 t1 = MCStringGetCharPtr(b1->svalue);
                 t2 = MCStringGetCharPtr(b2->svalue);
                 
-                compare_t result = MCUnicodeCollate(kMCSystemLocale, MCUnicodeCollateOptionFromCompareOption((MCUnicodeCompareOption)p_options), t1, MCStringGetLength(b1->svalue), t2, MCStringGetLength(b2->svalue));
+                compare_t result = MCUnicodeCollate(s_locale, MCUnicodeCollateOptionFromCompareOption((MCUnicodeCompareOption)p_options), t1, MCStringGetLength(b1->svalue), t2, MCStringGetLength(b2->svalue));
 				first = reverse ? result >= 0 : result <= 0;
 				break;
 			}
@@ -2308,11 +2318,12 @@ void MCStringsSortAddItem(MCExecContext &ctxt, MCSortnode *items, uint4 &nitems,
 	{
         if (p_capture != nil)
             p_capture -> Begin();
-		MCerrorlock++;
-        if (p_input != nil)
-            MCeach->set(ctxt, p_input);
-        t_success = ctxt . EvalExprAsValueRef(by, EE_UNDEFINED, &t_output);
-		MCerrorlock--;
+		{
+			MCErrorsLocked t_locked;
+            if (p_input != nil)
+                MCGlobalVariablesGetEach()->set(ctxt, p_input);
+            t_success = ctxt . EvalExprAsValueRef(by, EE_UNDEFINED, &t_output);
+		}
         if (p_capture != nil)
             p_capture -> End(t_success);
 	}
@@ -2386,7 +2397,7 @@ void MCStringsSortAddItem(MCExecContext &ctxt, MCSortnode *items, uint4 &nitems,
                 if (t_success)
                     t_success = ctxt.ConvertToString(*t_output, t_fixed) &&
                                 MCStringMutableCopyAndRelease(t_fixed, t_mutable) &&
-                                MCStringLowercase(t_mutable, kMCSystemLocale) &&
+                                MCStringLowercase(t_mutable, s_locale) &&
                                 MCStringCopyAndRelease(t_mutable, items[nitems].svalue);
                 
                 if (t_success)
@@ -2678,7 +2689,7 @@ static MC_NOT_DURING_CALLS void MCStringsSortByKeys(MCExecContext& ctxt, Sort_ty
             t_options = MCUnicodeCollateOptionFromCompareOption((MCUnicodeCompareOption)ctxt . GetStringComparisonType());
             
             MCUnicodeCollatorRef t_collator;
-            /* UNCHECKED */ MCUnicodeCreateCollator(kMCSystemLocale, t_options, t_collator);
+            /* UNCHECKED */ MCUnicodeCreateCollator(s_locale, t_options, t_collator);
             
             MCDataRef *t_datas;
             t_datas = new (nothrow) MCDataRef[p_count];
@@ -2754,20 +2765,21 @@ void MCStringsExecSort(MCExecContext& ctxt, Sort_type p_dir, Sort_type p_form, M
         // when the sort ends in an error, the first failing key's lines
         // are added to it (mcerror.h, MCErrorKeyCapture)
         MCErrorKeyCapture t_capture;
-        MCerrorlock++;
-        for(uindex_t i = 0; i < p_count; i++)
         {
-            MCeach -> set(ctxt, p_items[i]);
-            t_capture . Begin();
-            bool t_key_ok;
-            t_key_ok = ctxt . EvalExprAsValueRef(p_by, EE_UNDEFINED, t_temp_items[i]);
-            t_capture . End(t_key_ok);
-            if (!t_key_ok)
-                t_temp_items[i] = MCValueRetain(p_items[i]);
-            if (MCValueGetTypeCode(t_temp_items[i]) != kMCValueTypeCodeString)
-                t_all_strings = false;
+            MCErrorsLocked t_locked;
+            for(uindex_t i = 0; i < p_count; i++)
+            {
+                MCGlobalVariablesGetEach() -> set(ctxt, p_items[i]);
+                t_capture . Begin();
+                bool t_key_ok;
+                t_key_ok = ctxt . EvalExprAsValueRef(p_by, EE_UNDEFINED, t_temp_items[i]);
+                t_capture . End(t_key_ok);
+                if (!t_key_ok)
+                    t_temp_items[i] = MCValueRetain(p_items[i]);
+                if (MCValueGetTypeCode(t_temp_items[i]) != kMCValueTypeCodeString)
+                    t_all_strings = false;
+            }
         }
-        MCerrorlock--;
         t_capture . Finish(ctxt);
         t_items = t_temp_items;
     }

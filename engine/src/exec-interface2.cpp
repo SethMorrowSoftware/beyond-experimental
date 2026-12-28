@@ -28,7 +28,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 #include "sysdefs.h"
 
+#include "uncaughterror.h"
 #include "globals.h"
+#include "currentstacks.h"
+#include "lockmessages.h"
 #include "startup.h"
 #include "inputstate.h"
 #include "menustate.h"
@@ -61,7 +64,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 #include "variable.h"
 
-#include "debug.h"
 #include "card.h"
 #include "cardlst.h"
 
@@ -793,15 +795,15 @@ void MCInterfaceSetBackdrop(MCExecContext& ctxt, const MCInterfaceBackdrop& p_ba
 	{
 	case kMCInterfaceBackdropTypeNone:
 		MCscreen -> disablebackdrop();
-		MCscreen -> configurebackdrop(MCscreen -> getwhite(), NULL, nil);
+		MCscreen -> configurebackdrop(MCscreen -> getwhite(), nil);
 		return;
 	case kMCInterfaceBackdropTypeColor:
-		MCscreen -> configurebackdrop(MCbackdrop . named_color . color, nil, nil);
+		MCscreen -> configurebackdrop(MCbackdrop . named_color . color, nil);
 		MCscreen -> enablebackdrop();
 		break;
 	case kMCInterfaceBackdropTypePattern:
 		MCbackdroppattern = MCPatternAllocate(p_backdrop . pattern, ctxt . GetObject());
-		MCscreen -> configurebackdrop(MCbackdrop . named_color . color, MCbackdroppattern, nil);
+		MCscreen -> configurebackdrop(MCbackdrop . named_color . color, MCbackdroppattern);
 		MCscreen -> enablebackdrop();
 		break;
 	}
@@ -1143,12 +1145,12 @@ void MCInterfaceGetRecentNames(MCExecContext& ctxt, MCStringRef& r_names)
 
 void MCInterfaceGetEditBackground(MCExecContext& ctxt, bool& r_value)
 {
-	MCdefaultstackptr -> getboolprop(ctxt, 0, P_EDIT_BACKGROUND, False, r_value);
+	MCDefaultStackGet() -> getboolprop(ctxt, 0, P_EDIT_BACKGROUND, False, r_value);
 }
 
 void MCInterfaceSetEditBackground(MCExecContext& ctxt, bool p_new_value)
 {
-	MCdefaultstackptr -> setboolprop(ctxt, 0, P_EDIT_BACKGROUND, False, p_new_value);
+	MCDefaultStackGet() -> setboolprop(ctxt, 0, P_EDIT_BACKGROUND, False, p_new_value);
 }
 
 void MCInterfaceGetLockScreen(MCExecContext& ctxt, bool& r_value)
@@ -1453,7 +1455,7 @@ void MCInterfaceSetCursor(MCExecContext& ctxt, uinteger_t* p_value)
 		if (MCInputGetMouseStack() != nil)
 			MCInputGetMouseStack()->resetcursor(True);
 		else
-			MCdefaultstackptr->resetcursor(True);
+			MCDefaultStackGet()->resetcursor(True);
 	}
 }
 
@@ -1472,13 +1474,13 @@ void MCInterfaceSetDefaultCursor(MCExecContext& ctxt, uinteger_t p_value)
     if (MCInputGetMouseStack() != nil)
         MCInputGetMouseStack()->resetcursor(True);
     else
-        MCdefaultstackptr->resetcursor(True);
+        MCDefaultStackGet()->resetcursor(True);
 
 }
 void MCInterfaceGetDefaultStack(MCExecContext& ctxt, MCStringRef& r_value)
 {
 	MCAutoValueRef t_value;
-	if (MCdefaultstackptr -> names(P_NAME, &t_value))
+	if (MCDefaultStackGet() -> names(P_NAME, &t_value))
 		if (ctxt.ConvertToString(*t_value, r_value))
 			return;
 	
@@ -1490,7 +1492,7 @@ void MCInterfaceSetDefaultStack(MCExecContext& ctxt, MCStringRef p_value)
     MCNewAutoNameRef t_name;
     MCNameCreate(p_value, &t_name);
 	MCStack *sptr;
-	sptr = MCdefaultstackptr->findstackname(*t_name);
+	sptr = MCDefaultStackGet()->findstackname(*t_name);
 	
 	if (sptr == nil)
 	{
@@ -1498,7 +1500,7 @@ void MCInterfaceSetDefaultStack(MCExecContext& ctxt, MCStringRef p_value)
 		return;
 	}
 
-	MCdefaultstackptr = MCstaticdefaultstackptr = sptr;
+	MCDefaultStackSetForGood(sptr);
 }
 
 void MCInterfaceGetDefaultMenubar(MCExecContext& ctxt, MCNameRef& r_value)
@@ -1525,7 +1527,7 @@ void MCInterfaceGetDefaultMenubar(MCExecContext& ctxt, MCNameRef& r_value)
 
 void MCInterfaceSetDefaultMenubar(MCExecContext& ctxt, MCNameRef p_value)
 {
-	MCGroup *gptr = (MCGroup *)MCdefaultstackptr->getobjname(CT_GROUP, p_value);
+	MCGroup *gptr = (MCGroup *)MCDefaultStackGet()->getobjname(CT_GROUP, p_value);
 																	 
 	if (gptr == NULL)
 	{
@@ -1583,13 +1585,13 @@ void MCInterfaceSetLockCursor(MCExecContext& ctxt, bool p_value)
 
 void MCInterfaceGetLockErrors(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MClockerrors == True;
+	r_value = MCErrorDialogsAreLocked();
 }
 
 void MCInterfaceSetLockErrors(MCExecContext& ctxt, bool p_value)
 {			
-	MCerrorlockptr = ctxt . GetObject();
-	MClockerrors = p_value ? True : False;
+	MCErrorDialogsSetReceiver(MCObjectHandle(ctxt . GetObject()));
+	MCErrorDialogsSetLocked(p_value);
 }
 
 void MCInterfaceGetLockMenus(MCExecContext& ctxt, bool& r_value)
@@ -1605,12 +1607,12 @@ void MCInterfaceSetLockMenus(MCExecContext& ctxt, bool p_value)
 
 void MCInterfaceGetLockMessages(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MClockmessages == True;
+	r_value = MCMessagesAreLocked();
 }
 
 void MCInterfaceSetLockMessages(MCExecContext& ctxt, bool p_value)
 {
-	MClockmessages = p_value ? True : False;
+	MCMessagesSetLocked(p_value);
 }
 
 void MCInterfaceGetLockMoves(MCExecContext& ctxt, bool& r_value)
@@ -1839,7 +1841,7 @@ void MCInterfaceSetHidePalettes(MCExecContext& ctxt, bool p_value)
 	s_windows . hide_palettes = p_value;
     // MW-2014-04-23: [[ Bug 12080 ]] Make sure we update the hidesOnSuspend of all palettes.
 #ifdef _MAC_DESKTOP
-    MCstacks->hidepaletteschanged();
+    MCOpenStacksHidePalettesChanged();
 #endif
 }
 
@@ -1852,10 +1854,9 @@ void MCInterfaceGetRaisePalettes(MCExecContext& ctxt, bool& r_value)
 void MCInterfaceSetRaisePalettes(MCExecContext& ctxt, bool p_value)
 {
 	// MW-2004-11-17: On Linux, effect a restack if 'raisepalettes' is changed
-	// MW-2004-11-24: Altered MCStacklst::restack to find right stack if passed NULL
 	s_windows . raise_palettes = p_value;
 #ifdef LINUX
-	MCstacks -> restack(NULL);
+	MCOpenStacksRaisePalettes(nil);
 #endif
 }
 
@@ -1962,20 +1963,7 @@ void MCInterfaceSetUseSystemWindowColor(MCExecContext& ctxt, bool p_value)
 		return;
 	s_windows . use_system_window_color = p_value;
 	
-	if (MCstacks == nil)
-		return;
-	MCStacknode *t_node = MCstacks->topnode();
-	if (t_node != nil)
-	{
-		MCStacknode *t_start = t_node;
-		do
-		{
-			MCStack *t_stack = t_node->getstack();
-			if (t_stack != NULL)
-				t_stack->dirtyall();
-			t_node = t_node->next();
-		} while (t_node != nil && t_node != t_start);
-	}
+	MCRedrawDirtyScreen();
 }
 
 // OXT-Beyond: the useDesktopAppearance (seth's decision, 2026-10-31). On
@@ -2001,8 +1989,8 @@ void MCInterfaceSetUseDesktopAppearance(MCExecContext& ctxt, bool p_value)
 	s_windows . use_desktop_appearance = p_value;
 	MCscreen->getsystemappearance(t_after);
 	
-	if (t_before != t_after && MCdefaultstackptr . IsValid())
-		MCscreen -> delaymessage(MCdefaultstackptr -> getcurcard(), MCM_system_appearance_changed);
+	if (t_before != t_after && MCDefaultStackGet() != nil)
+		MCscreen -> delaymessage(MCDefaultStackGet() -> getcurcard(), MCM_system_appearance_changed);
 }
 
 void MCInterfaceGetSelectionHandleColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
@@ -2013,7 +2001,9 @@ void MCInterfaceGetSelectionHandleColor(MCExecContext& ctxt, MCInterfaceNamedCol
 void MCInterfaceSetSelectionHandleColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
 {
 	set_interface_color(s_system_colors . selection_handle_color, s_settings . selection_handle_color_name, p_color);
-	MCselected->redraw();
+
+	// OXT-Beyond: (a graphic with an editMode has such handles without being selected)
+	MCRedrawDirtyScreen();
 }
 
 void MCInterfaceGetWindowBoundingRect(MCExecContext& ctxt, MCRectangle& r_value)
@@ -2272,7 +2262,7 @@ void MCInterfaceGetScreenRects(MCExecContext& ctxt, bool p_working, bool p_effec
 void MCInterfaceEvalHelpStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 {
     MCStack *t_stack;
-    t_stack = MCdefaultstackptr->findstackname(MCM_help);
+    t_stack = MCDefaultStackGet()->findstackname(MCM_help);
     
     if (t_stack != nil)
     {
@@ -2302,7 +2292,7 @@ void MCInterfaceEvalHomeStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_object
 void MCInterfaceEvalSelectedObjectAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 {
     MCObject *t_object;
-    t_object = MCselected -> getfirst();
+    t_object = MCSelectedObjectsGetFirst();
     
     if (t_object != nil)
     {
@@ -2316,9 +2306,9 @@ void MCInterfaceEvalSelectedObjectAsObject(MCExecContext& ctxt, MCObjectPtr& r_o
 
 void MCInterfaceEvalTopStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 {
-    if (MCtopstackptr)
+    if (MCTopStackGet() != nil)
     {
-        r_object . object = MCtopstackptr;
+        r_object . object = MCTopStackGet();
         r_object . part_id = 0;
         return;
     }
@@ -2412,10 +2402,10 @@ void MCInterfaceEvalMouseControlAsObject(MCExecContext& ctxt, MCObjectPtr& r_obj
 void MCInterfaceEvalFocusedObjectAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 {
     MCObject *t_object;
-    t_object = MCdefaultstackptr->getcard()->getkfocused();
+    t_object = MCDefaultStackGet()->getcard()->getkfocused();
     
     if (t_object == nil)
-        t_object = MCdefaultstackptr->getcard();
+        t_object = MCDefaultStackGet()->getcard();
     
     if (t_object != nil)
     {
@@ -2460,9 +2450,9 @@ void MCInterfaceEvalBinaryStackAsObject(MCExecContext& ctxt, MCStringRef p_data,
 
 void MCInterfaceEvalDefaultStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 {
-    if (MCdefaultstackptr)
+    if (MCDefaultStackGet() != nil)
     {
-        r_object . object = MCdefaultstackptr;
+        r_object . object = MCDefaultStackGet();
         r_object . part_id = 0;
         return;
     }
@@ -2550,7 +2540,7 @@ void MCInterfaceEvalStackByValue(MCExecContext& ctxt, MCValueRef p_value, MCObje
     integer_t t_id;                            
     if (MCU_stoi4((MCStringRef)p_value, t_id))
     {
-        t_stack = MCdefaultstackptr -> findstackid(t_id);
+        t_stack = MCDefaultStackGet() -> findstackid(t_id);
         if (t_stack != nil)
         {
             r_stack . object = t_stack;
@@ -2559,7 +2549,7 @@ void MCInterfaceEvalStackByValue(MCExecContext& ctxt, MCValueRef p_value, MCObje
         }
     }
     
-	t_stack = MCdefaultstackptr -> findstackname((MCNameRef)p_value);
+	t_stack = MCDefaultStackGet() -> findstackname((MCNameRef)p_value);
 	if (t_stack != nil)
     {
         r_stack . object = t_stack;
@@ -2763,6 +2753,11 @@ void MCInterfaceEvalBackgroundOfStackByName(MCExecContext& ctxt, MCObjectPtr p_s
     ctxt . LegacyThrow(EE_CHUNK_NOBACKGROUND);
 }
 
+// OXT-Beyond: the stack of "card ... of background ...", with the id of the
+// background as its part_id (0, for all cards, when it has no such background).
+// The stack itself is told only while it looks for the card, in
+// MCInterfaceEvalCardOfBackground...: a function in the rest of the chunk counts
+// cards too, and when it ends in an error nobody looks for the card any more.
 void MCInterfaceEvalStackWithBackgroundByOrdinal(MCExecContext& ctxt, MCObjectPtr p_stack, Chunk_term p_ordinal_type, MCObjectPtr& r_stack)
 {
     MCGroup *t_background;
@@ -2770,12 +2765,8 @@ void MCInterfaceEvalStackWithBackgroundByOrdinal(MCExecContext& ctxt, MCObjectPt
     t_stack =  static_cast<MCStack *>(p_stack . object);
     t_background = t_stack -> getbackgroundbyordinal(p_ordinal_type);
     
-    if (t_background != nil)
-    {
-        t_stack -> setbackground(t_background);
-        r_stack . object = t_stack;
-        r_stack . part_id = p_stack . part_id;
-    }
+    r_stack . object = t_stack;
+    r_stack . part_id = t_background != nil ? t_background -> getid() : 0;
 }
 
 void MCInterfaceEvalStackWithBackgroundById(MCExecContext& ctxt, MCObjectPtr p_stack, uinteger_t p_id, MCObjectPtr& r_stack)
@@ -2785,12 +2776,8 @@ void MCInterfaceEvalStackWithBackgroundById(MCExecContext& ctxt, MCObjectPtr p_s
     t_stack =  static_cast<MCStack *>(p_stack . object);
     t_background = t_stack -> getbackgroundbyid(p_id);
     
-    if (t_background != nil)
-    {
-        t_stack -> setbackground(t_background);
-        r_stack . object = t_stack;
-        r_stack . part_id = p_stack . part_id;
-    }
+    r_stack . object = t_stack;
+    r_stack . part_id = t_background != nil ? t_background -> getid() : 0;
 }
 
 void MCInterfaceEvalStackWithBackgroundByName(MCExecContext& ctxt, MCObjectPtr p_stack, MCNameRef p_name, MCObjectPtr& r_stack)
@@ -2800,12 +2787,8 @@ void MCInterfaceEvalStackWithBackgroundByName(MCExecContext& ctxt, MCObjectPtr p
     t_stack =  static_cast<MCStack *>(p_stack . object);
     t_background = t_stack -> getbackgroundbyname(p_name);
     
-    if (t_background != nil)
-    {
-        t_stack -> setbackground(t_background);
-        r_stack . object = t_stack;
-        r_stack . part_id = p_stack . part_id;
-    }
+    r_stack . object = t_stack;
+    r_stack . part_id = t_background != nil ? t_background -> getid() : 0;
 }
 
 void MCInterfaceEvalCardOfStackByOrdinal(MCExecContext& ctxt, MCObjectPtr p_stack, bool p_marked, Chunk_term p_ordinal_type, MCObjectPtr& r_card)
@@ -2914,6 +2897,7 @@ void MCInterfaceEvalCardOfBackgroundByOrdinal(MCExecContext& ctxt, MCObjectPtr p
             MCObjectPtr t_objptr;
             t_objptr . object = t_stack;
             t_objptr . part_id = 0;
+            t_stack -> setbackground(p_stack_with_background . part_id);
             MCInterfaceEvalCardOfStackByOrdinal(ctxt, t_objptr, p_marked, p_ordinal_type, r_card);
             t_stack -> clearbackground();
             return;
@@ -2940,6 +2924,7 @@ void MCInterfaceEvalCardOfBackgroundById(MCExecContext& ctxt, MCObjectPtr p_stac
         MCObjectPtr t_objptr;
         t_objptr . object = t_stack;
         t_objptr . part_id = 0;
+        t_stack -> setbackground(p_stack_with_background . part_id);
         MCInterfaceEvalCardOfStackById(ctxt, t_objptr, p_marked, p_id, r_card);
         t_stack -> clearbackground();
         return;
@@ -2958,6 +2943,7 @@ void MCInterfaceEvalCardOfBackgroundByName(MCExecContext& ctxt, MCObjectPtr p_st
         MCObjectPtr t_objptr;
         t_objptr . object = t_stack;
         t_objptr . part_id = 0;
+        t_stack -> setbackground(p_stack_with_background . part_id);
         MCInterfaceEvalCardOfStackByName(ctxt, t_objptr, p_marked, p_name, r_card);
         t_stack -> clearbackground();
         return;
@@ -3044,10 +3030,24 @@ void MCInterfaceEvalGroupOfCardOrStackById(MCExecContext& ctxt, MCObjectPtr p_ca
     ctxt . LegacyThrow(EE_CHUNK_NOBACKGROUND);
 }
 
+// OXT-Beyond: the group in which another one is looked for. For "last group of
+//   card 99" it is the stack that comes here, when there is no such card. That was
+//   taken for a group, and the engine crashed, or it found a group of another card.
+static MCGroup *MCInterfaceGetParentGroup(MCObjectPtr p_group)
+{
+    if (p_group . object -> gettype() != CT_GROUP)
+        return nil;
+    
+    return static_cast<MCGroup *>(p_group . object);
+}
+
 void MCInterfaceEvalGroupOfGroupByOrdinal(MCExecContext& ctxt, MCObjectPtr p_group, Chunk_term p_ordinal_type, MCObjectPtr& r_group)
 {
+    MCGroup *t_parent;
+    t_parent = MCInterfaceGetParentGroup(p_group);
+    
     MCControl *t_group;
-    t_group = static_cast<MCGroup *>(p_group . object) -> getchildbyordinal(p_ordinal_type, CT_GROUP);
+    t_group = t_parent != nil ? t_parent -> getchildbyordinal(p_ordinal_type, CT_GROUP) : nil;
     
     if (t_group != nil)
     {
@@ -3061,8 +3061,11 @@ void MCInterfaceEvalGroupOfGroupByOrdinal(MCExecContext& ctxt, MCObjectPtr p_gro
 
 void MCInterfaceEvalGroupOfGroupById(MCExecContext& ctxt, MCObjectPtr p_group, uinteger_t p_id, MCObjectPtr& r_group)
 {
+    MCGroup *t_parent;
+    t_parent = MCInterfaceGetParentGroup(p_group);
+    
     MCControl *t_group;
-    t_group = static_cast<MCGroup *>(p_group . object) -> getchildbyid(p_id, CT_GROUP);
+    t_group = t_parent != nil ? t_parent -> getchildbyid(p_id, CT_GROUP) : nil;
     
     if (t_group != nil)
     {
@@ -3076,8 +3079,11 @@ void MCInterfaceEvalGroupOfGroupById(MCExecContext& ctxt, MCObjectPtr p_group, u
 
 void MCInterfaceEvalGroupOfGroupByName(MCExecContext& ctxt, MCObjectPtr p_group, MCNameRef p_name, MCObjectPtr& r_group)
 {
+    MCGroup *t_parent;
+    t_parent = MCInterfaceGetParentGroup(p_group);
+    
     MCControl *t_group;
-    t_group = static_cast<MCGroup *>(p_group.  object) -> getchildbyname(p_name, CT_GROUP);
+    t_group = t_parent != nil ? t_parent -> getchildbyname(p_name, CT_GROUP) : nil;
     
     if (t_group != nil)
     {
@@ -3241,6 +3247,7 @@ void MCInterfaceEvalStackOfObject(MCExecContext& ctxt, MCObjectPtr p_object, MCO
     r_object . part_id = p_object . part_id;
 }
 
+// OXT-Beyond: the same for an object that a chunk starts with ("card 1 of tGroup")
 void MCInterfaceEvalStackWithOptionalBackground(MCExecContext& ctxt, MCObjectPtr p_object, MCObjectPtr& r_object)
 {
     if (p_object . object -> gettype() == CT_GROUP)
@@ -3249,9 +3256,8 @@ void MCInterfaceEvalStackWithOptionalBackground(MCExecContext& ctxt, MCObjectPtr
         MCGroup *bptr;
         bptr = static_cast<MCGroup *>(p_object . object);
         sptr = bptr -> getcard() -> getstack();
-        sptr -> setbackground(bptr);
         r_object . object = sptr;
-        r_object . part_id = p_object . part_id;
+        r_object . part_id = bptr -> getid();
         return;
     }
     else if (p_object . object -> gettype() == CT_CARD)
@@ -3262,214 +3268,10 @@ void MCInterfaceEvalStackWithOptionalBackground(MCExecContext& ctxt, MCObjectPtr
     }
 
     r_object . object = p_object . object;
-    r_object . part_id = p_object . part_id;
+    r_object . part_id = 0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-// The following are used by MCGo, and do not throw any errors. If the incoming object pointer is nil, they return nil.
-
-void MCInterfaceEvalDefaultStackAsOptionalObject(MCExecContext& ctxt, MCObjectPtr& r_object)
-{
-    ctxt . SetTheResultToEmpty();
-    r_object . object = MCdefaultstackptr;
-    r_object . part_id = 0;
-}
-
-void MCInterfaceEvalHomeStackAsOptionalObject(MCExecContext& ctxt, MCObjectPtr& r_object)
-{
-    ctxt . SetTheResultToEmpty();
-    r_object . object = MCdispatcher -> gethome();
-    r_object . part_id = 0;
-}
-
-void MCInterfaceEvalHelpStackAsOptionalObject(MCExecContext& ctxt, MCObjectPtr& r_object)
-{
-    ctxt . SetTheResultToEmpty();
-    r_object . object = MCdefaultstackptr->findstackname(MCM_help);
-    r_object . part_id = 0;
-}
-
-void MCInterfaceEvalStackOfOptionalStackByName(MCExecContext& ctxt, MCNameRef p_name, MCObjectPtr p_parent, MCObjectPtr& r_stack)
-{
-    MCStack *t_stack;
-    t_stack = nil;
-    
-    if (p_parent . object != nil)
-    {
-        t_stack = static_cast<MCStack *>(p_parent . object) -> findstackname(p_name);
-    }
-    
-    r_stack . object = t_stack;
-    r_stack . part_id = p_parent . part_id;
-}
-
-void MCInterfaceEvalStackOfOptionalStackById(MCExecContext& ctxt, MCObjectPtr p_parent, uinteger_t p_id, MCObjectPtr& r_stack)
-{
-    MCStack *t_stack;
-    t_stack = nil;
-    
-    if (p_parent . object != nil)
-        t_stack = static_cast<MCStack *>(p_parent . object) -> findstackid(p_id);
-    
-    r_stack . object = t_stack;
-    r_stack . part_id = p_parent . part_id;
-}
-
-void MCInterfaceEvalSubstackOfOptionalStackByName(MCExecContext& ctxt, MCObjectPtr p_parent, MCNameRef p_name, MCObjectPtr& r_stack)
-{
-    MCStack *t_stack;
-    t_stack = nil;
-    
-    if (p_parent . object != nil)
-        t_stack = static_cast<MCStack *>(p_parent . object) -> findsubstackname(p_name);
-
-    r_stack . object = t_stack;
-    r_stack . part_id = p_parent . part_id;
-
-}
-
-void MCInterfaceEvalSubstackOfOptionalStackById(MCExecContext& ctxt, MCObjectPtr p_parent, uinteger_t p_id, MCObjectPtr& r_stack)
-{
-    MCStack *t_stack;
-    t_stack = nil;
-    
-    if (p_parent . object != nil)
-        t_stack = static_cast<MCStack *>(p_parent . object) -> findsubstackid(p_id);
-    
-    r_stack . object = t_stack;
-    r_stack . part_id = p_parent . part_id;
-    return;
-}
-
-void MCInterfaceEvalOptionalStackWithBackgroundByOrdinal(MCExecContext& ctxt, MCObjectPtr p_stack, Chunk_term p_ordinal_type, MCObjectPtr& r_stack)
-{
-    MCStack *t_stack;
-    t_stack = nil;
-    
-    if (p_stack . object != nil)
-    {
-        MCGroup *t_background;
-        
-        t_stack = static_cast<MCStack *>(p_stack . object);
-        t_background = t_stack -> getbackgroundbyordinal(p_ordinal_type);
-        t_stack -> setbackground(t_background);
-    }
-    
-    r_stack . object = t_stack;
-    r_stack . part_id = p_stack . part_id;
-}
-
-void MCInterfaceEvalOptionalStackWithBackgroundById(MCExecContext& ctxt, MCObjectPtr p_stack, uinteger_t p_id, MCObjectPtr& r_stack)
-{
-    MCStack *t_stack;
-    t_stack = nil;
-    
-    if (p_stack . object != nil)
-    {
-        MCGroup *t_background;
-        
-        t_stack = static_cast<MCStack *>(p_stack . object);
-        t_background =  t_stack -> getbackgroundbyid(p_id);
-        t_stack -> setbackground(t_background);
-    }
-    
-    r_stack . object = t_stack;
-    r_stack . part_id = p_stack . part_id;
-}
-
-void MCInterfaceEvalOptionalStackWithBackgroundByName(MCExecContext& ctxt, MCObjectPtr p_stack, MCNameRef p_name, MCObjectPtr& r_stack)
-{
-    MCStack *t_stack;
-    t_stack = nil;
-    
-    if (p_stack . object != nil)
-        t_stack = static_cast<MCStack *>(p_stack . object);
-        
-    r_stack . object = t_stack;
-    r_stack . part_id = p_stack . part_id;
-}
-
-void MCInterfaceEvalCardOfOptionalStackByOrdinal(MCExecContext& ctxt, MCObjectPtr p_stack, bool p_marked, Chunk_term p_ordinal_type, MCObjectPtr& r_card)
-{
-    MCCard *t_card;
-    t_card = nil;
-    
-    if (p_stack . object != nil)
-    {
-        if (p_ordinal_type == CT_RECENT)
-            t_card = MCRecentCardsGetPrevious();
-        else
-        {
-            MCStack *t_stack;
-            t_stack = static_cast<MCStack *>(p_stack . object);
-            if (p_marked)
-                t_stack -> setmark();
-            t_card = t_stack -> getchild(CT_ID, kMCEmptyString, p_ordinal_type);
-            t_stack -> clearmark();
-            t_stack -> clearbackground();
-        }
-    }
-    
-    r_card . object = t_card;
-    r_card . part_id = t_card != nil ? t_card -> getid() : p_stack . part_id;
-}
-
-void MCInterfaceEvalThisCardOfOptionalStack(MCExecContext& ctxt, MCObjectPtr p_stack, MCObjectPtr& r_card)
-{
-    MCInterfaceEvalCardOfOptionalStackByOrdinal(ctxt, p_stack, false, CT_THIS, r_card);
-}
-
-void MCInterfaceEvalCardOfOptionalStackById(MCExecContext& ctxt, MCObjectPtr p_stack, bool p_marked, uinteger_t p_id, MCObjectPtr& r_card)
-{
-    MCCard *t_card;
-    t_card = nil;
-    
-    if (p_stack . object != nil)
-    {
-        MCStack *t_stack;
-        t_stack = static_cast<MCStack *>(p_stack . object);
-        
-        if (p_marked)
-            t_stack -> setmark();
-        t_card = t_stack -> getchildbyid(p_id);
-        t_stack -> clearmark();
-        t_stack -> clearbackground();
-    }
-    
-    r_card . object = t_card;
-    r_card . part_id = t_card != nil ? t_card -> getid() : p_stack . part_id;
-}
-
-void MCInterfaceEvalCardOfOptionalStackByName(MCExecContext& ctxt, MCObjectPtr p_stack, bool p_marked, MCNameRef p_name, MCObjectPtr& r_card)
-{
-    if (MCStringIsEqualToCString(MCNameGetString(p_name), "window", kMCCompareExact))
-    {
-        MCInterfaceEvalThisCardOfOptionalStack(ctxt, p_stack, r_card);
-        return;
-    }
-    
-    MCCard *t_card;
-    t_card = nil;
-    
-    if (p_stack . object != nil)
-    {
-        MCStack *t_stack;
-        t_stack = static_cast<MCStack *>(p_stack . object);
-        
-        if (p_marked)
-            t_stack -> setmark();
-        t_card = t_stack -> getchildbyname(p_name);
-        t_stack -> clearmark();
-        t_stack -> clearbackground();
-    }
-
-    r_card . object = t_card;
-	if (t_card != nil)
-		r_card . part_id = t_card -> getid();
-	else
-		r_card . part_id = p_stack . part_id;
-}
 
 void MCInterfaceMarkObject(MCExecContext& ctxt, MCObjectPtr p_object, Boolean wholechunk, MCMarkedText& r_mark)
 {
@@ -3614,32 +3416,32 @@ void MCInterfaceExecUnmarkCard(MCExecContext& ctxt, MCObjectPtr t_object)
 
 void MCInterfaceExecMarkCardsConditional(MCExecContext& ctxt, MCExpression *p_where)
 {
-    MCdefaultstackptr -> mark(ctxt, p_where, true);
+    MCDefaultStackGet() -> mark(ctxt, p_where, true);
 }
 
 void MCInterfaceExecMarkAllCards(MCExecContext& ctxt)
 {
-    MCdefaultstackptr -> mark(ctxt, nil, true);
+    MCDefaultStackGet() -> mark(ctxt, nil, true);
 }
 
 void MCInterfaceExecUnmarkCardsConditional(MCExecContext& ctxt, MCExpression *p_where)
 {
-    MCdefaultstackptr -> mark(ctxt, p_where, false);
+    MCDefaultStackGet() -> mark(ctxt, p_where, false);
 }
 
 void MCInterfaceExecUnmarkAllCards(MCExecContext& ctxt)
 {
-    MCdefaultstackptr -> mark(ctxt, nil, false);
+    MCDefaultStackGet() -> mark(ctxt, nil, false);
 }
 
 void MCInterfaceExecMarkFind(MCExecContext& ctxt, Find_mode p_mode, MCStringRef p_needle, MCChunk *p_field)
 {
-    MCdefaultstackptr -> markfind(ctxt, p_mode, p_needle, p_field, true);
+    MCDefaultStackGet() -> markfind(ctxt, p_mode, p_needle, p_field, true);
 }
 
 void MCInterfaceExecUnmarkFind(MCExecContext& ctxt, Find_mode p_mode, MCStringRef p_needle, MCChunk *p_field)
 {
-    MCdefaultstackptr -> markfind(ctxt, p_mode, p_needle, p_field, false);
+    MCDefaultStackGet() -> markfind(ctxt, p_mode, p_needle, p_field, false);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -3688,8 +3490,10 @@ void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_sou
     
     
 	// Ensure the source object is a control (group etc.). It has to be on
-	// something, as a target that is a control has: a template object is not
-	if (p_source . object -> gettype() < CT_GROUP || p_source . object -> getparent() == nil)
+	// something, as a target that is a control has: a template object is not, nor
+	// is a group that a function in the statement has ungrouped
+	if (p_source . object -> gettype() < CT_GROUP || p_source . object -> getparent() == nil ||
+		(p_source . object -> gettype() == CT_GROUP && static_cast<MCGroup *>(p_source . object) -> isungrouped()))
 	{
 		ctxt . LegacyThrow(EE_RELAYER_SOURCENOTCONTROL);
 		return;
@@ -3713,9 +3517,9 @@ void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_sou
 		return;
 	}
     
-	// Make sure source and target objects are on the same card.
+	// Make sure source and target objects are on the same card, and it is there.
 	if (p_source . object -> getstack() != p_target . object -> getstack() ||
-		t_card != MCInterfaceGetCardOf(p_target))
+		t_card == nil || t_card != MCInterfaceGetCardOf(p_target))
 	{
 		ctxt . LegacyThrow(EE_RELAYER_CARDNOTSAME);
 		return;
@@ -3874,7 +3678,9 @@ void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_sou
 void MCInterfaceExecRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_source, uinteger_t p_layer)
 {
     MCObjectPtr t_target;
-    t_target . object = p_source . object -> getstack() -> getcard(p_source . part_id) -> getobjbylayer(p_layer);
+    MCCard *t_card = p_source . object -> getstack() -> getcard(p_source . part_id);
+    if (t_card != nil)
+        t_target . object = t_card -> getobjbylayer(p_layer);
     if (t_target . object == nil)
     {
         ctxt . LegacyThrow(EE_RELAYER_NOTARGET);

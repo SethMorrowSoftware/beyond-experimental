@@ -36,10 +36,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "inputstate.h"
 #include "engine-settings.h"
+#include "alarm.h"
 
 #include "w32dc.h"
 #include "eventqueue.h"
-#include "mode.h"
 
 void MCScreenDC::appendevent(MCEventnode *tptr)
 {
@@ -55,9 +55,8 @@ Boolean MCScreenDC::abortkey()
 {
 	if (MCEngineAreScriptsAborted())
 		return True;
-	if (!MCalarm)
+	if (!MCAlarmHasGoneOff())
 		return False;
-	MCalarm = False;
 	MSG msg;
 	Boolean abort = False;
 	Boolean reset;
@@ -96,14 +95,6 @@ Boolean MCScreenDC::abortkey()
 
 Boolean MCScreenDC::getmouseclick(uint2 button, Boolean& r_abort)
 {
-	if (!MCModeMakeLocalWindows())
-	{
-		r_abort = wait(0.0, False, True);
-		if (r_abort)
-			return False;
-		return MCEventQueueGetMouseClick(button);
-	}
-	
 	Boolean abort, reset;
 	MSG msg;
 	

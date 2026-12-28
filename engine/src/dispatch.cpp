@@ -38,12 +38,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "image.h"
 #include "aclip.h"
 #include "vclip.h"
-#include "stacklst.h"
 #include "mcerror.h"
+#include "scriptcontexts.h"
 #include "hc.h"
 #include "util.h"
 #include "param.h"
-#include "debug.h"
 #include "statemnt.h"
 #include "funcs.h"
 #include "magnify.h"
@@ -53,10 +52,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "external.h"
 #include "osspec.h"
 #include "flst.h"
+#include "systemfonts.h"
 #include "globals.h"
+#include "scriptresult.h"
+#include "currentstacks.h"
+#include "lockmessages.h"
 #include "engine-settings.h"
 #include "startup.h"
 #include "inputstate.h"
+#include "menukeys.h"
 #include "menustate.h"
 #include "clipboard.h"
 #include "templateobjects.h"
@@ -80,7 +84,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec-interface.h"
 #include "graphics_util.h"
 
-#include "stackfileformat.h"
 
 #define UNLICENSED_TIME 6.0
 #ifdef _DEBUG_MALLOC_INC
@@ -93,52 +96,30 @@ MCImage *MCDispatch::imagecache;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCPropertyInfo MCDispatch::kProperties[] =
-{
-	DEFINE_RO_OBJ_PROPERTY(P_TEXT_FONT, String, MCDispatch, DefaultTextFont)
-    DEFINE_RO_OBJ_PROPERTY(P_TEXT_SIZE, UInt32, MCDispatch, DefaultTextSize)
-	DEFINE_RO_OBJ_ENUM_PROPERTY(P_TEXT_ALIGN, InterfaceTextAlign, MCDispatch, DefaultTextAlign)
-    DEFINE_RO_OBJ_CUSTOM_PROPERTY(P_TEXT_STYLE, InterfaceTextStyle, MCDispatch, DefaultTextStyle)
-	DEFINE_RO_OBJ_PROPERTY(P_TEXT_HEIGHT, UInt32, MCDispatch, DefaultTextHeight)
-    
-    DEFINE_RO_OBJ_PROPERTY(P_FORE_PIXEL, UInt32, MCDispatch, DefaultForePixel)
-    DEFINE_RO_OBJ_PROPERTY(P_HILITE_PIXEL, UInt32, MCDispatch, DefaultForePixel)
-    DEFINE_RO_OBJ_PROPERTY(P_BORDER_PIXEL, UInt32, MCDispatch, DefaultForePixel)
-    DEFINE_RO_OBJ_PROPERTY(P_BOTTOM_PIXEL, UInt32, MCDispatch, DefaultForePixel)
-    DEFINE_RO_OBJ_PROPERTY(P_SHADOW_PIXEL, UInt32, MCDispatch, DefaultForePixel)
-    DEFINE_RO_OBJ_PROPERTY(P_FOCUS_PIXEL, UInt32, MCDispatch, DefaultForePixel)
-    
-    DEFINE_RO_OBJ_PROPERTY(P_BACK_PIXEL, UInt32, MCDispatch, DefaultBackPixel)
-    
-    DEFINE_RO_OBJ_PROPERTY(P_TOP_PIXEL, UInt32, MCDispatch, DefaultTopPixel)
-    
-    DEFINE_RO_OBJ_CUSTOM_PROPERTY(P_FORE_COLOR, InterfaceNamedColor, MCDispatch, DefaultForeColor)
-    DEFINE_RO_OBJ_CUSTOM_PROPERTY(P_BORDER_COLOR, InterfaceNamedColor, MCDispatch, DefaultForeColor)
-    DEFINE_RO_OBJ_CUSTOM_PROPERTY(P_TOP_COLOR, InterfaceNamedColor, MCDispatch, DefaultForeColor)
-    DEFINE_RO_OBJ_CUSTOM_PROPERTY(P_BOTTOM_COLOR, InterfaceNamedColor, MCDispatch, DefaultForeColor)
-    DEFINE_RO_OBJ_CUSTOM_PROPERTY(P_SHADOW_COLOR, InterfaceNamedColor, MCDispatch, DefaultForeColor)
-    DEFINE_RO_OBJ_CUSTOM_PROPERTY(P_FOCUS_COLOR, InterfaceNamedColor, MCDispatch, DefaultForeColor)
-    
-    DEFINE_RO_OBJ_CUSTOM_PROPERTY(P_BACK_COLOR, InterfaceNamedColor, MCDispatch, DefaultBackColor)
-    DEFINE_RO_OBJ_CUSTOM_PROPERTY(P_HILITE_COLOR, InterfaceNamedColor, MCDispatch, DefaultBackColor)
+static MCDispatch *s_dispatcher = nil;
+MCDispatch *const& MCdispatcher = s_dispatcher;
 
-    DEFINE_RO_OBJ_PROPERTY(P_FORE_PATTERN, OptionalUInt32, MCDispatch, DefaultPattern)
-    DEFINE_RO_OBJ_PROPERTY(P_BACK_PATTERN, OptionalUInt32, MCDispatch, DefaultPattern)
-    DEFINE_RO_OBJ_PROPERTY(P_HILITE_PATTERN, OptionalUInt32, MCDispatch, DefaultPattern)
-    DEFINE_RO_OBJ_PROPERTY(P_BORDER_PATTERN, OptionalUInt32, MCDispatch, DefaultPattern)
-    DEFINE_RO_OBJ_PROPERTY(P_TOP_PATTERN, OptionalUInt32, MCDispatch, DefaultPattern)
-    DEFINE_RO_OBJ_PROPERTY(P_BOTTOM_PATTERN, OptionalUInt32, MCDispatch, DefaultPattern)
-    DEFINE_RO_OBJ_PROPERTY(P_SHADOW_PATTERN, OptionalUInt32, MCDispatch, DefaultPattern)
-    DEFINE_RO_OBJ_PROPERTY(P_FOCUS_PATTERN, OptionalUInt32, MCDispatch, DefaultPattern)
-};
-
-MCObjectPropertyTable MCDispatch::kPropertyTable =
+void MCDispatcherInitialize(void)
 {
-	&MCObject::kPropertyTable,
-	sizeof(kProperties) / sizeof(kProperties[0]),
-	&kProperties[0],
-	nil,
-};
+	s_dispatcher = nil;
+}
+
+void MCDispatcherOpen(void)
+{
+	s_dispatcher = new (nothrow) MCDispatch;
+}
+
+void MCDispatcherClose(void)
+{
+	// MW-2012-02-14: [[ FontRefs ]] Close the dispatcher before deleting it.
+	s_dispatcher -> close();
+	s_dispatcher -> deletecontents();
+}
+
+void MCDispatcherDelete(void)
+{
+	delete s_dispatcher;
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -149,7 +130,6 @@ MCDispatch::MCDispatch()
 	fonts = NULL;
 	setname_cstring("dispatch");
 	handling = False;
-	menu = NULL;
 	panels = NULL;
 	startdir = NULL;
 	enginedir = NULL;
@@ -175,7 +155,13 @@ MCDispatch::MCDispatch()
 
 MCDispatch::~MCDispatch()
 {	
+	deletecontents();
+}
+
+void MCDispatch::deletecontents(void)
+{
 	delete license;
+	license = NULL;
 	while (stacks != NULL)
 	{
 		MCStack *sptr = stacks->prev()->remove(stacks);
@@ -187,13 +173,18 @@ MCDispatch::~MCDispatch()
 		delete iptr;
 	}
 	delete fonts;
+	fonts = nil;
 	
 	MCMemoryDeleteArray(startdir); /* Allocated by MCStringConvertToCString() */
+	startdir = nil;
 	MCMemoryDeleteArray(enginedir); /* Allocated by MCStringConvertToCString() */
+	enginedir = nil;
 	
 	delete m_externals;
+	m_externals = nil;
     // AL-2015-02-10: [[ Standalone Inclusions ]] Delete library mapping
     MCValueRelease(m_library_mapping);
+    m_library_mapping = nil;
 }
 
 bool MCDispatch::visit_self(MCObjectVisitor* p_visitor)
@@ -226,7 +217,7 @@ Exec_stat MCDispatch::handle(Handler_type htype, MCNameRef mess, MCParameter *pa
 	if (MCHandlersAreTooDeep((char *)&stat))
 	{
 		MCeerror->add(EE_RECURSION_LIMIT, 0, 0);
-		MCerrorptr = stacks;
+		MCErrorsSetObject(MCObjectHandle(stacks));
 		return ES_ERROR;
 	}
 
@@ -242,7 +233,7 @@ Exec_stat MCDispatch::handle(Handler_type htype, MCNameRef mess, MCParameter *pa
 	{
         // TODO[19681]: This can be removed when all engine messages are sent with
         // target.
-        bool t_target_was_valid = MCtargetptr.IsValid();
+        bool t_target_was_valid = MCMessagePathGetTarget().IsValid();
     
 		Exec_stat oldstat = stat;
 		stat = m_externals -> Handle(this, htype, mess, params);
@@ -257,7 +248,7 @@ Exec_stat MCDispatch::handle(Handler_type htype, MCNameRef mess, MCParameter *pa
         
         if (stat == ES_PASS || stat == ES_NOT_HANDLED)
         {
-            if (t_target_was_valid && !MCtargetptr.IsValid())
+            if (t_target_was_valid && !MCMessagePathGetTarget().IsValid())
             {
                 stat = ES_NORMAL;
                 t_has_passed = false;
@@ -281,14 +272,14 @@ Exec_stat MCDispatch::handle(Handler_type htype, MCNameRef mess, MCParameter *pa
     {
         // TODO[19681]: This can be removed when all engine messages are sent with
         // target.
-        bool t_target_was_valid = MCtargetptr.IsValid();
+        bool t_target_was_valid = MCMessagePathGetTarget().IsValid();
         
         extern Exec_stat MCEngineHandleLibraryMessage(MCNameRef name, MCParameter *params);
         stat = MCEngineHandleLibraryMessage(mess, params);
         
         if (stat == ES_PASS || stat == ES_NOT_HANDLED)
         {
-            if (t_target_was_valid && !MCtargetptr.IsValid())
+            if (t_target_was_valid && !MCMessagePathGetTarget().IsValid())
             {
                 stat = ES_NORMAL;
                 t_has_passed = false;
@@ -296,8 +287,8 @@ Exec_stat MCDispatch::handle(Handler_type htype, MCNameRef mess, MCParameter *pa
         }
     }
     
-	if (MCmessagemessages && stat != ES_PASS && MCtargetptr)
-		MCtargetptr -> sendmessage(htype, mess, False);
+	if (MCMessageWatcher::IsTold() && stat != ES_PASS && MCMessagePathGetTarget())
+		MCMessagePathGetTarget() -> sendmessage(htype, mess, False);
 		
 	if (t_has_passed)
 		return ES_PASS;
@@ -348,8 +339,7 @@ void MCDispatch::destroystack(MCStack *sptr, Boolean needremove)
      * destruction method is only ever used for stacks which are not-yet-alive
      * (e.g. failed to deserialize) or in restricted contexts (e.g. licensing
      * dialog on startup). */
-    Boolean oldstate = MClockmessages;
-    MClockmessages = True;
+    MCMessagesLocked t_locked;
     
 	if (needremove)
     {
@@ -372,10 +362,6 @@ void MCDispatch::destroystack(MCStack *sptr, Boolean needremove)
         /* Release any references to the mainstack */
         sptr -> dodel();
     }
-	if (sptr == MCstaticdefaultstackptr)
-		MCstaticdefaultstackptr = stacks;
-	if (sptr == MCdefaultstackptr)
-		MCdefaultstackptr = MCstaticdefaultstackptr;
 	if (MCAudioClip::getplaying() != nil && MCAudioClip::getmessagestack() == sptr)
 		MCAudioClip::setmessagestack(nil);
     
@@ -383,17 +369,13 @@ void MCDispatch::destroystack(MCStack *sptr, Boolean needremove)
      * scheduledelete here as destroystack() is only called when it is known
      * that no script is running from the stack. */
 	delete sptr;
-    
-    /* Restore the previous message lock state. */
-	MClockmessages = oldstate;
 }
 
 void MCDispatch::clearstacks(void)
 {
 	// Delete all stacks from the dispatcher's internal linked list.
 	// This mirrors the logic in ~MCDispatch but leaves the dispatcher alive.
-	Boolean t_old_lock = MClockmessages;
-	MClockmessages = True;
+	MCMessagesLocked t_locked;
 
 	while (stacks != NULL)
 	{
@@ -413,1088 +395,6 @@ void MCDispatch::clearstacks(void)
 	startdir = nil;
 	MCMemoryDeleteArray(enginedir);
 	enginedir = nil;
-
-	MClockmessages = t_old_lock;
-}
-
-static bool attempt_to_loadfile(IO_handle& r_stream, MCStringRef& r_path, const char *p_path_format, ...)
-{
-	MCAutoStringRef t_trial_path;
-
-	va_list t_args;
-	va_start(t_args, p_path_format);
-	/* UNCHECKED */ MCStringFormatV(&t_trial_path, p_path_format, t_args);
-	va_end(t_args);
-
-	IO_handle t_trial_stream;
-	t_trial_stream = MCS_open(*t_trial_path, kMCOpenFileModeRead, True, False, 0);
-
-	if (t_trial_stream != nil)
-	{
-		r_path = (MCStringRef)MCValueRetain(*t_trial_path);
-		r_stream = t_trial_stream;
-		return true;
-	}
-
-	return false;
-}
-
-Boolean MCDispatch::openstartup(MCStringRef sname, MCStringRef& outpath, IO_handle &stream)
-{
-	if (enginedir == nil)
-		return False;
-
-	if (attempt_to_loadfile(stream, outpath, "%s/%@", startdir, sname))
-		return True;
-
-	if (attempt_to_loadfile(stream, outpath, "%s/%@", enginedir, sname))
-		return True;
-
-	return False;
-}
-
-Boolean MCDispatch::openenv(MCStringRef sname, MCStringRef env,
-                            MCStringRef& outpath, IO_handle &stream, uint4 offset)
-{
-
-	MCAutoStringRef t_env;
-	if (!MCS_getenv(env, &t_env))
-		return False;
-
-	bool t_found;
-	t_found = false;
-
-	MCStringRef t_rest_of_env;
-	t_rest_of_env = MCValueRetain(env);
-	while(!t_found && !MCStringIsEmpty(t_rest_of_env))
-	{
-		MCAutoStringRef t_env_path;
-		MCStringRef t_next_rest_of_env;
-		/* UNCHECKED */ MCStringDivideAtChar(t_rest_of_env, ENV_SEPARATOR, kMCStringOptionCompareExact, &t_env_path, t_next_rest_of_env);
-		if (attempt_to_loadfile(stream, outpath, "%@/%@", *t_env_path, sname))
-			t_found = true;
-
-		MCValueRelease(t_rest_of_env);
-		t_rest_of_env = t_next_rest_of_env;
-	}
-
-	MCValueRelease(t_rest_of_env);
-
-	return t_found;
-}
-
-IO_stat readheader(IO_handle& stream, uint32_t& r_version)
-{
-	char tnewheader[kMCStackFileVersionStringLength + 1];
-	if (IO_read(tnewheader, kMCStackFileVersionStringLength, stream) != IO_NORMAL)
-		return IO_ERROR;
-	tnewheader[kMCStackFileVersionStringLength] = '\0'; /* nul-terminate */
-	
-	// AL-2014-10-27: [[ Bug 12558 ]] Check for valid header prefix
-	if (!MCStackFileParseVersionNumber(tnewheader, r_version))
-	{
-		char theader[kMCStackFileMetaCardVersionStringLength + 1];
-		theader[kMCStackFileMetaCardVersionStringLength] = '\0';
-		uint4 offset;
-		strncpy(theader, tnewheader, kMCStackFileVersionStringLength);
-		if (IO_read(theader + kMCStackFileVersionStringLength, kMCStackFileMetaCardVersionStringLength - kMCStackFileVersionStringLength, stream) == IO_NORMAL
-			&& MCU_offset(kMCStackFileMetaCardSignature, theader, offset))
-		{
-			if (theader[offset - 1] != '\n' || theader[offset - 2] == '\r')
-			{
-				MCresult->sets("stack was corrupted by a non-binary file transfer");
-				return IO_ERROR;
-			}
-
-			r_version = (theader[offset + kMCStackFileMetaCardSignatureLength] - '0') * 1000;
-			r_version += (theader[offset + kMCStackFileMetaCardSignatureLength + 2] - '0') * 100;
-		}
-		else
-			return IO_ERROR;
-	}
-
-	return IO_NORMAL;
-}
-
-bool MCDispatch::streamstackisscriptonly(IO_handle stream)
-{
-    uint32_t t_version;
-    return readheader(stream, t_version) != IO_NORMAL;
-}
-
-// This method reads a stack from the given stream. The stack is set to
-// have parent MCDispatch, and the path of the engine for its filename. It is designed to be used
-// for embedded stacks/deployed stacks/revlet stacks.
-IO_stat MCDispatch::readstartupstack(IO_handle stream, MCStack*& r_stack)
-{
-    MCAutoStringRef t_filename;
-	// MM-2013-10-30: [[ Bug 11333 ]] Set the filename of android mainstack to apk/mainstack (previously was just apk).
-	//   This solves relative file path referencing issues.
-#ifdef TARGET_SUBPLATFORM_ANDROID
-    /* UNCHECKED */ MCStringFormat(&t_filename, "%@/mainstack", MCStartupGetEnginePath());
-#else
-   	t_filename = MCStartupGetEnginePath();
-#endif
-
-    const char* t_result = nullptr;
-    MCStack* t_stack = nullptr;
-    if (trytoreadbinarystack(*t_filename, kMCEmptyString, stream, this,
-                             t_stack, t_result) != IO_NORMAL ||
-        t_stack == nullptr)
-    {
-        return IO_ERROR;
-    }
-    
-    // We are reading the startup stack, so this becomes the root of the
-    // stack list. This must happen prior to resolving parent scripts
-    // because otherwise there are no mainstacks, which can cause a
-    // crash when searching substacks.
-    stacks = t_stack;
-    
-	// Mark the stack as needed parentscript resolution. This is done after
-	// aux stacks have been loaded.
-	if (s_loaded_parent_script_reference)
-		t_stack -> setextendedstate(True, ECS_USES_PARENTSCRIPTS);
-    
-    r_stack = t_stack;
-	return IO_NORMAL;
-}
-
-IO_stat MCDispatch::readscriptonlystartupstack(IO_handle stream, uindex_t p_length, MCStack*& r_stack)
-{
-    MCAutoStringRef t_filename;
-    // MM-2013-10-30: [[ Bug 11333 ]] Set the filename of android mainstack to apk/mainstack (previously was just apk).
-    //   This solves relative file path referencing issues.
-#ifdef TARGET_SUBPLATFORM_ANDROID
-    /* UNCHECKED */ MCStringFormat(&t_filename, "%@/mainstack", MCStartupGetEnginePath());
-#else
-   	t_filename = MCStartupGetEnginePath();
-#endif
-    
-    const char* t_result = nullptr;
-    MCStack* t_stack = nullptr;
-    
-    // Read a script-only stack from the stream
-    if (trytoreadscriptonlystackofsize(*t_filename, stream,
-                                       p_length, this,
-                                       t_stack, t_result) != IO_NORMAL
-        || t_stack == nullptr)
-        return IO_ERROR;
-
-    // We are reading the startup stack, so this becomes the root of the
-    // stack list.
-    stacks = t_stack;
-    
-    // Mark the stack as needed parentscript resolution. This is done after
-    // aux stacks have been loaded.
-    if (s_loaded_parent_script_reference)
-        t_stack -> setextendedstate(True, ECS_USES_PARENTSCRIPTS);
-    
-    r_stack = t_stack;
-    return IO_NORMAL;
-}
-
-// MW-2012-02-17: [[ LogFonts ]] Load a stack file, ensuring we clear up any
-//   font table afterwards - regardless of errors.
-IO_stat MCDispatch::readfile(MCStringRef p_openpath, MCStringRef p_name, IO_handle &stream, MCStack *&sptr)
-{
-	// Various places like to call this function with the first two parameters as NULL
-	if (p_openpath == nil)
-		p_openpath = kMCEmptyString;
-	if (p_name == nil)
-		p_name = kMCEmptyString;
-	
-	IO_stat stat;
-	stat = doreadfile(p_openpath, p_name, stream, sptr);
-
-	MCLogicalFontTableFinish();
-
-	return stat;
-}
-
-IO_stat MCDispatch::trytoreadbinarystack(MCStringRef p_openpath,
-                                         MCStringRef p_name,
-                                         IO_handle &x_stream,
-                                         MCObject* p_parent,
-                                         MCStack* &r_stack,
-                                         const char* &r_result)
-{
-    uint32_t t_version;
-    if (readheader(x_stream, t_version) != IO_NORMAL)
-    {
-        return IO_NORMAL;
-    }
-    
-    if (t_version > kMCStackFileFormatCurrentVersion)
-    {
-        r_result = "stack was produced by a newer version";
-        return checkloadstat(IO_ERROR);
-    }
-    
-    // MW-2008-10-20: [[ ParentScripts ]] Set the boolean flag that tells us whether
-    //   parentscript resolution is required to false.
-    s_loaded_parent_script_reference = false;
-    
-    // MW-2013-11-19: [[ UnicodeFileFormat ]] newsf is no longer used.
-    uint1 charset, type;
-    if (IO_read_uint1(&charset, x_stream) != IO_NORMAL
-        || IO_read_uint1(&type, x_stream) != IO_NORMAL
-        || IO_discard_cstring_legacy(x_stream, 2) != IO_NORMAL)
-    {
-        r_result = "stack is corrupted, check for ~ backup file";
-        return checkloadstat(IO_ERROR);
-    }
-
-    IO_set_charset(charset);
-
-    MCStack *t_stack;
-    if (!MCStackSecurityCreateStack(t_stack))
-    {
-        r_result = "couldn't create stack";
-        return checkloadstat(IO_ERROR);
-    }
-    
-    if (p_parent != nullptr)
-        t_stack -> setparent(p_parent);
-    else if (stacks != nullptr)
-        t_stack->setparent(stacks);
-    else
-        t_stack->setparent(this);
-
-    t_stack->setfilename(p_openpath);
-    
-    if (MCModeCanLoadHome() && type == OT_HOME)
-    {
-        // MW-2013-11-19: [[ UnicodeFileFormat ]] These strings are never written out, so
-        //   legacy.
-        if (IO_discard_cstring_legacy(x_stream, 2) != IO_NORMAL
-            || IO_discard_cstring_legacy(x_stream, 2) != IO_NORMAL)
-        {
-            r_result = "stack is corrupted, check for ~ backup file";
-            return checkloadstat(IO_ERROR);
-        }
-    }
-    
-    if (IO_read_uint1(&type, x_stream) != IO_NORMAL
-        || (type != OT_STACK && type != OT_ENCRYPT_STACK)
-        || t_stack->load(x_stream, t_version, type) != IO_NORMAL)
-    {
-        r_result = "stack is corrupted, check for ~ backup file";
-        destroystack(t_stack, False);
-        return checkloadstat(IO_ERROR);
-    }
-    
-    // MW-2011-08-09: [[ Groups ]] Make sure F_GROUP_SHARED is set
-    //   appropriately.
-    t_stack -> checksharedgroups();
-    
-    if (t_stack->load_substacks(x_stream, t_version) != IO_NORMAL
-        || IO_read_uint1(&type, x_stream) != IO_NORMAL
-        || type != OT_END)
-    {
-        r_result = "stack is corrupted, check for ~ backup file";
-        destroystack(t_stack, False);
-        return checkloadstat(IO_ERROR);
-    }
-    
-    r_stack = t_stack;
-    return IO_NORMAL;
-}
-
-static MCStack* script_only_stack_from_bytes(uint8_t *p_bytes,
-                                             uindex_t p_size,
-                                             MCStringEncoding p_encoding)
-{
-    MCAutoStringRef t_raw_script_string, t_lc_script_string;
-    MCStringLineEndingStyle t_line_encoding_style;
-    
-    if (!MCStringCreateWithBytes(p_bytes, p_size, p_encoding, false,
-                                 &t_raw_script_string) ||
-        !MCStringNormalizeLineEndings(*t_raw_script_string,
-                                      kMCStringLineEndingStyleLF, 
-                                      kMCStringLineEndingOptionNormalizePSToLineEnding |
-                                      kMCStringLineEndingOptionNormalizeLSToVT,
-                                      &t_lc_script_string,
-                                      &t_line_encoding_style))
-    {
-        return nullptr;
-    }
-    
-    // Now attempt to parse the header line:
-    //   'script' <string>
-    MCScriptPoint sp(*t_lc_script_string);
-    
-    // Parse 'script' token.
-    if (sp . skip_token(SP_FACTOR, TT_PROPERTY, P_SCRIPT) != PS_NORMAL)
-    {
-        return nullptr;
-    }
-    
-    // Parse <string> token.
-    Symbol_type t_type;
-    if (sp . next(t_type) != PS_NORMAL || t_type != ST_LIT)
-    {
-        return nullptr;
-    }
-    
-    MCNewAutoNameRef t_script_name = sp.gettoken_nameref();
-    
-    // If 'with' is next then parse the behavior reference.
-    MCNewAutoNameRef t_behavior_name;
-    if (sp.skip_token(SP_REPEAT, TT_UNDEFINED, RF_WITH) == PS_NORMAL)
-    {
-        // Ensure 'behavior' is next 
-        if (sp.skip_token(SP_FACTOR, TT_PROPERTY, P_PARENT_SCRIPT) != PS_NORMAL)
-        {
-            return nullptr;
-        }
-        
-        // Read the behavior name
-        if (sp.next(t_type) != PS_NORMAL || t_type != ST_LIT)
-        {
-            return nullptr;
-        }
-        
-        t_behavior_name = sp.gettoken_nameref();
-    }
-
-    // Parse end of line.
-    Parse_stat t_stat;
-    t_stat = sp . next(t_type);
-    if (t_stat != PS_EOL && t_stat != PS_EOF)
-        return nullptr;
-    
-    // MW-2014-10-23: [[ Bug ]] Make sure we trim the correct number of lines.
-    // SN-2014-10-16: [[ Merge-6.7.0-rc-3 ]] Update to StringRef
-    // Now trim the ep down to the remainder of the script.
-    // Trim the header.
-    // OXT-Beyond: The header is one line, and one more for each line feed that
-    //   a comment or a '\' put in it: those that the script point counted. The
-    //   search for the next line feed began at the one just found, so it found
-    //   that again, and the header's other lines became the start of the script.
-    uint32_t t_lines = sp.getline() + 1;
-    uindex_t t_index = 0;
-    while (t_lines > 0)
-    {
-        uindex_t t_line_feed;
-        if (!MCStringFirstIndexOfChar(*t_lc_script_string, '\n', t_index,
-                                      kMCStringOptionCompareExact, t_line_feed))
-        {
-            // The file ends with the header, so there is no script. All of the
-            //   header but its first letter became the script here.
-            t_index = MCStringGetLength(*t_lc_script_string);
-            break;
-        }
-        
-        // The next line starts after the line feed.
-        t_index = t_line_feed + 1;
-        t_lines -= 1;
-    }
-    
-    // t_index is now where the script starts
-    MCAutoStringRef t_lc_script_body;
-    
-    // We copy the body of the stack script
-    if (!MCStringCopySubstring(*t_lc_script_string,
-                               MCRangeMake(t_index,
-                                           MCStringGetLength(*t_lc_script_string)
-                                           - t_index), &t_lc_script_body))
-    {
-        return nullptr;
-    }
-    
-    // Create a stack.
-    MCStack *t_stack;
-    if (!MCStackSecurityCreateStack(t_stack))
-        return nullptr;
-    
-    // Set it up as script only.
-    t_stack -> setasscriptonly(*t_lc_script_body);
-    
-    // Set its name.
-    t_stack -> setname(*t_script_name);
-    
-    // Save line endings from raw script string to restore when saving file.
-    t_stack -> setlineencodingstyle(t_line_encoding_style);
-
-    // If we parsed a behavior reference, then set it.
-    if (*t_behavior_name != nullptr)
-    {
-        t_stack->setparentscript_onload(0, *t_behavior_name);
-    }
-    
-    return t_stack;
-}
-
-IO_stat MCDispatch::trytoreadscriptonlystackofsize(MCStringRef p_openpath,
-                                                   IO_handle &x_stream,
-                                                   uindex_t p_size,
-                                                   MCObject* p_parent,
-                                                   MCStack* &r_stack,
-                                                   const char* &r_result)
-{
-    MCAutoPointer<byte_t[]> t_bytes = new byte_t[p_size];
-    if (IO_read(*t_bytes, p_size, x_stream) == IO_ERROR)
-    {
-        return checkloadstat(IO_ERROR);
-    }
-    
-    uindex_t t_bom_size = 0;
-    MCFileEncodingType t_file_encoding =
-        MCS_resolve_BOM_from_bytes(*t_bytes, p_size, t_bom_size);
-    
-    MCStringEncoding t_string_encoding;
-    switch (t_file_encoding)
-    {
-        case kMCFileEncodingUTF8:
-            t_string_encoding = kMCStringEncodingUTF8;
-            break;
-        case kMCFileEncodingUTF16:
-            t_string_encoding = kMCStringEncodingUTF16;
-            break;
-        case kMCFileEncodingUTF16BE:
-            t_string_encoding = kMCStringEncodingUTF16BE;
-            break;
-        case kMCFileEncodingUTF16LE:
-            t_string_encoding = kMCStringEncodingUTF16LE;
-            break;
-        default:
-            // Assume native
-            t_string_encoding = kMCStringEncodingNative;
-            break;
-    }
-    
-    MCStack *t_stack = script_only_stack_from_bytes(*t_bytes + t_bom_size,
-                                                    p_size - t_bom_size,
-                                                    t_string_encoding);
-    if (t_stack == nullptr)
-        return IO_NORMAL;
-    
-    // Set its parent.
-    if (p_parent != nullptr)
-        t_stack -> setparent(p_parent);
-    else if (stacks != nullptr)
-        t_stack->setparent(stacks);
-    else
-        t_stack->setparent(this);
-    
-    // Set its filename.
-    t_stack->setfilename(p_openpath);
-    
-    // Make it invisible
-    t_stack -> setflag(False, F_VISIBLE);
-    
-    r_stack = t_stack;
-    return IO_NORMAL;
-}
-
-IO_stat MCDispatch::trytoreadscriptonlystack(MCStringRef p_openpath,
-                                             IO_handle &x_stream,
-                                             MCObject* p_parent,
-                                             MCStack* &r_stack,
-                                             const char* &r_result)
-{
-    // Load the file into memory - we need to process a byteorder mark and any
-    // line endings.
-    uindex_t t_size = static_cast<uindex_t>(MCS_fsize(x_stream));
-    
-    if (trytoreadscriptonlystackofsize(p_openpath, x_stream, t_size,
-                                       p_parent, r_stack, r_result)
-        != IO_NORMAL)
-    {
-        r_result = "failed to load script only stack";
-        return checkloadstat(IO_ERROR);
-    }
-    
-    return IO_NORMAL;
-}
-
-void MCDispatch::processstack(MCStringRef p_openpath, MCStack* &x_stack)
-{
-    if (stacks != NULL)
-    {
-        MCStack *tstk = stacks;
-        do
-        {
-            if (x_stack->hasname(tstk->getname()))
-            {
-                MCNewAutoNameRef t_stack_name = x_stack->getname();
-                
-                delete x_stack;
-                x_stack = nullptr;
-                
-                
-                if (MCStringIsEqualTo(tstk -> getfilename(), p_openpath, kMCStringOptionCompareCaseless))
-                    x_stack = tstk;
-                else
-                {
-                    MCdefaultstackptr->getcard()->message_with_valueref_args(MCM_reload_stack, tstk->getname(), p_openpath);
-                    tstk = stacks;
-                    do
-                    {
-                        if (MCNameIsEqualToCaseless(*t_stack_name, tstk->getname()))
-                        {
-                            x_stack = tstk;
-                            break;
-                        }
-                        tstk = (MCStack *)tstk->next();
-                    }
-                    while (tstk != stacks);
-                }
-                return;
-            }
-            tstk = (MCStack *)tstk->next();
-        }
-        while (tstk != stacks);
-    }
-    
-    appendstack(x_stack);
-    
-    x_stack->extraopen(false);
-    
-    // MW-2008-10-28: [[ ParentScript ]]
-    // We just loaded a stackfile, so check to see if parentScript resolution
-    // is required and if so do it.
-    // MW-2009-01-28: [[ Inherited parentScripts ]]
-    // Resolving parentScripts may allocate memory, so 'resolveparentscripts'
-    // will return false if it fails to allocate what it needs. At some point
-    // this needs to be dealt with by deleting the stack and returning an error,
-    // *However* at the time of writing, 'readfile' isn't designed to handle
-    // this - so we just ignore the result for now (note that all the 'load'
-    // methods *fail* to check for no-memory errors!).
-    if (s_loaded_parent_script_reference)
-    {
-        x_stack -> resolveparentscripts();
-        x_stack -> setextendedstate(True, ECS_USES_PARENTSCRIPTS);
-    }
-}
-
-// MW-2012-02-17: [[ LogFonts ]] Actually load the stack file (wrapped by readfile
-//   to handle font table cleanup).
-IO_stat MCDispatch::doreadfile(MCStringRef p_openpath, MCStringRef p_name, IO_handle &stream, MCStack* &r_stack)
-{
-    MCresult -> clear();
-    
-    const char* t_result = nullptr;
-    MCStack *t_stack = nullptr;
-    
-	if (trytoreadbinarystack(p_openpath, p_name, stream, nullptr,
-                             t_stack, t_result) != IO_NORMAL)
-    {
-        /* UNCHECKED */ MCresult -> setvalueref(MCSTR(t_result));
-        return IO_ERROR;
-    }
-    
-    // If there was no IO error but it wasn't a binary stack then try as script-only
-    if (t_stack == nullptr)
-    {
-        // Reset to position 0.
-        MCS_seek_set(stream, 0);
-    
-        if (trytoreadscriptonlystack(p_openpath, stream, nullptr,
-                                     t_stack, t_result) != IO_NORMAL)
-        {
-            /* UNCHECKED */ MCresult -> setvalueref(MCSTR(t_result));
-            return IO_ERROR;
-        }
-    }
-    
-    // MW-2014-09-30: [[ ScriptOnlyStack ]] If we managed to load a stack as either binary
-    //   or script, then do the normal processing.
-    if (t_stack != nullptr)
-    {
-        processstack(p_openpath, t_stack);
-        r_stack = t_stack;
-        return IO_NORMAL;
-    }
-    
-    // MW-2014-09-30: [[ ScriptOnlyStack ]] Finally attempt to load the script in legacy
-    //   modes - either as a single script, or as a HyperCard conversion.
-    MCS_seek_set(stream, 0);
-    if (stacks == NULL)
-    {
-        MCStartupSetHasUI(false);
-        MCscreen = new (nothrow) MCUIDC;
-        /* UNCHECKED */ MCStackSecurityCreateStack(stacks);
-        MCdefaultstackptr = MCstaticdefaultstackptr = stacks;
-        stacks->setparent(this);
-        stacks->setname_cstring("revScript");
-        uint4 size = (uint4)MCS_fsize(stream);
-        /* UNCHECKED */ MCAutoPointer<char[]> script = new (nothrow) char[size + 2];
-        script[size] = '\n';
-        script[size + 1] = '\0';
-        if (IO_read(*script, size, stream) != IO_NORMAL)
-            return IO_ERROR;
-        MCAutoStringRef t_script_str;
-        /* UNCHECKED */ MCStringCreateWithCString(*script, &t_script_str);
-        if (!stacks -> setscript_from_commandline(*t_script_str))
-            return IO_ERROR;
-    }
-    else
-    {
-        // MW-2008-06-12: [[ Bug 6476 ]] Media won't open HC stacks
-        if (!MCdispatcher->cut(True) || hc_import(p_name, stream, t_stack) != IO_NORMAL)
-        {
-            MCresult->sets("file is not a stack");
-            return IO_ERROR;
-        }
-        r_stack = t_stack;
-	}
-    
-	return IO_NORMAL;
-}
-
-IO_stat MCDispatch::loadfile(MCStringRef p_name, MCStack *&sptr)
-{
-    IO_handle stream;
-	MCAutoStringRef t_open_path;
-
-	bool t_found;
-	t_found = false;
-	if (!t_found)
-	{
-		if ((stream = MCS_open(p_name, kMCOpenFileModeRead, True, False, 0)) != NULL)
-        {
-            // SN-20015-06-01: [[ Bug 15432 ]] We want to use MCS_resolvepath to
-            //  keep consistency and let '~' be resolved as it is in MCS_open
-            //  MCS_resolve_path leaves a backslash-delimited path on Windows,
-            //  and MCS_get_canonical_path is made to cope with this.
-            //  In 7.0, MCS_resolvepath does not return a native path.
-            t_found = MCS_resolvepath(p_name, &t_open_path);
-		}
-	}
-    
-	if (!t_found)
-    {
-        // SN-2014-11-18: [[ Bug 14043 ]] If p_path is was not correct, we then use the leaf, and append it to different locations
-        //  in all the next steps.
-        MCAutoStringRef t_leaf_name;
-		uindex_t t_leaf_index;
-		if (MCStringLastIndexOfChar(p_name, PATH_SEPARATOR, UINDEX_MAX, kMCStringOptionCompareExact, t_leaf_index))
-			/* UNCHECKED */ MCStringCopySubstring(p_name, MCRangeMakeMinMax(t_leaf_index + 1, MCStringGetLength(p_name)), &t_leaf_name);
-		else
-			t_leaf_name = p_name;
-		if ((stream = MCS_open(*t_leaf_name, kMCOpenFileModeRead, True, False, 0)) != NULL)
-        {
-            t_found = MCS_resolvepath(*t_leaf_name, &t_open_path);
-		}
-
-        if (!t_found)
-        {
-            // SN-2014-11-18: [[ Bug 14043 ]] The whole path was appended, instead of only the leaf.
-            if (openstartup(*t_leaf_name, &t_open_path, stream) ||
-                openenv(*t_leaf_name, MCSTR("MCPATH"), &t_open_path, stream, 0) ||
-                openenv(*t_leaf_name, MCSTR("PATH"), &t_open_path, stream, 0))
-                t_found = true;
-        }
-        
-        if (!t_found)
-        {
-            
-            MCAutoStringRef t_homename;
-            if (MCS_getenv(MCSTR("HOME"), &t_homename) && !MCStringIsEmpty(*t_homename))
-            {
-                MCAutoStringRef t_trimmed_homename;
-                if (MCStringGetCharAtIndex(*t_homename, MCStringGetLength(*t_homename) - 1) == '/')
-                /* UNCHECKED */ MCStringCopySubstring(*t_homename, MCRangeMake(0, MCStringGetLength(*t_homename) - 1), &t_trimmed_homename);
-                else
-                    t_trimmed_homename = *t_homename;
-                
-                // SN-2014-11-18: [[ Bug 14043 ]] The whole path was appended, instead of only the leaf.
-                if (!t_found)
-                    t_found = attempt_to_loadfile(stream, &t_open_path, "%@/%@", *t_trimmed_homename, *t_leaf_name);
-                
-                if (!t_found)
-                    t_found = attempt_to_loadfile(stream, &t_open_path, "%@/stacks/%@", *t_trimmed_homename, *t_leaf_name);
-                
-                if (!t_found)
-                    t_found = attempt_to_loadfile(stream, &t_open_path, "%@/components/%@", *t_trimmed_homename, *t_leaf_name);
-            }
-        }
-    }
-
-
-	if (stream == NULL)
-	{
-		return IO_ERROR;
-	}
-	IO_stat stat = readfile(*t_open_path, p_name, stream, sptr);
-	MCS_close(stream);
-	return stat;
-}
-
-void MCDispatch::cleanup(IO_handle stream, MCStringRef linkname, MCStringRef bname)
-{
-	if (stream != NULL)
-		MCS_close(stream);
-	MCS_unlink(linkname);
-	if (bname != NULL)
-		MCS_unbackup(bname, linkname);
-}
-
-IO_stat MCDispatch::savestack(MCStack *sptr, const MCStringRef p_fname, uint32_t p_version)
-{
-    IO_stat stat;
-    
-    // MW-2014-09-30: [[ ScriptOnlyStack ]] If the stack is scriptOnly, then save
-    //   it differently.
-    if (sptr -> isscriptonly())
-    {
-        stat = dosavescriptonlystack(sptr, p_fname);
-    }
-    else
-    {
-		/* If no version was specified, assume that current format was requested */
-		if (UINT32_MAX == p_version)
-		{
-			p_version = kMCStackFileFormatCurrentVersion;
-		}
-
-		/* If the stack doesn't contain any features requiring a more recent version, use 7.0 format. */
-		if (p_version > kMCStackFileFormatVersion_7_0 && sptr->geteffectiveminimumstackfileversion() <= kMCStackFileFormatVersion_7_0)
-			p_version = kMCStackFileFormatVersion_7_0;
-
-        stat = dosavestack(sptr, p_fname, p_version);
-        
-        MCLogicalFontTableFinish();
-    }
-    
-	return stat;
-}
-
-// OXT-Beyond: the whole of a file, through the engine's own file calls,
-// none of which sets the result; false when it cannot all be read
-static bool MCDispatchReadWholeFile(MCStringRef p_path, MCDataRef& r_data)
-{
-	IO_handle t_stream;
-	t_stream = MCS_open(p_path, kMCOpenFileModeRead, False, False, 0);
-	if (t_stream == NULL)
-		return false;
-
-	int64_t t_size;
-	t_size = MCS_fsize(t_stream);
-	bool t_success;
-	t_success = t_size >= 0 && t_size <= UINT32_MAX;
-	if (t_success && t_size == 0)
-	{
-		MCS_close(t_stream);
-		r_data = MCValueRetain(kMCEmptyData);
-		return true;
-	}
-
-	MCAutoByteArray t_buffer;
-	if (t_success)
-		t_success = t_buffer . New((uindex_t)t_size);
-	if (t_success)
-		t_success = MCS_readfixed(t_buffer . Bytes(), (uint32_t)t_size, t_stream) == IO_NORMAL;
-	MCS_close(t_stream);
-	if (t_success)
-		t_success = t_buffer . CreateData(r_data);
-	return t_success;
-}
-
-// OXT-Beyond: p_data as the whole of a file, flushed; false when any of
-// it could not be written
-static bool MCDispatchWriteWholeFile(MCStringRef p_path, MCDataRef p_data)
-{
-	IO_handle t_stream;
-	t_stream = MCS_open(p_path, kMCOpenFileModeWrite, False, False, 0);
-	if (t_stream == NULL)
-		return false;
-
-	bool t_success;
-	t_success = true;
-	if (MCDataGetLength(p_data) > 0)
-		t_success = IO_write(MCDataGetBytePtr(p_data), 1, MCDataGetLength(p_data), t_stream) == IO_NORMAL;
-	if (t_success)
-		t_success = MCS_flush(t_stream) == IO_NORMAL;
-	MCS_close(t_stream);
-	return t_success;
-}
-
-// MW-2014-09-30: [[ ScriptOnlyStack ]] Script only stacks get saved as a text file.
-//   Everything but the stack script is lost.
-IO_stat MCDispatch::dosavescriptonlystack(MCStack *sptr, const MCStringRef p_fname)
-{
-    if (MCModeCheckSaveStack(sptr, p_fname) != IO_NORMAL)
-		return IO_ERROR;
-	
-    MCAutoStringRef linkname;
-    if (!MCStringIsEmpty(p_fname))
-        linkname = p_fname;
-	else if (!MCStringIsEmpty(sptr -> getfilename()))
-		linkname = sptr -> getfilename();
-    else
-    {
-        MCresult->sets("stack does not have a filename");
-        return IO_ERROR;
-    }
-
-    if (*linkname == NULL)
-	{
-		MCresult->sets("can't open stack script file, bad path");
-		return IO_ERROR;
-	}
-	if (MCS_noperm(*linkname))
-	{
-		MCresult->sets("can't open stack script file, no permission");
-		return IO_ERROR;
-	}
-    
-    // Compute the body of the script file.
-	MCAutoStringRef t_converted;
-
-	// MW-2014-10-24: [[ Bug 13791 ]] We need to post-process the generated string on some
-	//   platforms for line-ending conversion so temporarily need a stringref - hence we
-	//   put the processing in its own block.
-	{
-		MCAutoStringRef t_script_body;
-
-        // Ensure script isn't encrypted if a password was removed in session
-        sptr -> unsecurescript(sptr);
-        
-        // Write out the standard script stack header with behavior reference 
-        // (if applicable) and then the script itself
-        MCParentScript *t_parent_script = sptr->getparentscript();
-        if (t_parent_script != nullptr &&
-            t_parent_script->GetObjectId() == 0)
-        {
-            MCStringFormat(&t_script_body,
-                           "script \"%@\" with behavior \"%@\"\n%@",
-                           sptr->getname(),
-                           t_parent_script->GetObjectStack(),
-                           sptr->_getscript());
-        }
-        else
-        {
-            MCStringFormat(&t_script_body, "script \"%@\"\n%@", sptr -> getname(), sptr->_getscript());
-        }
-
-        MCStringNormalizeLineEndings(*t_script_body, 
-                                     sptr -> getlineencodingstyle(), 
-                                     false,
-                                     &t_converted, 
-                                     nullptr);
-	}
-    
-    // OXT-Beyond: the file is written in place, which keeps its links, its
-    // permissions and its owner; so a write that stopped part way (a full
-    // disk, a crash, a power cut) left it cut short, the script lost (seth's
-    // decision 6A, 2026-10-31). A copy of the file as it was is made first,
-    // at "<file>~" as a binary stack's save keeps one: it is put back over
-    // the file when the write fails, and deleted once the new text is
-    // written, so after a crash or a power cut it is still there. A "~" file
-    // that is there already (an editor's backup, perhaps) is left alone, and
-    // then, as when no copy can be made (a folder no file can be made in),
-    // the save goes on without one, as it always did.
-    MCAutoStringRef t_backup;
-    MCAutoDataRef t_old_contents;
-    bool t_have_backup;
-    t_have_backup = false;
-    if (MCStringFormat(&t_backup, "%@~", *linkname) &&
-        MCS_exists(*linkname, True) &&
-        !MCS_exists(*t_backup, True) && !MCS_exists(*t_backup, False) &&
-        MCDispatchReadWholeFile(*linkname, &t_old_contents))
-    {
-        if (MCDispatchWriteWholeFile(*t_backup, *t_old_contents))
-            t_have_backup = true;
-        else
-            MCS_unlink(*t_backup);
-    }
-
-    // Open the output stream.
-	IO_handle stream;
-    if ((stream = MCS_open(*linkname, kMCOpenFileModeWrite, True, False, 0)) == NULL)
-	{
-        // (the file is as it was)
-        if (t_have_backup)
-            MCS_unlink(*t_backup);
-		MCresult->sets("can't open stack script file");
-        return IO_ERROR;
-    }
-
-    // Convert the output string to UTF-8
-    MCAutoStringRefAsUTF8String t_utf8_script;
-    t_utf8_script .Lock(*t_converted);
-
-    // Write out the byte-order mark, followed by the script body.
-    // OXT-Beyond: and flush it, so that a write the system had held back
-    // and then could not make is an error here too, not a file cut short
-    // while the save said it had worked
-    if (IO_write("\xEF\xBB\xBF", 1, 3, stream) != IO_NORMAL ||
-        IO_write(*t_utf8_script, 1, t_utf8_script . Size(), stream) != IO_NORMAL ||
-        MCS_flush(stream) != IO_NORMAL)
-    {
-        MCresult -> sets("error writing stack script file");
-        MCS_close(stream);
-        // OXT-Beyond: the file as it was is put back, and its copy deleted;
-        // when it cannot be put back, the copy stays
-        if (t_have_backup && MCDispatchWriteWholeFile(*linkname, *t_old_contents))
-            MCS_unlink(*t_backup);
-        return IO_ERROR;
-    }
-
-    // Close the stream.
-    MCS_close(stream);
-
-    // OXT-Beyond: the new text is written: the copy goes
-    if (t_have_backup)
-        MCS_unlink(*t_backup);
-
-    // Set the filename.
-    sptr->setfilename(*linkname);
-    
-    return IO_NORMAL;
-}
-
-IO_stat MCDispatch::dosavestack(MCStack *sptr, const MCStringRef p_fname, uint32_t p_version)
-{
-	if (MCModeCheckSaveStack(sptr, p_fname) != IO_NORMAL)
-		return IO_ERROR;
-	
-	MCAutoStringRef t_linkname;
-
-	if (!MCStringIsEmpty(p_fname))
-		t_linkname = p_fname;
-	else if (!MCStringIsEmpty(sptr -> getfilename()))
-		t_linkname = sptr -> getfilename();
-	else
-	{
-		MCresult -> sets("stack does not have a filename");
-		return IO_ERROR;
-	}
-	
-	if (MCS_noperm(*t_linkname))
-	{
-		MCresult->sets("can't open stack file, no permission");
-		return IO_ERROR;
-	}
-
-	// The stack's file is made with the stackFileType
-	MCFilesFileTypeOverride t_file_type(MCInterfaceFormatSettings() . stack_file_type);
-	
-	MCAutoStringRef t_backup;
-	/* UNCHECKED */ MCStringFormat(&t_backup, "%@~", *t_linkname); 
-
-	// OXT-Beyond: the file itself, when the name is a symbolic link's. It is
-	// worked out before the file is moved aside: from then on the link points
-	// nowhere, and macOS' engine opens no such link. The save failed there,
-	// and the next one deleted the copy that had been moved aside, the only
-	// one left; and a file that could not be written was put back in the
-	// link's place. (Windows' engine replaces the link, as it did.)
-	MCAutoStringRef t_path;
-#ifndef _WIN32
-	if (!MCS_exists(*t_linkname, True) || !MCS_resolvepath(*t_linkname, &t_path))
-#endif
-		t_path = *t_linkname;
-
-	// OXT-Beyond: a "~" file is deleted here only when the file it is a copy
-	// of is there, to be moved in its place. When it is not, the "~" file may
-	// be all that is left of the stack (of a save that a crash stopped), so
-	// it goes only once this save has worked.
-	bool t_have_backup;
-	t_have_backup = MCS_exists(*t_path, True);
-	if (t_have_backup)
-	{
-		MCS_unlink(*t_backup);
-		bool t_moved;
-		t_moved = MCS_backup(*t_path, *t_backup);
-
-		// OXT-Beyond: a file is not moved from one disk to another. When the
-		// link is not on the file's, the copy goes beside the file itself,
-		// unless there is something of that name already.
-		if (!t_moved && !MCStringIsEqualTo(*t_path, *t_linkname, kMCStringOptionCompareExact))
-		{
-			MCAutoStringRef t_beside;
-			if (MCStringFormat(&t_beside, "%@~", *t_path) &&
-			    !MCS_exists(*t_beside, True) && !MCS_exists(*t_beside, False) &&
-			    MCS_backup(*t_path, *t_beside))
-			{
-				t_backup . Reset(*t_beside);
-				t_moved = true;
-			}
-		}
-
-		if (!t_moved)
-		{
-			MCresult->sets("can't open stack backup file");
-			return IO_ERROR;
-		}
-	}
-	MCStringRef t_restore;
-	t_restore = t_have_backup ? *t_backup : NULL;
-
-	IO_handle stream;
-
-	if ((stream = MCS_open(*t_path, kMCOpenFileModeWrite, True, False, 0)) == NULL)
-	{
-		MCresult->sets("can't open stack file");
-		cleanup(stream, *t_path, t_restore);
-		return IO_ERROR;
-	}
-	t_file_type . Restore();
-	MCString errstring = "Error writing stack (disk full?)";
-    
-	// MW-2012-03-04: [[ StackFile5500 ]] Work out what header to emit, and the size.
-	const char *t_header;
-	uint32_t t_header_size;
-	MCStackFileGetHeaderForVersion(p_version, t_header, t_header_size);
-	
-	if (IO_write(t_header, sizeof(char), t_header_size, stream) != IO_NORMAL
-	        || IO_write_uint1(CHARSET, stream) != IO_NORMAL)
-	{
-		MCresult->sets(errstring);
-		cleanup(stream, *t_path, t_restore);
-		return IO_ERROR;
-	}
-	
-	// MW-2013-11-19: [[ UnicodeFileFormat ]] Writing out for backwards-compatibility,
-	//   so legacy.
-	if (IO_write_uint1(OT_NOTHOME, stream) != IO_NORMAL
-	        || IO_write_cstring_legacy(NULL, stream, 2) != IO_NORMAL)
-	{ // was stackfiles
-		MCresult->sets(errstring);
-		cleanup(stream, *t_path, t_restore);
-		return IO_ERROR;
-	}
-	
-	// MW-2012-02-22; [[ NoScrollSave ]] Adjust the rect by the current group offset.
-	MCGroupSaveOffset t_offset;
-	
-	// OXT-Beyond: and flush it, so that a write the system had held back and
-	// then could not make is an error too. The end of the file was cut off on
-	// a full disk, while the save said it had worked and deleted the copy
-	MCresult -> clear();
-	if (sptr->save(stream, 0, false, p_version) != IO_NORMAL
-	        || IO_write_uint1(OT_END, stream) != IO_NORMAL
-	        || MCS_endwriting(stream) != IO_NORMAL)
-	{
-		if (MCresult -> isclear())
-			MCresult->sets(errstring);
-		cleanup(stream, *t_path, t_restore);
-		return IO_ERROR;
-	}
-	MCS_close(stream);
-	uint2 oldmask = MCS_getumask();
-	uint2 newmask = ~oldmask & 00777;
-	if (oldmask & 00400)
-		newmask &= ~00100;
-	if (oldmask & 00040)
-		newmask &= ~00010;
-	if (oldmask & 00004)
-		newmask &= ~00001;
-	MCS_setumask(oldmask);
-	
-	MCS_chmod(*t_linkname, newmask);
-	
-	if (!MCStringIsEmpty(sptr -> getfilename()) && !MCStringIsEqualTo(sptr -> getfilename(), *t_linkname, kMCCompareExact))
-		MCS_copyresourcefork(sptr -> getfilename(), *t_linkname);
-	else if (!MCStringIsEmpty(sptr -> getfilename()))
-		MCS_copyresourcefork(*t_backup, *t_linkname);
-
-	sptr->setfilename(*t_linkname);
-	MCS_unlink(*t_backup);
-	return IO_NORMAL;
 }
 
 #ifdef FEATURE_RELAUNCH_SUPPORT
@@ -1521,12 +421,12 @@ void send_startup_message(bool p_do_relaunch = true)
 	if (p_do_relaunch)
 		send_relaunch();
 
-	MCdefaultstackptr -> setextendedstate(true, ECS_DURING_STARTUP);
+	MCDefaultStackGet() -> setextendedstate(true, ECS_DURING_STARTUP);
 
 	Exec_stat t_stat;
-	t_stat = MCdefaultstackptr -> getcard() -> message(MCM_start_up);
+	t_stat = MCDefaultStackGet() -> getcard() -> message(MCM_start_up);
 
-	MCdefaultstackptr -> setextendedstate(false, ECS_DURING_STARTUP);
+	MCDefaultStackGet() -> setextendedstate(false, ECS_DURING_STARTUP);
 
 	// With no UI (-ui) a script error in startup has already been written to
 	// stderr by MCObject::message and there is nobody to show a dialog to.
@@ -1582,17 +482,22 @@ Boolean MCDispatch::wkdown(Window w, MCStringRef p_string, KeySym key)
         MCRedrawDirtyScreen();
     }
     
-    if (menu != NULL)
-		return menu->kdown(p_string, key);
+    // (A handler of what is sent to the object of an open menu may close that and delete the
+    // object, here and below)
+    MCObject *t_menu = getmenu();
+    MCObjectKeeper t_keeper(t_menu);
+    if (t_menu != nil)
+		return t_menu->kdown(p_string, key);
     
 	MCStack *target = findstackd(w);
 	if (target == NULL || !target->kdown(p_string, key))
 	{
 		if (MCInputGetModifiers() & MS_MOD1)
 		{
-            MCButton *bptr = MCstacks->findmnemonic(key);
+            MCButton *bptr = MCMenuLettersFind(key);
 			if (bptr != NULL)
 			{
+				t_keeper.keep(bptr);
 				bptr->activate(True, key);
 				return True;
 			}
@@ -1613,8 +518,10 @@ void MCDispatch::wkup(Window w, MCStringRef p_string, KeySym key)
         MCRedrawDirtyScreen();
     }
     
-    if (menu != NULL)
-		menu->kup(p_string, key);
+    MCObject *t_menu = getmenu();
+    MCObjectKeeper t_keeper(t_menu);
+    if (t_menu != nil)
+		t_menu->kup(p_string, key);
 	else
 	{
         MCStack *target = findstackd(w);
@@ -1635,8 +542,10 @@ void MCDispatch::wmfocus_stack(MCStack *target, int2 x, int2 y)
 	if (target != nil)
 		t_stackloc = target->windowtostackloc(t_stackloc);
 
-	if (menu != NULL)
-		menu->mfocus(t_stackloc.x, t_stackloc.y);
+	MCObject *t_menu = getmenu();
+	MCObjectKeeper t_keeper(t_menu);
+	if (t_menu != nil)
+		t_menu->mfocus(t_stackloc.x, t_stackloc.y);
 	else if (target != NULL)
 		target->mfocus(t_stackloc.x, t_stackloc.y);
 }
@@ -1656,9 +565,6 @@ void MCDispatch::wmunfocus(Window w)
 
 void MCDispatch::wmdrag(Window w)
 {
-	if (!MCModeMakeLocalWindows())
-		return;
-
     // Don't re-enter the drag-and-drop modal loop
 	if (isdragsource())
 		return;
@@ -1678,11 +584,10 @@ void MCDispatch::wmdrag(Window w)
 
 		// Search for the appropriate image object using the standard method - note
 		// here we search relative to the target of the dragStart message.
-		MCImage *t_image;
-		t_image = NULL;
+		MCObjectHandle t_image_object;
 		const MCDragDropOptions& t_options = MCDragDropGetOptions();
 		if (t_options . image_id != 0)
-			t_image = t_candidate -> resolveimageid(t_options . image_id);
+			t_image_object = t_candidate -> resolveimageid(t_options . image_id);
 		
 		MCDragDropSetSource(t_candidate);
 
@@ -1695,16 +600,22 @@ void MCDispatch::wmdrag(Window w)
 			/* FIXME This is horrible */
 			if (t_candidate->gettype() != CT_WIDGET)
 			{
-				t_candidate.GetAs<MCControl>()->munfocus();
+				MCKeptControl(t_candidate.GetAs<MCControl>())->munfocus();
 			}
 			else
 			{
-				MCwidgeteventmanager->event_munfocus(t_candidate.GetAs<MCWidget>());
+				MCWidgetGetEventManager()->event_munfocus(t_candidate.GetAs<MCWidget>());
 			}
-			t_candidate->getcard()->ungrab();
+
+			// (A handler of mouseRelease may delete it. What it had to drag still is)
+			if (t_candidate)
+				t_candidate->getcard()->ungrab();
 		}
-		t_candidate->getstack()->resetcursor(True);
-		t_candidate -> getstack() -> munfocus();
+		if (t_candidate)
+		{
+			t_candidate->getstack()->resetcursor(True);
+			t_candidate -> getstack() -> munfocus();
+		}
 		
         // Ensure all of the data placed onto the drag board has been passed to
         // the OS' drag board.
@@ -1716,8 +627,13 @@ void MCDispatch::wmdrag(Window w)
         // source got no dragEnd.
         MCDragDropSetDestination(nil);
 
-        // Begin the drag-drop modal loop
-		MCDragDropSetAction(MCscreen -> dodragdrop(w, t_options . allowed_actions, t_image, t_image != NULL ? &t_options . image_offset : NULL));
+        // Begin the drag-drop modal loop. (Not without the window that it comes from: a
+        // handler of mouseRelease may close it)
+		MCImage *t_image = t_image_object . IsValid() ? t_image_object . GetAs<MCImage>() : NULL;
+		if (findstackd(w) != NULL)
+			MCDragDropSetAction(MCscreen -> dodragdrop(w, t_options . allowed_actions, t_image, t_image != NULL ? &t_options . image_offset : NULL));
+		else
+			MCDragDropSetAction(DRAG_ACTION_NONE);
 
         // Perform the drop operation.
 		dodrop(true);
@@ -1743,8 +659,10 @@ void MCDispatch::wmdrag(Window w)
 
 void MCDispatch::wmdown_stack(MCStack *target, uint2 which)
 {
-	if (menu != NULL)
-		menu -> mdown(which);
+	MCObject *t_menu = getmenu();
+	MCObjectKeeper t_keeper(t_menu);
+	if (t_menu != nil)
+		t_menu -> mdown(which);
 	else
 	{
 		if (!isdragsource())
@@ -1768,8 +686,10 @@ void MCDispatch::wmdown(Window w, uint2 which)
 
 void MCDispatch::wmup_stack(MCStack *target, uint2 which)
 {
-	if (menu != NULL)
-		menu->mup(which, false);
+	MCObject *t_menu = getmenu();
+	MCObjectKeeper t_keeper(t_menu);
+	if (t_menu != nil)
+		t_menu->mup(which, false);
 	else
 	{
 		if (target != NULL)
@@ -1785,8 +705,10 @@ void MCDispatch::wmup(Window w, uint2 which)
 
 void MCDispatch::wdoubledown(Window w, uint2 which)
 {
-	if (menu != NULL)
-		menu->doubledown(which);
+	MCObject *t_menu = getmenu();
+	MCObjectKeeper t_keeper(t_menu);
+	if (t_menu != nil)
+		t_menu->doubledown(which);
 	else
 	{
 		MCStack *target = findstackd(w);
@@ -1797,8 +719,10 @@ void MCDispatch::wdoubledown(Window w, uint2 which)
 
 void MCDispatch::wdoubleup(Window w, uint2 which)
 {
-	if (menu != NULL)
-		menu->doubleup(which);
+	MCObject *t_menu = getmenu();
+	MCObjectKeeper t_keeper(t_menu);
+	if (t_menu != nil)
+		t_menu->doubleup(which);
 	else
 	{
 		MCStack *target = findstackd(w);
@@ -1894,10 +818,6 @@ MCDragAction MCDispatch::wmdragdrop(Window w)
 	return t_drag_action;
 }
 
-void MCDispatch::property(Window w, Atom atom)
-{
-}
-
 void MCDispatch::wreshape(Window p_window, const MCRectangle *p_rect)
 {
 	MCStack *t_stack;
@@ -1940,52 +860,19 @@ void MCDispatch::redraw(Window w, MCRegionRef p_dirty_region)
 
 MCFontlist *MCDispatch::getfontlist()
 {
-	/* There's lots of code in the engine that immediately
-	 * dereferences the result of getfontlist().  So, *require* it to
-	 * return valid font list, by loading a font if necessary. */
-	if (nil == fonts)
-	{
-		MCFontRef t_font;
-		bool t_success =
-			MCPlatformGetControlThemePropFont(kMCPlatformControlTypeGeneric,
-			                                  kMCPlatformControlPartNone,
-			                                  kMCPlatformControlStateNormal,
-			                                  kMCPlatformThemePropertyTextFont,
-			                                  t_font);
-		MCAssert(t_success); /* Can't proceed if this fails */
-	}
-
-	MCAssert(nil != fonts);
+	if (fonts == nil)
+		fonts = new (nothrow) MCFontlist(MCSystemFonts::open());
 	return fonts;
 }
 
-MCFontStruct *MCDispatch::loadfont(MCNameRef fname, uint2 &size, uint2 style, Boolean printer)
+MCFontStruct *MCDispatch::loadfont(MCNameRef fname, uint2 size, uint2 style, Boolean printer)
 {
-#if defined(_LINUX_DESKTOP)
-	if (fonts == NULL)
-		fonts = MCFontlistCreateNew();
-    //	if (fonts == NULL)
-    //		fonts = MCFontlistCreateOld();
-#elif defined(_LINUX_SERVER)
-	// MM-2013-09-13: [[ RefactorGraphics ]] Server font support.
-	if (fonts == NULL)
-		fonts = MCFontlistCreateNew();
-#else
-	if (fonts == nil)
-		fonts = new (nothrow) MCFontlist;
-#endif
-	return fonts->getfont(fname, size, style, printer);
+	return getfontlist() -> getfont(fname, size, style, printer);
 }
 
 MCFontStruct *MCDispatch::loadfontwithhandle(MCSysFontHandle p_handle, MCNameRef p_name)
 {
-#if defined(_MACOSX) || defined (_MAC_SERVER)
-    if (fonts == nil)
-        fonts = new (nothrow) MCFontlist;
-    return fonts->getfontbyhandle(p_handle, p_name);
-#else
-    return NULL;
-#endif
+	return getfontlist() -> getfontbyhandle(p_handle, p_name);
 }
 
 MCStack *MCDispatch::findstackname(MCNameRef p_name)
@@ -2023,7 +910,7 @@ MCStack *MCDispatch::findstackname(MCNameRef p_name)
 	{
 		MCAutoStringRef t_name;
 		/* UNCHECKED */ MCStringMutableCopy(MCNameGetString(p_name), &t_name);
-		/* UNCHECKED */ MCStringLowercase(*t_name, kMCBasicLocale);
+		/* UNCHECKED */ MCStringLowercase(*t_name, kMCLocaleBasic);
 		
 		// Remove all special characters from the input string
 		// TODO: what about other 'special' chars added by unicode?
@@ -2227,15 +1114,17 @@ check:
         uindex_t t_second_colon;
         if (MCStringFirstIndexOfChar(MCNameGetString(p_name), ':', t_colon, kMCCompareExact, t_second_colon))
 		{
-            MCExecContext default_ctxt(MCdefaultstackptr, nil, nil);
-            MCExecContext *ctxt = MCECptr == NULL ? &default_ctxt : MCECptr;
+            MCExecContext default_ctxt(MCDefaultStackGet(), nil, nil);
+            MCExecContext *ctxt = MCScriptCaller::Get();
+            if (ctxt == nil)
+                ctxt = &default_ctxt;
             default_ctxt . SetTheResultToEmpty();
 
             MCAutoValueRef t_output;
             MCU_geturl(*ctxt, MCNameGetString(p_name), &t_output);
             // SN-2014-05-09 [[ Bug 12409 ]] Fields in LC 7 fail to display binfile url imagesource
             // isempty is not what we want to use, since it returns false for a cleared result
-			if (MCresult->isclear() || MCresult->isempty())
+			if (MCScriptResultIsClear() || MCScriptResultIsEmpty())
             {
                 MCAutoDataRef t_data;
 
@@ -2294,22 +1183,23 @@ Boolean MCDispatch::ismainstack(MCStack *sptr)
 
 void MCDispatch::addmenu(MCObject *target)
 {
-	menu = target;
+	menu = target->GetHandle();
 	target->getcard()->ungrab();
 }
 
 void MCDispatch::removemenu()
 {
 	//  menu->getstack()->mfocus(MCInputGetMouseX(), MCInputGetMouseY()); //disrupts card kfocus
-	menu = NULL;
+	menu = nil;
 }
 
 void MCDispatch::closemenus()
 {
-	if (menu != NULL)
+	MCObject *t_menu = getmenu();
+	if (t_menu != nil)
 	{
-		MCObject *t_menu = menu;
-		menu->closemenu(True, True);
+		MCObjectKeeper t_keeper(t_menu);
+		t_menu->closemenu(True, True);
 		
 		// Closing the menu of a button leaves that the menu object while a
 		// message about its menu is on its way, as scripts ask for the
@@ -2446,6 +1336,9 @@ bool MCDispatch::dopaste(MCObject*& r_objptr, bool p_explicit)
 
 		if (t_paragraphs != NULL)
 		{
+			// (A handler of undoChanged may delete the field)
+			MCObjectKeeper t_keeper(t_field);
+
 			// MW-2012-02-16: [[ Bug ]] Bracket any actions that result in
 			//   textChanged message by a lock screen pair.
 			MCRedrawLockScreen();
@@ -2485,7 +1378,7 @@ bool MCDispatch::dopaste(MCObject*& r_objptr, bool p_explicit)
 		return false;
 	}
 	
-	if (MCdefaultstackptr && (p_explicit || MCdefaultstackptr -> gettool(MCdefaultstackptr) == T_POINTER))
+	if (MCDefaultStackGet() != nil && (p_explicit || MCDefaultStackGet() -> gettool(MCDefaultStackGet()) == T_POINTER))
 	{
 		MCObject *t_objects;
 		t_objects = NULL;
@@ -2501,7 +1394,7 @@ bool MCDispatch::dopaste(MCObject*& r_objptr, bool p_explicit)
 		{
 			MCAutoDataRef t_data;
 			if (MCClipboard::GetSystemClipboard()->CopyAsLiveCodeObjects(&t_data))
-				t_objects = MCObject::unpickle(*t_data, MCdefaultstackptr);
+				t_objects = MCObject::unpickle(*t_data, MCDefaultStackGet());
 		}
         // What about image data (limited to the formats LiveCode can understand
         // natively)?
@@ -2524,25 +1417,38 @@ bool MCDispatch::dopaste(MCObject*& r_objptr, bool p_explicit)
 
 		if (t_objects != NULL)
 		{
-			MCselected -> clear(False);
-			MCselected -> lockclear();
+			MCSelectedObjectsClear(false);
+			MCSelectedObjectsSetKept(true);
 
+			// (A handler of the messages about one may delete it, or those before)
+			MCObjectHandle t_pasted;
 			while(t_objects != NULL)
 			{
 				MCObject *t_object;
 				t_object = t_objects -> remove(t_objects);
-				t_object -> paste();
 
-				// OK-2009-04-02: [[Bug 7881]] - Parentscripts broken by cut and pasting object
-				t_object -> resolveparentscript();
+				// OXT-Beyond: a handler of the messages about it may delete it, or
+				// its card. Then it goes as all that is deleted does.
+				bool t_has_no_owner;
+				{
+					MCObjectKeeper t_keeper(t_object);
+					t_object -> paste();
 
-				if (t_object -> getparent() == NULL)
+					// OK-2009-04-02: [[Bug 7881]] - Parentscripts broken by cut and pasting object
+					if (!t_object -> isdeleted())
+						t_object -> resolveparentscript();
+
+					t_has_no_owner = !t_object -> isdeleted() && t_object -> getparent() == NULL;
+					if (!t_object -> isdeleted() && !t_has_no_owner)
+						t_pasted = t_object;
+				}
+
+				if (t_has_no_owner)
 					delete t_object;
-				else
-					r_objptr = t_object;
 			}
 
-			MCselected -> unlockclear();
+			MCSelectedObjectsSetKept(false);
+			r_objptr = t_pasted . IsValid() ? t_pasted . Get() : nil;
 	
 			return true;
 		}
@@ -2576,7 +1482,7 @@ void MCDispatch::dodrop(bool p_source)
         
 #ifdef WIDGETS_HANDLE_DND
         if (t_source->gettype() == CT_WIDGET)
-            MCwidgeteventmanager->event_dnd_end(t_source.GetAs<MCWidget>());
+            MCWidgetGetEventManager()->event_dnd_end(t_source.GetAs<MCWidget>());
         else
 #endif
             t_source -> message(MCM_drag_end);
@@ -2661,8 +1567,8 @@ void MCDispatch::dodrop(bool p_source)
 				if (t_paragraphs != nil)
 				{
 					t_drop_field -> movetext(t_paragraphs, t_start_index);
-					Ustruct *us = MCundos->getstate();
-					if (us != NULL && us->type == UT_MOVE_TEXT && t_drop_field)
+					Ustruct *us = t_drop_field ? MCUndoGetState(t_drop_field) : nil;
+					if (us != nil && us->type == UT_MOVE_TEXT)
 						t_drop_field->seltext(us -> ud.text.index, us -> ud.text.index + us->ud.text.newchars, False, True);
 				}
 			}
@@ -2673,8 +1579,8 @@ void MCDispatch::dodrop(bool p_source)
 				if (t_drop_field)
 					t_drop_field -> pastetext(MCClipboard::GetSystemDragboard()->CopyAsParagraphs(t_drop_field), true);
 
-				Ustruct *us = MCundos->getstate();
-				if (us != NULL && us->type == UT_TYPE_TEXT && t_drop_field)
+				Ustruct *us = t_drop_field ? MCUndoGetState(t_drop_field) : nil;
+				if (us != nil && us->type == UT_TYPE_TEXT)
 					t_drop_field->seltext(t_start_index, t_start_index + us->ud.text.newchars, False, True);
 			}
 
@@ -2704,7 +1610,7 @@ void MCDispatch::dodrop(bool p_source)
 #ifdef WIDGETS_HANDLE_DND
         if (t_destination->gettype() == CT_WIDGET)
         {
-            MCwidgeteventmanager->event_dnd_drop(t_destination.GetAs<MCWidget>());
+            MCWidgetGetEventManager()->event_dnd_drop(t_destination.GetAs<MCWidget>());
             t_auto_drop = false;
         }
         else
@@ -2733,8 +1639,8 @@ void MCDispatch::dodrop(bool p_source)
 		if (t_drop_field)
 			t_drop_field -> pastetext(MCClipboard::GetSystemDragboard()->CopyAsParagraphs(t_drop_field), true);
 
-		Ustruct *us = MCundos->getstate();
-		if (us != NULL && us->type == UT_TYPE_TEXT && t_drop_field)
+		Ustruct *us = t_drop_field ? MCUndoGetState(t_drop_field) : nil;
+		if (us != nil && us->type == UT_TYPE_TEXT)
 			t_drop_field->seltext(t_start_index, t_start_index + us->ud.text.newchars, False, True);
 		finish_drop_on_field();
 		
@@ -2757,7 +1663,7 @@ void MCDispatch::dodrop(bool p_source)
 #ifdef WIDGETS_HANDLE_DND
         if (t_source->gettype() == CT_WIDGET)
         {
-            MCwidgeteventmanager->event_dnd_end(t_source.GetAs<MCWidget>());
+            MCWidgetGetEventManager()->event_dnd_end(t_source.GetAs<MCWidget>());
             t_auto_end = false;
         }
         else
@@ -2825,13 +1731,6 @@ void MCDispatch::changehome(MCStack *stack)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#ifdef _WINDOWS_DESKTOP
-void MCDispatch::freeprinterfonts()
-{
-	fonts->freeprinterfonts();
-}
-#endif
-
 void MCDispatch::flushfonts(void)
 {
 	delete fonts;
@@ -2848,98 +1747,6 @@ void MCDispatch::flushfonts(void)
 	// the cache costs only measuring again. tools/ci/fontfile_check.py
 	MCGraphicsCompact();
 }
-
-MCFontlist *MCFontlistGetCurrent(void)
-{
-	return MCdispatcher -> getfontlist();
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-bool MCDispatch::GetColor(MCExecContext& ctxt, Properties which, bool effective, MCInterfaceNamedColor& r_color)
-{
-    // SN-2014-12-05: [[ Bug 14154 ]] Added forgotten properties
-    if (which == P_FORE_COLOR
-            || which ==  P_BORDER_COLOR
-            || which == P_TOP_COLOR
-            || which == P_BOTTOM_COLOR
-            || which == P_SHADOW_COLOR
-            || which == P_FOCUS_COLOR)
-        GetDefaultForeColor(ctxt, r_color);
-    else if (which == P_BACK_COLOR
-             || which == P_HILITE_COLOR)
-        GetDefaultBackColor(ctxt, r_color);
-    else
-        r_color . name = MCValueRetain(kMCEmptyString);
-    
-    return true;
-}
-
-void MCDispatch::GetDefaultTextFont(MCExecContext& ctxt, MCStringRef& r_font)
-{
-	if (MCStringCreateWithCString(DEFAULT_TEXT_FONT, r_font))
-		return;
-
-	ctxt . Throw();
-}
-
-void MCDispatch::GetDefaultTextSize(MCExecContext& ctxt, uinteger_t& r_size)
-{
-	r_size = DEFAULT_TEXT_SIZE;
-}
-
-void MCDispatch::GetDefaultTextStyle(MCExecContext& ctxt, MCInterfaceTextStyle& r_style)
-{
-	r_style . style = FA_DEFAULT_STYLE;
-}
-
-void MCDispatch::GetDefaultTextAlign(MCExecContext& ctxt, intenum_t& r_align)
-{
-    r_align = F_ALIGN_LEFT;
-}
-
-void MCDispatch::GetDefaultTextHeight(MCExecContext& ctxt, uinteger_t& r_height)
-{
-    r_height = heightfromsize(DEFAULT_TEXT_SIZE);
-}
-
-void MCDispatch::GetDefaultForePixel(MCExecContext& ctxt, uinteger_t& r_pixel)
-{
-    r_pixel = MCColorGetPixel(MCscreen->black_pixel) & 0xFFFFFF;
-}
-
-void MCDispatch::GetDefaultBackPixel(MCExecContext& ctxt, uinteger_t& r_pixel)
-{
-    r_pixel = MCColorGetPixel(MCscreen->background_pixel) & 0xFFFFFF;
-}
-
-void MCDispatch::GetDefaultTopPixel(MCExecContext& ctxt, uinteger_t& r_pixel)
-{
-    r_pixel = MCColorGetPixel(MCscreen->white_pixel) & 0xFFFFFF;
-}
-
-void MCDispatch::GetDefaultForeColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
-{
-    if (MCStringCreateWithCString("black", r_color . name))
-        return;
-    
-    ctxt . Throw();
-}
-
-void MCDispatch::GetDefaultBackColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
-{
-    if (MCStringCreateWithCString("white", r_color . name))
-        return;
-    
-    ctxt . Throw();
-}
-
-void MCDispatch::GetDefaultPattern(MCExecContext& ctxt, uinteger_t*& r_pattern)
-{
-    r_pattern = nil;
-}
-
-////////////////////////////////////////////////////////////////////////////////
 
 // AL-2015-02-10: [[ Standalone Inclusions ]] Add functions to fetch relative paths present
 //  in the resource mapping array of MCdispatcher.
@@ -3002,22 +1809,3 @@ bool MCDispatch::recomputefonts(MCFontRef, bool p_force)
     
     return true;
 }
-
-////////////////////////////////////////////////////////////////////////////////
-
-void MCDispatch::resolveparentscripts()
-{
-    if (stacks != NULL)
-    {
-        MCStack* t_stack = stacks;
-        do
-        {
-            if (t_stack -> getextendedstate(ECS_USES_PARENTSCRIPTS))
-                t_stack -> resolveparentscripts();
-            
-            t_stack = t_stack->next();
-        }
-        while(t_stack != stacks);
-    }
-}
-

@@ -125,6 +125,42 @@ on TestFileThatIsNotThere
    TestAssertIs "nothing was made", files(sFolder), empty
 end TestFileThatIsNotThere
 
+-- What a URL of a file sets is its own: nothing is left of the result of the
+-- command before it
+on TestResultOfTheCommandBefore
+   local tPath, tNone
+   put sFolder & "/a.txt" into tPath
+   put sFolder & "/none/a.txt" into tNone
+   repeat for each item tScheme in "file:,binfile:"
+      delete file tNone
+      TestAssertIs "there is a result", the result, "can't delete that file"
+      put "one" into url (tScheme & tPath)
+      TestAssertIs tScheme && "written", the result, empty
+      delete file tNone
+      get url (tScheme & tPath)
+      TestAssertIs tScheme && "read", it & "," & the result, "one,"
+      delete file tNone
+      put "two" after url (tScheme & tPath)
+      TestAssertIs tScheme && "written after", the result, empty
+      TestAssertIs tScheme && "has both", __Get(tScheme & tPath), "onetwo"
+      put "x" into url (tScheme & tNone)
+      TestAssertIs tScheme && "not written", the result, "can't open file"
+      get url (tScheme & tPath)
+      TestAssertIs tScheme && "read after that", it & "," & the result, "onetwo,"
+      get url (tScheme & tNone)
+      TestAssertIs tScheme && "not read", it & "," & the result, ",can't open file"
+      put "one" into url (tScheme & tPath)
+      TestAssertIs tScheme && "written after that", the result, empty
+
+      -- To write after a file that is not there makes it
+      delete file tPath
+      put "new" after url (tScheme & tPath)
+      TestAssertIs tScheme && "written after no file", the result, empty
+      TestAssertIs tScheme && "made it", __Get(tScheme & tPath), "new"
+      delete file tPath
+   end repeat
+end TestResultOfTheCommandBefore
+
 on TestOpenMakesTheFile
    local tMode
    repeat for each item tMode in "write,append,update"

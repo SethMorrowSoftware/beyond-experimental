@@ -27,6 +27,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "card.h"
 #include "globals.h"
+#include "scriptresult.h"
+#include "currentstacks.h"
+#include "lockmessages.h"
 #include "interface-settings.h"
 
 #include "stack.h"
@@ -187,7 +190,7 @@ bool MCPrinter::ChoosePrinter(bool p_window_modal, MCStringRef &r_result)
 void MCPrinter::SetDeviceName(MCStringRef p_name)
 {
 	if (!DoReset(p_name))
-		MCresult -> sets("unknown printer");
+		MCScriptResultSet("unknown printer");
 }
 
 bool MCPrinter::CopyDeviceName(MCStringRef& r_name)
@@ -201,7 +204,7 @@ void MCPrinter::SetDeviceSettings(MCDataRef p_settings)
 		DoReset(kMCEmptyString);
 	else if (!DoResetSettings(p_settings))
 	{
-		MCresult -> sets("unknown printer");
+		MCScriptResultSet("unknown printer");
 		return;
 	}
 }
@@ -429,7 +432,7 @@ void MCPrinter::Open(bool p_cancelled)
 				MCAutoStringRef t_job_name;
 				// OXT-Beyond: also when a script has emptied the printTitle
 				if (GetJobName() == nil || MCStringIsEmpty(GetJobName()))
-					t_job_name = MCdefaultstackptr -> gettitletext();
+					t_job_name = MCDefaultStackGet() -> gettitletext();
 				else
 					t_job_name = GetJobName();
 
@@ -571,8 +574,8 @@ void MCPrinter::LayoutCardSequence(MCStack *p_stack, uint32_t p_number_cards, co
 		if (p_src_rect == NULL)
 		{
 			t_src_rect = t_current_card -> getrect();
-			t_src_rect . y += MCdefaultstackptr -> getscroll();
-			t_src_rect . height -= MCdefaultstackptr -> getscroll();
+			t_src_rect . y += MCDefaultStackGet() -> getscroll();
+			t_src_rect . height -= MCDefaultStackGet() -> getscroll();
 		}
 		else
 			t_src_rect = *p_src_rect;
@@ -593,8 +596,8 @@ void MCPrinter::LayoutCard(MCCard *p_card, const MCRectangle *p_rect)
 	if (p_rect == NULL)
 	{
 		t_rect = p_card -> getrect();
-		t_rect . y += MCdefaultstackptr -> getscroll();
-		t_rect . height -= MCdefaultstackptr -> getscroll();
+		t_rect . y += MCDefaultStackGet() -> getscroll();
+		t_rect . height -= MCDefaultStackGet() -> getscroll();
 	}
 	else
 		t_rect = *p_rect;
@@ -664,11 +667,8 @@ void MCPrinter::DoLayout(MCCard *p_first_card, uint32_t p_number_of_cards, const
 		MCCard *t_old_card;
 		t_old_card = t_card_owner -> getcard(0);
 		
-		Boolean t_old_lock;
-		t_old_lock = MClockmessages;
-		
 		// Lock messages, as we do not want any opencard messages etc. to be sent when cycling cards.
-		MClockmessages = True;
+		MCMessagesLocked t_locked;
 		
 		uint32_t t_number_cards_left;
 		t_number_cards_left = p_number_of_cards;
@@ -703,7 +703,6 @@ void MCPrinter::DoLayout(MCCard *p_first_card, uint32_t p_number_of_cards, const
 
 		// Reset old state.
 		t_card_owner -> setcard(t_old_card, False, False);
-		MClockmessages = t_old_lock;
 	}
 }
 
@@ -712,18 +711,15 @@ void MCPrinter::DoPrint(MCCard *p_card, const MCRectangle& p_src, const MCRectan
 {
 	if (m_loop_nesting > 0 && m_loop_status == STATUS_READY && (m_job_range_count <= 0 || MCU_disjointrangecontains(m_job_ranges, m_job_range_count, m_loop_page)))
 	{
-		MCContext *t_context;
+		MCContext *t_context = nil;
 
 		// MW-2010-10-04: [[ Bug 9031 ]] Make sure we set the card appropriately if required.
 		MCCard *t_old_card;
 		t_old_card = p_card -> getstack() -> getcard(0);
 		if (t_old_card != p_card)
 		{
-			Boolean t_old_lock;
-			t_old_lock = MClockmessages;
-			MClockmessages = True;
+			MCMessagesLocked t_locked;
 			p_card -> getstack() -> setcard(p_card, False, False);
-			MClockmessages = t_old_lock;
 		}
 
 		// We need to convert rectangle to printer rects here.
@@ -739,7 +735,11 @@ void MCPrinter::DoPrint(MCCard *p_card, const MCRectangle& p_src, const MCRectan
 		t_dst_printer_rect . right = p_dst . x + p_dst . width;
 		t_dst_printer_rect . bottom = p_dst . y + p_dst . height;
 
-		SetStatusFromResult(m_device -> Begin(t_src_printer_rect, t_dst_printer_rect, t_context));
+		// (Nothing is drawn when a handler of a widget that the card has just opened
+		// has ended the job)
+		if (m_loop_nesting > 0 && m_loop_status == STATUS_READY)
+			SetStatusFromResult(m_device -> Begin(t_src_printer_rect, t_dst_printer_rect, t_context));
+		bool t_begun = m_loop_nesting > 0 && m_loop_status == STATUS_READY;
         
         // SN-2014-08-25: [[ Bug 13187 ]] The players' syncbuffering relocated
         MCPlayer::SyncPlayers(p_card->getstack(), t_context);
@@ -748,7 +748,7 @@ void MCPrinter::DoPrint(MCCard *p_card, const MCRectangle& p_src, const MCRectan
 #endif
         
 		// Draw the card into the context.
-		if (m_loop_status == STATUS_READY)
+		if (t_begun)
 		{
 			// OXT-Beyond: a page is drawn in the light appearance, whatever
 			// the system's is, as LiveCode's are on Windows (it has no dark
@@ -772,11 +772,8 @@ void MCPrinter::DoPrint(MCCard *p_card, const MCRectangle& p_src, const MCRectan
 		// MW-2010-10-04: [[ Bug 9031 ]] Make sure we reset the card to its previous value if changed.
 		if (t_old_card != p_card)
 		{
-			Boolean t_old_lock;
-			t_old_lock = MClockmessages;
-			MClockmessages = True;
+			MCMessagesLocked t_locked;
 			p_card -> getstack() -> setcard(t_old_card, False, False);
-			MClockmessages = t_old_lock;
 		}
 	}
 }
@@ -927,10 +924,8 @@ void MCPrinter::SetStatusFromResult(MCPrinterResult p_result)
 		case PRINTER_RESULT_SUCCESS:
 		break;
 	
+		// OXT-Beyond: (after a failure there is no device either)
 		case PRINTER_RESULT_FAILURE:
-			assert(false);
-		break;
-		
 		case PRINTER_RESULT_ERROR:
 			SetStatus(STATUS_ERROR, MCSTR("printing failed"));
 		break;
@@ -956,15 +951,15 @@ void MCPrinter::SetResult(void)
 	switch (m_loop_status)
 	{
 	case STATUS_READY:
-		MCresult -> clear();
+		MCScriptResultClear();
 	break;
 	
 	case STATUS_CANCELLED:
-		MCresult -> sets(MCcancelstring);
+		MCScriptResultSet(MCcancelstring);
 	break;
 	
 	case STATUS_ERROR:
-		MCresult -> copysvalue(m_loop_error);
+		MCScriptResultSet(m_loop_error);
 	break;
 	
 	default:

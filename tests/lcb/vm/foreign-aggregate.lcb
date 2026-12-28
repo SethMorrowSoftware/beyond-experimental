@@ -48,4 +48,100 @@ public handler TestForeignAggregateNullPointerRoundTrip()
 		tList[1] is kAggregateWithNullPointer[1]
 end handler
 
+-- A type that is not public has no name. A value of it that a list was put
+-- into, or that a C function gave, ended the engine.
+foreign type PrivatePair binds to "MCAggregateTypeInfo:EE"
+
+foreign handler CDivide(in pNumber as CInt, in pBy as CInt) returns PrivatePair binds to "div"
+foreign handler CFill(out rPair as PrivatePair, in pByte as CInt, in pSize as UIntSize) returns Pointer binds to "memset"
+-- (On Windows, as in foreign-invoke.lcb)
+foreign handler MsvcrtDivide(in pNumber as CInt, in pBy as CInt) returns PrivatePair binds to "msvcrt>div"
+foreign handler MsvcrtFill(out rPair as PrivatePair, in pByte as CInt, in pSize as UIntSize) returns Pointer binds to "msvcrt>memset"
+
+private handler TestPair(in pDescription as String, in pPair as PrivatePair, in pFirst as Integer, in pSecond as Integer)
+	variable tList as List
+	put pPair into tList
+	test pDescription when tList[1] is pFirst and tList[2] is pSecond
+end handler
+
+public handler TestForeignAggregate_PrivateType()
+	variable tPair as PrivatePair
+	put [7, -2] into tPair
+	TestPair("a list is put into a structure of a private type", tPair, 7, -2)
+
+	unsafe
+		if the operating system is "windows" then
+			put MsvcrtDivide(17, 5) into tPair
+		else
+			put CDivide(17, 5) into tPair
+		end if
+	end unsafe
+	TestPair("a function gives a structure of a private type", tPair, 3, 2)
+
+	unsafe
+		if the operating system is "windows" then
+			MsvcrtFill(tPair, 0, 8)
+		else
+			CFill(tPair, 0, 8)
+		end if
+	end unsafe
+	TestPair("a function fills a structure of a private type", tPair, 0, 0)
+end handler
+
+-- C fills up a structure to a multiple of what its longest number asks for,
+-- so that one that ends in a short number has some bytes behind it. The
+-- numbers of such a structure came to a function that takes one in other
+-- places than it looks in.
+foreign type IntAndShort binds to "MCAggregateTypeInfo:ED"
+foreign type RealAndInt binds to "MCAggregateTypeInfo:NE"
+
+foreign handler CAbsoluteOfFirst(in pPair as IntAndShort) returns CInt binds to "abs"
+foreign handler CFillPair(out rPair as RealAndInt, in pByte as CInt, in pSize as UIntSize) returns Pointer binds to "memset"
+foreign handler CCopyPair(out rPair as RealAndInt, inout xFrom as RealAndInt, in pSize as UIntSize) returns Pointer binds to "memcpy"
+foreign handler MsvcrtAbsoluteOfFirst(in pPair as IntAndShort) returns CInt binds to "msvcrt>abs"
+foreign handler MsvcrtFillPair(out rPair as RealAndInt, in pByte as CInt, in pSize as UIntSize) returns Pointer binds to "msvcrt>memset"
+foreign handler MsvcrtCopyPair(out rPair as RealAndInt, inout xFrom as RealAndInt, in pSize as UIntSize) returns Pointer binds to "msvcrt>memcpy"
+
+private handler AbsoluteOfFirst(in pPair as any) returns Number
+	unsafe
+		if the operating system is "windows" then
+			return MsvcrtAbsoluteOfFirst(pPair)
+		end if
+		return CAbsoluteOfFirst(pPair)
+	end unsafe
+end handler
+
+public handler TestForeignAggregate_EndsInAShortNumber()
+	test "a list is given for a structure that ends in a short number" when AbsoluteOfFirst([-70000, 3]) is 70000
+
+	variable tPair as IntAndShort
+	put [-7, 3] into tPair
+	test "   and so is such a structure" when AbsoluteOfFirst(tPair) is 7
+
+	-- (a double and an int are 12 bytes, and four are behind them)
+	variable tFrom as RealAndInt
+	variable tReal as RealAndInt
+	variable tList as List
+	put [3.25, -7] into tFrom
+	unsafe
+		if the operating system is "windows" then
+			MsvcrtCopyPair(tReal, tFrom, 12)
+		else
+			CCopyPair(tReal, tFrom, 12)
+		end if
+	end unsafe
+	put tReal into tList
+	test "a function reads one and writes another" when tList[1] is 3.25 and tList[2] is -7
+
+	unsafe
+		if the operating system is "windows" then
+			MsvcrtFillPair(tReal, 0, 12)
+		else
+			CFillPair(tReal, 0, 12)
+		end if
+	end unsafe
+	put tReal into tList
+	test "a function fills one" when tList[1] is 0 and tList[2] is 0
+end handler
+
 end module

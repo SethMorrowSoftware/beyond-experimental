@@ -71,6 +71,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 
 #include "exec.h"
+#include "scriptcontexts.h"
 
 #include "handler.h"
 #include "scriptpt.h"
@@ -88,7 +89,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "license.h"
 #include "stacksecurity.h"
 
-#include "debug.h"
 
 #include "capsule.h"
 
@@ -992,15 +992,12 @@ void MCIdeSign::exec_ctxt(MCExecContext &ctxt)
 
 	if (t_can_sign && !ctxt . HasError())
 	{
-        MCExecContext *t_old_ec;
-        t_old_ec = MCECptr;
-        
-        MCECptr = &ctxt;
-        
 		if (m_platform == PLATFORM_WINDOWS)
+		{
+			// (who sends for the time stamp)
+			MCScriptCaller t_caller(ctxt);
 			MCDeploySignWindows(t_params);
-        
-        MCECptr = t_old_ec;
+		}
 
 		MCDeployError t_error;
 		t_error = MCDeployCatch();
@@ -1265,7 +1262,11 @@ void MCIdeDmgBuild::exec_ctxt(MCExecContext& ctxt)
 		t_params . item_count = t_items . Size();
 		t_params . output = *temp;
 		if (!MCDeployDmgBuild(t_params))
+		{
+			// (or the next command here would give this error)
+			MCDeployCatch();
 			ctxt . Throw();
+		}
 	}
 
 	////////
@@ -1327,10 +1328,15 @@ void MCIdeExtract::exec_ctxt(MCExecContext& ctxt)
     {
         MCAutoStringRef t_string;
         /* UNCHECKED */ MCStringCreateWithNativeChars((const char_t*)t_data, t_data_size, &t_string);
+        MCMemoryDeallocate(t_data);
         ctxt . SetItToValue(*t_string);
     }
     else
+    {
+        // Nothing in it is the answer. The error would be the next command's
+        MCDeployCatch();
         ctxt . SetItToEmpty();
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////

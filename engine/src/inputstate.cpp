@@ -35,6 +35,7 @@ struct MCInputState
 	MCStackHandle click_stack;
 	int2 click_x = 0;
 	int2 click_y = 0;
+	bool triple_click = false;
 
 	uint2 buttons = 0;
 	uint2 modifiers = 0;
@@ -102,6 +103,16 @@ void MCInputSetClickLoc(int2 p_x, int2 p_y)
 {
 	s_input . click_x = p_x;
 	s_input . click_y = p_y;
+}
+
+bool MCInputIsTripleClick(void)
+{
+	return s_input . triple_click;
+}
+
+void MCInputSetTripleClick(bool p_triple)
+{
+	s_input . triple_click = p_triple;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -21,23 +25,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 
-#include "uidc.h"
-
-#include "hndlrlst.h"
-#include "handler.h"
 #include "scriptpt.h"
 #include "statemnt.h"
-#include "object.h"
-#include "chunk.h"
 #include "param.h"
-#include "mcerror.h"
-#include "debug.h"
-#include "util.h"
-#include "parentscript.h"
-
-#include "globals.h"
-
-#include "redraw.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -77,95 +67,36 @@ uint4 MCStatement::countlines(MCStatement *stmp)
 	return count;
 }
 
+// OXT-Beyond: Statements that are in one which is being deleted (in an "if", a "try") wait
+//   here until it is gone, and are not deleted by it: a script can have more of them in
+//   each other than there is room for on the stack.
+static MCStatement *s_waiting_statements = nil;
+static bool s_deleting_statements = false;
+
 void MCStatement::deletestatements(MCStatement *start)
 {
-	MCStatement *stmp;
-	while (start != NULL)
-	{
-		stmp = start;
-		start = start->getnext();
-		delete stmp;
-	}
-}
+	if (start == nil)
+		return;
 
-void MCStatement::deletetargets(MCChunk **targets)
-{
-	MCChunk *t1ptr = *targets;
-	*targets = NULL;
-	while (t1ptr != NULL)
+	if (s_deleting_statements)
 	{
-		MCChunk *t2ptr = t1ptr;
-		t1ptr = t1ptr->next;
-		delete t2ptr;
+		MCStatement *t_last = start;
+		while (t_last -> next != nil)
+			t_last = t_last -> next;
+		t_last -> next = s_waiting_statements;
+		s_waiting_statements = start;
+		return;
 	}
-}
 
-Parse_stat MCStatement::gettargets(MCScriptPoint &sp, MCChunk **targets,
-                                   Boolean forset)
-{
-	Boolean needchunk = False;
-	MCChunk *pptr = NULL;
-	while (True)
+	s_deleting_statements = true;
+	s_waiting_statements = start;
+	while (s_waiting_statements != nil)
 	{
-		if (sp.skip_token(SP_COMMAND, TT_ELSE, S_UNDEFINED) == PS_NORMAL)
-		{
-			sp.backup();
-			return PS_NORMAL;
-		}
-		Symbol_type type;
-		switch (sp.next(type))
-		{
-		case PS_NORMAL:
-			sp.backup();
-			break;
-		case PS_ERROR:
-			return PS_ERROR;
-		case PS_EOL:
-		case PS_EOF:
-			if (needchunk)
-			{
-				MCperror->add(PE_STATEMENT_BADCHUNK, sp);
-				return PS_ERROR;
-			}
-			return PS_NORMAL;
-		default:
-			sp.backup();
-			return PS_NORMAL;
-		}
-		MCChunk *newptr = new (nothrow) MCChunk(forset);
-		if (newptr->parse(sp, False) != PS_NORMAL)
-		{
-			delete newptr;
-			MCperror->add(PE_STATEMENT_BADCHUNK, sp);
-			return PS_ERROR;
-		}
-		if (pptr == NULL)
-			*targets = pptr = newptr;
-		else
-		{
-			pptr->next = newptr;
-			pptr = pptr->next;
-		}
-		if (sp.skip_token(SP_COMMAND, TT_ELSE, S_UNDEFINED) == PS_NORMAL
-		        || sp.skip_token(SP_FACTOR, TT_TO, PT_TO) == PS_NORMAL)
-		{
-			sp.backup();
-			return PS_NORMAL;
-		}
-		switch (sp.skip_token(SP_FACTOR, TT_BINOP, O_AND))
-		{
-		case PS_NORMAL:
-			break;
-		case PS_EOL:
-		case PS_EOF:
-			return PS_NORMAL;
-		default:
-			MCperror->add(PE_STATEMENT_NOTAND, sp);
-			return PS_ERROR;
-		}
-		needchunk = True;
+		MCStatement *t_statement = s_waiting_statements;
+		s_waiting_statements = t_statement -> next;
+		delete t_statement;
 	}
-	return PS_NORMAL;
+	s_deleting_statements = false;
 }
 
 Parse_stat MCStatement::getparams(MCScriptPoint &sp, MCParameter **params)
@@ -191,7 +122,7 @@ Parse_stat MCStatement::getparams(MCScriptPoint &sp, MCParameter **params)
 		case PS_EOF:
 			if (needparam)
 			{
-				MCperror->add(PE_STATEMENT_BADPARAM, sp);
+				sp.adderror(PE_STATEMENT_BADPARAM);
 				return PS_ERROR;
 			}
 			return PS_NORMAL;
@@ -203,7 +134,7 @@ Parse_stat MCStatement::getparams(MCScriptPoint &sp, MCParameter **params)
 		if (newptr->parse(sp) != PS_NORMAL)
 		{
 			delete newptr;
-			MCperror->add(PE_STATEMENT_BADPARAM, sp);
+			sp.adderror(PE_STATEMENT_BADPARAM);
 			return PS_ERROR;
 		}
 		if (pptr == NULL)
@@ -226,12 +157,12 @@ Parse_stat MCStatement::getparams(MCScriptPoint &sp, MCParameter **params)
 		case PS_EOF:
 			return PS_NORMAL;
 		default:
-			MCperror->add(PE_STATEMENT_NOTSEP, sp);
+			sp.adderror(PE_STATEMENT_NOTSEP);
 			return PS_ERROR;
 		}
 		if (type != ST_SEP)
 		{
-			MCperror->add(PE_STATEMENT_BADSEP, sp);
+			sp.adderror(PE_STATEMENT_BADSEP);
 			return PS_ERROR;
 		}
 		needparam = True;
@@ -248,12 +179,12 @@ Parse_stat MCStatement::getmods(MCScriptPoint &sp, uint2 &mstate)
 	{
 		if (sp.next(type) != PS_NORMAL)
 		{
-			MCperror->add(PE_STATEMENT_NOKEY, sp);
+			sp.adderror(PE_STATEMENT_NOKEY);
 			return PS_ERROR;
 		}
 		if (sp.lookup(SP_FACTOR, te) != PS_NORMAL || te->type != TT_FUNCTION)
 		{
-			MCperror->add(PE_STATEMENT_BADKEY, sp);
+			sp.adderror(PE_STATEMENT_BADKEY);
 			return PS_ERROR;
 		}
 		switch (te->which)
@@ -271,7 +202,7 @@ Parse_stat MCStatement::getmods(MCScriptPoint &sp, uint2 &mstate)
 			mstate |= MS_SHIFT;
 			break;
 		default:
-			MCperror->add(PE_STATEMENT_BADKEY, sp);
+			sp.adderror(PE_STATEMENT_BADKEY);
 			return PS_ERROR;
 		}
 		if (sp.skip_token(SP_COMMAND, TT_ELSE, S_UNDEFINED) == PS_NORMAL)
@@ -287,12 +218,12 @@ Parse_stat MCStatement::getmods(MCScriptPoint &sp, uint2 &mstate)
 		case PS_EOF:
 			return PS_NORMAL;
 		default:
-			MCperror->add(PE_STATEMENT_BADSEP, sp);
+			sp.adderror(PE_STATEMENT_BADSEP);
 			return PS_ERROR;
 		}
 		if (type != ST_SEP)
 		{
-			MCperror->add(PE_STATEMENT_BADSEP, sp);
+			sp.adderror(PE_STATEMENT_BADSEP);
 			return PS_ERROR;
 		}
 	}
@@ -306,8 +237,7 @@ Parse_stat MCStatement::gettime(MCScriptPoint &sp, MCExpression **in,
 	{
 		if (sp.parseexp(False, True, in) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_STATEMENT_BADINEXP, sp);
+			sp.adderror(PE_STATEMENT_BADINEXP);
 			return PS_ERROR;
 		}
 		if (sp.skip_token(SP_FACTOR, TT_FUNCTION, F_MILLISECS) == PS_NORMAL)

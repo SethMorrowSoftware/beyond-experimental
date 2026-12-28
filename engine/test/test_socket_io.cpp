@@ -35,7 +35,9 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 #include "osspec.h"
 
+#include "engine-host.h"
 #include "globals.h"
+#include "scriptresult.h"
 #include "exec.h"
 #include "mcstring.h"
 #include "object.h"
@@ -45,6 +47,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "socket.h"
 #include "socket_events.h"
+#include "socket_list.h"
 #include "sysunxsocketwatch.h"
 #include "system.h"
 #include "uidc.h"
@@ -142,19 +145,19 @@ protected:
 			MCS_preinit();
 		m_old_sigpipe = signal(SIGPIPE, SIG_IGN);
 		m_old_screen = MCscreen;
-		m_old_undos = MCundos;
-		m_old_result = MCresult;
 		m_old_idle = MCM_idle;
 		m_old_closed = MCM_socket_closed;
 		m_old_error = MCM_socket_error;
-		MCundos = new MCUndolist;
-		ASSERT_TRUE(MCVariable::createwithname(MCNAME("result"), MCresult));
+		MCUndoInitialize();
+		ASSERT_TRUE(MCScriptResultInitialize());
 		MCM_idle = MCNAME("idle");
 		MCM_socket_closed = MCNAME("socketClosed");
 		MCM_socket_error = MCNAME("socketError");
 		MCDeletedObjectsSetup();
 		m_screen = new Screen;
-		MCscreen = m_screen;
+		MCScreenReplace(m_screen);
+		m_old_host = MCsockets.GetScriptHost();
+		MCsockets.SetScriptHost(MCEngineGetHost());
 		m_owner = new Owner;
 
 		int t_ends[2];
@@ -174,11 +177,10 @@ protected:
 		delete m_owner;
 		MCDeletedObjectsTeardown();
 		delete m_screen;
-		delete MCresult;
-		delete MCundos;
-		MCscreen = m_old_screen;
-		MCundos = m_old_undos;
-		MCresult = m_old_result;
+		MCScriptResultFinalize();
+		MCUndoFinalize();
+		MCScreenReplace(m_old_screen);
+		MCsockets.SetScriptHost(m_old_host);
 		MCM_idle = m_old_idle;
 		MCM_socket_closed = m_old_closed;
 		MCM_socket_error = m_old_error;
@@ -255,7 +257,7 @@ protected:
 	std::string Read(const char *p_until)
 	{
 		MCExecContext t_context(m_owner, nil, nil);
-		MCresult->clear();
+		MCScriptResultClear();
 		MCAutoDataRef t_data;
 		t_data.Give(MCS_read_socket(m_socket, t_context, 0, p_until, nullptr));
 		return *t_data == nil ? "nothing" : Owner::Text(*t_data);
@@ -267,14 +269,14 @@ protected:
 		std::vector<char_t> t_bytes(p_count, 'x');
 		MCAutoStringRef t_text;
 		EXPECT_TRUE(MCStringCreateWithNativeChars(t_bytes.data(), p_count, &t_text));
-		MCresult->clear();
+		MCScriptResultClear();
 		MCS_write_socket(*t_text, m_socket, m_owner, nullptr);
 		return Result();
 	}
 
 	static std::string Result(void)
 	{
-		return MCresult->isclear() ? "" : Owner::Text(MCresult->getvalueref());
+		return MCScriptResultIsClear() ? "" : Owner::Text(MCScriptResultGet());
 	}
 
 	// The messages that have come since the last time
@@ -297,8 +299,7 @@ protected:
 private:
 	void (*m_old_sigpipe)(int);
 	MCUIDC *m_old_screen;
-	MCUndolist *m_old_undos;
-	MCVariable *m_old_result;
+	MCScriptHost *m_old_host;
 	MCNameRef m_old_idle, m_old_closed, m_old_error;
 };
 

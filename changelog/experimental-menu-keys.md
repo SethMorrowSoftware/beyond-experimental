@@ -1,0 +1,2 @@
+- The shortcut key of a new button works when a button that was deleted had one, too. Sometimes it did nothing (oxt-beyond/beyond-experimental-dev#39)
+- A shortcut key whose handler deletes the field or card that has the keyboard no longer damages the memory, and neither does quitting after a button with a menu was deleted (oxt-beyond/beyond-experimental-dev#39)

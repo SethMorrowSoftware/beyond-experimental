@@ -47,6 +47,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "card.h"
 #include "dispatch.h"
 #include "parentscript.h"
+#include "templateobjects.h"
 #include "hndlrlst.h"
 #include "mode.h"
 #include "license.h"
@@ -1627,7 +1628,12 @@ void MCObject::GetLayer(MCExecContext& ctxt, uint32_t part, MCInterfaceLayer& r_
 
 void MCObject::SetLayer(MCExecContext& ctxt, uint32_t part, const MCInterfaceLayer& p_layer)
 {
-	if (!parent || getcard(part)->relayer((MCControl *)this, p_layer . layer) != ES_NORMAL)
+	// OXT-Beyond: an audio or video clip belongs to a stack and is on no card,
+	//   and to put it into the order of a card's controls ended the engine
+	// (Nor is there a card when a function in the name of the object has deleted it, and
+	// another card shares the object)
+	MCCard *t_card = parent ? getcard(part) : nil;
+	if (t_card == nil || !MCChunkTermIsControl(gettype()) || t_card->relayer((MCControl *)this, p_layer . layer) != ES_NORMAL)
 		ctxt . LegacyThrow(EE_OBJECT_BADRELAYER);
 }
 
@@ -1646,7 +1652,7 @@ void MCObject::GetScript(MCExecContext& ctxt, MCStringRef& r_script)
 	}
 
 	getstack() -> unsecurescript(this);
-	r_script = MCValueRetain(_script);
+	r_script = MCValueRetain(_getscript());
 	getstack() -> securescript(this);
 }
 
@@ -1669,24 +1675,13 @@ void MCObject::SetScript(MCExecContext& ctxt, MCStringRef new_script)
 	//   HyperCard stack (MCExecContext::IsHyperTalkCompatible) such an
 	//   object takes the new script at once, for every message after, while
 	//   the handlers that run go on in the old one, which the object keeps
-	//   until none of them runs (retirehandlers). A behavior's script is
-	//   refused as before, since the objects that use it keep their script
-	//   locals by its handlers, and so is every such script that a script
-	//   of any other stack sets. So is the script of an object with script
-	//   locals while the preserveVariables is true, which carries them into
-	//   the new script (MCHandlerlist::parse) only where it is compiled
-	//   into the object's own list: retirehandlers keeps that list for the
-	//   handlers that run, and the new script, compiled into a new one,
-	//   would start without them. HyperCard had neither
-	if (scriptdepth != 0)
+	//   until none of them runs (MCObjectScript::LeaveHandlers, which says
+	//   where that cannot be). Every such script that a script of any other
+	//   stack sets is refused as before
+	if (getscriptdepth() != 0 && !(ctxt . IsHyperTalkCompatible() && m_script . LeaveHandlers()))
 	{
-		if (!ctxt . IsHyperTalkCompatible() || m_is_parent_script
-		        || (MCEngineScriptSettings() . preserve_variables && hlist != nullptr && hlist -> getnvars() != 0)
-		        || !retirehandlers())
-		{
-			ctxt . LegacyThrow(EE_OBJECT_SCRIPTEXECUTING);
-			return;
-		}
+		ctxt . LegacyThrow(EE_OBJECT_SCRIPTEXECUTING);
+		return;
 	}
 
 	bool t_success;
@@ -1696,13 +1691,7 @@ void MCObject::SetScript(MCExecContext& ctxt, MCStringRef new_script)
 	length = MCStringGetLength(new_script);
 
 	if (MCStringIsEmpty(new_script))
-	{
-		delete hlist;
-		hlist = NULL;
-		MCValueRelease(_script);
-		_script = MCValueRetain(kMCEmptyString);
-		hashandlers = 0;
-	}
+		m_script . Clear();
 	else
 	{
 		MCAutoStringRef t_new_script;
@@ -1719,18 +1708,14 @@ void MCObject::SetScript(MCExecContext& ctxt, MCStringRef new_script)
 		else
 			t_new_script = new_script;
 		
-		MCValueAssign(_script, *t_new_script);
-
-        // IM-2013-05-29: [[ BZ 10916 ]] flag new script as unencrypted
-		m_script_encrypted = false;
+		setscript(*t_new_script);
 		getstack() -> securescript(this);
 		
 		if (t_success)
 		{
 			if (MCModeCanSetObjectScript(obj_id))
 			{ // not template object
-				hashandlers = 0;
-				parsescript(False, True);
+				m_script . Recompile();
 				if (!MCperror->isempty())
 				{
                     MCAutoStringRef t_error;
@@ -1755,11 +1740,10 @@ void MCObject::GetParentScript(MCExecContext& ctxt, MCStringRef& r_parent_script
 {
 	// MW-2008-10-25: Handle the parentScript property when getting
 	// If there is a parent script we return a reference string
-	if (parent_script != nil)
+	MCParentScript *t_parent;
+	t_parent = getparentscript();
+	if (t_parent != nil)
 	{
-		MCParentScript *t_parent;
-		t_parent = parent_script -> GetParent();
-		
         if (t_parent -> GetObjectId() != 0)
         {
             if (MCStringFormat(r_parent_script, "button id %d of stack \"%@\"", t_parent -> GetObjectId(),
@@ -1781,11 +1765,7 @@ void MCObject::GetParentScript(MCExecContext& ctxt, MCStringRef& r_parent_script
 
 void MCObject::SetParentScript(MCExecContext& ctxt, MCStringRef new_parent_script)
 {
-    MCObject *t_current_parent = nil;
-    if (parent_script != nil)
-    {
-        t_current_parent = parent_script -> GetParent() -> GetObject();
-    }
+    MCObject *t_current_parent = m_script . GetBehaviorObject();
     
     // MW-2008-10-25: Add the setting logic for parent scripts. This code is a
 	//   modified version of what goes on in MCChunk::getobj when the final
@@ -1805,9 +1785,7 @@ void MCObject::SetParentScript(MCExecContext& ctxt, MCStringRef new_parent_scrip
             return;
         }
         
-		if (parent_script != NULL)
-			parent_script -> Release();
-		parent_script = NULL;
+		m_script . SetBehavior(nil);
 		return;
 	}
 
@@ -1822,10 +1800,12 @@ void MCObject::SetParentScript(MCExecContext& ctxt, MCStringRef new_parent_scrip
 	// the end of the string - if there is, its an error. Note the errorlock
 	// here - it stops parse errors being pushed onto MCperror.
 	Symbol_type t_next_type;
-	MCerrorlock++;
-	bool t_success = (t_chunk -> parse(sp, False) == PS_NORMAL &&
-	                  sp.next(t_next_type) == PS_EOF);
-	MCerrorlock--;
+	bool t_success;
+	{
+		MCErrorsLocked t_locked;
+		t_success = (t_chunk -> parse(sp, False) == PS_NORMAL &&
+		             sp.next(t_next_type) == PS_EOF);
+	}
 
 	// Now attempt to evaluate the object reference - this will only succeed
     // if the object exists.
@@ -1850,6 +1830,11 @@ void MCObject::SetParentScript(MCExecContext& ctxt, MCStringRef new_parent_scrip
 	if (t_success &&
 		t_object -> gettype() != CT_BUTTON &&
 		t_object -> gettype() != CT_STACK)
+		t_success = false;
+
+	// OXT-Beyond: the templateStack is a stack that nothing can find by its
+	// name, and no other stack holds it (Resolve ended the engine there)
+	if (t_success && t_object == MCTemplatesGetStack())
 		t_success = false;
 	
 	// MW-2013-07-18: [[ Bug 11037 ]] Make sure the object isn't in the hierarchy
@@ -1904,8 +1889,14 @@ void MCObject::SetParentScript(MCExecContext& ctxt, MCStringRef new_parent_scrip
 
 	// MW-2013-05-30: [[ InheritedPscripts ]] Make sure we resolve the the
 	//   parent script as pointing to the object (so Inherit works correctly).
-	if (t_success)
-		t_use -> GetParent() -> Resolve(t_object);
+	// OXT-Beyond: one of the object's own behaviors can have it for its behavior by
+	//   its name alone so far
+	if (t_success && !t_use -> GetParent() -> Resolve(t_object))
+	{
+		t_use -> Release();
+		ctxt . LegacyThrow(EE_PARENTSCRIPT_CYCLICOBJECT);
+		return;
+	}
 	
 	// MW-2013-05-30: [[ InheritedPscripts ]] Next we have to ensure the
 	//   inheritence hierarchy is in place (The inherit call will create
@@ -1916,22 +1907,14 @@ void MCObject::SetParentScript(MCExecContext& ctxt, MCStringRef new_parent_scrip
 	// We have succeeded in creating a new use of an object as a parent
 	// script, so now release the old parent script this object points
 	// to (if any) and install the new one.
-	if (parent_script != NULL)
-		parent_script -> Release();
-
-	parent_script = t_use;
+	m_script . SetBehavior(t_use);
 
 	// MW-2013-05-30: [[ InheritedPscripts ]] Make sure we update all the
 	//   uses of this object if it is being used as a parentScript. This
 	//   is because the inheritence hierarchy has been updated and so the
 	//   super_use chains need to be remade.
-	MCParentScript *t_this_parent;
-	if (getisparentscript())
-	{
-		t_this_parent = MCParentScript::Lookup(this);
-		if (t_success && t_this_parent != nil)
-			t_success = t_this_parent -> Reinherit();
-	}
+	if (t_success && getisparentscript())
+		t_success = MCParentScript::Reinherit(this);
 
 	if (t_success)
 		return;
@@ -1942,15 +1925,22 @@ void MCObject::SetParentScript(MCExecContext& ctxt, MCStringRef new_parent_scrip
 void MCObject::GetNumber(MCExecContext& ctxt, uint32_t part, uinteger_t& r_number)
 {
 	uint2 num;
+	MCCard *t_card = getcard(part);
+	if (t_card == nil)
+	{
+		// (As in GetLayer)
+		ctxt . LegacyThrow(EE_CHUNK_NOCARD);
+		return;
+	}
 	if (getstack() -> hcaddress())
 	{
 		if (parent -> gettype() == CT_CARD)
-			getcard(part) -> count(gettype(), CT_CARD, this, num, True);
+			t_card -> count(gettype(), CT_CARD, this, num, True);
 		else
-			getcard(part) -> count(gettype(), CT_BACKGROUND, this, num, True);
+			t_card -> count(gettype(), CT_BACKGROUND, this, num, True);
 	}
 	else
-		getcard(part) -> count(gettype(), CT_UNDEFINED, this, num, True);
+		t_card -> count(gettype(), CT_UNDEFINED, this, num, True);
 
 	r_number = num;
 }
@@ -3332,8 +3322,8 @@ void MCObject::SetVisible(MCExecContext& ctxt, uint32_t part, bool setting)
             static_cast<MCControl *>(this) -> layer_visibilitychanged(t_old_effective_rect);
 
 			// IM-2016-10-05: [[ Bug 17008 ]] Dirty selection handles when object shown / hidden
-			if (getselected())
-				getcard()->dirtyselection(rect);
+			// OXT-Beyond: (also those of an editMode, and of what is in a group)
+			static_cast<MCControl *>(this) -> dirtyhandles();
 		}
     }
     
@@ -3388,7 +3378,12 @@ void MCObject::SetDisabled(MCExecContext& ctxt, uint32_t part, bool setting)
 	t_dirty = changeflag(setting, F_DISABLED);
 		
 	if (flags & F_DISABLED && state & CS_KFOCUSED)
-		getcard(part)->kunfocus();
+	{
+		MCCard *t_card = getcard(part);
+		if (t_card == nil)
+			t_card = getcard();
+		t_card->kunfocus();
+	}
 
 	if (t_dirty)
 		Redraw();
@@ -3404,9 +3399,9 @@ void MCObject::SetSelected(MCExecContext& ctxt, bool setting)
 	if (setting != ((state & CS_SELECTED) != 0))
 	{
 		if (setting)
-			MCselected->add(this);
+			MCSelectedObjectsAdd(this);
 		else
-			MCselected->remove(this);
+			MCSelectedObjectsRemove(this);
 	}
 }
 
@@ -3527,40 +3522,41 @@ void MCObject::DoGetProperties(MCExecContext& ctxt, uint32_t part, bool p_effect
 		t_success = MCArrayCreateMutable(&t_array);
 	if (t_success)
     {
-		MCerrorlock++;
-		while (tablesize--)
-        {
-            MCAutoValueRef t_value;
-            const char* t_token = table[tablesize].token;
-
-            // MERG-2013-06-24: [[ RevisedPropsProp ]] Treat the short name specially to ensure
-            //   round-tripping. If the name is empty, then return empty for 'name'.
-            if ((Properties)table[tablesize].value == P_SHORT_NAME)
+		{
+			MCErrorsLocked t_locked;
+			while (tablesize--)
             {
-                if (isunnamed())
-                    t_value = MCValueRetain(kMCEmptyString);
-                else
-                    getstringprop(ctxt, part, P_SHORT_NAME, p_effective, (MCStringRef&)&t_value);
-            }
-            else
-                getvariantprop(ctxt, part, (Properties)table[tablesize].value, p_effective, &t_value);
+                MCAutoValueRef t_value;
+                const char* t_token = table[tablesize].token;
 
-            // A property in the table above that this kind of object does
-            // not answer (an EPS has no property table of its own, so its
-            // postScript, pageCount and the rest are not found; a video
-            // clip has no playLoudness) makes getprop return false WITHOUT
-            // throwing, leaving t_value nil. Storing nil crashed the
-            // engine on "the properties of the templateEPS" and of the
-            // templateVideoClip (and of any EPS or video clip), issue 518,
-            // in LiveCode Community 9.6.3 too. Such a key is left out:
-            // there is no value to give, and leaving it out keeps
-            // "set the properties" of the same object able to take the
-            // array back. Every object whose properties were answered
-            // before gets exactly the array it got before.
-            if (!ctxt . HasError() && *t_value != nil)
-                MCArrayStoreValue(*t_array, false, MCNAME(t_token), *t_value);
+                // MERG-2013-06-24: [[ RevisedPropsProp ]] Treat the short name specially to ensure
+                //   round-tripping. If the name is empty, then return empty for 'name'.
+                if ((Properties)table[tablesize].value == P_SHORT_NAME)
+                {
+                    if (isunnamed())
+                        t_value = MCValueRetain(kMCEmptyString);
+                    else
+                        getstringprop(ctxt, part, P_SHORT_NAME, p_effective, (MCStringRef&)&t_value);
+                }
+                else
+                    getvariantprop(ctxt, part, (Properties)table[tablesize].value, p_effective, &t_value);
+
+                // A property in the table above that this kind of object does
+                // not answer (an EPS has no property table of its own, so its
+                // postScript, pageCount and the rest are not found; a video
+                // clip has no playLoudness) makes getprop return false WITHOUT
+                // throwing, leaving t_value nil. Storing nil crashed the
+                // engine on "the properties of the templateEPS" and of the
+                // templateVideoClip (and of any EPS or video clip), issue 518,
+                // in LiveCode Community 9.6.3 too. Such a key is left out:
+                // there is no value to give, and leaving it out keeps
+                // "set the properties" of the same object able to take the
+                // array back. Every object whose properties were answered
+                // before gets exactly the array it got before.
+                if (!ctxt . HasError() && *t_value != nil)
+                    MCArrayStoreValue(*t_array, false, MCNAME(t_token), *t_value);
+			}
 		}
-		MCerrorlock--;
 		t_success = MCArrayCopy(*t_array, r_props);
 	}
 	
@@ -3618,77 +3614,78 @@ void MCObject::SetProperties(MCExecContext& ctxt, uint32_t part, MCArrayRef p_pr
 {
 	// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
 	MCRedrawLockScreen();
-	MCerrorlock++;
-    
-	MCValueRef t_value;
-    MCExecValue t_exec_value;
-    uindex_t j;
-    // MERG-2013-05-07: [[ RevisedPropsProp ]] pre-process to ensure properties
-	//   that impact others are set first.
-    uindex_t t_preprocess_size = sizeof(s_preprocess_props) / sizeof(s_preprocess_props[0]);
-    for (j=0; j<t_preprocess_size; j++)
-    {
-		// MERG-2013-06-24: [[ RevisedPropsProp ]] Make sure we do a case-insensitive search
-		//   for the property name.
-        if (!MCArrayFetchValue(p_props, false, MCNAME(s_preprocess_props[j].tag), t_value))
-            continue;
-
-        // MW-2013-06-24: [[ RevisedPropsProp ]] Workaround Bug 10977 - only set the
-        //   'filename' of an image if it is non-empty or the image has a filename.
-        if (s_preprocess_props[j].prop == P_FILE_NAME && gettype() == CT_IMAGE &&
-            MCValueIsEmpty(t_value) && !getflag(F_HAS_FILENAME))
-            continue;
-        
-        t_exec_value . valueref_value = MCValueRetain(t_value);
-        t_exec_value . type = kMCExecValueTypeValueRef;
-        setprop(ctxt, part, (Properties)s_preprocess_props[j].prop, nil, False, t_exec_value);
-        
-        ctxt . IgnoreLastError();
-    }
-    
-	uintptr_t t_iterator;
-	t_iterator = 0;
-    MCNameRef t_key;
-	while(MCArrayIterate(p_props, t_iterator, t_key, t_value))
 	{
-		MCScriptPoint sp(MCNameGetString(t_key));
-		Symbol_type type;
-		const LT *te;
-		if (sp.next(type) && sp.lookup(SP_FACTOR, te) == PS_NORMAL
-		        && te->type == TT_PROPERTY && te->which != P_ID)
-		{
-            // MERG-2013-05-07: [[ RevisedPropsProp ]] check if the key was
-            //   in the pre-processed.
-            // MW-2013-06-24: [[ RevisedPropsProp ]] set a boolean if the prop has already been
-            //   set.
-            bool t_been_preprocessed;
-            t_been_preprocessed = false;
-            for (j=0; j<t_preprocess_size; j++)
-                if (te->which == s_preprocess_props[j].prop)
-                {
-                    t_been_preprocessed = true;
-                    break;
-                }
-            
-            // MW-2013-06-24: [[ RevisedPropsProp ]] Only attempt to set the prop if it hasn't
-            //   already been processed.
-            if (t_been_preprocessed)
+		MCErrorsLocked t_locked;
+		MCValueRef t_value;
+        MCExecValue t_exec_value;
+        uindex_t j;
+        // MERG-2013-05-07: [[ RevisedPropsProp ]] pre-process to ensure properties
+		//   that impact others are set first.
+        // (A handler of a message about one of them may delete the object)
+        uindex_t t_preprocess_size = sizeof(s_preprocess_props) / sizeof(s_preprocess_props[0]);
+        for (j=0; j<t_preprocess_size && !isdeleted(); j++)
+        {
+			// MERG-2013-06-24: [[ RevisedPropsProp ]] Make sure we do a case-insensitive search
+			//   for the property name.
+            if (!MCArrayFetchValue(p_props, false, MCNAME(s_preprocess_props[j].tag), t_value))
                 continue;
-    
+
             // MW-2013-06-24: [[ RevisedPropsProp ]] Workaround Bug 10977 - only set the
             //   'filename' of an image if it is non-empty or the image has a filename.
-            if (te->which == P_FILE_NAME && gettype() == CT_IMAGE &&
+            if (s_preprocess_props[j].prop == P_FILE_NAME && gettype() == CT_IMAGE &&
                 MCValueIsEmpty(t_value) && !getflag(F_HAS_FILENAME))
                 continue;
-            
+
             t_exec_value . valueref_value = MCValueRetain(t_value);
             t_exec_value . type = kMCExecValueTypeValueRef;
-            setprop(ctxt, part, (Properties)te->which, nil, False, t_exec_value);
-            
+            setprop(ctxt, part, (Properties)s_preprocess_props[j].prop, nil, False, t_exec_value);
+
             ctxt . IgnoreLastError();
+        }
+
+		uintptr_t t_iterator;
+		t_iterator = 0;
+        MCNameRef t_key;
+		while(!isdeleted() && MCArrayIterate(p_props, t_iterator, t_key, t_value))
+		{
+			MCScriptPoint sp(MCNameGetString(t_key));
+			Symbol_type type;
+			const LT *te;
+			if (sp.next(type) && sp.lookup(SP_FACTOR, te) == PS_NORMAL
+			        && te->type == TT_PROPERTY && te->which != P_ID)
+			{
+                // MERG-2013-05-07: [[ RevisedPropsProp ]] check if the key was
+                //   in the pre-processed.
+                // MW-2013-06-24: [[ RevisedPropsProp ]] set a boolean if the prop has already been
+                //   set.
+                bool t_been_preprocessed;
+                t_been_preprocessed = false;
+                for (j=0; j<t_preprocess_size; j++)
+                    if (te->which == s_preprocess_props[j].prop)
+                    {
+                        t_been_preprocessed = true;
+                        break;
+                    }
+
+                // MW-2013-06-24: [[ RevisedPropsProp ]] Only attempt to set the prop if it hasn't
+                //   already been processed.
+                if (t_been_preprocessed)
+                    continue;
+
+                // MW-2013-06-24: [[ RevisedPropsProp ]] Workaround Bug 10977 - only set the
+                //   'filename' of an image if it is non-empty or the image has a filename.
+                if (te->which == P_FILE_NAME && gettype() == CT_IMAGE &&
+                    MCValueIsEmpty(t_value) && !getflag(F_HAS_FILENAME))
+                    continue;
+
+                t_exec_value . valueref_value = MCValueRetain(t_value);
+                t_exec_value . type = kMCExecValueTypeValueRef;
+                setprop(ctxt, part, (Properties)te->which, nil, False, t_exec_value);
+
+                ctxt . IgnoreLastError();
+			}
 		}
 	}
-	MCerrorlock--;
 	MCRedrawUnlockScreen();
 }
 
@@ -3881,7 +3878,7 @@ void MCObject::SetBlendLevel(MCExecContext& ctxt, uinteger_t level)
 		if (gettype() < CT_GROUP || !static_cast<MCControl *>(this) -> layer_issprite())
 			Redraw();
 		else
-			parent.GetAs<MCCard>()->layer_dirtyrect(static_cast<MCControl *>(this) -> geteffectiverect());
+			getcard() -> layer_dirtyrect(static_cast<MCControl *>(this) -> geteffectiverect());
 	}
 }
 
@@ -4540,9 +4537,9 @@ void MCObject::GetEffectiveThemeControlType(MCExecContext& ctxt, intenum_t& r_th
 
 void MCObject::GetScriptStatus(MCExecContext& ctxt, intenum_t& r_status)
 {
-    if (hashandlers & HH_DEAD_SCRIPT)
+    if (m_script . HasMistake())
         r_status = kMCInterfaceScriptStatusError;
-    else if (hlist == nil && flags & F_SCRIPT)
+    else if (gethandlers() == nil && flags & F_SCRIPT)
         r_status = kMCInterfaceScriptStatusUncompiled;
     else
         r_status = kMCInterfaceScriptStatusCompiled;
@@ -4669,13 +4666,13 @@ void MCObject::GetRevAvailableHandlers(MCExecContext& ctxt, uindex_t& r_count, M
     //   case. Instead we just use parsescript in non-reporting mode.
     
     parsescript(False);
-    if (hlist == nil)
+    if (gethandlers() == nil)
     {
         r_count = 0;
         return;
     }
     
-    hlist -> enumerate(ctxt, true, true, r_count, r_handlers);
+    gethandlers() -> enumerate(ctxt, true, true, r_count, r_handlers);
 }
 
 static bool get_message_path_object_list_for_object(MCObject* p_object, MCObjectList*& r_object_list)
@@ -4745,7 +4742,7 @@ void MCObject::GetEffectiveRevAvailableHandlers(MCExecContext& ctxt, uindex_t& r
             MCHandlerlist *t_handler_list;
             
             if (!t_object_ref -> getremoved() && t_object_ref -> getobject() -> getstack() -> iskeyed())
-                t_handler_list = t_object_ref -> getobject() -> hlist;
+                t_handler_list = t_object_ref -> getobject() -> gethandlers();
             else
                 t_handler_list = NULL;
             
@@ -4781,7 +4778,7 @@ void MCObject::GetRevAvailableVariablesNonArray(MCExecContext& ctxt, MCStringRef
 void MCObject::GetRevAvailableVariables(MCExecContext& ctxt, MCNameRef p_key, MCStringRef& r_variables)
 {
     // OK-2008-04-23 : Added for script editor
-    if (hlist == NULL)
+    if (gethandlers() == NULL)
     {
         r_variables = MCValueRetain(kMCEmptyString);
         return;
@@ -4804,14 +4801,14 @@ void MCObject::GetRevAvailableVariables(MCExecContext& ctxt, MCNameRef p_key, MC
         
         MCAutoListRef t_global_list, t_local_list;
         
-        if (!(hlist->getlocalnames(&t_local_list) &&
+        if (!(gethandlers()->getlocalnames(&t_local_list) &&
               MCListAppend(*t_list, *t_local_list)))
         {
             ctxt . Throw();
             return;
         }
         
-        if (!(hlist->getglobalnames(&t_global_list) &&
+        if (!(gethandlers()->getglobalnames(&t_global_list) &&
                 MCListAppend(*t_list, *t_global_list)))
         {
             ctxt . Throw();
@@ -4878,7 +4875,7 @@ void MCObject::GetRevAvailableVariables(MCExecContext& ctxt, MCNameRef p_key, MC
     MCNameCreate(*t_handler_name, &t_name);
     // The handler list class allows us to locate the handler, just return empty if it can't be found.
     MCHandler *t_handler;
-    t_status = hlist -> findhandler(t_handler_type, *t_name, t_handler);
+    t_status = gethandlers() -> findhandler(t_handler_type, *t_name, t_handler);
 
     if (t_status == ES_NORMAL)
     {
@@ -5012,16 +5009,7 @@ void MCObject::GetEffectiveRevScriptDescription(MCExecContext& ctxt, MCValueRef&
 
 void MCObject::GetRevBehaviorUses(MCExecContext& ctxt, MCArrayRef& r_objects)
 {
-    MCParentScript *t_parent;
-    t_parent = MCParentScript::Lookup(this);
-    
-    if (t_parent == nullptr)
-    {
-        r_objects = MCValueRetain(kMCEmptyArray);
-        return;
-    }
-    
-    if (!t_parent->CopyUses(r_objects))
+    if (!MCParentScript::CopyUses(this, r_objects))
     {
         ctxt.Throw();
         return;

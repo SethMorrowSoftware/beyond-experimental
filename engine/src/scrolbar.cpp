@@ -42,39 +42,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "interface-settings.h"
 #include "dispatch.h"
 #include "mctheme.h"
+#include "theme-geometry.h"
 
 #include "exec.h"
 
-#include "stackfileformat.h"
 
 #include <float.h>
 
 real8 MCScrollbar::markpos;
 uint2 MCScrollbar::mode = SM_CLEARED;
-
-////////////////////////////////////////////////////////////////////////////////
-
-MCPropertyInfo MCScrollbar::kProperties[] =
-{
-	DEFINE_RW_OBJ_ENUM_PROPERTY(P_STYLE, InterfaceScrollbarStyle, MCScrollbar, Style)
-	DEFINE_RW_OBJ_PROPERTY(P_THUMB_SIZE, Double, MCScrollbar, ThumbSize)
-	DEFINE_RW_OBJ_PROPERTY(P_THUMB_POS, Double, MCScrollbar, ThumbPos)
-	DEFINE_RW_OBJ_PROPERTY(P_LINE_INC, Double, MCScrollbar, LineInc)
-	DEFINE_RW_OBJ_PROPERTY(P_PAGE_INC, Double, MCScrollbar, PageInc)
-	DEFINE_RO_OBJ_ENUM_PROPERTY(P_ORIENTATION, InterfaceScrollbarOrientation, MCScrollbar, Orientation)
-	DEFINE_RW_OBJ_PROPERTY(P_NUMBER_FORMAT, String, MCScrollbar, NumberFormat)
-	DEFINE_RW_OBJ_PROPERTY(P_START_VALUE, String, MCScrollbar, StartValue)
-	DEFINE_RW_OBJ_PROPERTY(P_END_VALUE, String, MCScrollbar, EndValue)
-	DEFINE_RW_OBJ_PROPERTY(P_SHOW_VALUE, Bool, MCScrollbar, ShowValue)
-};
-
-MCObjectPropertyTable MCScrollbar::kPropertyTable =
-{
-	&MCControl::kPropertyTable,
-	sizeof(kProperties) / sizeof(kProperties[0]),
-	&kProperties[0],
-	nil,
-};
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -100,9 +76,6 @@ MCScrollbar::MCScrollbar()
 	linked_control = NULL;
 	
 	m_embedded = false;
-    
-    // MM-2014-07-31: [[ ThreadedRendering ]] Used to ensure the progress bar animate message is only posted from a single thread.
-    m_animate_posted = false;
 }
 
 MCScrollbar::MCScrollbar(const MCScrollbar &sref) : MCControl(sref)
@@ -125,9 +98,6 @@ MCScrollbar::MCScrollbar(const MCScrollbar &sref) : MCControl(sref)
 	linked_control = NULL;
 
 	m_embedded = false;
-    
-    // MM-2014-07-31: [[ ThreadedRendering ]] Used to ensure the progress bar animate message is only posted from a single thread.
-    m_animate_posted = false;
 }
 
 MCScrollbar::~MCScrollbar()
@@ -180,6 +150,9 @@ void MCScrollbar::open()
 
 Boolean MCScrollbar::kdown(MCStringRef p_string, KeySym key)
 {
+	// OXT-Beyond: the messages of what follows can delete it (isgone)
+	MCObjectKeeper t_keeper(this);
+
 	if (!(state & CS_NO_MESSAGES))
 		if (MCObject::kdown(p_string, key))
 			return True;
@@ -187,7 +160,9 @@ Boolean MCScrollbar::kdown(MCStringRef p_string, KeySym key)
 	switch (key)
 	{
 	case XK_Home:
-		update(0.0, MCM_scrollbar_line_inc);
+		// OXT-Beyond: to where the scrollbar begins. That was taken to be at 0, so
+		//   one from -100 to 100 went to its middle, and one from 100 to 0 to its end
+		update(startvalue, MCM_scrollbar_line_inc);
 		done = True;
 		break;
 	case XK_End:
@@ -228,6 +203,8 @@ Boolean MCScrollbar::mfocus(int2 x, int2 y)
 		return False;
 	if (state & CS_SCROLL)
 	{
+		MCObjectKeeper t_keeper(this);
+
 		// I.M. [[bz 9559]] disable scrolling where start value & end value are the same
 		if (startvalue == endvalue)
 			return True;
@@ -299,7 +276,8 @@ Boolean MCScrollbar::mfocus(int2 x, int2 y)
 			if (MCThemeGetCurrent()->iswidgetsupported(winfo.type))
 			{
 				getwidgetthemeinfo(winfo);
-				Widget_Part wpart = MCThemeGetCurrent()->hittest(winfo,mx,my,rect);
+				// OXT-Beyond: where the mouse is now (mx, my is where it was before)
+				Widget_Part wpart = MCThemeGetCurrent()->hittest(winfo,x,y,rect);
 				if (wpart != hover_part)
 				{
 					hover_part = wpart;
@@ -329,21 +307,11 @@ Boolean MCScrollbar::mdown(uint2 which)
 		return False;
 	if (state & CS_MENU_ATTACHED)
 		return MCObject::mdown(which);
+	MCObjectKeeper t_keeper(this);
 	state |= CS_MFOCUSED;
 	if (!IsMacEmulatedLF() && flags & F_TRAVERSAL_ON && !(state & CS_KFOCUSED))
 		getstack()->kfocusset(this);
-	uint2 margin;
-	MCRectangle brect = compute_bar();
-	if (flags & F_SCALE)
-		margin = 0;
-	else
-		if (getstyleint(flags) == F_VERTICAL)
-			margin = brect.width - 1;
-		else
-			margin = brect.height - 1;
 	Tool tool = state & CS_NO_MESSAGES ? T_BROWSE : getstack()->gettool(this);
-	MCWidgetInfo winfo;
-	winfo.type = (Widget_Type)getwidgetthemetype();
 	switch (which)
 	{
 	case Button1:
@@ -351,104 +319,19 @@ Boolean MCScrollbar::mdown(uint2 which)
 		{
 		case T_BROWSE:
 			message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
+			// (A handler of this, or of focusIn, may delete it or leave its card)
+			if (isgone() || !opened)
+			{
+				state &= ~CS_MFOCUSED;
+				return True;
+			}
 			if (flags & F_PROGRESS) //progress bar does not respond to mouse down event
 				return False;
-			if (MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(winfo.type))
-			{
-				getwidgetthemeinfo(winfo);
-				Widget_Part wpart = MCThemeGetCurrent()->hittest(winfo,mx,my,rect);
-				// scrollbar needs to check first if mouse-down occurred in arrows
-				switch (wpart)
-				{
-				case WTHEME_PART_ARROW_DEC:
-					if (MCInputGetModifiers() & MS_SHIFT)
-						mode = SM_BEGINNING;
-					else
-						mode = SM_LINEDEC;
-					break;
-				case WTHEME_PART_ARROW_INC:
-					if (MCInputGetModifiers() & MS_SHIFT)
-						mode = SM_END;
-					else
-						mode = SM_LINEINC;
-					break;
-				case WTHEME_PART_TRACK_DEC:
-					mode = SM_PAGEDEC;
-					break;
-				case WTHEME_PART_TRACK_INC:
-					mode = SM_PAGEINC;
-					break;
-				default:
-					break;
-				}
-			}
-			else
-			{ //Non-theme appearence stuff: for vertical scrollbar or scale
-				if (getstyleint(flags) == F_VERTICAL)
-				{
-					uint2 height;
-					if (brect.height <= margin << 1)
-						height = 1;
-					else
-						height = brect.height - (margin << 1);
-					markpos = (my - (brect.y + margin))
-					          * fabs(endvalue - startvalue) / height;
-					if (my < brect.y + margin)
-						if (MCInputGetModifiers() & MS_SHIFT)
-							mode = SM_BEGINNING;
-						else
-							mode = SM_LINEDEC;
-					else
-						if (my > brect.y + brect.height - margin)
-							if (MCInputGetModifiers() & MS_SHIFT)
-								mode = SM_END;
-							else
-								mode = SM_LINEINC;
-						else
-						{
-							MCRectangle thumb = compute_thumb(thumbpos);
-							if (my < thumb.y)
-								mode = SM_PAGEDEC;
-							else
-								if (my > thumb.y + thumb.height)
-									mode = SM_PAGEINC;
-						}
-				}
-				else
-				{ //for Horizontal scrollbar or scale
-					uint2 width;
-					if (brect.width <= (margin << 1))
-						width = 1;
-					else
-						width = brect.width - (margin << 1);
-					markpos = (mx - (brect.x + margin))
-					          * fabs(endvalue - startvalue) / width;
-					if (mx < brect.x + margin)
-						if (MCInputGetModifiers() & MS_SHIFT)
-							mode = SM_BEGINNING;
-						else
-							mode = SM_LINEDEC;
-					else
-						if (mx > brect.x + brect.width - margin)
-							if (MCInputGetModifiers() & MS_SHIFT)
-								mode = SM_END;
-							else
-								mode = SM_LINEINC;
-						else
-						{
-							MCRectangle thumb = compute_thumb(thumbpos);
-							if (mx < thumb.x)
-								mode = SM_PAGEDEC;
-							else
-								if (mx > thumb.x + thumb.width)
-									mode = SM_PAGEINC;
-						}
-				}
-			} //end of Non-MAC-Appearance Manager stuff
+			mode = getpressmode(mx, my);
 			switch (mode)
 			{
 			case SM_BEGINNING:
-				update(0, MCM_scrollbar_beginning);
+				update(startvalue, MCM_scrollbar_beginning);
 				break;
 			case SM_END:
 				update(endvalue, MCM_scrollbar_end);
@@ -489,6 +372,9 @@ Boolean MCScrollbar::mdown(uint2 which)
 			return True;
 		state |= CS_SCROLL;
 		{
+			MCRectangle brect = compute_bar();
+			uint2 margin;
+			margin = flags & F_SCALE ? 0 : barthickness(brect) - 1;
 			real8 newpos;
 			real8 range = endvalue - startvalue;
 			real8 offset = startvalue;
@@ -511,7 +397,7 @@ Boolean MCScrollbar::mdown(uint2 which)
 					else
 						offset -= thumbsize / 2.0;
 				else
-					margin = FIXED_THUMB_SIZE >> 1;
+					margin = kMCThemeFixedThumbLength >> 1;
 			if (getstyleint(flags) == F_VERTICAL)
 				newpos = (my - brect.y - margin) * range
 				         / (brect.height - (margin << 1)) + offset;
@@ -527,6 +413,81 @@ Boolean MCScrollbar::mdown(uint2 which)
 		break;
 	}
 	return True;
+}
+
+// What a press at a place does (SM_CLEARED: it takes the thumb)
+uint2 MCScrollbar::getpressmode(int2 p_x, int2 p_y)
+{
+	Widget_Part t_part;
+	t_part = WTHEME_PART_THUMB;
+
+	MCWidgetInfo winfo;
+	winfo.type = (Widget_Type)getwidgetthemetype();
+	if (MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(winfo.type))
+	{
+		getwidgetthemeinfo(winfo);
+		t_part = MCThemeGetCurrent()->hittest(winfo, p_x, p_y, rect);
+	}
+	else
+	{
+		// The looks that the engine draws: square arrows at both ends, which a
+		// scale does not have
+		bool t_vertical;
+		t_vertical = getstyleint(flags) == F_VERTICAL;
+
+		MCRectangle t_bar, t_thumb;
+		t_bar = compute_bar();
+		t_thumb = compute_thumb(thumbpos);
+
+		int32_t t_arrow;
+		t_arrow = flags & F_SCALE ? 0 : barthickness(t_bar) - 1;
+
+		int32_t t_at, t_start, t_end, t_thumb_start, t_thumb_end;
+		t_at = t_vertical ? p_y : p_x;
+		t_start = t_vertical ? t_bar.y : t_bar.x;
+		t_end = t_start + (t_vertical ? t_bar.height : t_bar.width);
+		t_thumb_start = t_vertical ? t_thumb.y : t_thumb.x;
+		t_thumb_end = t_thumb_start + (t_vertical ? t_thumb.height : t_thumb.width);
+
+		if (t_at < t_start + t_arrow)
+			t_part = WTHEME_PART_ARROW_DEC;
+		else if (t_at > t_end - t_arrow)
+			t_part = WTHEME_PART_ARROW_INC;
+		else if (t_at < t_thumb_start)
+			t_part = WTHEME_PART_TRACK_DEC;
+		else if (t_at > t_thumb_end)
+			t_part = WTHEME_PART_TRACK_INC;
+	}
+
+	bool t_shift;
+	t_shift = (MCInputGetModifiers() & MS_SHIFT) != 0;
+	switch (t_part)
+	{
+	case WTHEME_PART_ARROW_DEC:
+		return t_shift ? SM_BEGINNING : SM_LINEDEC;
+	case WTHEME_PART_ARROW_INC:
+		return t_shift ? SM_END : SM_LINEINC;
+	case WTHEME_PART_TRACK_DEC:
+		return SM_PAGEDEC;
+	case WTHEME_PART_TRACK_INC:
+		return SM_PAGEINC;
+	default:
+		return SM_CLEARED;
+	}
+}
+
+// How thick a bar is: its size across
+uint2 MCScrollbar::barthickness(const MCRectangle& p_bar) const
+{
+	return getstyleint(flags) == F_VERTICAL ? p_bar.width : p_bar.height;
+}
+
+// Whether it has been deleted, or what it is in has. A handler of any message that it
+// sends, or that its control sends when it scrolls, can do that. What goes on after such a
+// message keeps it in memory (MCObjectKeeper), but it has no parent any more
+bool MCScrollbar::isgone(void) const
+{
+	return isdeleted() || !parent.IsValid();
 }
 
 Boolean MCScrollbar::mup(uint2 which, bool p_release)
@@ -650,10 +611,11 @@ void MCScrollbar::timer(MCNameRef mptr, MCParameter *params)
 
 		if (mode != SM_CLEARED)
 		{
+			MCObjectKeeper t_keeper(this);
+
 			const MCRateSettings& t_rates = MCInterfaceRateSettings();
 			uint2 delay = MCNameIsEqualToCaseless(mptr, MCM_internal) ? t_rates . repeat_delay : t_rates . repeat_rate;
 			MCscreen->addtimer(this, MCM_internal2, delay);
-			MCRectangle thumb;
 			switch (mode)
 			{
 			case SM_LINEDEC:
@@ -663,64 +625,58 @@ void MCScrollbar::timer(MCNameRef mptr, MCParameter *params)
 				update(thumbpos + lineinc, MCM_scrollbar_line_inc);
 				break;
 			case SM_PAGEDEC:
-				if ( flags & F_SCALE )	
-					update(thumbpos - pageinc, MCM_scrollbar_page_dec);
-				else 
-				{
-					// TH-2008-01-23. Previously was pageinc - lineinc which appeared to be wrong
-					update(thumbpos - (pageinc - lineinc), MCM_scrollbar_page_dec);
-				}
-				thumb = compute_thumb(thumbpos);
-				if (getstyleint(flags) == F_VERTICAL)
-				{
-					if (thumb.y + thumb.height < my)
-						mode = SM_CLEARED;
-				}
-				else
-					if (thumb.x + thumb.height < mx)
-						mode = SM_CLEARED;
+				update(thumbpos - getpresspage(), MCM_scrollbar_page_dec);
 				break;
 			case SM_PAGEINC:
-				if (flags & F_SCALE)
-					update(thumbpos + pageinc, MCM_scrollbar_page_inc);
-				else
-				{
-					// TH-2008-01-23. Previously was pageinc + lineinc which appeared to be wrong.
-					update(thumbpos + (pageinc - lineinc), MCM_scrollbar_page_inc);
-				}
-				thumb = compute_thumb(thumbpos);
-				if (getstyleint(flags) == F_VERTICAL)
-				{
-					if (thumb.y > my)
-						mode = SM_CLEARED;
-				}
-				else
-					if (thumb.x > mx)
-						mode = SM_CLEARED;
+				update(thumbpos + getpresspage(), MCM_scrollbar_page_inc);
 				break;
 			}
-			if (parent->gettype() != CT_CARD)
+			// OXT-Beyond: a handler of these messages can have deleted it. That ended
+			//   the engine here
+			if (isgone())
+				return;
+			if (mode == SM_PAGEDEC || mode == SM_PAGEINC)
+			{
+				// It goes on for as long as the button is down, until the thumb is
+				// where the mouse is. OXT-Beyond: most often it went a page too far
+				MCRectangle t_thumb;
+				t_thumb = compute_thumb(thumbpos);
+				bool t_vertical, t_goes_on;
+				t_vertical = getstyleint(flags) == F_VERTICAL;
+				if (mode == SM_PAGEDEC)
+					t_goes_on = t_vertical ? my < t_thumb.y : mx < t_thumb.x;
+				else
+					t_goes_on = t_vertical ? my > t_thumb.y + t_thumb.height : mx > t_thumb.x + t_thumb.width;
+				if (!t_goes_on)
+					mode = SM_CLEARED;
+			}
+			// The field or group that it is in scrolls. (When a handler of what it has
+			// sent leaves its card, its owner is the stack)
+			if (parent->gettype() != CT_CARD && parent->gettype() != CT_STACK)
 			{
 				MCControl *cptr = parent.GetAs<MCControl>();
 				cptr->readscrollbars();
 			}
 		}
 	}
-	else if (MCNameIsEqualToCaseless(mptr, MCM_internal3))
-	{
 #ifdef _MAC_DESKTOP
-		// MW-2012-09-17: [[ Bug 9212 ]] Mac progress bars do not animate.
-		if (getflag(F_PROGRESS))
-		{
-            // MM-2014-07-31: [[ ThreadedRendering ]] Flag that there is no longer a progress bar animation message pending.
-            m_animate_posted = false;
-            
-			redrawall();
-		}
+	else if (MCNameIsEqualToCaseless(mptr, MCM_internal3))
+		tick(mptr, kProgressTickRate, getflag(F_PROGRESS));
 #endif
-	}
 	else
 		MCControl::timer(mptr, params);
+}
+
+// How far a press beside the thumb takes it
+real8 MCScrollbar::getpresspage(void) const
+{
+	if (flags & F_SCALE)
+		return pageinc;
+
+	// What is shown last stays in sight: a line less than a page. OXT-Beyond: but not
+	// where a line is as much as a page. The thumb stood still there, or went the other way
+	// (Both are less than 0 in a scrollbar that goes down)
+	return fabs(pageinc) > fabs(lineinc) ? pageinc - lineinc : pageinc;
 }
 
 MCControl *MCScrollbar::clone(Boolean attach, Object_pos p, bool invisible)
@@ -783,189 +739,76 @@ MCRectangle MCScrollbar::compute_bar()
 
 MCRectangle MCScrollbar::compute_thumb(real8 pos)
 {
-	MCRectangle thumb;
 	MCWidgetInfo winfo;
 	winfo.type = (Widget_Type)getwidgetthemetype();
-	
-	thumb . width = thumb . height = thumb . x = thumb . y = 0 ; // Initialize the values.
-	
+	getwidgetthemeinfo(winfo);
+
+	MCWidgetScrollBarInfo *t_values;
+	t_values = (MCWidgetScrollBarInfo *)winfo.data;
+	t_values->thumbpos = pos;
+
 	if (MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(winfo.type))
 	{
-		getwidgetthemeinfo(winfo);
+		MCRectangle thumb;
+		thumb = kMCEmptyRectangle;
 		winfo.part = WTHEME_PART_THUMB;
-		((MCWidgetScrollBarInfo*)(winfo.data))->thumbpos = pos;
 		MCThemeGetCurrent()->getwidgetrect(winfo,WTHEME_METRIC_PARTSIZE,rect,thumb);
+		return thumb;
 	}
-	else
+
+	bool t_vertical;
+	t_vertical = getstyleint(flags) == F_VERTICAL;
+
+	MCRectangle trect = compute_bar();
+	// OXT-Beyond: a vertical scale in the Windows look has no border,
+	//   as a horizontal one has none
+	if (flags & F_SHOW_BORDER && (MCThemeGetLook() == LF_MOTIF || !(flags & F_SCALE)
+	                              || t_vertical)
+	    && !iswinverticalscale())
 	{
-		MCRectangle trect = compute_bar();
-		real8 range = endvalue - startvalue;
-		// OXT-Beyond: a vertical scale in the Windows look has no border,
-		//   as a horizontal one has none
-		if (flags & F_SHOW_BORDER && (MCThemeGetLook() == LF_MOTIF || !(flags & F_SCALE)
-		                              || getstyleint(flags) == F_VERTICAL)
-		    && !iswinverticalscale())
-		{
-			if (IsMacEmulatedLF())
-				trect = MCU_reduce_rect(trect, 1);
-			else
-				trect = MCU_reduce_rect(trect, borderwidth);
-		}
-		if (getstyleint(flags) == F_VERTICAL)
-		{
-			if (flags & F_SCALE || (thumbsize != 0 && rect.height > rect.width * 3))
-			{
-				thumb.x = trect.x;
-				thumb.width = trect.width;
-				if (iswinverticalscale())
-				{
-					// OXT-Beyond: the horizontal Windows thumb's size (below),
-					//   across and along the bar swapped; a bar too narrow for
-					//   it has a thumb a pixel across, not one that wraps round
-					if (trect.width < WIN_SCALE_HEIGHT)
-						thumb.height = trect.width
-						               * WIN_SCALE_THUMB_WIDTH / WIN_SCALE_HEIGHT;
-					else
-						thumb.height = WIN_SCALE_THUMB_WIDTH;
-					thumb.width = MCU_min(WIN_SCALE_HEIGHT, trect.width);
-					thumb.width = thumb.width > 6 ? thumb.width - 6 : 1;
-					real8 height = trect.height - thumb.height;
-					real8 offset = height * (pos - startvalue);
-					thumb.y = trect.y;
-					if (range != 0.0)
-						thumb.y += (int2)(offset / range);
-				}
-				else if (flags & F_SCALE)
-				{
-					real8 height = trect.height - MOTIF_SCALE_THUMB_SIZE;
-					real8 offset = height * (pos - startvalue);
-					thumb.y = trect.y;
-					if (range != 0.0)
-						thumb.y += (int2)(offset / range);
-					thumb.height = MOTIF_SCALE_THUMB_SIZE;
-				}
-				else
-					if (MCInterfaceControlSettings() . proportional_thumbs)
-					{
-						thumb.y = trect.y + trect.width;
-						real8 height = trect.height - (trect.width << 1) + 1;
-						if (range != 0.0 && fabs(endvalue - startvalue) != thumbsize)
-						{
-							int2 miny = thumb.y;
-							real8 offset = height * (pos - startvalue);
-							thumb.y += (int2)(offset / range);
-							range = fabs(range);
-							thumb.height = (uint2)(thumbsize * height / range);
-							uint2 minsize = IsMacEmulatedLF() ? trect.width : MIN_THUMB_SIZE;
-							if (thumb.height < minsize)
-							{
-								uint2 diff = minsize - thumb.height;
-								thumb.height = minsize;
-								thumb.y -= (int2)(diff * (pos + thumbsize - startvalue) / range);
-								if (thumb.y < miny)
-									thumb.y = miny;
-							}
-						}
-						else
-							thumb.height = (int2)height - 1;
-					}
-					else
-					{
-						real8 height = trect.height - (trect.width << 1) - FIXED_THUMB_SIZE;
-						real8 offset = height * (pos - startvalue);
-						if (range < 0)
-							range += thumbsize;
-						else
-							range -= thumbsize;
-						thumb.y = trect.y + trect.width;
-						if (range != 0.0)
-							thumb.y += (int2)(offset / range);
-						thumb.height = FIXED_THUMB_SIZE;
-					}
-			}
-			else
-				thumb.height = 0;
-		}
+		if (IsMacEmulatedLF())
+			trect = MCU_reduce_rect(trect, 1);
 		else
-		{ // horizontal
-			if (flags & F_SCALE || (thumbsize != 0 && rect.width > rect.height * 3))
-			{
-				thumb.y = trect.y;
-				thumb.height = trect.height;
-				if (flags & F_SCALE)
-				{
-					switch (MCThemeGetLook())
-					{
-					case LF_MOTIF:
-						thumb.width = MOTIF_SCALE_THUMB_SIZE;
-						break;
-					case LF_MAC:
-						thumb.width = MAC_SCALE_THUMB_SIZE;
-						thumb.height = 16;
-						trect.x += 7;
-						trect.width -= 11;
-						break;
-					default:
-						// Win95's thumb width is computed, varied depends on the height of the rect
-						// if rect.height < 21, scale down the width by a scale factor
-						// WIN_SCALE_THUMB_HEIGHT + space + 4(tic mark)
-						if (trect.height < WIN_SCALE_HEIGHT)
-							thumb.width = trect.height
-							              * WIN_SCALE_THUMB_WIDTH / WIN_SCALE_HEIGHT;
-						else
-							thumb.width = WIN_SCALE_THUMB_WIDTH;
-						thumb.height = MCU_min(WIN_SCALE_HEIGHT, trect.height) - 6;
-					}
-					real8 width = trect.width - thumb.width;
-					real8 offset = width * (pos - startvalue);
-					thumb.x = trect.x;
-					if (range != 0.0)
-						thumb.x += (int2)(offset / range);
-				}
-				else
-					if (MCInterfaceControlSettings() . proportional_thumbs)
-					{
-						thumb.x = trect.x + trect.height;
-						real8 width = trect.width - (trect.height << 1) + 1;
-						if (range != 0.0 && fabs(endvalue - startvalue) != thumbsize)
-						{
-							int2 minx = thumb.x;
-							real8 offset = width * (pos - startvalue);
-							thumb.x += (int2)(offset / range);
-							range = fabs(range);
-							thumb.width = (uint2)(thumbsize * width / range);
-							uint2 minsize = IsMacEmulatedLF() ? trect.height : MIN_THUMB_SIZE;
-							if (thumb.width < minsize)
-							{
-								uint2 diff = minsize - thumb.width;
-								thumb.width = minsize;
-								thumb.x -= (int2)(diff * (pos + thumbsize - startvalue) / range);
-								if (thumb.x < minx)
-									thumb.x = minx;
-							}
-						}
-						else
-							thumb.width = (int2)width - 1;
-					}
-					else
-					{
-						real8 width = trect.width - (trect.height << 1) - FIXED_THUMB_SIZE;
-						real8 offset = width * (pos - startvalue);
-						thumb.x = trect.x + trect.height;
-						if (range < 0)
-							range += thumbsize;
-						else
-							range -= thumbsize;
-						if (range != 0.0)
-							thumb.x += (int2)(offset / range);
-						thumb.width = FIXED_THUMB_SIZE;
-					}
-			}
-			else
-				thumb.width = 0;
-		}
+			trect = MCU_reduce_rect(trect, borderwidth);
 	}
-	return thumb;
+
+	uint2 t_thickness;
+	t_thickness = t_vertical ? trect.width : trect.height;
+
+	if (!(flags & F_SCALE))
+	{
+		// (A short one has none)
+		if (thumbsize == 0 || (t_vertical ? rect.height <= rect.width * 3 : rect.width <= rect.height * 3))
+			return kMCEmptyRectangle;
+		return MCThemeLookScrollbarGetThumb(trect, t_vertical, *t_values, IsMacEmulatedLF() ? t_thickness : MIN_THUMB_SIZE, MCInterfaceControlSettings() . proportional_thumbs);
+	}
+
+	if (iswinverticalscale() || (!t_vertical && MCThemeGetLook() == LF_WIN95))
+	{
+		// Win95's thumb gets shorter with the bar: beside it there is place for the ticks
+		uint2 t_length;
+		if (t_thickness < WIN_SCALE_HEIGHT)
+			t_length = t_thickness * WIN_SCALE_THUMB_WIDTH / WIN_SCALE_HEIGHT;
+		else
+			t_length = WIN_SCALE_THUMB_WIDTH;
+		t_thickness = MCU_min(WIN_SCALE_HEIGHT, t_thickness);
+		// OXT-Beyond: a bar too narrow for it has a thumb a pixel across, not one
+		//   that wraps round
+		if (t_vertical)
+			t_thickness = t_thickness > 6 ? t_thickness - 6 : 1;
+		else
+			t_thickness -= 6;
+		return MCThemeLookScaleGetThumb(trect, t_vertical, *t_values, t_length, t_thickness);
+	}
+
+	if (!t_vertical && MCThemeGetLook() == LF_MAC)
+	{
+		trect.x += 7;
+		trect.width -= 11;
+		return MCThemeLookScaleGetThumb(trect, t_vertical, *t_values, MAC_SCALE_THUMB_SIZE, 16);
+	}
+
+	return MCThemeLookScaleGetThumb(trect, t_vertical, *t_values, MOTIF_SCALE_THUMB_SIZE, t_thickness);
 }
 
 void MCScrollbar::update(real8 newpos, MCNameRef mess)
@@ -1154,7 +997,11 @@ void MCScrollbar::redrawall(void)
 		layer_redrawall();
 		return;
 	}
-	
+
+	// OXT-Beyond: a handler of its messages can have deleted what it is in
+	if (isgone())
+		return;
+
 	parent.GetAs<MCControl>()->layer_redrawrect(getrect());
 }
 
@@ -1163,139 +1010,4 @@ void MCScrollbar::redrawall(void)
 void MCScrollbar::setembedded(void)
 {
 	m_embedded = true;
-}
-
-///////////////////////////////////////////////////////////////////////////////
-//
-//  SAVING AND LOADING
-//
-
-IO_stat MCScrollbar::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
-{
-	return defaultextendedsave(p_stream, p_part, p_version);
-}
-
-IO_stat MCScrollbar::extendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_length)
-{
-	return defaultextendedload(p_stream, p_version, p_length);
-}
-
-// A stack's file has the thumb's place and size and the two increments as whole
-// parts of the range, which is 65,535 parts wide. P_PARTS of them are 1. What is
-// left over is cut off, but a number that was read from a file is a whole part
-// again, and only what a real8 is rounded by can make it a little less. That is
-// put back here: with that cut off as well, the number was one part lower each
-// time that the stack was opened and saved.
-static uint2 MCScrollbarGetFilePart(real8 p_number, real8 p_parts, real8 p_rounding)
-{
-	real8 t_part = p_number * p_parts;
-	return (uint2)(t_part < 0.0 ? t_part - p_rounding : t_part + p_rounding);
-}
-
-IO_stat MCScrollbar::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
-{
-	IO_stat stat;
-
-	if ((stat = IO_write_uint1(OT_SCROLLBAR, stream)) != IO_NORMAL)
-		return stat;
-	if ((stat = MCControl::save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
-		return stat;
-	if (flags & F_SAVE_ATTS)
-	{
-		real8 range = endvalue - startvalue;
-		if (range != 0.0)
-			range = 65535.0 / range;
-		// (the start and the end are part of it: next to a large number a real8
-		// has less room for what comes after the point)
-		real8 t_rounding = 4 * DBL_EPSILON * (65535.0 + (fabs(startvalue) + fabs(endvalue)) * fabs(range));
-		uint2 i2 = MCScrollbarGetFilePart(thumbpos - startvalue, range, t_rounding);
-		if ((stat = IO_write_uint2(i2, stream)) != IO_NORMAL)
-			return stat;
-		i2 = MCScrollbarGetFilePart(thumbsize, range, t_rounding);
-		if ((stat = IO_write_uint2(i2, stream)) != IO_NORMAL)
-			return stat;
-		i2 = MCScrollbarGetFilePart(lineinc, range, t_rounding);
-		if ((stat = IO_write_uint2(i2, stream)) != IO_NORMAL)
-			return stat;
-		i2 = MCScrollbarGetFilePart(pageinc, range, t_rounding);
-		if ((stat = IO_write_uint2(i2, stream)) != IO_NORMAL)
-			return stat;
-		if (flags & F_HAS_VALUES)
-		{
-            // MW-2013-08-27: [[ UnicodifyScrollbar ]] Update to use stringref primitives.
-			// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-			if ((stat = IO_write_stringref_new(startstring, stream, p_version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
-				return stat;
-			// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-            if ((stat = IO_write_stringref_new(endstring, stream, p_version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
-				return stat;
-			if ((stat = IO_write_uint2(nffw, stream)) != IO_NORMAL)
-				return stat;
-			if ((stat = IO_write_uint2(nftrailing, stream)) != IO_NORMAL)
-				return stat;
-			if ((stat = IO_write_uint2(nfforce, stream)) != IO_NORMAL)
-				return stat;
-		}
-	}
-	return savepropsets(stream, p_version);
-}
-
-IO_stat MCScrollbar::load(IO_handle stream, uint32_t version)
-{
-	IO_stat stat;
-
-	if ((stat = MCObject::load(stream, version)) != IO_NORMAL)
-		return checkloadstat(stat);
-	if (flags & F_SAVE_ATTS)
-	{
-		uint2 i2;
-		if ((stat = IO_read_uint2(&i2, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		thumbpos = (real8)i2;
-		if ((stat = IO_read_uint2(&i2, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		thumbsize = (real8)i2;
-		if ((stat = IO_read_uint2(&i2, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		lineinc = (real8)i2;
-		if ((stat = IO_read_uint2(&i2, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		pageinc = (real8)i2;
-		if (flags & F_HAS_VALUES)
-		{
-			// MW-2013-08-27: [[ UnicodifyScrollbar ]] Update to use stringref primitives.
-			// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-			if ((stat = IO_read_stringref_new(startstring, stream, version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
-				return checkloadstat(stat);
-			if (!MCStringToDouble(startstring, startvalue))
-				startvalue = 0.0;
-			
-			// MW-2013-08-27: [[ UnicodifyScrollbar ]] Update to use stringref primitives.
-			// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-			if ((stat = IO_read_stringref_new(endstring, stream, version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
-				return checkloadstat(stat);
-			if (!MCStringToDouble(endstring, endvalue))
-				endvalue = 0.0;
-			
-			real8 range = (endvalue - startvalue) / 65535.0;
-			thumbpos = thumbpos * range + startvalue;
-			thumbsize *= range;
-			lineinc *= range;
-			pageinc *= range;
-			if ((stat = IO_read_uint2(&nffw, stream)) != IO_NORMAL)
-				return checkloadstat(stat);
-			if ((stat = IO_read_uint2(&nftrailing, stream)) != IO_NORMAL)
-				return checkloadstat(stat);
-			if ((stat = IO_read_uint2(&nfforce, stream)) != IO_NORMAL)
-				return checkloadstat(stat);
-		}
-	}
-	if (version <= kMCStackFileFormatVersion_2_0)
-	{
-		if (flags & F_TRAVERSAL_ON)
-			rect = MCU_reduce_rect(rect, MCfocuswidth);
-		if (flags & F_SHOW_VALUE && getstyleint(flags) == F_HORIZONTAL)
-			rect = MCU_reduce_rect(rect, 4);
-    }
-	return loadpropsets(stream, version);
 }

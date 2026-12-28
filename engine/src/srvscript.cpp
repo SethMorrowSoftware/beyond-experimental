@@ -31,7 +31,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "scriptpt.h"
 #include "newobj.h"
 #include "mcerror.h"
-#include "globals.h"
+#include "mcstring.h"
+#include "scriptflow.h"
 #include "hndlrlst.h"
 #include "handler.h"
 #include "keywords.h"
@@ -70,7 +71,7 @@ MCServerScript::~MCServerScript(void)
         if (t_file -> handle != NULL)
             t_file -> handle -> Close();
         else
-            delete t_file -> script;
+            delete [] t_file -> script;
 
 		delete t_file;
 	}
@@ -205,13 +206,13 @@ static Parse_stat MCServerScriptParseLine(MCScriptPoint& sp, Symbol_type p_type,
 				
 				if (t_statement -> parse(sp) != PS_NORMAL)
 				{
-					MCperror -> add(PE_SCRIPT_BADSTATEMENT, sp);
+					sp.adderror(PE_SCRIPT_BADSTATEMENT);
 					t_stat = PS_ERROR;
 				}
 			}
 			else
 			{
-				MCperror -> add(PE_SCRIPT_NOTSTATEMENT, sp);
+				sp.adderror(PE_SCRIPT_NOTSTATEMENT);
 				t_stat = PS_ERROR;
 			}
 		}
@@ -221,13 +222,13 @@ static Parse_stat MCServerScriptParseLine(MCScriptPoint& sp, Symbol_type p_type,
 			t_statement = new (nothrow) MCComref(sp . gettoken_nameref());
 			if (t_statement -> parse(sp) != PS_NORMAL)
 			{
-				MCperror -> add(PE_SCRIPT_BADCOMMAND, sp);
+				sp.adderror(PE_SCRIPT_BADCOMMAND);
 				t_stat = PS_ERROR;
 			}
 		}
 		else
 		{
-			MCperror -> add(PE_SCRIPT_NOTCOMMAND, sp);
+			sp.adderror(PE_SCRIPT_NOTCOMMAND);
 			t_stat = PS_ERROR;
 		}
 
@@ -318,7 +319,7 @@ Parse_stat MCServerScript::ParseNextStatement(MCScriptPoint& sp, MCStatement*& r
 				t_statement = new (nothrow) MCEcho;
 				if (t_statement != NULL && t_statement -> parse(sp) != PS_NORMAL)
 				{
-					MCperror->add(PE_SCRIPT_BADECHO, sp);
+					sp.adderror(PE_SCRIPT_BADECHO);
 					t_stat = PS_ERROR;
 				}
 			}
@@ -361,7 +362,7 @@ Parse_stat MCServerScript::ParseNextStatement(MCScriptPoint& sp, MCStatement*& r
 							// (One whose name is taken fails, as below, so is
 							// read as before too)
 							if (t_retry . Failed(t_parsed) ||
-								hlist -> hashandler((Handler_type)t_symbol -> which, t_new_handler -> getname()))
+								gethandlers() -> hashandler((Handler_type)t_symbol -> which, t_new_handler -> getname()))
 							{
 								sp . sethandler(NULL);
 								delete t_new_handler;
@@ -373,22 +374,22 @@ Parse_stat MCServerScript::ParseNextStatement(MCScriptPoint& sp, MCStatement*& r
 							}
 						}
 
-						if (t_parsed == PS_NORMAL && !hlist -> hashandler((Handler_type)t_symbol -> which, t_new_handler -> getname()))
+						if (t_parsed == PS_NORMAL && !gethandlers() -> hashandler((Handler_type)t_symbol -> which, t_new_handler -> getname()))
 						{
 							sp . sethandler(NULL);
-							hlist -> addhandler((Handler_type)t_symbol -> which, t_new_handler);
+							gethandlers() -> addhandler((Handler_type)t_symbol -> which, t_new_handler);
 						}
 						else
 						{
 							sp . sethandler(NULL);
 							delete t_new_handler;
-							MCperror -> add(PE_SCRIPT_BADHANDLER, sp);
+							sp.adderror(PE_SCRIPT_BADHANDLER);
 							t_stat = PS_ERROR;
 						}
 					}
 					else
 					{
-						MCperror -> add(PE_SCRIPT_BADHANDLERTYPE, sp);
+						sp.adderror(PE_SCRIPT_BADHANDLERTYPE);
 						t_stat = PS_ERROR;
 					}
 				}
@@ -413,7 +414,7 @@ Parse_stat MCServerScript::ParseNextStatement(MCScriptPoint& sp, MCStatement*& r
 					
 					if (t_statement != NULL && t_statement->parse(sp) != PS_NORMAL)
 					{
-						MCperror->add(PE_SCRIPT_BADVAR, sp);
+						sp.adderror(PE_SCRIPT_BADVAR);
 						t_stat = PS_ERROR;
 					}
 				}
@@ -434,13 +435,13 @@ Parse_stat MCServerScript::ParseNextStatement(MCScriptPoint& sp, MCStatement*& r
 			t_stat = sp . skip_eol();
 			if (t_stat != PS_NORMAL)
 			{
-				MCperror -> add(PE_SCRIPT_BADEOL, sp);
+				sp.adderror(PE_SCRIPT_BADEOL);
 				t_stat = PS_ERROR;
 			}
 		}
 		else
 		{
-			MCperror -> add(PE_SCRIPT_BADCHAR, sp);
+			sp.adderror(PE_SCRIPT_BADCHAR);
 			t_stat = PS_ERROR;
 		}
 	}
@@ -462,16 +463,14 @@ bool MCServerScript::Include(MCExecContext& ctxt, MCStringRef p_filename, bool p
 		return false;
 	}
 
-	if (hlist == NULL)
-	{
-		hlist = new (nothrow) MCHandlerlist;
-	}
+	MCHandlerlist *t_handlers;
+	t_handlers = m_script . EnsureHandlers();
 	
 	if (m_ctxt == NULL)
 	{
-		m_ctxt = new (nothrow) MCExecContext(this, hlist, NULL);
+		m_ctxt = new (nothrow) MCExecContext(this, t_handlers, NULL);
 		// MW-2013-11-08: [[ RefactorIt ]] Make sure we have an 'it' var in global context.
-		/* UNCHECKED */ hlist -> newvar(MCN_it, nil, &m_it, False);
+		/* UNCHECKED */ t_handlers -> newvar(MCN_it, nil, &m_it, False);
 	}
 
 	// Save the old default folder
@@ -600,7 +599,7 @@ bool MCServerScript::Include(MCExecContext& ctxt, MCStringRef p_filename, bool p
     
     MCAutoStringRef t_file_script;
     /* UNCHECKED */ MCStringCreateWithBytes((const byte_t *)t_file -> script, strlen(t_file -> script), t_encoding, false, &t_file_script);
-	MCScriptPoint sp(this, hlist, *t_file_script);
+	MCScriptPoint sp(this, t_handlers, *t_file_script);
 
     if (!t_is_script_file)
         sp . allowtags(True);
@@ -657,12 +656,12 @@ bool MCServerScript::Include(MCExecContext& ctxt, MCStringRef p_filename, bool p
 	{
 		MCStatement *t_statement;
 		t_statement = t_statements;
-		while(t_stat == PS_NORMAL && !MCexitall && t_statement != nil)
+		while(t_stat == PS_NORMAL && !MCExitToTop::IsAsked() && t_statement != nil)
 		{
-			if (MCtrace || MCnbreakpoints)
+			if (MCScriptDebugger::IsFollowing())
 				MCB_trace(*m_ctxt, t_statement -> getline(), t_statement -> getpos());
 			
-			if (!MCexitall)
+			if (!MCExitToTop::IsAsked())
 			{
 				m_ctxt -> SetLineAndPos(t_statement -> getline(), t_statement -> getpos());
 				

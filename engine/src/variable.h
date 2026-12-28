@@ -28,9 +28,18 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <new>
 #endif
 
-// OXT-Beyond: the number of variables the debugger watches (debug.h), read
-// by MCVariable::synchronize below.
-extern uint2 MCnwatchedvars;
+#include "scriptdebugger.h"
+
+// OXT-Beyond: whether the compile step gives common statements their fast
+// paths, which reach the result today's code gives by a shorter road, and
+// only while the guards they check as they run hold (cmdsm.cpp,
+// exec-keywords.cpp, keywords.cpp, variable.cpp). True unless the
+// environment variable OXT_FAST_PATHS is 0 when the engine starts, so that
+// any script can be run both ways and the results compared.
+extern bool MCfastpaths;
+
+// Turn the fast paths on or off, as the engine starts
+void MCFastPathsInitialize(void);
 
 #define kMCEncodedValueTypeUndefined 1
 #define kMCEncodedValueTypeEmpty 2
@@ -56,6 +65,10 @@ extern uint2 MCnwatchedvars;
 
 void *MCFrameAllocate(size_t p_size);
 void MCFrameDeallocate(void *p_block, size_t p_size);
+
+// Called on the engine's thread as it starts: with a tool that watches the
+// memory (MCMemoryIsWatched) no block is kept.
+void MCFrameInitialize(void);
 
 // Return the blocks cached by the calling thread to the heap. A worker thread
 // calls this as it exits.
@@ -296,7 +309,7 @@ public:
     // body makes the same test and does the same work as before.
     void synchronize(MCExecContext& ctxt, bool p_notify = false)
     {
-        if (is_env || is_msg || (p_notify && MCnwatchedvars != 0))
+        if (is_env || is_msg || (p_notify && MCScriptDebugger::IsWatching()))
             dosynchronize(ctxt, p_notify);
     }
 
@@ -336,7 +349,7 @@ public:
 	// Returns true if the var doesn't need synching.
 	bool isplain(void) { return !is_msg && !is_env; }
 
-	// OXT-Beyond: for the compile step's fast paths (globals.h,
+	// OXT-Beyond: for the compile step's fast paths (variable.h,
 	// MCfastpaths). If the variable holds a number, held as a double as
 	// the engine holds every number it computes, set r_value to it and
 	// return true; otherwise return false and leave r_value alone. It reads
@@ -384,14 +397,11 @@ public:
 	// does not exist it is created.
 	/* CAN FAIL */ static bool ensureglobal(MCNameRef name, MCVariable*& r_var);
 
-	/* CAN FAIL */ static bool create(MCVariable*& r_var);
 	/* CAN FAIL */ static bool createwithname(MCNameRef name, MCVariable*& r_var);
 	// OXT-Beyond: a handler's local as MCHandler::exec makes it: named, and
 	//   holding p_init, or when p_init is nil its own name as an unquoted
 	//   literal (createwithname, then setvalueref and setuql), in one step
 	/* CAN FAIL */ static bool createwithinit(MCNameRef name, MCValueRef p_init, MCVariable*& r_var);
-
-	/* CAN FAIL */ static bool createcopy(MCVariable& other, MCVariable*& r_var);
 
     ///////////
     // Does what MCVariableValue equivalent was doing
@@ -523,7 +533,7 @@ protected:
 		MCExpression *exp = nullptr;
 		MCExpression **exps;
 	};
-	uint16_t index = 0;
+	uindex_t index = 0;
 	uint8_t dimensions = 0;
 	bool isparam = false;
 
@@ -543,14 +553,14 @@ public:
 
 	// MW-2008-10-28: [[ ParentScripts ]] A new constructor to handle the case
 	//   of a script local.
-    MCVarref(MCVariable *var, uint2 i)
+    MCVarref(MCVariable *var, uindex_t i)
         : ref(var),
           index(i),
           isscriptlocal(true),
           isplain(true)
     {}
 
-    MCVarref(MCHandler *hptr, uint2 i, Boolean param)
+    MCVarref(MCHandler *hptr, uindex_t i, Boolean param)
         : handler(hptr),
           index(i),
           isparam(param),
@@ -584,13 +594,13 @@ public:
 	// and parsearray sets dimensions). Such a varref always means the
 	// variable handler -> getvar(index, False) returns, the one of the
 	// handler's current call, which the compile step's fast paths read and
-	// write directly (globals.h, MCfastpaths).
+	// write directly (variable.h, MCfastpaths).
 	bool islocal(void) const
 	{
 		return handler != nullptr && !isparam && dimensions == 0;
 	}
 	MCHandler *gethandler(void) const { return handler; }
-	uint2 getindex(void) const { return index; }
+	uindex_t getindex(void) const { return index; }
 	
 	// OXT-Beyond: the compiled tier (operator.cpp)
 	virtual bool compile(MCExpressionCompiler& p_compiler, bool p_truth);
@@ -652,6 +662,35 @@ public:
     }
 };
 
-///////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////////
+
+// The global variables of scripts (variable.cpp). There is one from when a script first
+// names it (MCVariable::ensureglobal) until the engine ends, so a pointer to it stays good.
+//
+// All of it is on the thread that scripts run on.
+
+// (an engine can start in a process that had one before)
+void MCGlobalVariablesInitialize(void);
+void MCGlobalVariablesFinalize(void);
+
+// Makes "msg" and "each", which every script has without a declaration
+bool MCGlobalVariablesOpen(void);
+
+// The one that came last, or nil. Its getnext() is the one that came before it
+MCVariable *MCGlobalVariablesGetNewest(void);
+
+// Takes in one that the engine has made itself, such as the $_GET of a server's script
+void MCGlobalVariablesAdd(MCVariable *p_variable);
+
+// Deletes those that came after p_variable, which nothing may use then: for a script that
+// is read once more (MCNewSyntaxRetry)
+void MCGlobalVariablesDeleteNewerThan(MCVariable *p_variable);
+
+// "msg", the text of the message box
+MCVariable *MCGlobalVariablesGetMessageBox(void);
+// "each", which has the item that the expression of a sort or a filter is worked out for
+MCVariable *MCGlobalVariablesGetEach(void);
+
+////////////////////////////////////////////////////////////////////////////////
 
 #endif

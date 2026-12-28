@@ -42,16 +42,26 @@ def read(*parts):
 
 class Reading(unittest.TestCase):
     def test_lines(self):
-        ready, errors = wss.parse([
+        ready, windows, errors = wss.parse([
             'INFO platform=Linux version=9.7.1',
             'READY WSSMade 6291460 200,150,500,350 200,150,500,350',
             'READY WSSGone 6291461 220,150,476,406 220,150,520,350',
             'READY WSSParts 6291462 220,150,476,406',
+            'WINDOWS WSSSoon 6291463,6291464',
             'ERROR no go-WSSGone',
             'DONE'])
         self.assertEqual(ready, {'WSSMade': ('6291460', '200,150,500,350', '200,150,500,350'),
                                  'WSSGone': ('6291461', '220,150,476,406', '220,150,520,350')})
+        self.assertEqual(windows, {'WSSSoon': ['6291463', '6291464']})
         self.assertEqual(errors, ['no go-WSSGone'])
+
+    def test_is_it_on_the_screen(self):
+        said = ('\nxwininfo: Window id: 0x600004 "WSSMade"\n\n  Absolute upper-left X:  200\n'
+                '  Width: 300\n  Height: 200\n  Border width: 0\n  Map State: %s\n  Override Redirect State: no\n')
+        self.assertEqual(wss.on_screen(said % 'IsViewable'), (300, 200))
+        self.assertIsNone(wss.on_screen(said % 'IsUnMapped'))
+        # a window that is lost altogether
+        self.assertIsNone(wss.on_screen(''))
 
 
 class ScriptAgrees(unittest.TestCase):
@@ -76,6 +86,20 @@ class ScriptAgrees(unittest.TestCase):
                              r'   set the (\w+) of stack "%s" to [^\n]+\n'
                              r'   set the \1 of stack "%s" to [^\n]+\n'
                              r'   put the rect of stack "%s" into tRect\n' % (name, name, name))
+
+    def test_a_stack_opens_again_after_it_was_closed_at_once(self):
+        # nothing that waits between the opening and the closing
+        self.assertRegex(self.text, r'create stack "WSSAgain"\n'
+                         r'   set the rect of stack "WSSAgain" to [^\n]+\n'
+                         r'   close stack "WSSAgain"\n'
+                         r'   settle\n'
+                         r'   go stack "WSSAgain"\n')
+
+    def test_groups_in_their_order(self):
+        self.assertEqual(re.findall(r'^\s*showGroup "(\w+)"', self.text, re.M), [name for name, _, _ in wss.GROUPS])
+        # the size that makeStack gives them
+        rect = re.search(r'command makeStack pName\n.*\n   set the rect of stack pName to ([\d,]+)\n', self.text)
+        self.assertEqual({size for _, _, size in wss.GROUPS}, {wss.rect_size(rect.group(1)), None})
 
 
 class Workflows(unittest.TestCase):

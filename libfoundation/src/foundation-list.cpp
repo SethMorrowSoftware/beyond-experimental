@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <foundation.h>
 #include <foundation-auto.h>
 
@@ -27,7 +31,13 @@ bool MCListCreateMutable(char_t p_delimiter, MCListRef& r_list)
 	if (!__MCValueCreate(kMCValueTypeCodeList, self))
 		return false;
 
-	MCStringCreateWithNativeChars((const char_t *)&p_delimiter, 1, self -> delimiter);
+	if (!MCStringCreateWithNativeChars((const char_t *)&p_delimiter, 1, self -> delimiter))
+	{
+		MCValueRelease(self);
+		return false;
+	}
+
+	self -> flags |= kMCListFlagIsMutable;
 
 	r_list = self;
 
@@ -41,7 +51,11 @@ bool MCListCreateMutable(MCStringRef p_delimiter, MCListRef& r_list)
 		return false;
     
 	self -> delimiter = MCValueRetain(p_delimiter);
-    
+
+	// (OXT-Beyond: nothing said that it is, so what was called a copy was the
+	// list itself, and changed with it)
+	self -> flags |= kMCListFlagIsMutable;
+
 	r_list = self;
     
 	return true;
@@ -58,6 +72,9 @@ bool MCListAppend(MCListRef self, MCValueRef p_value)
 		if (!MCStringCreateMutable(0, self -> buffer))
 			return false;
 
+	// (OXT-Beyond: what is made here is let go again. The text of a value that
+	// has none of its own, such as a number, stayed in memory.)
+	MCAutoStringRef t_made;
 	MCStringRef t_string = nil;
 
 	switch (MCValueGetTypeCode(p_value))
@@ -78,13 +95,19 @@ bool MCListAppend(MCListRef self, MCValueRef p_value)
 		t_string = ((MCListRef)p_value)->buffer;
 		if (t_string == nil)
 			t_string = kMCEmptyString;
+		// (a list that is put into itself goes in as it was before that)
+		if (p_value == self)
+		{
+			if (!MCStringCopy(t_string, &t_made))
+				return false;
+			t_string = *t_made;
+		}
 		break;
 
 	default:
-		if (!MCStringFormat(t_string, "%@", p_value))
-		{
+		if (!MCStringFormat(&t_made, "%@", p_value))
 			return false;
-		}
+		t_string = *t_made;
 		break;
 	}
 	if (!t_first && !MCStringAppend(self -> buffer, self -> delimiter))
@@ -240,6 +263,8 @@ bool __MCListInitialize(void)
 {
 	if (!MCListCreateMutable('\n', kMCEmptyList))
 		return false;
+
+	kMCEmptyList -> flags &= ~kMCListFlagIsMutable;
 
 	return true;
 }

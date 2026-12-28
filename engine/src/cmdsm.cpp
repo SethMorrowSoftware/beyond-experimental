@@ -31,7 +31,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "handler.h"
 #include "chunk.h"
 #include "mcerror.h"
-#include "globals.h"
 #include "osspec.h"
 #include "exec.h"
 #include "variable.h"
@@ -55,12 +54,12 @@ Parse_stat MCAdd::parse(MCScriptPoint &sp)
 	initpoint(sp);
 	if (sp.parseexp(False, True, &source) != PS_NORMAL)
 	{
-		MCperror->add(PE_ADD_BADEXP, sp);
+		sp.adderror(PE_ADD_BADEXP);
 		return PS_ERROR;
 	}
 	if (sp.skip_token(SP_FACTOR, TT_TO) == PS_ERROR)
 	{
-		MCperror->add(PE_ADD_NOTO, sp);
+		sp.adderror(PE_ADD_NOTO);
 		return PS_ERROR;
 	}
 	Symbol_type type;
@@ -72,7 +71,7 @@ Parse_stat MCAdd::parse(MCScriptPoint &sp)
 		dest = new (nothrow) MCChunk(True);
 		if (dest->parse(sp, False) != PS_NORMAL)
 		{
-			MCperror->add(PE_ADD_BADDEST, sp);
+			sp.adderror(PE_ADD_BADDEST);
 			return PS_ERROR;
 		}
 	}
@@ -83,7 +82,7 @@ Parse_stat MCAdd::parse(MCScriptPoint &sp)
 	if (dest != NULL && dest -> isvarchunk())
 		destvar = dest -> getrootvarref();
 
-	// OXT-Beyond: the compile step (globals.h, MCfastpaths): a destination
+	// OXT-Beyond: the compile step (variable.h, MCfastpaths): a destination
 	// that is a whole local of the handler is read and given its result
 	// directly while it holds a number (exec_ctxt).
 	m_fast_dest = MCfastpaths && destvar != NULL && destvar -> islocal();
@@ -103,7 +102,7 @@ void MCAdd::exec_ctxt(MCExecContext &ctxt)
 		ctxt.LegacyThrow(EE_ADD_BADSOURCE);
         return;
     }
-    // OXT-Beyond: the compile step's fast path (m_fast_dest; globals.h,
+    // OXT-Beyond: the compile step's fast path (m_fast_dest; variable.h,
     // MCfastpaths). A number added to a whole local of the handler that holds
     // a number: the same function as below works out the sum, and the
     // same variable is given it and synchronized, as below, without the
@@ -216,7 +215,7 @@ Parse_stat MCDivide::parse(MCScriptPoint &sp)
 		dest = new (nothrow) MCChunk(True);
 		if (dest->parse(sp, False) != PS_NORMAL)
 		{
-			MCperror->add(PE_DIVIDE_BADDEST, sp);
+			sp.adderror(PE_DIVIDE_BADDEST);
 			return PS_ERROR;
 		}
 	}
@@ -224,12 +223,12 @@ Parse_stat MCDivide::parse(MCScriptPoint &sp)
 		destvar->parsearray(sp);
 	if (sp.skip_token(SP_FACTOR, TT_PREP) == PS_ERROR)
 	{
-		MCperror->add(PE_DIVIDE_NOBY, sp);
+		sp.adderror(PE_DIVIDE_NOBY);
 		return PS_ERROR;
 	}
 	if (sp.parseexp(False, True, &source) != PS_NORMAL)
 	{
-		MCperror->add(PE_DIVIDE_BADEXP, sp);
+		sp.adderror(PE_DIVIDE_BADEXP);
 		return PS_ERROR;
 	}
 	
@@ -237,7 +236,7 @@ Parse_stat MCDivide::parse(MCScriptPoint &sp)
 	if (dest != NULL && dest -> isvarchunk())
 		destvar = dest -> getrootvarref();
 
-	// OXT-Beyond: the compile step (globals.h, MCfastpaths): a destination
+	// OXT-Beyond: the compile step (variable.h, MCfastpaths): a destination
 	// that is a whole local of the handler is read and given its result
 	// directly while it holds a number (exec_ctxt).
 	m_fast_dest = MCfastpaths && destvar != NULL && destvar -> islocal();
@@ -364,8 +363,7 @@ Parse_stat MCMultiply::parse(MCScriptPoint &sp)
 		dest = new (nothrow) MCChunk(True);
 		if (dest->parse(sp, False) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_MULTIPLY_BADDEST, sp);
+			sp.adderror(PE_MULTIPLY_BADDEST);
 			return PS_ERROR;
 		}
 	}
@@ -373,14 +371,12 @@ Parse_stat MCMultiply::parse(MCScriptPoint &sp)
 		destvar->parsearray(sp);
 	if (sp.skip_token(SP_FACTOR, TT_PREP) == PS_ERROR)
 	{
-		MCperror->add
-		(PE_MULTIPLY_NOBY, sp);
+		sp.adderror(PE_MULTIPLY_NOBY);
 		return PS_ERROR;
 	}
 	if (sp.parseexp(False, True, &source) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_MULTIPLY_BADEXP, sp);
+		sp.adderror(PE_MULTIPLY_BADEXP);
 		return PS_ERROR;
 	}
 	
@@ -388,7 +384,7 @@ Parse_stat MCMultiply::parse(MCScriptPoint &sp)
 	if (dest != NULL && dest -> isvarchunk())
 		destvar = dest -> getrootvarref();
 
-	// OXT-Beyond: the compile step (globals.h, MCfastpaths): a destination
+	// OXT-Beyond: the compile step (variable.h, MCfastpaths): a destination
 	// that is a whole local of the handler is read and given its result
 	// directly while it holds a number (exec_ctxt).
 	m_fast_dest = MCfastpaths && destvar != NULL && destvar -> islocal();
@@ -507,14 +503,12 @@ Parse_stat MCSubtract::parse(MCScriptPoint &sp)
 	initpoint(sp);
 	if (sp.parseexp(False, True, &source) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_SUBTRACT_BADEXP, sp);
+		sp.adderror(PE_SUBTRACT_BADEXP);
 		return PS_ERROR;
 	}
 	if (sp.skip_token(SP_FACTOR, TT_FROM) == PS_ERROR)
 	{
-		MCperror->add
-		(PE_SUBTRACT_NOFROM, sp);
+		sp.adderror(PE_SUBTRACT_NOFROM);
 		return PS_ERROR;
 	}
 	// MW-2011-06-22: [[ SERVER ]] Update to use SP findvar method to take into account
@@ -527,8 +521,7 @@ Parse_stat MCSubtract::parse(MCScriptPoint &sp)
 		dest = new (nothrow) MCChunk(True);
 		if (dest->parse(sp, False) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_SUBTRACT_BADDEST, sp);
+			sp.adderror(PE_SUBTRACT_BADDEST);
 			return PS_ERROR;
 		}
 	}
@@ -539,7 +532,7 @@ Parse_stat MCSubtract::parse(MCScriptPoint &sp)
 	if (dest != NULL && dest -> isvarchunk())
 		destvar = dest -> getrootvarref();
 
-	// OXT-Beyond: the compile step (globals.h, MCfastpaths): a destination
+	// OXT-Beyond: the compile step (variable.h, MCfastpaths): a destination
 	// that is a whole local of the handler is read and given its result
 	// directly while it holds a number (exec_ctxt).
 	m_fast_dest = MCfastpaths && destvar != NULL && destvar -> islocal();
@@ -663,7 +656,7 @@ Parse_stat MCArrayOp::parse(MCScriptPoint &sp)
 	        || sp.findvar(sp.gettoken_nameref(), &destvar) != PS_NORMAL
 			|| destvar -> parsearray(sp) != PS_NORMAL)
 	{
-		MCperror->add(PE_ARRAYOP_BADARRAY, sp);
+		sp.adderror(PE_ARRAYOP_BADARRAY);
 		return PS_ERROR;
 	}
 	
@@ -671,7 +664,7 @@ Parse_stat MCArrayOp::parse(MCScriptPoint &sp)
 	        && sp.skip_token(SP_FACTOR, TT_PREP, PT_BY) != PS_NORMAL
 	        && sp.skip_token(SP_START, TT_UNDEFINED, SC_USING) != PS_NORMAL)
 	{
-		MCperror->add(PE_ARRAYOP_NOWITH, sp);
+		sp.adderror(PE_ARRAYOP_NOWITH);
 		return PS_ERROR;
 	}
 	
@@ -690,14 +683,14 @@ Parse_stat MCArrayOp::parse(MCScriptPoint &sp)
 
 		if (sp.parseexp(True, False, &element) != PS_NORMAL)
 		{
-			MCperror->add(PE_ARRAYOP_BADEXP, sp);
+			sp.adderror(PE_ARRAYOP_BADEXP);
 			return PS_ERROR;
 		}
 
 		if (sp.skip_token(SP_FACTOR, TT_BINOP, O_AND) == PS_NORMAL)
 			if (sp.parseexp(True, False, &key) != PS_NORMAL)
 			{
-				MCperror->add(PE_ARRAYOP_BADEXP, sp);
+				sp.adderror(PE_ARRAYOP_BADEXP);
 				return PS_ERROR;
 			}
 	}
@@ -707,7 +700,7 @@ Parse_stat MCArrayOp::parse(MCScriptPoint &sp)
 		if (sp . skip_token(SP_COMMAND, TT_STATEMENT, S_SET) != PS_NORMAL ||
 			key != nil)
 		{
-			MCperror -> add(PE_ARRAYOP_BADFORM, sp);
+			sp.adderror(PE_ARRAYOP_BADFORM);
 			return PS_ERROR;
 		}
 		
@@ -824,42 +817,43 @@ Parse_stat MCSetOp::parse(MCScriptPoint &sp)
     {
         if (sp.skip_token(SP_COMMAND, TT_STATEMENT, S_DIFFERENCE) == PS_ERROR)
         {
-            MCperror->add(PE_ARRAYOP_NODIFFERENCE, sp);
+            sp.adderror(PE_ARRAYOP_NODIFFERENCE);
             return PS_ERROR;
         }
     }
     
 	// MW-2011-06-22: [[ SERVER ]] Update to use SP findvar method to take into account
 	//   execution outwith a handler.
-	MCerrorlock++;
 	Symbol_type type;
 	MCScriptPoint tsp(sp);
-	if (sp.next(type) != PS_NORMAL || type != ST_ID
-	        || sp.findvar(sp.gettoken_nameref(), &(&destvar)) != PS_NORMAL
-			|| destvar -> parsearray(sp) != PS_NORMAL)
+	bool t_is_variable;
+	{
+		MCErrorsLocked t_locked;
+		t_is_variable = sp.next(type) == PS_NORMAL && type == ST_ID
+		        && sp.findvar(sp.gettoken_nameref(), &(&destvar)) == PS_NORMAL
+				&& destvar -> parsearray(sp) == PS_NORMAL;
+	}
+	if (!t_is_variable)
 	{
         sp = tsp;
-        MCerrorlock--;
         destvar.Reset();
         if (sp.parseexp(False, True, &(&destexpr)) != PS_NORMAL)
         {
-            MCperror->add(PE_ARRAYOP_BADARRAY, sp);
+            sp.adderror(PE_ARRAYOP_BADARRAY);
             return PS_ERROR;
         }
     }
-    else
-        MCerrorlock--;
 
 	if (sp.skip_token(SP_REPEAT, TT_UNDEFINED, RF_WITH) == PS_ERROR
 	        && sp.skip_token(SP_FACTOR, TT_PREP, PT_BY) == PS_ERROR)
 	{
-		MCperror->add(PE_ARRAYOP_NOWITH, sp);
+		sp.adderror(PE_ARRAYOP_NOWITH);
 		return PS_ERROR;
 	}
 
 	if (sp.parseexp(True, False, &(&source)) != PS_NORMAL)
 	{
-		MCperror->add(PE_ARRAYOP_BADEXP, sp);
+		sp.adderror(PE_ARRAYOP_BADEXP);
 		return PS_ERROR;
 	}
     
@@ -872,7 +866,7 @@ Parse_stat MCSetOp::parse(MCScriptPoint &sp)
             op = kOpUnionRecursively;
         else
         {
-            MCperror->add(PE_ARRAYOP_BADRECURSIVE, sp);
+            sp.adderror(PE_ARRAYOP_BADRECURSIVE);
             return PS_ERROR;
         }
     }
@@ -889,7 +883,7 @@ Parse_stat MCSetOp::parse(MCScriptPoint &sp)
                 || sp.findvar(sp.gettoken_nameref(), &(&destvar)) != PS_NORMAL
                 || destvar -> parsearray(sp) != PS_NORMAL)
         {
-            MCperror->add(PE_ARRAYOP_BADARRAY, sp);
+            sp.adderror(PE_ARRAYOP_BADARRAY);
             return PS_ERROR;
         }
 
@@ -898,7 +892,7 @@ Parse_stat MCSetOp::parse(MCScriptPoint &sp)
     
     if (!destvar && is_into)
     {
-        MCperror->add(PE_ARRAYOP_DSTNOTCONTAINER, sp);
+        sp.adderror(PE_ARRAYOP_DSTNOTCONTAINER);
         return PS_ERROR;
     }
 

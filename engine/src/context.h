@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef CONTEXT_H
 #define CONTEXT_H
 
@@ -199,7 +203,6 @@ public:
 	virtual void drawpath(MCPath *path) = 0;
 	virtual void fillpath(MCPath *path, bool p_evenodd = true) = 0;
 
-	virtual void drawpict(uint1 *data, uint4 length, bool embed, const MCRectangle& drect, const MCRectangle& crect) = 0;
 	virtual void draweps(real8 sx, real8 sy, int2 angle, real8 xscale, real8 yscale, int2 tx, int2 ty,
 		                   const char *prolog, const char *psprolog, uint4 psprologlength, const char *ps, uint4 length,
 											 const char *fontname, uint2 fontsize, uint2 fontstyle, MCFontStruct *font, const MCRectangle& trect) = 0;
@@ -218,8 +221,6 @@ public:
 	// IM-2016-04-22: [[ WindowsPlayer ]] Returns the transform from user-space to the underlying device surface
 	virtual MCGAffineTransform getdevicetransform(void) = 0;
 	
-	virtual MCRegionRef computemaskregion(void) = 0;
-	virtual void clear(const MCRectangle* rect) = 0;
 
 	virtual uint2 getdepth(void) const = 0;
 

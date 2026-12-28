@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __MCUTILITY_H
 #define __MCUTILITY_H
 
@@ -166,6 +170,22 @@ public:
 	Boolean equalexactly(const MCString& other) const;
 };
 
+// The lines of a text, in an array that is made anew
+void MCU_break_string(const MCString &s, MCString *&ptrs, uint2 &nptrs, Boolean isunicode = False);
+
+////////////////////////////////////////////////////////////////////////////////
+
+#ifndef _DEBUG_MEMORY
+// Makes an array (new[]) of nsize elements out of one of osize, or out of none
+void MCU_realloc(char **data, uint4 osize, uint4 nsize, uint4 csize);
+#endif
+
+// The system's isnan and isfinite, which are macros in the headers of some
+bool MCS_isnan(double p_number);
+bool MCS_isfinite(double p_number);
+
+////////////////////////////////////////////////////////////////////////////////
+
 struct MCDictionary
 {
 public:
@@ -192,15 +212,6 @@ private:
 
 	Node *m_nodes;
 };
-
-extern MCString MCtruemcstring;
-extern MCString MCfalsemcstring;
-extern MCString MCnullmcstring;
-
-inline const MCString &MCU_btos(uint4 condition)
-{
-	return condition ? MCtruemcstring : MCfalsemcstring;
-}
 
 inline uint4 MCU_abs(int4 source)
 {
@@ -231,42 +242,26 @@ inline real8 MCU_fmax(real8 one, real8 two)
 	return one > two ? one : two;
 }
 
-extern Boolean MCswapbytes;
-
+// The numbers in stack files and most others have their highest byte first. These turn one
+// that was read into one of the processor's, or the other way round.
 inline uint4 swap_uint4(uint4 *dest)
 {
-	if (MCswapbytes)
-	{
-        *dest = MCSwapInt32(*dest);
-	}
-	return *dest;
+	return *dest = MCSwapIntBigToHost(*dest);
 }
 
 inline int4 swap_int4(int4 *dest)
 {
-	if (MCswapbytes)
-	{
-        *dest = int4(MCSwapInt32(uint32_t(*dest)));
-	}
-	return *dest;
+	return *dest = MCSwapIntBigToHost(*dest);
 }
 
 inline uint2 swap_uint2(uint2 *dest)
 {
-	if (MCswapbytes)
-	{
-        *dest = MCSwapInt16(*dest);
-	}
-	return *dest;
+	return *dest = MCSwapIntBigToHost(*dest);
 }
 
 inline int2 swap_int2(int2 *dest)
 {
-	if (MCswapbytes)
-	{
-        *dest = int2(MCSwapInt16(uint16_t(*dest)));
-	}
-	return *dest;
+	return *dest = MCSwapIntBigToHost(*dest);
 }
 
 inline uint2 get_uint2(char *source)
@@ -285,16 +280,12 @@ inline uint4 get_uint4(char *source)
 
 inline int2 swap_int2(int2 x)
 {
-	if (MCswapbytes)
-		return int2(MCSwapInt16(uint16_t(x)));
-	return x;
+	return MCSwapIntBigToHost(x);
 }
 
 inline int2 swap_int2(uint2 x)
 {
-	if (MCswapbytes)
-        return int2(MCSwapInt16(x));
-	return int2(x);
+	return int2(MCSwapIntBigToHost(x));
 }
 
 inline char *MC_strchr(const char *s, int c) // HACK for bug in GCC 2.5.x

@@ -272,6 +272,54 @@ on TestIntersectWithRectangle
 end TestIntersectWithRectangle
 
 
+on TestIntersectWithAGroupThatIsNotOpen
+   -- A group that is not open finds out how big it is when it is opened, with the
+   -- groups in it. intersect opens it, to see what it looks like, and one of the two
+   -- could be smaller then than what intersect went through: that read the memory
+   -- behind the group's picture.
+   local tName, tOuter, tInner
+   create invisible stack "TestIntersectWithAGroupThatIsNotOpen"
+   set the defaultStack to it
+   create group "outer"
+   create graphic "solid" in group "outer"
+   set the filled of graphic "solid" of group "outer" to true
+   set the rect of graphic "solid" of group "outer" to 0,0,160,150
+   create card
+   put the long id of group "outer" of card 1 into tOuter
+   repeat for each item tName in "outer and inner,inner and outer,inner and itself"
+      create group "inner" in tOuter
+      put the long id of group "inner" of card 1 into tInner
+      TestAssert "a new group is larger than an empty one", the width of tInner > 100
+      TestAssert tName & ": the bounds", intersect(tOuter, tInner, "bounds")
+      switch tName
+         case "outer and inner"
+            TestAssert tName & ": the pixels", not intersect(tOuter, tInner, "opaque pixels")
+            break
+         case "inner and outer"
+            TestAssert tName & ": the pixels", not intersect(tInner, tOuter, "opaque pixels")
+            break
+         case "inner and itself"
+            TestAssert tName & ": the pixels", not intersect(tInner, tInner, "opaque pixels")
+            break
+      end switch
+      TestAssertIs tName & ": the group is as large as an empty one", the width of tInner, 8
+
+      -- With something in it
+      create graphic "solid" in tInner
+      set the filled of graphic "solid" of tInner to true
+      set the rect of graphic "solid" of tInner to 100,100,140,140
+      TestAssert tName & ": the pixels of what is in it", intersect(tOuter, tInner, "opaque pixels")
+      delete tInner
+   end repeat
+
+   -- The templateGroup is one, too
+   reset the templateGroup
+   TestAssert "the templateGroup", not intersect(the templateGroup, the templateGroup, "opaque pixels")
+   reset the templateGroup
+   delete stack "TestIntersectWithAGroupThatIsNotOpen"
+end TestIntersectWithAGroupThatIsNotOpen
+
+
 on TestLocalLoc
    TestAssert "LocalLoc", localloc(the topleft of this stack) is (0,0)
 end TestLocalLoc
@@ -639,6 +687,32 @@ on TestCopyToStack
 end TestCopyToStack
 
 
+-- A control goes to the card that the stack is at, and what comes after it to the
+-- stack. (A card that came after a control ended the engine)
+on TestCopyAControlAndOthersToStack
+   create invisible stack "TestTo"
+   create invisible stack "TestFrom"
+   set the defaultStack to "TestFrom"
+   copy the templateAudioClip to stack "TestFrom"
+   set the name of it to "test clip"
+   create button "test button"
+   create card "test card"
+   create field "test field"
+
+   copy button "test button" of card 1 and card "test card" and audioClip "test clip" \
+         and field "test field" to stack "TestTo"
+
+   TestAssert "button copied to the card", there is a button "test button" of card 1 of stack "TestTo"
+   TestAssert "field copied to the same card", there is a field "test field" of card 1 of stack "TestTo"
+   TestAssertIs "number of cards", the number of cards of stack "TestTo", 2
+   TestAssertIs "card copied to the stack", the short name of card 2 of stack "TestTo", "test card"
+   TestAssertIs "controls of the copied card", the number of controls of card 2 of stack "TestTo", 1
+   TestAssertIs "clip copied to the stack", the short name of audioClip 1 of stack "TestTo", "test clip"
+   delete stack "TestFrom"
+   delete stack "TestTo"
+end TestCopyAControlAndOthersToStack
+
+
 on TestCreateCard
    create card "test"
    
@@ -669,6 +743,41 @@ on TestDisable
    
    TestAssert "disable changes the disabled", the disabled of button 1
 end TestDisable
+
+
+-- What an item is like is in the chars that it begins with, and behind the end
+-- of the text there are none: the engine looked at what came next in memory
+on TestDisableAnItemThatIsNotThere
+   local tItems, tText
+   create stack "Test"
+   set the defaultStack to "Test"
+   create button "Menu"
+   repeat for each item tItems in ",a,ab,a*b"
+      put replaceText(tItems, "\*", return) into tText
+      set the text of button "Menu" to tText
+      hilite menuItem 9 of button "Menu"
+      unhilite menuItem 9 of button "Menu"
+      enable menuItem 9 of button "Menu"
+      TestAssert "nothing to hilite or enable behind" && quote & tItems & quote, the text of button "Menu" is tText
+      disable menuItem 9 of button "Menu"
+      TestAssert "disabled behind" && quote & tItems & quote, the text of button "Menu" is tText & "("
+      enable menuItem 9 of button "Menu"
+      TestAssert "that one stays" && quote & tItems & quote, the text of button "Menu" is tText & "("
+   end repeat
+   set the text of button "Menu" to "one" & return & "two"
+   disable menuItem 2 of button "Menu"
+   TestAssert "disable an item", the text of button "Menu" is "one" & return & "(two"
+   enable menuItem 2 of button "Menu"
+   TestAssert "enable it again", the text of button "Menu" is "one" & return & "two"
+   set the text of button "Menu" to "!none" & return & "!utwo"
+   hilite menuItem 1 of button "Menu"
+   hilite menuItem 2 of button "Menu"
+   TestAssert "hilite items", the text of button "Menu" is "!cone" & return & "!rtwo"
+   unhilite menuItem 1 of button "Menu"
+   unhilite menuItem 2 of button "Menu"
+   TestAssert "unhilite them", the text of button "Menu" is "!none" & return & "!utwo"
+   delete stack "Test"
+end TestDisableAnItemThatIsNotThere
 
 
 on TestEnable

@@ -42,13 +42,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "field.h"
 #include "stacklst.h"
 #include "undolst.h"
+#include "controldrag.h"
 #include "mcerror.h"
 #include "param.h"
-#include "objectstream.h"
 #include "parentscript.h"
-#include "mode.h"
 #include "globals.h"
 #include "inputstate.h"
+#include "menukeys.h"
 #include "menustate.h"
 #include "templateobjects.h"
 #include "interface-settings.h"
@@ -61,7 +61,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "exec.h"
 
-#include "stackfileformat.h"
 
 uint2 MCButton::mnemonicoffset = 1;
 MCRectangle MCButton::optionrect = {0, 0, 12, 8};
@@ -74,8 +73,6 @@ MCImage *MCButton::macrbtrack = NULL;
 MCImage *MCButton::macrbhilite = NULL;
 MCImage *MCButton::macrbhilitetrack = NULL;
 uint2 MCButton::focusedtab = MAXUINT2;
-
-bool MCmenupoppedup = false;
 
 const Keynames MCButton::button_keys[] =
     {
@@ -223,73 +220,6 @@ typedef struct
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCPropertyInfo MCButton::kProperties[] =
-{
-	DEFINE_RW_OBJ_ENUM_PROPERTY(P_STYLE, InterfaceButtonStyle, MCButton, Style)
-	DEFINE_RW_OBJ_PROPERTY(P_AUTO_ARM, Bool, MCButton, AutoArm)
-	DEFINE_RW_OBJ_PROPERTY(P_AUTO_HILITE, Bool, MCButton, AutoHilite)
-	DEFINE_RW_OBJ_PROPERTY(P_ARM_BORDER, Bool, MCButton, ArmBorder)
-	DEFINE_RW_OBJ_PROPERTY(P_ARM_FILL, Bool, MCButton, ArmFill)
-	DEFINE_RW_OBJ_PROPERTY(P_HILITE_BORDER, Bool, MCButton, HiliteBorder)
-	DEFINE_RW_OBJ_PROPERTY(P_HILITE_FILL, Bool, MCButton, HiliteFill)
-	DEFINE_RW_OBJ_PROPERTY(P_SHOW_HILITE, Bool, MCButton, ShowHilite)
-	DEFINE_RW_OBJ_PROPERTY(P_ARM, Bool, MCButton, Arm)
-
-	DEFINE_RW_OBJ_PROPERTY(P_SHARED_HILITE, Bool, MCButton, SharedHilite)
-	DEFINE_RW_OBJ_PROPERTY(P_SHOW_ICON, Bool, MCButton, ShowIcon)
-	DEFINE_RW_OBJ_PROPERTY(P_SHOW_NAME, Bool, MCButton, ShowName) 
-
-	DEFINE_RW_OBJ_NON_EFFECTIVE_PROPERTY(P_LABEL, String, MCButton, Label)
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_LABEL, String, MCButton, Label)
-	DEFINE_RW_OBJ_NON_EFFECTIVE_PROPERTY(P_UNICODE_LABEL, BinaryString, MCButton, UnicodeLabel)
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_UNICODE_LABEL, BinaryString, MCButton, UnicodeLabel)
-	DEFINE_RW_OBJ_PROPERTY(P_LABEL_WIDTH, UInt16, MCButton, LabelWidth)
-	DEFINE_RW_OBJ_PROPERTY(P_FAMILY, UInt16, MCButton, Family)
-	DEFINE_RW_OBJ_PROPERTY(P_VISITED, Bool, MCButton, Visited)
-	DEFINE_RW_OBJ_PROPERTY(P_MENU_HISTORY, UInt16, MCButton, MenuHistory)
-	DEFINE_RW_OBJ_PROPERTY(P_MENU_LINES, OptionalUInt16, MCButton, MenuLines)
-	DEFINE_RW_OBJ_PROPERTY(P_MENU_BUTTON, UInt16, MCButton, MenuButton)
-	DEFINE_RW_OBJ_PROPERTY(P_MENU_NAME, Name, MCButton, MenuName)
-	DEFINE_RW_OBJ_PROPERTY(P_ACCELERATOR_TEXT, String, MCButton, AcceleratorText)
-	DEFINE_RO_OBJ_PROPERTY(P_UNICODE_ACCELERATOR_TEXT, BinaryString, MCButton, UnicodeAcceleratorText)
-	DEFINE_RW_OBJ_PROPERTY(P_ACCELERATOR_KEY, OptionalString, MCButton, AcceleratorKey)
-
-	DEFINE_RW_OBJ_SET_PROPERTY(P_ACCELERATOR_MODIFIERS, InterfaceButtonAcceleratorModifiers, MCButton, AcceleratorModifiers)
-	
-	DEFINE_RW_OBJ_PROPERTY(P_MNEMONIC, UInt16, MCButton, Mnemonic)
-	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_WIDTH, Int16, MCButton, FormattedWidth)
-	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_HEIGHT, Int16, MCButton, FormattedHeight)
-	DEFINE_RW_OBJ_PROPERTY(P_DEFAULT, Bool, MCButton, Default)
-	DEFINE_RW_OBJ_PROPERTY(P_TEXT, String, MCButton, Text)
-	DEFINE_RW_OBJ_PROPERTY(P_UNICODE_TEXT, BinaryString, MCButton, UnicodeText)
-    // SN-2014-06-25 [[ IconGravity ]]
-    DEFINE_RW_OBJ_ENUM_PROPERTY(P_ICON_GRAVITY, InterfaceButtonIconGravity, MCButton, IconGravity)
-	
-	DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_ICON, InterfaceButtonIcon, MCButton, Icon)
-	DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_ARMED_ICON, InterfaceButtonIcon, MCButton, ArmedIcon)
-	DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_DISABLED_ICON, InterfaceButtonIcon, MCButton, DisabledIcon)
-	DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_HILITED_ICON, InterfaceButtonIcon, MCButton, HiliteIcon)
-	DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_VISITED_ICON, InterfaceButtonIcon, MCButton, VisitedIcon)
-	DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_HOVER_ICON, InterfaceButtonIcon, MCButton, HoverIcon)
-    
-    DEFINE_RW_OBJ_PART_CUSTOM_PROPERTY(P_HILITE, InterfaceTriState, MCButton, Hilite)
-    DEFINE_RW_OBJ_ENUM_PROPERTY(P_MENU_MODE, InterfaceButtonMenuMode, MCButton, MenuMode)
-    
-    DEFINE_WO_OBJ_CHAR_CHUNK_PROPERTY(P_HILITE, Bool, MCButton, Hilite)
-    DEFINE_WO_OBJ_CHAR_CHUNK_PROPERTY(P_DISABLED, Bool, MCButton, Disabled)
-    DEFINE_WO_OBJ_CHAR_CHUNK_PROPERTY(P_ENABLED, Bool, MCButton, Enabled)    
-};
-
-MCObjectPropertyTable MCButton::kPropertyTable =
-{
-	&MCControl::kPropertyTable,
-	sizeof(kProperties) / sizeof(kProperties[0]),
-	&kProperties[0],
-	nil,
-};
-
-////////////////////////////////////////////////////////////////////////////////
-
 // The menu of a button closes before the message about it is sent: what was picked, that nothing
 // was, or the mouseDown of the menu button beside it. In that message scripts still ask for the
 // button (the menuObject). While one of these is there closemenu() leaves it the menu object, and
@@ -347,9 +277,6 @@ MCButton::MCButton()
     
     // MW-2014-06-19: [[ IconGravity ]] By default buttons use legacy behavior.
     m_icon_gravity = kMCGravityNone;
-    
-    // MM-2014-07-31: [[ ThreadedRendering ]] Used to ensure the default button animate message is only posted from a single thread.
-    m_animate_posted = false;
 	
 	m_menu_handler = nil;
 }
@@ -400,9 +327,6 @@ MCButton::MCButton(const MCButton &bref) : MCControl(bref)
     
     // MW-2014-06-19: [[ IconGravity ]] Copy the other buttons gravity
     m_icon_gravity = bref.m_icon_gravity;
-    
-    // MM-2014-07-31: [[ ThreadedRendering ]] Used to ensure the default button animate message is only posted from a single thread.
-    m_animate_posted = false;
 
 	m_menu_handler = nil;
 }
@@ -421,8 +345,6 @@ MCButton::~MCButton()
 	MCValueRelease(menuname);
 	MCValueRelease(menustring);
 	MCValueRelease(tabs);
-	if (accelkey != 0)
-		MCstacks->deleteaccelerator(this, NULL);
 	while (bdata != NULL)
 	{
 		MCCdata *bptr = (MCCdata *)bdata->remove
@@ -529,7 +451,7 @@ void MCButton::open()
 			}
 		}
 		if (accelkey != 0)
-			MCstacks->addaccelerator(this, getstack(), accelkey, accelmods);
+			MCMenuKeysAdd(this, getstack(), accelkey, accelmods);
 	}
 }
 
@@ -559,11 +481,11 @@ void MCButton::close()
 		freemenu(False);
 		if (entry != NULL)
 		{
-			MCundos->freestate();
+			MCUndoForget();
 			deleteentry();
 		}
 		if (accelkey != 0)
-			MCstacks->deleteaccelerator(this, getstack());
+			MCMenuKeysRemove(this, getstack());
 
 		ishovering = False;
 	}
@@ -575,6 +497,9 @@ void MCButton::kfocus()
 	        || flags & F_AUTO_ARM || entry != NULL)
 	        && flags & F_TRAVERSAL_ON && !(state & CS_KFOCUSED))
 	{
+		// (A handler of its field's messages may delete the button)
+		MCObjectKeeper t_keeper(this);
+
 		// Get the current transient rect
 		uint2 t_old_trans;
 		t_old_trans = gettransient();
@@ -587,7 +512,7 @@ void MCButton::kfocus()
 		t_need_redraw = false;
 		if (entry != NULL)
 		{
-			entry->kfocus();
+			MCKeptControl(entry)->kfocus();
 			t_need_redraw = true;
 		}
 		else if (getstyleint(flags) == F_STANDARD && flags & F_SHOW_BORDER)
@@ -635,6 +560,9 @@ void MCButton::kunfocus()
 		closemenu(True, True);
 	if (state & CS_KFOCUSED)
 	{
+		// (A handler of its field's messages may delete the button)
+		MCObjectKeeper t_keeper(this);
+
 		uint2 t_old_trans;
 		t_old_trans = gettransient();
 
@@ -649,9 +577,14 @@ void MCButton::kunfocus()
 		t_need_redraw = false;
 		if (entry != NULL)
 		{
-			entry->kfocus();
-			entry->kunfocus();
-			entry->unselect(True, True);
+			// (Or the field may go, or be another one then)
+			MCField *t_entry = entry;
+			t_keeper.keep(t_entry);
+			t_entry->kfocus();
+			if (entry == t_entry)
+				t_entry->kunfocus();
+			if (entry == t_entry)
+				t_entry->unselect(True, True);
 			t_need_redraw = true;
 		}
 
@@ -681,6 +614,12 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 		
 		if (MCObject::kdown(p_string, key))
 			return True;
+
+		// A handler of the key may have closed the menu, with the card or the stack. The key was
+		// for that menu then, and is nobody else's. (Escape has the rest of it to forget)
+		if (!showsmenu() && key != XK_Escape)
+			return True;
+
 		MCButton *bptr;
 		MCAutoStringRef t_pick;
 		switch (key)
@@ -695,7 +634,7 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 		case XK_Tab:
 		case XK_Left:
 		case XK_Right:
-			if (menu->kdown(p_string, key))
+			if (menu->kdown(p_string, key) || !showsmenu())
 				return True;
 			if (menumode == WM_CASCADE)
 			{
@@ -725,12 +664,15 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 				if (bptr->menubutton == menubutton
 				        && bptr->isvisible() && !bptr->isdisabled())
 				{
-					closemenu(True, True);
-					
 					// A script can bring the menu up to date in this message. It can also delete one
-					// of the two buttons: then no other menu opens.
+					// of the two buttons, or have done so when the menu closed: then no other menu
+					// opens.
 					MCButtonHandle t_this = GetHandle();
 					MCButtonHandle t_next = bptr->GetHandle();
+					closemenu(True, True);
+					if (!t_this.IsValid() || !t_next.IsValid())
+						return True;
+					
 					bptr->message_with_args(MCM_mouse_down, menubutton);
 					if (!t_this.IsValid() || !t_next.IsValid())
 						return True;
@@ -751,26 +693,30 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 			}
 			break;
 		case XK_Down:
-			if (menu->kdown(p_string, key))
+			if (menu->kdown(p_string, key) || !showsmenu())
 				return True;
 			return menu->kfocusnext(False);
 		case XK_Up:
-			if (menu->kdown(p_string, key))
+			if (menu->kdown(p_string, key) || !showsmenu())
 				return True;
 			return menu->kfocusprev(False);
 		case XK_WheelDown:
 		case XK_WheelUp:
 		case XK_WheelLeft:
 		case XK_WheelRight:
-			if (menu->getcontrols()->gettype() == CT_FIELD)
-				if (menu->getcontrols()->kdown(p_string, key))
+			// (A stack that is the menu may have no controls)
+			if (menu->getcontrols() != NULL && menu->getcontrols()->gettype() == CT_FIELD)
+				if (MCKeptControl(menu->getcontrols())->kdown(p_string, key))
 					return True;
 			break;
 		case XK_space:
 		case XK_Return:
 		case XK_KP_Enter:
 			closemenu(False, True);
-			menu->menukdown(p_string, key, &t_pick, menuhistory);
+
+			// (A stack that is the menu may be gone once it is closed)
+			if (menu.IsValid())
+				menu->menukdown(p_string, key, &t_pick, menuhistory);
 
 			// This check must be for null (not empty) because an empty pick
 			// indicates that the function succeeded while a null pick means
@@ -805,19 +751,25 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 			MCButton *mbptr = menu->findmnemonic(t_char);
 			if (mbptr != NULL)
 			{
+				// (The item is gone with the menu, where a script closes that for good)
+				MCObjectKeeper t_item(mbptr);
 				closemenu(False, True);
 				if (!MCNameIsEmpty(menuname))
-					mbptr->activate(False, t_char);
+				{
+					if (!mbptr->isdeleted())
+						mbptr->activate(False, t_char);
+				}
 				else
 				{
-					MCStringRef t_label;
+					MCAutoStringRef t_label;
 					if (mbptr->getmenuhastags())
 						t_label = MCNameGetString(mbptr->getname());
 					else
 						t_label = mbptr->getlabeltext();
 	
-					menu->menukdown(p_string, key, &t_pick, menuhistory);
-					Exec_stat es = handlemenupick(t_label, nil);
+					if (menu.IsValid())
+						menu->menukdown(p_string, key, &t_pick, menuhistory);
+					Exec_stat es = handlemenupick(*t_label, nil);
 					if (es == ES_NOT_HANDLED || es == ES_PASS)
 						message_with_args(MCM_mouse_up, menubutton);
 				}
@@ -827,12 +779,15 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 			{
 				if (MCInputGetModifiers() & MS_MOD1)
 				{
-					mbptr = MCstacks->findmnemonic(t_char);
+					mbptr = MCMenuLettersFind(t_char);
 					if (mbptr != NULL && mbptr->isvisible() && !mbptr->isdisabled())
 					{
+						// (As for the arrow keys)
+						MCButtonHandle t_next = mbptr->GetHandle();
 						closemenu(True, True);
-						mbptr->message_with_args(MCM_mouse_down, menubutton);
-						if (mbptr->findmenu())
+						if (t_next.IsValid())
+							mbptr->message_with_args(MCM_mouse_down, menubutton);
+						if (t_next.IsValid() && mbptr->findmenu())
 						{
 							MCMenusForgetMenuObject(this);
 							mbptr->openmenu(True);
@@ -847,8 +802,10 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 	else
 	{
 		if (entry != NULL)
-			return entry->kdown(p_string, key);
-		if (MCObject::kdown(p_string, key))
+			return MCKeptControl(entry)->kdown(p_string, key);
+
+		// (A handler of the key may delete the button. The key is nobody else's then)
+		if (MCObject::kdown(p_string, key) || isdeleted())
 			return True;
 		if ((((key == XK_Right || key == XK_space
 		        || key == XK_Return || key == XK_KP_Enter)
@@ -873,10 +830,10 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 Boolean MCButton::kup(MCStringRef p_string, KeySym key)
 {
 	if (entry != NULL)
-		return entry->kup(p_string, key);
+		return MCKeptControl(entry)->kup(p_string, key);
 	if (MCObject::kup(p_string, key))
 		return True;
-	if (state & CS_SUBMENU)
+	if (showsmenu())
 		return menu->kup(p_string, key);
 	return False;
 }
@@ -906,6 +863,12 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 		sptr->translatecoords(menu, tx, ty);
 		MCRectangle trect = sptr->getrect();
 		Boolean handled = menu->mfocus(tx, ty);
+
+		// The objects of a stack that is the menu get messages about the mouse. A handler of these
+		// may have closed the menu.
+		if (!showsmenu())
+			return False;
+
 		tx = x + trect.x;
 		ty = y + trect.y;
 		if (!handled)
@@ -930,32 +893,53 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 					if (bptr->menubutton == menubutton
 					        && bptr->parent == parent
 					        && bptr->isvisible() && !bptr->isdisabled()
-					        && MCU_point_in_rect(bptr->getrect(), x, y)
-					        && bptr->mfocus(x, y) && bptr->findmenu()
-							&& !(IsMacLFAM() && (bptr -> getflag(F_SHOW_BORDER)) != 0)
-						)
+					        && MCU_point_in_rect(bptr->getrect(), x, y))
 					{
+						// That the mouse is in it is sent to it. A handler of that, or of what the two
+						// menus send, may close them, or delete the button.
+						MCObjectKeeper t_keeper(bptr);
+						bool t_other_opens = bptr->mfocus(x, y) && bptr->findmenu()
+							&& !(IsMacLFAM() && (bptr -> getflag(F_SHOW_BORDER)) != 0);
+						if (!showsmenu())
+							return False;
+						if (!t_other_opens)
+							continue;
+
 						state &= ~(CS_MFOCUSED | CS_SUBMENU | CS_ARMED);
 						ishovering = False;
 						reseticon();
 						// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 						layer_redrawall();
-						menu->setstate(True, CS_KFOCUSED); // override state
-						menu->kunfocus();
-						menu->close();
+						MCStackHandle t_closing = menu;
+						t_closing->setstate(True, CS_KFOCUSED); // override state
+						t_closing->kunfocus();
+						if (t_closing.IsValid())
+							t_closing->close();
 						menudepth--;
-						MCdispatcher->addmenu(bptr);
-                        // MW-2014-06-10: [[ Bug 12590 ]] Make sure we lock screen around the menu update message.
-                        MCRedrawLockScreen();
-						bptr->state |= CS_MFOCUSED;
-						bptr->message_with_args(MCM_mouse_down, menubutton);
-                        MCRedrawUnlockScreen();
-						bptr->findmenu();
+						if (!bptr->isdeleted())
+						{
+							MCdispatcher->addmenu(bptr);
+							// MW-2014-06-10: [[ Bug 12590 ]] Make sure we lock screen around the menu update message.
+							MCRedrawLockScreen();
+							bptr->state |= CS_MFOCUSED;
+							bptr->message_with_args(MCM_mouse_down, menubutton);
+							MCRedrawUnlockScreen();
+							bptr->findmenu();
+						}
                         if (menudepth == 0)
                         {
                             MCMenusSetMenuObject(nil);
                         }
 						bptr->openmenu(False);
+
+						// Where it does not open, as its card is not open any more, the mouse is not kept
+						// for a menu either
+						if (!bptr->showsmenu() && MCdispatcher->getmenu() == bptr)
+						{
+							MCscreen->ungrabpointer();
+							MCdispatcher->removemenu();
+							bptr->state &= ~CS_MFOCUSED;
+						}
 						return True;
 					}
 				}
@@ -970,6 +954,8 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 				if (flags & F_AUTO_ARM && MCU_point_in_rect(trect, tx, ty))
 				{
 					closemenu(False, True);
+					if (isdeleted())
+						return False;
 					state &= ~(CS_MFOCUSED | CS_ARMED);
 					reseticon();
 					getcard()->ungrab();
@@ -1012,7 +998,7 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 	{
 		mx = x;
 		my = y;
-		if (entry != NULL && entry->mfocus(x, y))
+		if (entry != NULL && MCKeptControl(entry)->mfocus(x, y))
 			return True;
 		if (getstyleint(flags) == F_MENU && menumode == WM_TOP_LEVEL
 		        && IsMacLF() && state & CS_MFOCUSED)
@@ -1033,6 +1019,8 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 						{
 							getcard()->grab();
 							mdown(menubutton);
+							if (isdeleted())
+								return True;
 						}
 						state |= CS_MFOCUSED | CS_ARMED;
 						getcard()->kfocusset(this);
@@ -1057,9 +1045,11 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 					return False;
 				}
 			}
+			// OXT-Beyond: (a press in the text of a combo box is the text's, and
+			// the button doesn't follow the mouse for it)
 			if (MCInputGetButtons() & Button1 && flags & F_AUTO_HILITE
 			        && (menumode != WM_TOP_LEVEL || getstyleint(flags) != F_MENU)
-			        && state & CS_MFOCUSED && !(state & CS_SELECTED))
+			        && state & CS_MFOCUSED && !(state & (CS_SELECTED | CS_FIELD_GRAB)))
 			{
 				if (MCThemeGetLook() == LF_MOTIF || flags & F_SHOW_ICON ||
 					(getstyleint(flags) != F_RADIO &&
@@ -1132,7 +1122,7 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 void MCButton::munfocus()
 {
 	if (entry != NULL)
-		entry->munfocus();
+		MCKeptControl(entry)->munfocus();
 	if (flags & F_AUTO_ARM)
 	{
 		state &= ~CS_ARMED;
@@ -1234,6 +1224,8 @@ Boolean MCButton::mdown(uint2 which)
 		else
 		{
 			menu->kunfocus();
+			if (!showsmenu())
+				return True;
 			return mfocus(mx, my);
 		}
 	}
@@ -1292,7 +1284,9 @@ Boolean MCButton::mdown(uint2 which)
 			if (entry != NULL && MCU_point_in_rect(entry->getrect(), mx, my))
 			{
 				state |= CS_FIELD_GRAB;
-				entry->mdown(which);
+				MCKeptControl(entry)->mdown(which);
+				if (isdeleted())
+					return True;
 			}
 			else
 			{
@@ -1359,6 +1353,11 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 	{
 		MenuObjectKeeper t_keeper(this);
 		
+		// (A handler of what this sends may close the menu, or delete the button)
+		MCControlDragLetGo(which, p_release);
+		if (isdeleted() || !(state & CS_SUBMENU))
+			return True;
+
 		// MW-2012-09-04: [[ Bug 10363 ]] Make sure we munfocus from all parent
 		//   groups if we munfocus ourselves. We need this because menus cause
 		//   mouse events to be funneled in a different way.
@@ -1380,15 +1379,17 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 			state &= ~CS_FIELD_GRAB;
 			if (state & CS_SUBMENU)
 				menu->mup(which, p_release);
-			else
-				entry->mup(which, p_release);
+			else if (entry != NULL)
+				MCKeptControl(entry)->mup(which, p_release);
 			return True;
 		}
 		if (menudepth > mymenudepth)
 		{
             // Forward the click to the nested menu
             menu->mup(which, p_release);
-			if (menudepth > mymenudepth)
+
+			// (A handler of it may have closed the menu)
+			if (menudepth > mymenudepth || !showsmenu())
 				return True;
 		}
 		else
@@ -1426,9 +1427,11 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 		//   loop, so lets try it the other way round.
 		// MW-2008-03-27; [[ Bug 6225 ]] Make sure we send a mouseUp in this case
 		//   by setting the menupoppedup global.
-		MCmenupoppedup = true;
+		MCMenusSetInMouseUp(true);
 		menu->menumup(which, &t_pick, menuhistory);
-		MCmenupoppedup = false;
+		MCMenusSetInMouseUp(false);
+		if (isdeleted())
+			return True;
 		if (state & CS_IGNORE_MENU)
             closemenu(True, True);
         else
@@ -1460,7 +1463,8 @@ Boolean MCButton::mup(uint2 which, bool p_release)
                 // We also need to close the menu if the button release happened
                 // outside of the menu tree.
                 bool t_outside = true;
-                MCObject* t_menu = menu;
+                // (The menu can be a stack that its own mouseUp has deleted)
+                MCObject* t_menu = menu.IsValid() ? menu.Get() : nil;
 
                 // The point the button went up at, in the coordinates of
                 // the menus' rects (the screen's)
@@ -1511,6 +1515,8 @@ Boolean MCButton::mup(uint2 which, bool p_release)
             }
 		}
 		state &= ~CS_IGNORE_MENU;
+		if (isdeleted())
+			return True;
 		// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 		layer_redrawall();
 		if (!opened)
@@ -1522,7 +1528,7 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 	//   finishes however it might not so watch out for more bugs...
 	// MW-2008-03-19: [[ Bug 6164 ]] Make sure that it this mup was a result of closing a
 	//   popup, we send a mouseUp message.
-	if (!MCmenupoppedup && !(state & CS_MFOCUSED))
+	if (!MCMenusAreInMouseUp() && !(state & CS_MFOCUSED))
 	{
 		// MW-2008-02-26: [[ Bug 5901 ]] If we auto-hilite then reset the hilite failure
 		//   to do this causes hilite to stick when popup is called from within a mouseDown
@@ -1580,7 +1586,8 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 			if (state & CS_FIELD_GRAB)
 			{
 				state &= ~CS_FIELD_GRAB;
-				entry->mup(which, p_release);
+				if (entry != NULL)
+					MCKeptControl(entry)->mup(which, p_release);
 			}
 			else
 			{
@@ -1738,7 +1745,7 @@ Boolean MCButton::doubledown(uint2 which)
 		if (entry != NULL && MCU_point_in_rect(entry->getrect(), mx, my))
 		{
 			state |= CS_FIELD_GRAB;
-			return entry->doubledown(which);
+			return MCKeptControl(entry)->doubledown(which);
 		}
 		else if (state & CS_SUBMENU && menu.IsValid() && MCU_point_in_rect(menu->getrect(), tx, ty))
 		{
@@ -1758,7 +1765,7 @@ Boolean MCButton::doubleup(uint2 which)
 	{
 		state &= ~CS_FIELD_GRAB;
 		if (entry != NULL)
-			return entry->doubleup(which);
+			return MCKeptControl(entry)->doubleup(which);
 		else if (state & CS_SUBMENU && menu.IsValid())
 			return menu -> doubleup(which);
 	}
@@ -1769,15 +1776,7 @@ Boolean MCButton::doubleup(uint2 which)
 void MCButton::timer(MCNameRef mptr, MCParameter *params)
 {
 	if (MCNameIsEqualToCaseless(mptr, MCM_internal))
-	{
-		if (state & CS_SHOW_DEFAULT)
-		{
-            // MM-2014-07-31: [[ ThreadedRendering ]] Flag that there is no longer a default button animation message pending.
-            m_animate_posted = false;            
-			// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
-			layer_redrawall();
-		}
-	}
+		tick(mptr, THROB_RATE, (state & CS_SHOW_DEFAULT) != 0 && (flags & F_DISABLED) == 0);
 	else
 		MCControl::timer(mptr, params);
 }
@@ -1864,19 +1863,29 @@ void MCButton::closemenu(Boolean kfocus, Boolean disarm)
 		layer_redrawall();
         if (menu.IsValid())
         {
+            // A stack that is the menu gets messages when it closes. A handler of these may close
+            // the card or the stack of the button, which closes the menu.
             if (kfocus && !(state & CS_MFOCUSED))
             {
                 menu->setstate(True, CS_KFOCUSED); // override state
                 menu->kunfocus();
             }
         
-            MCButton *focused = (MCButton *)menu->getcurcard()->getmfocused();
+            MCButton *focused = NULL;
+            if (menu.IsValid())
+                focused = (MCButton *)menu->getcurcard()->getmfocused();
             if (focused != NULL && focused->gettype() == CT_BUTTON
                     && focused->getmenumode() == WM_CASCADE)
-                focused->closemenu(kfocus, disarm);
+                MCKeptControl(focused)->closemenu(kfocus, disarm);
 
-            menu->mode_closeasmenu();
-            menu->close();
+            if (menu.IsValid())
+                menu->mode_closeasmenu();
+            if (menu.IsValid())
+                menu->close();
+
+            // (Then all that follows is done)
+            if (!(state & CS_SUBMENU))
+                return;
         }
 		state &= ~(CS_SUBMENU | CS_MOUSE_UP_MENU);
 		menudepth--;
@@ -1944,13 +1953,13 @@ Boolean MCButton::maskrect(const MCRectangle &srect)
 void MCButton::installaccels(MCStack *stack)
 {
 	if (accelkey != 0)
-		MCstacks->addaccelerator(this, stack, accelkey, accelmods);
+		MCMenuKeysAdd(this, stack, accelkey, accelmods);
 }
 
 void MCButton::removeaccels(MCStack *stack)
 {
 	if (accelkey != 0)
-		MCstacks->deleteaccelerator(this, stack);
+		MCMenuKeysRemove(this, stack);
 }
 
 MCCdata *MCButton::getdata(uint4 cardid, Boolean clone)
@@ -2147,7 +2156,7 @@ void MCButton::setupmnemonic()
 			codepoint_t t_codepoint = MCStringGetCodepointAtIndex(t_label, mnemonic - 1);
 			getstack()->addmnemonic(this, t_codepoint);
 			if (!MCStringIsEmpty(menustring) || !MCNameIsEmpty(menuname))
-				MCstacks->addmenu(this, t_codepoint);
+				MCMenuLettersAdd(this, t_codepoint);
 		}
 	}
 }
@@ -2157,7 +2166,7 @@ void MCButton::clearmnemonic()
 	if (mnemonic != 0)
 	{
 		getstack()->deletemnemonic(this);
-		MCstacks->deletemenu(this);
+		MCMenuLettersRemove(this);
 	}
 }
 
@@ -2297,11 +2306,16 @@ void MCButton::createentry()
 	}
 }
 
+// A handler of a message that the field has sent may be what makes it go (it deletes the
+// button, leaves the card or sets the style). So the field stays in memory while one of its
+// functions runs, as an object that a script deletes does.
 void MCButton::deleteentry()
 {
 	getentrytext();
 	entry->close();
-	delete entry;
+	MCUndoForgetObject(entry);
+	entry->removereferences();
+	entry->scheduledelete();
 	entry = NULL;
 }
 
@@ -2673,7 +2687,7 @@ public:
 					if ((t_mods & (MS_MAC_CONTROL | MS_CONTROL | MS_ALT)) || t_keyname)
 					{
 						KeySym t_accelkey = MCKeySymToLower(t_key);
-						MCstacks->addaccelerator(parent, parent->getstack(), t_accelkey, t_mods);
+						MCMenuKeysAdd(parent, parent->getstack(), t_accelkey, t_mods);
 						newbutton->accelkey = t_accelkey;
 						newbutton->accelmods = t_mods;
 
@@ -2749,9 +2763,11 @@ Boolean MCButton::findmenu(bool p_just_for_accel)
 	{
 		if (!(menu.IsValid()))
 		{
-			MCerrorlock++;
-            MCStack * t_stack = getstack()->findstackname(menuname);
-            MCerrorlock--;
+			MCStack * t_stack;
+			{
+				MCErrorsLocked t_locked;
+				t_stack = getstack()->findstackname(menuname);
+			}
             if (t_stack != nil)
             {
 			    menu = t_stack->GetHandle();
@@ -2770,7 +2786,7 @@ Boolean MCButton::findmenu(bool p_just_for_accel)
 		{
 			uint2 fheight;
 			fheight = gettextheight();
-			if (((!IsMacLFAM() || MCModeMakeLocalWindows()) && menumode == WM_COMBO) || (menumode == WM_OPTION && MCThemeGetLook() == LF_WIN95))
+			if (menumode == WM_COMBO || (menumode == WM_OPTION && MCThemeGetLook() == LF_WIN95))
 			{
 				uindex_t nlines = 1;
 				//major menustring
@@ -2805,9 +2821,9 @@ Boolean MCButton::findmenu(bool p_just_for_accel)
 			}
 			else
 			{
-				if (IsMacLFAM() && (!MCModeMakeLocalWindows() ||
+				if (IsMacLFAM() &&
 				         (menumode == WM_OPTION || menumode == WM_POPUP ||
-				            (menumode == WM_PULLDOWN && flags & F_SHOW_BORDER))))
+				            (menumode == WM_PULLDOWN && flags & F_SHOW_BORDER)))
 				{
 #ifdef _MAC_DESKTOP
 					return macfindmenu(p_just_for_accel);
@@ -2875,8 +2891,6 @@ void MCButton::openmenu(Boolean grab)
 {
 	if (!opened || MCInputGetMouseStack() == nil)
 		return;
-	if (!MCNameIsEmpty(menuname) && !MCModeMakeLocalWindows())
-		return;
 #ifdef _MOBILE
 	if (menumode == WM_OPTION)
 	{
@@ -2927,12 +2941,17 @@ void MCButton::openmenu(Boolean grab)
 	        && cascade_sptr->getmode() < WM_PULLDOWN)
 	{
 		MCInputGetMouseStack()->kfocusset(this);
-		if (!(menu.IsValid()) && !findmenu())
+
+		// (A handler of what that sends may have closed or deleted the button.
+		// When the stack has been closed and opened again, the mouse is in none,
+		// and a popup menu opens where that is)
+		if (!opened || (!(menu.IsValid()) && !findmenu())
+		        || (menumode == WM_POPUP && MCInputGetMouseStack() == nil))
 			return;
 	}
 	if (IsMacLFAM() &&
-		(!MCModeMakeLocalWindows() ||
-		 (MCNameIsEmpty(menuname) && (menumode == WM_OPTION || menumode == WM_POPUP || (menumode == WM_PULLDOWN && flags & F_SHOW_BORDER)))))
+		MCNameIsEmpty(menuname) &&
+		(menumode == WM_OPTION || menumode == WM_POPUP || (menumode == WM_PULLDOWN && flags & F_SHOW_BORDER)))
 	{
 #ifdef _MAC_DESKTOP
 		macopenmenu();
@@ -2958,7 +2977,7 @@ void MCButton::openmenu(Boolean grab)
 			if (MCInterfaceWindowSettings() . raise_menus)
 			{
 				sptr->raise();
-				MCstacks->top(sptr);
+				MCOpenStacksTop(sptr);
 			}
 
 			MCdispatcher->addmenu(this);
@@ -2984,8 +3003,13 @@ void MCButton::openmenu(Boolean grab)
 			menu->menuset(menuhistory, rect.height >> 1);
 		}
 
+		// A stack that is the menu gets the messages of a stack that opens, and then those about the
+		// mouse. A handler of these may close the menu, or delete the stack that the mouse is in.
+		MCStackHandle t_over = sptr->GetHandle();
 		menu->openrect(rel, (Window_mode)menumode, NULL, WP_DEFAULT, OP_NONE);
-		menu->mode_openasmenu(t_did_grab ? sptr : NULL);
+		if (!showsmenu())
+			return;
+		menu->mode_openasmenu(t_did_grab && t_over.IsValid() ? sptr : NULL);
 		
 		// MW-2014-03-11: [[ Bug 11893 ]] Make sure we don't do anything to a stack panel.
 		if (menumode == WM_OPTION && MCNameIsEmpty(menuname))
@@ -3012,11 +3036,18 @@ void MCButton::openmenu(Boolean grab)
 		}
 		int2 tx = mx;
 		int2 ty = my;
-		sptr->translatecoords(menu, tx, ty);
-		menu->mfocus(tx, ty);
+		if (t_over.IsValid())
+		{
+			sptr->translatecoords(menu, tx, ty);
+			menu->mfocus(tx, ty);
+			if (!showsmenu())
+				return;
+		}
 		menu->resetcursor(True);
 		if (!(state & CS_MFOCUSED))
 			menu->kfocusnext(True);
+		if (!showsmenu())
+			return;
 		// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 		layer_redrawall();
 		startx = MCInputGetMouseX();
@@ -3047,7 +3078,7 @@ void MCButton::freemenu(Boolean force)
                  * any references to it that might exist in the environment
                  * it must be explicitly deleted. */
 				MCdispatcher->removepanel(menu);
-				MCstacks->deleteaccelerator(this, NULL);
+				MCMenuKeysRemoveAll(this);
 				menu->removeneed(this);
                 
                 /* Schedule deletion of the menu stack. */
@@ -3062,6 +3093,10 @@ void MCButton::freemenu(Boolean force)
 // 2019-11-08 [[ bugfix_195 ]] added second argument to handle original menu selection
 void MCButton::docascade(MCStringRef p_pick, MCStringRef p_orig)
 {
+	// (It may be deleted by what was sent when its menu closed)
+	if (isdeleted())
+		return;
+
 	MCAutoStringRef t_pick;
 	MCButton *pptr = this;
 	if (MCNameIsEmpty(menuname) && MCStringIsEmpty(menustring))
@@ -3087,6 +3122,11 @@ void MCButton::docascade(MCStringRef p_pick, MCStringRef p_orig)
 			pptr = (MCButton *)pptr->parent->getparent()->getparent();
 			pptr->state |= CS_IGNORE_MENU;
 		}
+		
+		// (The menu of this button itself: it was a stack, and has been
+		// deleted since it was open)
+		if (pptr == this)
+			t_pick = p_pick;
 	}
 	else
 	{
@@ -3124,6 +3164,11 @@ bool MCButton::menuisopen()
 #else
 	return menu.IsValid() && menu->getopened();
 #endif
+}
+
+bool MCButton::showsmenu(void) const
+{
+	return !isdeleted() && (state & CS_SUBMENU) != 0 && menu.IsValid();
 }
 
 bool MCButton::selectedchunk(MCStringRef& r_string)
@@ -3642,453 +3687,6 @@ void MCButton::trytochangetonative(void)
 	switchunicode(false);
 }
 
-///////////////////////////////////////////////////////////////////////////////
-//
-//  SAVING AND LOADING
-//
-
-#define BUTTON_EXTRA_ICONGRAVITY (1 << 0)
-
-IO_stat MCButton::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
-{
-	// Extended data area for a button consists of:
-	//   uint4 hover_icon;
-	//   tag extension_block (null for now)
-	//   MCObject::extensions
-
-	IO_stat t_stat;
-	t_stat = p_stream . WriteU32(icons == NULL ? 0 : icons -> iconids[CI_HOVER]);
-    
-    uint4 t_flags;
-    t_flags = 0;
-    
-    uint4 t_length;
-    t_length = 0;
-    
-    // MW-2014-06-20: [[ IconGravity ]] If we have a gravity then we need a gravity block.
-    //   Note: we save as a uint32_t even though it only needs 4-bits; this will allow
-    //         us to use the same field to save similar properties for label and such, the
-    //         defaults being 0 meaning 'legacy behavior'.
-    if (m_icon_gravity != kMCGravityNone)
-    {
-        t_flags |= BUTTON_EXTRA_ICONGRAVITY;
-        t_length += sizeof(uint32_t);
-    }
-    
-    if (t_stat == IO_NORMAL)
-        t_stat = p_stream . WriteTag(t_flags, t_length);
-    
-    if (t_stat == IO_NORMAL && (t_flags & BUTTON_EXTRA_ICONGRAVITY))
-        t_stat = p_stream . WriteU32(m_icon_gravity);
-    
-	if (t_stat == IO_NORMAL)
-		t_stat = MCObject::extendedsave(p_stream, p_part, p_version);
-
-	return t_stat;
-}
-
-IO_stat MCButton::extendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_remaining)
-{
-	IO_stat t_stat;
-	t_stat = IO_NORMAL;
-
-	if (p_remaining >= 4)
-	{
-		uint4 t_hover_icon_id;
-		t_stat = checkloadstat(p_stream . ReadU32(t_hover_icon_id));
-		if (t_stat == IO_NORMAL)
-		{
-			icons = new (nothrow) iconlist;
-			memset(icons, 0, sizeof(iconlist));
-			icons -> iconids[CI_HOVER] = t_hover_icon_id;
-		}
-
-        if (t_stat == IO_NORMAL)
-            p_remaining -= 4;
-	}
-
-    if (p_remaining > 0)
-    {
-		uint4 t_flags, t_length, t_header_length;
-		t_stat = checkloadstat(p_stream . ReadTag(t_flags, t_length, t_header_length));
-        
-		if (t_stat == IO_NORMAL)
-			t_stat = checkloadstat(p_stream . Mark());
-        
-        // MW-2014-06-20: [[ IconGravity ]] Read in the iconGravity property.
-        if (t_stat == IO_NORMAL && (t_flags & BUTTON_EXTRA_ICONGRAVITY) != 0)
-        {
-            uint32_t t_value;
-            t_stat = checkloadstat(p_stream . ReadU32(t_value));
-            if (t_stat == IO_NORMAL)
-                m_icon_gravity = (MCGravity)t_value;
-        }
-        
-        if (t_stat == IO_NORMAL)
-            t_stat = checkloadstat(p_stream . Skip(t_length));
-        
-        if (t_stat == IO_NORMAL)
-            p_remaining -= t_length + t_header_length;
-    }
-    
-	if (t_stat == IO_NORMAL)
-		t_stat = MCObject::extendedload(p_stream, p_version, p_remaining);
-
-	return t_stat;
-}
-
-// OXT-Beyond: Before 7.0 the label, the text and the accelerator's text of a
-//   button are native ones or UTF-16, all three together. Nothing marked a
-//   button that needs UTF-16, so its letters that are not native became '?'.
-bool MCButton::savesasunicode(uint32_t p_version)
-{
-	if (hasunicode() || p_version >= kMCStackFileFormatVersion_7_0)
-		return hasunicode();
-
-	// What is typed into a combo box becomes its label when it is saved.
-	if (entry != NULL)
-		getentrytext();
-
-	const MCStringRef t_texts[] = { label, menustring, acceltext };
-	return IO_needs_unicode_legacy(t_texts, sizeof(t_texts) / sizeof(t_texts[0]));
-}
-
-IO_stat MCButton::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
-{
-	IO_stat stat;
-	
-	if ((stat = IO_write_uint1(OT_BUTTON, stream)) != IO_NORMAL)
-		return stat;
-	if (entry != NULL)
-		getentrytext();
-	bool t_unicode;
-	t_unicode = savesasunicode(p_version);
-	if (leftmargin != defaultmargin
-	        || leftmargin != rightmargin
-	        || leftmargin != topmargin
-	        || leftmargin != bottommargin)
-		flags &= ~F_NO_MARGINS;
-	if (icons == NULL)
-		flags &= ~F_HAS_ICONS;
-	else
-		flags |= F_HAS_ICONS;
-
-	bool t_has_extension;
-	t_has_extension = icons != NULL && icons -> iconids[CI_HOVER] != 0;
-    
-    // MW-2014-06-20: [[ IconGravity ]] Force an extension if non-legacy gravity.
-    if (m_icon_gravity != kMCGravityNone)
-        t_has_extension = true;
-    
-	if ((stat = MCObject::save(stream, p_part, t_has_extension || p_force_ext,
-	                           p_version)) != IO_NORMAL)
-		return stat;
-
-	if (flags & F_HAS_ICONS)
-	{
-		uint2 i;
-		for (i = CI_ARMED ; i < CI_FILE_NICONS ; i++)
-			if ((stat = IO_write_uint4(icons->iconids[i], stream)) != IO_NORMAL)
-				return stat;
-	}
-	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode; otherwise use
-	//   legacy unicode output.
-    // SN-2014-08-05: [[ Bug 13100 ]] An empty label is not an issue,
-    //  we need to rely on the F_LABEL flag
-    if (flags & F_LABEL)
-	{
-		if (p_version < kMCStackFileFormatVersion_7_0)
-		{
-			if ((stat = IO_write_stringref_legacy(label, stream, t_unicode)) != IO_NORMAL)
-				return stat;
-		}
-		else
-		{
-			if ((stat = IO_write_stringref_new(label, stream, true)) != IO_NORMAL)
-				return stat;
-		}
-    }
-	if (flags & F_LABEL_WIDTH)
-		if ((stat = IO_write_uint2(labelwidth, stream)) != IO_NORMAL)
-			return stat;
-	if (!(flags & F_NO_MARGINS))
-	{
-		if ((stat = IO_write_int2(leftmargin, stream)) != IO_NORMAL)
-			return stat;
-		if ((stat = IO_write_int2(rightmargin, stream)) != IO_NORMAL)
-			return stat;
-		if ((stat = IO_write_int2(topmargin, stream)) != IO_NORMAL)
-			return stat;
-		if ((stat = IO_write_int2(bottommargin, stream)) != IO_NORMAL)
-			return stat;
-	}
-	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-	if ((stat = IO_write_nameref_new(menuname, stream, p_version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
-		return stat;
-	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode; otherwise use
-	//   legacy unicode output.
-    if (flags & F_MENU_STRING)
-	{
-		if (p_version < kMCStackFileFormatVersion_7_0)
-		{
-			if ((stat = IO_write_stringref_legacy(menustring, stream, t_unicode)) != IO_NORMAL)
-				return stat;
-		}
-		else
-		{
-			if ((stat = IO_write_stringref_new(menustring, stream, true)) != IO_NORMAL)
-				return stat;
-		}
-    }
-	menubutton |= family << 4;
-	if ((stat = IO_write_uint1(menubutton, stream)) != IO_NORMAL)
-		return stat;
-	menubutton &= 0x0F;
-	
-	// WM_SHEET was added after the fileformat menumode enum was fixed
-	// since it wasn't added to the end, we must adjust.
-	if ((stat = IO_write_uint1(menumode > WM_MODAL ? menumode - 1 : menumode, stream)) != IO_NORMAL)
-		return stat;
-	if ((menumode == WM_OPTION || menumode == WM_TOP_LEVEL) && (!MCNameIsEmpty(menuname) || flags & F_MENU_STRING))
-		if ((stat = IO_write_uint2(menuhistory, stream)) != IO_NORMAL)
-			return stat;
-	if (flags & F_MENU_LINES)
-		if ((stat = IO_write_uint2(menulines, stream)) != IO_NORMAL)
-            return stat;
-	
-	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode; otherwise use
-	//   legacy unicode output.
-	if (p_version < kMCStackFileFormatVersion_7_0)
-	{
-		if ((stat = IO_write_stringref_legacy(acceltext, stream, t_unicode)) != IO_NORMAL)
-			return stat;
-	}
-	else
-	{
-		if ((stat = IO_write_stringref_new(acceltext, stream, true)) != IO_NORMAL)
-			return stat;
-	}
-
-	if ((stat = IO_write_uint2(accelkey, stream)) != IO_NORMAL)
-		return stat;
-	if ((stat = IO_write_uint1(accelmods, stream)) != IO_NORMAL)
-		return stat;
-	if ((stat = IO_write_uint1(mnemonic, stream)) != IO_NORMAL)
-		return stat;
-
-	if ((stat = savepropsets(stream, p_version)) != IO_NORMAL)
-		return stat;
-
-	MCCdata *tptr = bdata;
-	if (tptr != NULL && (p_part == 0 || !getflag(F_SHARED_HILITE)))
-	{
-		do
-		{
-			if ((stat = tptr->save(stream, OT_BDATA, p_part, nil, p_version)) != IO_NORMAL)
-				return stat;
-			tptr = (MCCdata *)tptr->next();
-		}
-		while (tptr != bdata);
-	}
-	return IO_NORMAL;
-}
-
-IO_stat MCButton::load(IO_handle stream, uint32_t version)
-{
-	IO_stat stat;
-
-	if ((stat = MCControl::load(stream, version)) != IO_NORMAL)
-		return checkloadstat(stat);
-
-	// MW-2012-02-17: [[ IntrinsicUnicode ]] If the unicode tag is set, then we are unicode.
-	if ((m_font_flags & FF_HAS_UNICODE_TAG) != 0)
-		m_font_flags |= FF_HAS_UNICODE;
-
-	if (version <= kMCStackFileFormatVersion_2_3)
-	{
-		uint4 iconid;
-		uint4 hiliteiconid = 0;
-		if ((stat = IO_read_uint4(&iconid, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if (flags & F_HAS_ICONS)
-			if ((stat = IO_read_uint4(&hiliteiconid, stream)) != IO_NORMAL)
-				return checkloadstat(stat);
-		if (iconid != 0 || hiliteiconid != 0)
-		{
-			flags |= F_HAS_ICONS;
-			icons = new (nothrow) iconlist;
-			memset(icons, 0, sizeof(iconlist));
-			icons->iconids[CI_DEFAULT] = iconid;
-			icons->iconids[CI_HILITED] = hiliteiconid;
-		}
-		else
-			flags &= ~F_HAS_ICONS;
-	}
-	else
-		if (flags & F_HAS_ICONS)
-		{
-			// MW-2008-08-05: If the icon list hasn't been initialized, do so.
-			//   It will have been initialized if the object has an extended data
-			//   area.
-			if (icons == NULL)
-			{
-				icons = new (nothrow) iconlist;
-				memset(icons, 0, sizeof(iconlist));
-			}
-
-			icons->curicon = NULL;
-			uint2 i;
-			for (i = CI_ARMED ; i < CI_FILE_NICONS ; i++)
-				if ((stat = IO_read_uint4(&icons->iconids[i], stream)) != IO_NORMAL)
-					return checkloadstat(stat);
-		}
-	
-	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode; otherwise use
-	//   legacy unicode output.
-	if (flags & F_LABEL)
-	{
-		if (version < kMCStackFileFormatVersion_7_0)
-		{
-			if ((stat = IO_read_stringref_legacy(label, stream, hasunicode())) != IO_NORMAL)
-				return checkloadstat(stat);
-		}
-		else
-		{
-			if ((stat = IO_read_stringref_new(label, stream, true)) != IO_NORMAL)
-				return checkloadstat(stat);
-		}
-	}
-
-	if (flags & F_LABEL_WIDTH)
-		if ((stat = IO_read_uint2(&labelwidth, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-
-	if (!(flags & F_NO_MARGINS))
-	{
-		if ((stat = IO_read_int2(&leftmargin, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if ((stat = IO_read_int2(&rightmargin, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if ((stat = IO_read_int2(&topmargin, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if ((stat = IO_read_int2(&bottommargin, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if (leftmargin == defaultmargin
-		        && leftmargin == rightmargin
-		        && leftmargin == topmargin
-		        && leftmargin == bottommargin)
-			flags |= F_NO_MARGINS;
-	}
-	
-	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-	if ((stat = IO_read_nameref_new(menuname, stream, version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
-		return checkloadstat(stat);
-	
-	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode; otherwise use
-	//   legacy unicode output.
-	if (flags &  F_MENU_STRING)
-	{
-		if (version < kMCStackFileFormatVersion_7_0)
-		{
-			if ((stat = IO_read_stringref_legacy(menustring, stream, hasunicode())) != IO_NORMAL)
-				return checkloadstat(stat);
-		}
-		else
-		{
-			if ((stat = IO_read_stringref_new(menustring, stream, true)) != IO_NORMAL)
-				return checkloadstat(stat);
-		}
-	}
-
-	if ((stat = IO_read_uint1(&menubutton, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	family = menubutton >> 4;
-	menubutton &= 0x0F;
-
-	if ((stat = IO_read_uint1(&menumode, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-
-	if (menumode > WM_MODAL)
-		menumode++;
-	if ((menumode == WM_OPTION || menumode == WM_TOP_LEVEL)
-	        && (!MCNameIsEmpty(menuname) || flags & F_MENU_STRING))
-		if ((stat = IO_read_uint2(&menuhistory, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-
-	if (flags & F_MENU_LINES)
-		if ((stat = IO_read_uint2(&menulines, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-	
-	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode; otherwise use
-	//   legacy unicode output.
-	if (version < kMCStackFileFormatVersion_7_0)
-	{
-		if ((stat = IO_read_stringref_legacy(acceltext, stream, hasunicode())) != IO_NORMAL)
-			return checkloadstat(stat);
-	}
-	else
-	{
-		if ((stat = IO_read_stringref_new(acceltext, stream, true)) != IO_NORMAL)
-			return checkloadstat(stat);
-	}
-
-	if ((stat = IO_read_uint2(&accelkey, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	if (accelkey < 256)
-#ifdef __MACROMAN__
-		accelkey = MCisotranslations[accelkey];
-#else
-		accelkey = MCmactranslations[accelkey];
-#endif
-
-	if ((stat = IO_read_uint1(&accelmods, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	if ((stat = IO_read_uint1(&mnemonic, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	if (version <= kMCStackFileFormatVersion_2_0)
-	{
-		if (flags & F_DEFAULT)
-			rect = MCU_reduce_rect(rect, MOTIF_DEFAULT_WIDTH);
-		else
-			if (flags & F_TRAVERSAL_ON && !(flags & F_AUTO_ARM))
-				rect = MCU_reduce_rect(rect, MCfocuswidth);
-		if (!MCNameIsEmpty(menuname))
-		{
-			if (menumode != WM_CASCADE)
-				flags &= ~F_AUTO_ARM;
-			flags = (flags & ~F_STYLE) | F_MENU | F_OPAQUE;
-		}
-		if (flags & F_AUTO_ARM)
-			flags |= F_OPAQUE | F_TRAVERSAL_ON;
-	}
-
-	if ((stat = loadpropsets(stream, version)) != IO_NORMAL)
-		return checkloadstat(stat);
-
-	while (True)
-	{
-		uint1 type;
-		if ((stat = IO_read_uint1(&type, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if (type == OT_BDATA)
-		{
-			MCCdata *newbdata = new (nothrow) MCCdata;
-			if ((stat = newbdata->load(stream, this, version)) != IO_NORMAL)
-			{
-				delete newbdata;
-				return checkloadstat(stat);
-			}
-			newbdata->appendto(bdata);
-		}
-		else
-		{
-			MCS_seek_cur(stream, -1);
-			break;
-		}
-	}
-	return IO_NORMAL;
-}
-
 MCStack * MCButton::getmenu()
 {
     return menu;
@@ -4165,4 +3763,9 @@ MCPlatformControlState MCButton::getcontrolstate()
         t_state |= kMCPlatformControlStatePressed;
     
     return MCPlatformControlState(t_state);
+}
+
+bool MCButton::hasmenu(MCStack *p_stack)
+{
+	return menu.IsBoundTo(p_stack) || MCObject::hasmenu(p_stack);
 }

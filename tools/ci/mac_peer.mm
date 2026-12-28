@@ -42,16 +42,23 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //       types and clicks, as the lines of its input say: "down KEY", "up KEY", "hold
 //       KEY" (one that is down comes again and again), "type NUMBER" (a character),
 //       "insert NUMBER" (one without a key: mac_insert.mm puts it into the text), "move X
-//       Y", "press N", "release N", "wheel DIRECTION" (or two: "down+left"), "wait MILLISECONDS",
-//       "leave" (a window of this program is clicked) and "come back" (to where the
-//       mouse was, with a click). input_check.py has the names of the keys. At "end" it
-//       writes "DONE" and the longest time, in milliseconds, from one "press" to the
-//       next with no "wait" between them. "windows" says which windows the engine has on
-//       the screen, and "taskbar WHAT TITLE" does with one what its buttons and the Dock
-//       do ("show", "minimize", "maximize", "restore", "close"; window_check.py):
-//       mac_insert.mm does both, in the engine. "screens WIDTH,HEIGHT,X,Y..." gives the
-//       main screen that size and puts others beside it, which nobody can see, until this
-//       program ends (screen_check.py)
+//       Y", "press N", "release N", "tap X Y" (all three in one go, and never the second
+//       click of two, for many clicks: theme_check.py), "wheel DIRECTION" (or two:
+//       "down+left"), "wait MILLISECONDS", "leave" (a window of this program is clicked)
+//       and "come back" (to where the mouse was, with a click). input_check.py has the
+//       names of the keys. At "end" it writes "DONE" and the longest time, in
+//       milliseconds, from one "press" to the next with no "wait" between them.
+//       "windows" says which windows the engine has on the screen, and "taskbar WHAT
+//       TITLE" does with one what its buttons and the Dock do ("show", "minimize",
+//       "maximize", "restore", "close"; window_check.py): mac_insert.mm does both, in the
+//       engine. "screens WIDTH,HEIGHT,X,Y..." gives the main screen that size and puts
+//       others beside it, which nobody can see, until this program ends (screen_check.py).
+//       "desktop FILE" shows this picture behind the windows of all programs, and "panel none X
+//       Y WIDTH HEIGHT" a black window in front of them, until "no desktop" and "no panel"
+//       (snapshot_check.py)
+//   mac_peer alone PROGRAM WORD...
+//       becomes this program, as if a user had started it: macOS lets it do what they have
+//       allowed it, and not what they have allowed the program that runs the check
 //
 // Places are on the screen, from its top left.
 //
@@ -63,7 +70,10 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #import <Cocoa/Cocoa.h>
 
+#include <crt_externs.h>
+#include <dlfcn.h>
 #include <math.h>
+#include <spawn.h>
 #include <stdio.h>
 #include <unistd.h>
 
@@ -347,7 +357,7 @@ static void Mouse(NSArray<NSString *> *p_args)
 }
 
 // A window at this place of the screen, over all others
-static void OpenWindow(CGRect p_rect, NSView *p_view)
+static NSWindow *OpenWindow(CGRect p_rect, NSView *p_view)
 {
 	CGFloat t_height = NSScreen.screens[0].frame.size.height;
 	NSRect t_rect = NSMakeRect(p_rect.origin.x, t_height - CGRectGetMaxY(p_rect), p_rect.size.width, p_rect.size.height);
@@ -360,6 +370,7 @@ static void OpenWindow(CGRect p_rect, NSView *p_view)
 	[t_window orderFrontRegardless];
 	// (Nothing else keeps it)
 	[s_providers addObject:t_window];
+	return t_window;
 }
 
 // How far it is with what is dragged, for the thread that has the mouse. The place where
@@ -606,7 +617,7 @@ static void PostKey(NSString *p_key, bool p_is_down, bool p_is_again)
 }
 
 // The mouse moves (0), or a button is pressed (1) or let go (-1)
-static void PostMouse(int p_what, int p_button)
+static void PostMouse(int p_what, int p_button, bool p_alone = false)
 {
 	static const CGEventType kTypes[3][3] =
 	{
@@ -628,7 +639,7 @@ static void PostMouse(int p_what, int p_button)
 	{
 		// (a mouse's driver counts the clicks)
 		NSTimeInterval t_now = NSProcessInfo.processInfo.systemUptime;
-		bool t_is_next = p_button == s_last_button && t_now - s_last_time < NSEvent.doubleClickInterval &&
+		bool t_is_next = !p_alone && p_button == s_last_button && t_now - s_last_time < NSEvent.doubleClickInterval &&
 			fabs(s_place.x - s_last_place.x) < 5 && fabs(s_place.y - s_last_place.y) < 5;
 		s_clicks = t_is_next ? s_clicks + 1 : 1;
 		s_last_button = p_button;
@@ -800,6 +811,32 @@ static void SetScreens(NSArray<NSString *> *p_screens)
 	Fail([NSString stringWithFormat:@"placing the screens %@: they are%@", [p_screens componentsJoinedByString:@" "], t_now]);
 }
 
+// What a picture of the screen can have in it that is not of the engine
+static NSWindow *s_desktop, *s_panel;
+
+static void ShowDesktop(NSString *p_file)
+{
+	NSImage *t_image = [[NSImage alloc] initWithContentsOfFile:p_file];
+	if (t_image.representations.count == 0)
+		Fail([@"reading " stringByAppendingString:p_file]);
+	// (a pixel of it for each of the screen, whatever the file says)
+	t_image.size = NSMakeSize(t_image.representations[0].pixelsWide, t_image.representations[0].pixelsHigh);
+	NSImageView *t_view = [NSImageView imageViewWithImage:t_image];
+	t_view.imageScaling = NSImageScaleNone;
+	s_desktop = OpenWindow(CGRectMake(0, 0, t_image.size.width, t_image.size.height), t_view);
+	s_desktop.level = NSNormalWindowLevel - 1;
+}
+
+static void ShowPanel(NSArray<NSString *> *p_words)
+{
+	if (p_words.count != 5 || ![p_words[0] isEqualToString:@"none"])
+		Fail(@"understanding where the panel is");
+	s_panel = OpenWindow(CGRectMake(p_words[1].intValue, p_words[2].intValue, p_words[3].intValue, p_words[4].intValue), [[NSView alloc] init]);
+	s_panel.backgroundColor = [NSColor blackColor];
+	s_panel.level = NSNormalWindowLevel;
+	[s_panel orderFrontRegardless];
+}
+
 static void InputLine(NSString *p_word, NSString *p_rest)
 {
 	static CGPoint s_before;
@@ -836,6 +873,12 @@ static void InputLine(NSString *p_word, NSString *p_rest)
 		SayWindows();
 	else if ([p_word isEqualToString:@"screens"])
 		SetScreens([p_rest componentsSeparatedByString:@" "]);
+	else if ([p_word isEqualToString:@"desktop"])
+		dispatch_sync(dispatch_get_main_queue(), ^{ ShowDesktop(p_rest); });
+	else if ([p_word isEqualToString:@"panel"])
+		dispatch_sync(dispatch_get_main_queue(), ^{ ShowPanel([p_rest componentsSeparatedByString:@" "]); });
+	else if ([p_word isEqualToString:@"no"])
+		dispatch_sync(dispatch_get_main_queue(), ^{ [([p_rest isEqualToString:@"desktop"] ? s_desktop : s_panel) orderOut:nil]; });
 	else if ([p_word isEqualToString:@"program"])
 		// (mac_insert.mm is in it)
 		return;
@@ -852,6 +895,13 @@ static void InputLine(NSString *p_word, NSString *p_rest)
 		bool t_is_down = [p_word isEqualToString:@"press"];
 		PostMouse(t_is_down ? 1 : -1, t_button);
 		s_button = t_is_down ? t_button : 0;
+	}
+	else if ([p_word isEqualToString:@"tap"])
+	{
+		s_place = PlaceFrom([p_rest stringByReplacingOccurrencesOfString:@" " withString:@","]);
+		PostMouse(0, 0);
+		PostMouse(1, 1, true);
+		PostMouse(-1, 1);
 	}
 	else if ([p_word isEqualToString:@"wheel"])
 	{
@@ -924,7 +974,7 @@ static void InputLines()
 			}
 			// (as long as a finger is on it, or a script finds that it is up again already)
 			bool t_is_down = [t_word isEqualToString:@"press"] || [t_word isEqualToString:@"down"];
-			usleep(t_is_down ? 80000 : 25000);
+			usleep(t_is_down ? 80000 : [t_word isEqualToString:@"tap"] ? 12000 : 25000);
 		}
 	}
 	exit(0);
@@ -939,8 +989,25 @@ static void Input()
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// Becomes another program. (What macOS keeps of what a user has allowed is about the program that
+// they have started, and what that starts is taken for a part of it, unless this is said)
+static void BecomeAlone(const char *argv[])
+{
+	posix_spawnattr_t t_how;
+	posix_spawnattr_init(&t_how);
+	posix_spawnattr_setflags(&t_how, POSIX_SPAWN_SETEXEC);
+	auto t_disclaim = reinterpret_cast<int (*)(posix_spawnattr_t *, int)>(dlsym(RTLD_DEFAULT, "responsibility_spawnattrs_setdisclaim"));
+	if (t_disclaim == NULL || t_disclaim(&t_how, 1) != 0)
+		Fail(@"starting a program on its own");
+	posix_spawn(NULL, argv[0], NULL, &t_how, const_cast<char **>(argv), *_NSGetEnviron());
+	Fail([@"starting " stringByAppendingString:@(argv[0])]);
+}
+
 int main(int argc, const char *argv[])
 {
+	if (argc > 2 && strcmp(argv[1], "alone") == 0)
+		BecomeAlone(argv + 2);
+
 	@autoreleasepool
 	{
 		NSMutableArray<NSString *> *t_args = [NSMutableArray array];

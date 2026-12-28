@@ -414,13 +414,18 @@ end checkLoginPage
 -- or to answer it (its header has the words). The box is the engine's
 -- window, so messages are handled meanwhile.
 private function loginBox pAsk
-   local tFile, tEnd
+   local tFile, tEnd, tAnswer
    add 1 to sLoginAsks
    put $OXT_MEDIA_LOGIN & "." & sLoginAsks into tFile
    put pAsk & return into URL ("binfile:" & tFile)
    put the milliseconds + 30000 into tEnd
    repeat while the milliseconds < tEnd
-      if there is a file (tFile & ".done") then return URL ("binfile:" & tFile & ".done")
+      -- No answer is empty. A file that was just renamed can be there and yet
+      -- closed to others for a moment more, on Windows
+      if there is a file (tFile & ".done") then
+         put URL ("binfile:" & tFile & ".done") into tAnswer
+         if tAnswer is not empty then return tAnswer
+      end if
       wait 50 milliseconds with messages
    end repeat
    return "no answer"

@@ -39,7 +39,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 --                so an isolate changed how the text around it went.
 --
 -- A script cannot read a char's level, and in right-to-left text the
--- formattedLeft of a char is not where the char is drawn, so each test
+-- formattedLeft of a char was not where the char is drawn until
+-- December 2026 (right-to-left-places.livecodescript), so each test
 -- reads the runs of the field's styledText: the field starts a new run
 -- wherever the level changes (MCBlock::sameatts), so the number of
 -- codepoints in each run, in the order of the text, is the split into

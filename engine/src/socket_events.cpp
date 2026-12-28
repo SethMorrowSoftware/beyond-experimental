@@ -41,11 +41,6 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysunxsocketwatch.h"
 #endif
 
-#if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
-extern HWND sockethwnd;
-extern HANDLE g_socket_wakeup;
-#endif
-
 ////////////////////////////////////////////////////////////////////////////////
 
 // While a secure connection waits for the other end's part of the handshake, there
@@ -164,13 +159,13 @@ UINT MCSocket::windowmessage() const
 bool MCSocket::askfor(long p_events)
 {
 	if (!MCStartupHasUI())
-		return WSAEventSelect(fd, g_socket_wakeup, p_events) == 0;
+		return WSAEventSelect(fd, MCWindowsGetSocketEvent(), p_events) == 0;
 
 	// What Windows has posted stays in the queue when the socket is closed, and the next
 	// socket gets its descriptor. (All of them had one message in LiveCode. So a socket that
 	// was opened in the handler that had closed another could end at once, with the other's
 	// error or without one.)
-	return WSAAsyncSelect(fd, sockethwnd, windowmessage(), p_events) == 0;
+	return WSAAsyncSelect(fd, MCWindowsGetSocketWindow(), windowmessage(), p_events) == 0;
 }
 
 #endif
@@ -249,7 +244,7 @@ void MCSocketsReadWhatIsLeft(void)
 
 bool MCSocketsHandleWindowMessage(HWND p_window, UINT p_message, WPARAM wParam, LPARAM lParam)
 {
-	if (p_window != sockethwnd || p_message < kFirstSocketMessage || p_message >= WM_APP)
+	if (p_window != MCWindowsGetSocketWindow() || p_message < kFirstSocketMessage || p_message >= WM_APP)
 		return false;
 
 	MCSocketsReadWhatIsLeft();

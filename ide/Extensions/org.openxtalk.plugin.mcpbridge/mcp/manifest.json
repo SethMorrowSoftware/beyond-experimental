@@ -49,12 +49,14 @@
     { "name": "answer_dialog", "description": "Presses a button of a dialog a stack of the user's opened" },
     { "name": "import_hypercard", "description": "Imports a HyperCard stack, or one from a Mac disk image, without running its scripts" },
     { "name": "set_asking", "description": "Asks before runs and saves again, or asks the user whether to stop asking" },
-    { "name": "close_stack", "description": "Closes a stack: one Claude made and never saved at once, any other after the user says yes" },
+    { "name": "close_stack", "description": "Closes a stack: one Claude made and never saved, or opened and left as it was, at once, any other after the user says yes" },
     { "name": "set_script_from_file", "description": "Sets a script to the text of a file on this computer, after the user allows it in OXT-Beyond (unless they turned asking off)" },
     { "name": "wait_until", "description": "Waits, with no code run, until a stack, a card or a control is there, or a property of it is as asked" },
     { "name": "set_quiet", "description": "Turns the sounds OXT-Beyond's engine plays off, and back on" },
     { "name": "restart_ide", "description": "Quits OXT-Beyond and starts it again, after the user says yes in OXT-Beyond (unless they turned asking off)" },
-    { "name": "pending_result", "description": "The result of a call answered while it was still running, or while the user was still asked about it" }
+    { "name": "pending_result", "description": "The result of a call answered while it was still running, or while the user was still asked about it" },
+    { "name": "open_stack", "description": "Opens a stack file, after the user says yes, to be edited: its opening handlers do not run unless the user allows that too" },
+    { "name": "show_in_ide", "description": "Shows the user a stack, a card, controls or a script, at a line or a handler" }
   ],
   "tools_generated": true,
   "prompts": [

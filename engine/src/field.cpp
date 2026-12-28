@@ -39,9 +39,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 #include "util.h"
 #include "undolst.h"
-#include "debug.h"
 #include "mctheme.h"
-#include "stacklst.h"
 #include "dispatch.h"
 #include "mode.h"
 #include "globals.h"
@@ -51,12 +49,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "interface-settings.h"
 #include "context.h"
 #include "redraw.h"
-#include "objectstream.h"
+#include "scrollmessages.h"
 
 #include "exec.h"
 #include "exec-interface.h"
 
-#include "stackfileformat.h"
 
 int2 MCField::clickx;
 int2 MCField::clicky;
@@ -73,6 +70,8 @@ Boolean MCField::extendlines;
 Boolean MCField::contiguous = True;
 int2 MCField::widemargin = 14;
 int2 MCField::narrowmargin = 8;
+MCFieldHandle MCField::linkfield;
+bool MCField::linkmarked;
 MCRectangle MCField::linkrect;
 MCBlock *MCField::linkstart;
 MCBlock *MCField::linkend;
@@ -88,163 +87,6 @@ findex_t MCField::composecursorindex = 0;
 MCFieldHandle MCField::activefield;
 MCFieldHandle MCField::clickedfield;
 MCFieldHandle MCField::foundfield;
-
-////////////////////////////////////////////////////////////////////////////////
-
-MCPropertyInfo MCField::kProperties[] =
-{
-	DEFINE_RW_OBJ_PROPERTY(P_AUTO_TAB, Bool, MCField, AutoTab)
-	DEFINE_RW_OBJ_PROPERTY(P_DONT_SEARCH, Bool, MCField, DontSearch)
-	DEFINE_RW_OBJ_PROPERTY(P_DONT_WRAP, Bool, MCField, DontWrap)
-	DEFINE_RW_OBJ_PROPERTY(P_FIXED_HEIGHT, Bool, MCField, FixedHeight)
-	DEFINE_RW_OBJ_PROPERTY(P_LOCK_TEXT, Bool, MCField, LockText)
-	DEFINE_RW_OBJ_PROPERTY(P_SHARED_TEXT, Bool, MCField, SharedText)
-	DEFINE_RW_OBJ_PROPERTY(P_SHOW_LINES, Bool, MCField, ShowLines)
-	DEFINE_RW_OBJ_PROPERTY(P_HGRID, Bool, MCField, HGrid)
-	DEFINE_RW_OBJ_PROPERTY(P_VGRID, Bool, MCField, VGrid)
-	DEFINE_RW_OBJ_ENUM_PROPERTY(P_STYLE, InterfaceFieldStyle, MCField, Style)
-	DEFINE_RW_OBJ_PROPERTY(P_AUTO_HILITE, Bool, MCField, AutoHilite)
-	DEFINE_RW_OBJ_PROPERTY(P_AUTO_ARM, Bool, MCField, AutoArm)
-	DEFINE_RW_OBJ_PROPERTY(P_FIRST_INDENT, Int16, MCField, FirstIndent)
-	DEFINE_RW_OBJ_PROPERTY(P_WIDE_MARGINS, Bool, MCField, WideMargins)
-	DEFINE_RW_OBJ_PROPERTY(P_HSCROLL, Int32, MCField, HScroll)
-	DEFINE_RW_OBJ_PROPERTY(P_VSCROLL, Int32, MCField, VScroll)
-	DEFINE_RW_OBJ_PROPERTY(P_HSCROLLBAR, Bool, MCField, HScrollbar)
-	DEFINE_RW_OBJ_PROPERTY(P_VSCROLLBAR, Bool, MCField, VScrollbar)
-	DEFINE_RW_OBJ_PROPERTY(P_SCROLLBAR_WIDTH, UInt16, MCField, ScrollbarWidth)
-	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_WIDTH, Int16, MCField, FormattedWidth)
-	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_HEIGHT, Int16, MCField, FormattedHeight)
-	DEFINE_RW_OBJ_PROPERTY(P_LIST_BEHAVIOR, Bool, MCField, ListBehavior)
-	DEFINE_RW_OBJ_PROPERTY(P_MULTIPLE_HILITES, Bool, MCField, MultipleHilites)
-	DEFINE_RW_OBJ_PROPERTY(P_NONCONTIGUOUS_HILITES, Bool, MCField, NoncontiguousHilites)
-    DEFINE_RW_OBJ_ENUM_PROPERTY(P_CURSORMOVEMENT, InterfaceFieldCursorMovement, MCField, CursorMovement)
-    DEFINE_RW_OBJ_ENUM_PROPERTY(P_TEXTDIRECTION, InterfaceTextDirection, MCField, TextDirection)
-	DEFINE_RW_OBJ_PART_PROPERTY(P_TEXT, String, MCField, Text)
-	DEFINE_RW_OBJ_PART_PROPERTY(P_UNICODE_TEXT, BinaryString, MCField, UnicodeText)
-	DEFINE_RW_OBJ_PART_NON_EFFECTIVE_PROPERTY(P_HTML_TEXT, Any, MCField, HtmlText)
-	DEFINE_RO_OBJ_PART_EFFECTIVE_PROPERTY(P_HTML_TEXT, Any, MCField, HtmlText)
-	DEFINE_RW_OBJ_PART_PROPERTY(P_RTF_TEXT, String, MCField, RtfText)
-	DEFINE_RW_OBJ_PART_NON_EFFECTIVE_PROPERTY(P_STYLED_TEXT, Array, MCField, StyledText)
-	DEFINE_RO_OBJ_PART_EFFECTIVE_PROPERTY(P_STYLED_TEXT, Array, MCField, StyledText)
-	DEFINE_RO_OBJ_PART_NON_EFFECTIVE_PROPERTY(P_FORMATTED_STYLED_TEXT, Array, MCField, FormattedStyledText)
-	DEFINE_RO_OBJ_PART_EFFECTIVE_PROPERTY(P_FORMATTED_STYLED_TEXT, Array, MCField, FormattedStyledText)
-	DEFINE_RO_OBJ_PART_PROPERTY(P_PLAIN_TEXT, String, MCField, PlainText)
-	DEFINE_RO_OBJ_PART_PROPERTY(P_UNICODE_PLAIN_TEXT, BinaryString, MCField, UnicodePlainText)
-	DEFINE_RW_OBJ_PART_PROPERTY(P_FORMATTED_TEXT, String, MCField, FormattedText)
-	DEFINE_RW_OBJ_PART_PROPERTY(P_UNICODE_FORMATTED_TEXT, BinaryString, MCField, UnicodeFormattedText)
-	DEFINE_RW_OBJ_PROPERTY(P_LABEL, String, MCField, Label)
-	DEFINE_RW_OBJ_PROPERTY(P_TOGGLE_HILITE, Bool, MCField, ToggleHilite)
-	DEFINE_RW_OBJ_PROPERTY(P_3D_HILITE, Bool, MCField, ThreeDHilite)
-	DEFINE_RO_OBJ_PART_ENUM_PROPERTY(P_ENCODING, InterfaceEncoding, MCField, Encoding)
-	DEFINE_RW_OBJ_LIST_PROPERTY(P_HILITED_LINES, ItemsOfLooseUInt, MCField, HilitedLines)
-    DEFINE_RW_OBJ_PART_CUSTOM_PROPERTY(P_FLAGGED_RANGES, InterfaceFieldRanges, MCField, FlaggedRanges)
-    DEFINE_RW_OBJ_LIST_PROPERTY(P_TAB_STOPS, ItemsOfLooseUInt, MCField, TabStops)
-    DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_TAB_ALIGN, InterfaceFieldTabAlignments, MCField, TabAlignments)
-    DEFINE_RW_OBJ_LIST_PROPERTY(P_TAB_WIDTHS, ItemsOfLooseUInt, MCField, TabWidths)
-    DEFINE_RO_OBJ_LIST_PROPERTY(P_PAGE_HEIGHTS, LinesOfLooseUInt, MCField, PageHeights)
-    DEFINE_RO_OBJ_CUSTOM_PROPERTY(P_PAGE_RANGES, InterfaceFieldRanges, MCField, PageRanges)
-    
-    DEFINE_RW_OBJ_ENUM_PROPERTY(P_KEYBOARD_TYPE, InterfaceKeyboardType, MCField, KeyboardType)
-    DEFINE_RW_OBJ_ENUM_PROPERTY(P_RETURN_KEY_TYPE, InterfaceReturnKeyType, MCField, ReturnKeyType)
-
-    DEFINE_RW_OBJ_NON_EFFECTIVE_OPTIONAL_ENUM_PROPERTY(P_TEXT_ALIGN, InterfaceTextAlign, MCField, TextAlign)
-	DEFINE_RO_OBJ_EFFECTIVE_ENUM_PROPERTY(P_TEXT_ALIGN, InterfaceTextAlign, MCField, TextAlign)
-    
-	DEFINE_RW_OBJ_CHAR_CHUNK_PROPERTY(P_TEXT, String, MCField, Text)
-	DEFINE_RW_OBJ_CHAR_CHUNK_PROPERTY(P_UNICODE_TEXT, BinaryString, MCField, UnicodeText)
-	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_PLAIN_TEXT, String, MCField, PlainText)
-	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_UNICODE_PLAIN_TEXT, BinaryString, MCField, UnicodePlainText)
-	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_FORMATTED_TEXT, String, MCField, FormattedText)
-	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_UNICODE_FORMATTED_TEXT, BinaryString, MCField, UnicodeFormattedText)
-	DEFINE_RW_OBJ_CHAR_CHUNK_PROPERTY(P_RTF_TEXT, String, MCField, RtfText)
-	DEFINE_RW_OBJ_CHAR_CHUNK_NON_EFFECTIVE_PROPERTY(P_HTML_TEXT, Any, MCField, HtmlText)
-	DEFINE_RO_OBJ_CHAR_CHUNK_EFFECTIVE_PROPERTY(P_HTML_TEXT, Any, MCField, EffectiveHtmlText)
-	DEFINE_RW_OBJ_CHAR_CHUNK_NON_EFFECTIVE_PROPERTY(P_STYLED_TEXT, Array, MCField, StyledText)
-	DEFINE_RO_OBJ_CHAR_CHUNK_EFFECTIVE_PROPERTY(P_STYLED_TEXT, Array, MCField, EffectiveStyledText)
-	DEFINE_RO_OBJ_CHAR_CHUNK_NON_EFFECTIVE_PROPERTY(P_FORMATTED_STYLED_TEXT, Array, MCField, FormattedStyledText)
-	DEFINE_RO_OBJ_CHAR_CHUNK_EFFECTIVE_PROPERTY(P_FORMATTED_STYLED_TEXT, Array, MCField, EffectiveFormattedStyledText)
-
-    // AL-2014-05-27: [[ Bug 12511 ]] charIndex is a char chunk property
-	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_CHAR_INDEX, UInt32, MCField, CharIndex)
-	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_LINE_INDEX, UInt32, MCField, LineIndex)
-	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_FORMATTED_TOP, Int32, MCField, FormattedTop)
-	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_FORMATTED_LEFT, Int32, MCField, FormattedLeft)
-	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_FORMATTED_WIDTH, Int32, MCField, FormattedWidth)
-	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_FORMATTED_HEIGHT, Int32, MCField, FormattedHeight)
-	DEFINE_RO_OBJ_CHAR_CHUNK_PROPERTY(P_FORMATTED_RECT, Rectangle32, MCField, FormattedRect)
-	DEFINE_RW_OBJ_CHAR_CHUNK_PROPERTY(P_LINK_TEXT, String, MCField, LinkText)
-	DEFINE_RW_OBJ_CHAR_CHUNK_PROPERTY(P_IMAGE_SOURCE, String, MCField, ImageSource)
-	DEFINE_RW_OBJ_CHAR_CHUNK_PROPERTY(P_METADATA, String, MCField, Metadata)
-	DEFINE_RW_OBJ_LINE_CHUNK_PROPERTY(P_METADATA, String, MCField, Metadata)
-	// PM-2015-07-06: [[ Bug 15577 ]] "visited" property should be RW
-	DEFINE_RW_OBJ_CHAR_CHUNK_PROPERTY(P_VISITED, Bool, MCField, Visited)
-	DEFINE_RO_OBJ_CHAR_CHUNK_ENUM_PROPERTY(P_ENCODING, InterfaceEncoding, MCField, Encoding)
-	DEFINE_RW_OBJ_CHAR_CHUNK_MIXED_PROPERTY(P_FLAGGED, Bool, MCField, Flagged)
-	DEFINE_RW_OBJ_CHAR_CHUNK_CUSTOM_PROPERTY(P_FLAGGED_RANGES, InterfaceFieldRanges, MCField, FlaggedRanges)
-	DEFINE_RW_OBJ_LINE_CHUNK_MIXED_ENUM_PROPERTY(P_LIST_STYLE, InterfaceListStyle, MCField, ListStyle)
-	DEFINE_RW_OBJ_LINE_CHUNK_MIXED_PROPERTY(P_LIST_DEPTH, OptionalUInt16, MCField, ListDepth)
-	DEFINE_RW_OBJ_LINE_CHUNK_MIXED_PROPERTY(P_LIST_INDENT, OptionalInt16, MCField, ListIndent)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_LIST_INDEX, OptionalUInt16, MCField, ListIndex)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_LIST_INDEX, UInt16, MCField, ListIndex)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_FIRST_INDENT, OptionalInt16, MCField, FirstIndent)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_FIRST_INDENT, Int16, MCField, FirstIndent)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_LEFT_INDENT, OptionalInt16, MCField, LeftIndent)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_LEFT_INDENT, Int16, MCField, LeftIndent)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_RIGHT_INDENT, OptionalInt16, MCField, RightIndent)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_RIGHT_INDENT, Int16, MCField, RightIndent)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_OPTIONAL_ENUM_PROPERTY(P_TEXT_ALIGN, InterfaceTextAlign, MCField, TextAlign)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_ENUM_PROPERTY(P_TEXT_ALIGN, InterfaceTextAlign, MCField, TextAlign)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_SPACE_ABOVE, OptionalUInt16, MCField, SpaceAbove)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_SPACE_ABOVE, UInt16, MCField, SpaceAbove)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_SPACE_BELOW, OptionalUInt16, MCField, SpaceBelow)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_SPACE_BELOW, UInt16, MCField, SpaceBelow)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_LIST_PROPERTY(P_TAB_STOPS, ItemsOfLooseUInt, MCField, TabStops)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_LIST_PROPERTY(P_TAB_STOPS, ItemsOfLooseUInt, MCField, TabStops)
-    DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_TAB_ALIGN, InterfaceFieldTabAlignments, MCField, TabAlignments)
-    DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_TAB_ALIGN, InterfaceFieldTabAlignments, MCField, TabAlignments)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_BORDER_WIDTH, OptionalUInt8, MCField, BorderWidth)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_BORDER_WIDTH, UInt8, MCField, BorderWidth)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_BACK_COLOR, InterfaceNamedColor, MCField, BackColor)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_BACK_COLOR, InterfaceNamedColor, MCField, BackColor)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_BORDER_COLOR, InterfaceNamedColor, MCField, BorderColor)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_BORDER_COLOR, InterfaceNamedColor, MCField, BorderColor)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_HGRID, OptionalBool, MCField, HGrid)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_HGRID, Bool, MCField, HGrid)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_VGRID, OptionalBool, MCField, VGrid)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_VGRID, Bool, MCField, VGrid)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_DONT_WRAP, OptionalBool, MCField, DontWrap)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_DONT_WRAP, Bool, MCField, DontWrap)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_PADDING, OptionalUInt8, MCField, Padding)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_PADDING, UInt8, MCField, Padding)
-	DEFINE_RW_OBJ_LINE_CHUNK_NON_EFFECTIVE_MIXED_LIST_PROPERTY(P_TAB_WIDTHS, ItemsOfLooseUInt, MCField, TabWidths)
-	DEFINE_RO_OBJ_LINE_CHUNK_EFFECTIVE_MIXED_LIST_PROPERTY(P_TAB_WIDTHS, ItemsOfLooseUInt, MCField, TabWidths)
-	DEFINE_RW_OBJ_LINE_CHUNK_MIXED_PROPERTY(P_INVISIBLE, Bool, MCField, Invisible)
-    DEFINE_RW_OBJ_LINE_CHUNK_MIXED_PROPERTY(P_VISIBLE, Bool, MCField, Visible)
-    
-	DEFINE_RW_OBJ_CHAR_CHUNK_NON_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_FORE_COLOR, InterfaceNamedColor, MCField, ForeColor)
-    DEFINE_RO_OBJ_CHAR_CHUNK_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_FORE_COLOR, InterfaceNamedColor, MCField, ForeColor)
-    DEFINE_RW_OBJ_CHAR_CHUNK_NON_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_BACK_COLOR, InterfaceNamedColor, MCField, BackColor)
-    DEFINE_RO_OBJ_CHAR_CHUNK_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_BACK_COLOR, InterfaceNamedColor, MCField, BackColor)
-    DEFINE_RW_OBJ_CHAR_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_TEXT_FONT, OptionalString, MCField, TextFont)
-    DEFINE_RO_OBJ_CHAR_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_TEXT_FONT, OptionalString, MCField, TextFont)
-    DEFINE_RW_OBJ_CHAR_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_TEXT_SIZE, OptionalUInt16, MCField, TextSize)
-    DEFINE_RO_OBJ_CHAR_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_TEXT_SIZE, UInt16, MCField, TextSize)
-	DEFINE_RW_OBJ_CHAR_CHUNK_NON_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_TEXT_STYLE, InterfaceTextStyle, MCField, TextStyle)
-	DEFINE_RO_OBJ_CHAR_CHUNK_EFFECTIVE_MIXED_CUSTOM_PROPERTY(P_TEXT_STYLE, InterfaceTextStyle, MCField, TextStyle)
-	DEFINE_RW_OBJ_CHAR_CHUNK_NON_EFFECTIVE_MIXED_PROPERTY(P_TEXT_SHIFT, OptionalInt16, MCField, TextShift)
-	DEFINE_RO_OBJ_CHAR_CHUNK_EFFECTIVE_MIXED_PROPERTY(P_TEXT_SHIFT, Int16, MCField, TextShift)
-    
-    DEFINE_RW_OBJ_CHAR_CHUNK_NON_EFFECTIVE_MIXED_ARRAY_PROPERTY(P_TEXT_STYLE, OptionalBool, MCField, TextStyleElement)
-	DEFINE_RO_OBJ_CHAR_CHUNK_EFFECTIVE_MIXED_ARRAY_PROPERTY(P_TEXT_STYLE, Bool, MCField, TextStyleElement)
-};
-
-MCObjectPropertyTable MCField::kPropertyTable =
-{
-	&MCControl::kPropertyTable,
-	sizeof(kProperties) / sizeof(kProperties[0]),
-	&kProperties[0],
-	nil,
-};
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -268,6 +110,9 @@ void MCField::initializeinuse(void)
 	activefield = nil;
 	clickedfield = nil;
 	foundfield = nil;
+	linkfield = nil;
+	linkmarked = false;
+	linkstart = linkend = nil;
 }
 
 void MCField::forgetclicked(void)
@@ -519,6 +364,8 @@ bool MCField::visit_children(MCObjectVisitorOptions p_options, uint32_t p_part, 
 
 void MCField::open()
 {
+	MCScrollMessagesWait t_wait;
+
 	// MW-2008-03-14: [[ Bug 5750 ]] Fix to focus border problem in fields used as menu lists in
 	//   (for example) option menus. Make sure the CS_MENUFIELD state persists.
 	bool t_is_menu_field;
@@ -589,7 +436,7 @@ void MCField::close()
 {
 	MCControl::close();
 	if (oldparagraphs != NULL)
-		MCundos->freeobject(this);
+		MCUndoForgetObject(this);
 	if (opened)
 	{
 		if (oldparagraphs != NULL)
@@ -608,6 +455,8 @@ void MCField::close()
 		
 		if ((state & CS_IBEAM) != 0)
 			getstack() -> clearibeam();
+		if (linkfield == this)
+			forgetlink();
 		if (clickedfield == this)
 			clickedfield = nil;
 		if (activefield == this)
@@ -642,6 +491,8 @@ void MCField::close()
 
 void MCField::kfocus()
 {
+	MCScrollMessagesWait t_wait;
+
 	if (opened && !(state & CS_KFOCUSED) && flags & F_TRAVERSAL_ON)
 	{
 		uint2 t_old_trans;
@@ -692,13 +543,13 @@ void MCField::kfocus()
 		}
 		if (!(flags & F_LOCK_TEXT))
 			MCModeActivateIme(getstack(), true);
-
-		MCstacks -> ensureinputfocus(getstack() -> getwindow());
 	}
 }
 
 void MCField::kunfocus()
 {
+	MCScrollMessagesWait t_wait;
+
 	if (state & CS_KFOCUSED)
 	{
 		getstack() -> resetcursor(True);
@@ -753,6 +604,8 @@ void MCField::kunfocus()
 
 Boolean MCField::kdown(MCStringRef p_string, KeySym key)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (state & CS_NO_FILE)
 		return False;
 	if (key == XK_Return || key == XK_KP_Enter || key == XK_Tab)
@@ -930,6 +783,8 @@ Boolean MCField::kdown(MCStringRef p_string, KeySym key)
 
 Boolean MCField::mfocus(int2 x, int2 y)
 {
+	MCScrollMessagesWait t_wait;
+
 	Tool tool = getstack()->gettool(this);
 	if (!(flags & F_VISIBLE || showinvisible())
 	    || (flags & F_DISABLED && tool == T_BROWSE) || state & CS_NO_FILE)
@@ -963,7 +818,7 @@ Boolean MCField::mfocus(int2 x, int2 y)
 		return True;
 	}
 	Boolean oldstate = True;
-	if (linkstart != NULL)
+	if (linkfield.IsBoundTo(this))
 		oldstate = MCU_point_in_rect(linkrect, mx, my);
 	Boolean getfocus = MCControl::mfocus(x, y);
 	if (getfocus && tool == T_BROWSE && hscrollbar != NULL && vscrollbar != NULL
@@ -1013,21 +868,11 @@ Boolean MCField::mfocus(int2 x, int2 y)
 			getstack() -> resetcursor(False);
 	}
 	else
-		if (linkstart != NULL)
+		if (linkfield.IsBoundTo(this))
 		{
 			Boolean newstate = MCU_point_in_rect(linkrect, mx, my);
 			if (newstate != oldstate)
-			{
-				MCBlock *bptr = linkstart;
-				do
-				{
-					bptr->sethilite(newstate);
-					bptr = bptr->next();
-				}
-				while (bptr != linkend->next());
-				// MW-2011-08-18: [[ Layers ]] Invalidate the links part of the field.
-				layer_redrawlines(linkrect.y, linkrect.height);
-			}
+				marklink(newstate == True);
 		}
 	return getfocus;
 }
@@ -1038,7 +883,7 @@ void MCField::munfocus()
 		getstack()->clearibeam();
 	state &= ~(CS_HSCROLL | CS_VSCROLL | CS_SELECTING | CS_IBEAM);
 	extend = extendwords = False;
-	linkstart = linkend = NULL;
+	forgetlink();
 
 	MCControl::munfocus();
 }
@@ -1065,7 +910,7 @@ void MCField::mdrag(void)
 
     // If we're not using engine-based dragging, there isn't anything more to
     // do for the moment.
-	if (!t_auto_start)
+	if (!t_auto_start || isdeleted())
 		return;
 
     // If there is nothing to drag, there are no contents to put on the drag
@@ -1089,6 +934,8 @@ void MCField::mdrag(void)
 
 Boolean MCField::mdown(uint2 which)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (state & CS_MFOCUSED)
 		return False;
 	if (state & CS_MENU_ATTACHED)
@@ -1114,6 +961,7 @@ Boolean MCField::mdown(uint2 which)
 			clickedfield = this;
 			clickx = mx;
 			clicky = my;
+			forgetlink();
 			// MW-2011-02-26: [[ Bug 9417 ]] We now get a single char click loc
 			//   which then gets extended to the full link in 'getlinkdata()'.
 			if ((flags & F_LOCK_TEXT || MCInputGetModifiers() & MS_CONTROL)
@@ -1122,15 +970,8 @@ Boolean MCField::mdown(uint2 which)
 				getlinkdata(linkrect, linkstart, linkend);
 				if (linkstart != NULL)
 				{
-					MCBlock *bptr = linkstart;
-					do
-					{
-						bptr->sethilite(True);
-						bptr = bptr->next();
-					}
-					while (bptr != linkend->next());
-					// MW-2011-08-18: [[ Layers ]] Invalidate the links part of the field.
-					layer_redrawlines(linkrect.y, linkrect.height);
+					linkfield = this;
+					marklink(true);
 					if (!getflag(F_LIST_BEHAVIOR))
 					{
 						message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
@@ -1151,7 +992,8 @@ Boolean MCField::mdown(uint2 which)
 					//    we don't do any of the selection stuff.
 					state |= CS_MOUSEDOWN;
 					getstack()->kfocusset(this);
-					if (!(state & CS_KFOCUSED))
+					// (A handler of openField may delete it too)
+					if (isdeleted() || !(state & CS_KFOCUSED))
 					{
 						state &= ~CS_MFOCUSED;
 						return False;
@@ -1232,6 +1074,8 @@ Boolean MCField::mdown(uint2 which)
 
 Boolean MCField::mup(uint2 which, bool p_release)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (!(state & (CS_MFOCUSED | CS_DRAG_TEXT)))
 		return False;
 	if (state & CS_MENU_ATTACHED)
@@ -1278,7 +1122,7 @@ Boolean MCField::mup(uint2 which, bool p_release)
 			if (state & CS_SELECTING)
 			{
 				endselection();
-				MCundos->freestate();
+				MCUndoForget();
 				signallisteners(P_HILITED_LINES);
 				message(MCM_selection_changed);
 			}
@@ -1294,36 +1138,11 @@ Boolean MCField::mup(uint2 which, bool p_release)
                             message_with_valueref_args(MCM_mouse_release, MCSTR("1"));
 						else
 						{
-							if (linkstart != NULL)
-                            {
-								if (linkstart->gethilite())
-								{
-									MCBlock *bptr = linkstart;
-									do
-									{
-										bptr->sethilite(False);
-										bptr->setvisited();
-										bptr = bptr->next();
-									}
-									while (bptr != linkend->next());
-									// MW-2011-08-18: [[ Layers ]] Invalidate the links part of the field.
-									layer_redrawlines(linkrect.y, linkrect.height);
-                            
-                                    MCAutoStringRef t_string;
-									if (linkstart->getlinktext() == NULL)
-                                    {
-										returntext(linksi, linkei, &t_string);
-                                    }
-									else
-										t_string = MCValueRetain(linkstart->getlinktext());
-									linkstart = linkend = NULL;
-									if (message_with_valueref_args(MCM_link_clicked, *t_string) == ES_NORMAL)
-										return True;
-								}
-								else
-									linkstart = linkend = NULL;
-                            }
-							
+							MCAutoStringRef t_string;
+							if (clicklink(&t_string)
+							        && message_with_valueref_args(MCM_link_clicked, *t_string) == ES_NORMAL)
+								return True;
+
                             message_with_valueref_args(MCM_mouse_up, MCSTR("1"));
 						}
                     }
@@ -1398,6 +1217,8 @@ Boolean MCField::mup(uint2 which, bool p_release)
 //   fixing.
 Boolean MCField::doubledown(uint2 which)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (which == Button1 && getstack()->gettool(this) == T_BROWSE)
 	{
 		if (sbdoubledown(which, hscrollbar, vscrollbar))
@@ -1422,13 +1243,15 @@ Boolean MCField::doubledown(uint2 which)
 
 Boolean MCField::doubleup(uint2 which)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (which == Button1 && getstack()->gettool(this) == T_BROWSE)
 	{
 		if (state & CS_SELECTING)
 		{
 			state &= ~CS_MFOCUSED;
 			endselection();
-			MCundos->freestate();
+			MCUndoForget();
 			signallisteners(P_HILITED_LINES);
 			message(MCM_selection_changed);
 			return True;
@@ -1449,6 +1272,8 @@ Boolean MCField::doubleup(uint2 which)
 
 void MCField::timer(MCNameRef mptr, MCParameter *params)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (MCNameIsEqualToCaseless(mptr, MCM_internal))
 	{
 		if (opened && (state & CS_KFOCUSED)
@@ -1504,6 +1329,8 @@ uint2 MCField::gettransient() const
 
 void MCField::applyrect(const MCRectangle &nrect)
 {
+	MCScrollMessagesWait t_wait;
+
 	// The contents only need to be laid out if the size changes. In particular,
     // it is the width that is important; the height does not affect layout.
     bool t_resized = false;
@@ -1686,10 +1513,135 @@ bool MCField::formattabalignments(const intenum_t *p_alignments, uindex_t p_alig
     return MCListCopyAsString(*t_list, r_result);
 }
 
+void MCField::setcaret(findex_t p_index)
+{
+	unselect(False, False);
+	firstparagraph = lastparagraph = NULL;
+
+	findex_t si = p_index, ei = p_index;
+	focusedparagraph = indextoparagraph(paragraphs, si, ei);
+	focusedparagraph->setselectionindex(si, si, False, False);
+	focusedy = paragraphtoy(focusedparagraph);
+}
+
+void MCFieldFreeParagraphs(MCParagraph *&x_paragraphs)
+{
+	while (x_paragraphs != NULL)
+		delete x_paragraphs->remove(x_paragraphs);
+}
+
+// The text that is there now is taken out and the text that was there before is put back,
+// and the record is turned round: the next time that is done again. Whatever is selected
+// has to be left alone, for what comes in would take its place.
+void MCField::undotext(Ustruct *us)
+{
+	MCScrollMessagesWait t_wait;
+
+	DTstruct& t_text = us->ud.text;
+	// (A handler of textChanged may have made the text shorter since)
+	findex_t t_size = getpgsize(paragraphs) - 1;
+	findex_t si = MCMin((findex_t)t_text.index, t_size);
+	findex_t ei = MCMin(si + (findex_t)t_text.newchars, t_size);
+	t_text.index = si;
+	findex_t t_length = 0;
+	MCParagraph *t_taken = NULL;
+	switch (us->type)
+	{
+	case UT_TYPE_TEXT:
+		// MW-UNDO-FIX: Use the start and end indices that were used when the
+		//   record was created.
+		seltext(si, ei, False);
+		t_taken = cloneselection();
+		settextindex(0, si, ei, kMCEmptyString, True);
+
+		// (There is some when it was typed over a selection)
+		if (t_text.data != NULL)
+		{
+			t_length = getpgsize(t_text.data) - 1;
+			setcaret(si);
+			insertparagraph(t_text.data);
+			MCFieldFreeParagraphs(t_text.data);
+			seltext(si, si + t_length, False);
+		}
+		t_text.data = t_taken;
+		t_text.newchars = t_length;
+		break;
+
+	case UT_MOVE_TEXT:
+	{
+		// index is valid
+		// old_index is valid after [index..index + newchars) has been deleted
+		findex_t t_old_index = MCMin((findex_t)t_text.old_index, t_size - (ei - si));
+		seltext(si, ei, False);
+		t_taken = cloneselection();
+		settextindex(0, si, ei, kMCEmptyString, True);
+
+		if (t_text.data != NULL)
+		{
+			t_length = getpgsize(t_text.data) - 1;
+			seltext(t_old_index, t_old_index, True);
+			insertparagraph(t_text.data);
+			MCFieldFreeParagraphs(t_text.data);
+			seltext(t_old_index, t_old_index + t_length, False);
+		}
+		t_text.data = t_taken;
+		t_text.newchars = t_length;
+		t_text.old_index = si;
+		t_text.index = t_old_index;
+		break;
+	}
+
+	case UT_DELETE_TEXT:
+		us->type = UT_REPLACE_TEXT;
+		setcaret(si);
+		if (t_text.data != NULL)
+		{
+			insertparagraph(t_text.data);
+			seltext(si, si + getpgsize(t_text.data) - 1, True);
+		}
+		else if (t_text.newline)
+		{
+			uint4 t_visible = flags & F_VISIBLE;
+			MCParagraph *pgptr = focusedparagraph;
+			pgptr->split();
+			pgptr->setselectionindex(PARAGRAPH_MAX_LEN, PARAGRAPH_MAX_LEN, False, False);
+			pgptr = pgptr->next();
+			pgptr->setselectionindex(0, 0, False, False);
+			flags &= ~F_VISIBLE;
+			do_recompute(true);
+			focusedparagraph = pgptr;
+			updateparagraph(True, False);
+			flags |= t_visible;
+			seltext(si, si + 1, True);
+			state |= CS_CHANGED;
+		}
+		break;
+
+	case UT_REPLACE_TEXT:
+		us->type = UT_DELETE_TEXT;
+		t_length = 1;
+		if (t_text.data != NULL)
+			t_length = getpgsize(t_text.data) - 1;
+		settextindex(0, si, MCMin(si + t_length, t_size), kMCEmptyString, True);
+		break;
+
+	default:
+		break;
+	}
+
+	// (A handler of scrollbarDrag may have closed it)
+	if (stillopen())
+		updateparagraph(True, True);
+}
+
 void MCField::undo(Ustruct *us)
 {
-	findex_t si, ei;
-	MCParagraph *pgptr = NULL;
+	// The field itself comes back, or goes again
+	if (us->type == UT_DELETE || us->type == UT_REPLACE)
+	{
+		MCControl::undo(us);
+		return;
+	}
 
 	// MW-2005-02-20: Fix Bug 2537 by assuming if the field is closed then
 	//   the undo record is no longer valid. In the future, we need to
@@ -1697,6 +1649,9 @@ void MCField::undo(Ustruct *us)
 	//   through some other means (not by user interaction).
 	if (!opened)
 		return;
+
+	// (A handler of the messages may delete the field)
+	MCObjectKeeper t_keeper(this);
 	
 	// MW-2012-02-27: [[ Bug ]] Lock the screen before the undo operation so
 	//   we can issue textchanged.
@@ -1705,138 +1660,14 @@ void MCField::undo(Ustruct *us)
 	switch (us->type)
 	{
 	case UT_TYPE_TEXT:
-		if (!(state & CS_KFOCUSED))
-			getstack()->kfocusset(this);
-
-		// MW-UNDO-FIX: Use the start and end indices that were used when the
-		//   record was created.
-		si = us->ud.text.index;
-		ei = us->ud.text.index+us->ud.text.newchars;
-
-		seltext(ei - us->ud.text.newchars, ei, False);
-		pgptr = cloneselection();
-        settextindex(0, ei - us->ud.text.newchars, ei, kMCEmptyString, True);
-		ei -= us->ud.text.newchars;
-		us->ud.text.newchars = 0;
-		if (us->ud.text.data != NULL)
-		{
-			MCParagraph *tpgptr = us->ud.text.data;
-			do
-			{
-				us->ud.text.newchars += tpgptr->gettextlengthcr();
-				tpgptr = tpgptr->next();
-			}
-			while (tpgptr != us->ud.text.data);
-			if (us->ud.text.newchars)
-				us->ud.text.newchars--;
-			insertparagraph(us->ud.text.data);
-			tpgptr = us->ud.text.data;
-			while (tpgptr != NULL)
-			{
-				MCParagraph *tipgptr = tpgptr->remove
-				                       (tpgptr);
-				delete tipgptr;
-			}
-			seltext(ei, ei + us->ud.text.newchars, False);
-		}
-		us->ud.text.data = pgptr;
-		us->ud.text.undone = !us->ud.text.undone;
-		updateparagraph(True, True);
-		break;
 	case UT_MOVE_TEXT:
-	{
-		if (!(state & CS_KFOCUSED))
-			getstack()->kfocusset(this);
-
-		// index is valid
-		// old_index is valid after [index..index + newchars) has been deleted
-
-		si = us -> ud . text . index;
-		ei = si + us -> ud . text . newchars;
-		seltext(si, ei, False);
-		pgptr = cloneselection();
-		settextindex(0, si, ei, kMCEmptyString, True);
-
-		us->ud.text.newchars = 0;
-		if (us -> ud . text . data != NULL)
-		{
-			MCParagraph *tpgptr = us->ud.text.data;
-			do
-			{
-				us->ud.text.newchars += tpgptr->gettextlengthcr();
-				tpgptr = tpgptr->next();
-			}
-			while (tpgptr != us->ud.text.data);
-			if (us->ud.text.newchars)
-				us->ud.text.newchars--;
-
-			seltext(us->ud.text.old_index, us->ud.text.old_index, True);
-			insertparagraph(us->ud.text.data);
-
-			tpgptr = us->ud.text.data;
-			while (tpgptr != NULL)
-			{
-				MCParagraph *tipgptr = tpgptr->remove(tpgptr);
-				delete tipgptr;
-			}
-			seltext(us->ud.text.old_index, us->ud.text.old_index + us->ud.text.newchars, False);
-		}
-
-		int4 t_old_index;
-		t_old_index = us->ud.text.old_index;
-		us->ud.text.data = pgptr;
-		us->ud.text.old_index = us->ud.text.index;
-		us->ud.text.index = t_old_index;
-		updateparagraph(True, True);
-	}
-	break;
 	case UT_DELETE_TEXT:
 	case UT_REPLACE_TEXT:
 		if (!(state & CS_KFOCUSED))
 			getstack()->kfocusset(this);
-		si = us->ud.text.index;
-		ei = si;
-		if (us->type == UT_DELETE_TEXT)
-		{
-			pgptr = indextoparagraph(paragraphs, si, ei);
-			pgptr->setselectionindex(si, si, False, False);
-			focusedparagraph = pgptr;
-			if (us->ud.text.data != NULL)
-			{
-				insertparagraph(us->ud.text.data);
-				selectedmark(False, si, ei, False);
-				seltext(us->ud.text.index, si, True);
-				us->type = UT_REPLACE_TEXT;
-			}
-			else
-				if (us->ud.text.newline)
-				{
-					pgptr->split();
-					pgptr->setselectionindex(PARAGRAPH_MAX_LEN, PARAGRAPH_MAX_LEN, False, False);
-					pgptr = pgptr->next();
-					pgptr->setselectionindex(0, 0, False, False);
-					flags &= ~F_VISIBLE;
-					do_recompute(true);
-					focusedparagraph = pgptr;
-					updateparagraph(True, False);
-					flags |= F_VISIBLE;
-					seltext(us->ud.text.index, us->ud.text.index + 1, True);
-					state |= CS_CHANGED;
-				}
-		}
-		else
-		{
-			pgptr = us->ud.text.data;
-			do
-			{
-				ei += pgptr->gettextlengthcr();
-				pgptr = pgptr->next();
-			}
-			while (pgptr != us->ud.text.data);
-			settextindex(0, si, ei - 1, kMCEmptyString, True);
-			us->type = UT_DELETE_TEXT;
-		}
-		updateparagraph(True, True);
+		// (Or a handler of openField close it)
+		if (stillopen())
+			undotext(us);
 		break;
 	default:
 		MCControl::undo(us);
@@ -1926,6 +1757,8 @@ MCCdata *MCField::getdata(uint4 cardid, Boolean clone)
 
 void MCField::replacedata(MCCdata *&data, uint4 newid)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (data == NULL)
 		return;
 	if (flags & F_SHARED_TEXT)
@@ -1995,6 +1828,8 @@ void MCField::compactdata()
 
 void MCField::resetfontindex(MCStack *oldstack)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (fdata != NULL)
 	{
 		MCCdata *fptr = fdata;
@@ -2081,7 +1916,7 @@ Exec_stat MCField::hscroll(int4 offset, Boolean doredraw)
 
 	signallisteners(P_HSCROLL);
 	
-	return message_with_args(MCM_scrollbar_drag, textx);
+	return MCScrollMessagesScrolled(this, textx);
 }
 
 Exec_stat MCField::vscroll(int4 offset, Boolean doredraw)
@@ -2159,11 +1994,16 @@ Exec_stat MCField::vscroll(int4 offset, Boolean doredraw)
 	
 	signallisteners(P_VSCROLL);
 	
-	return message_with_args(MCM_scrollbar_drag, texty);
+	return MCScrollMessagesScrolled(this, texty);
 }
 
 void MCField::readscrollbars()
 {
+	// OXT-Beyond: a handler of scrollbarDrag can delete the field
+	MCObjectKeeper t_keeper(this);
+
+	MCScrollMessagesWait t_wait;
+
 	real8 pos;
 	removecursor();
 	if (flags & F_HSCROLLBAR || getstate(CS_FOREIGN_HSCROLLBAR))
@@ -2181,6 +2021,8 @@ void MCField::readscrollbars()
 
 void MCField::resetscrollbars(Boolean move)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (!(flags & F_SCROLLBAR) && !getstate(CS_FOREIGN_SCROLLBAR))
 		return;
 	real8 pos, size;
@@ -2253,6 +2095,11 @@ void MCField::resetscrollbars(Boolean move)
 // MW-2011-02-28: [[ Bug 9395 ]] Make sure scrollbars don't get large widths instead of 0.
 void MCField::setsbrects()
 {
+	uint2 t_old_scrollbarwidth;
+	t_old_scrollbarwidth = scrollbarwidth;
+
+	MCScrollMessagesWait t_wait;
+
 	// OXT-Beyond: with GTK's own look both scrollbars have GTK's width, and it is
 	//   found before one of them gets its place. A field that got its second one
 	//   kept the first at the width that other looks have, until it was resized.
@@ -2322,93 +2169,11 @@ void MCField::setsbrects()
 		vscrollbar->setrect(trect);
 	}
 	resetscrollbars(False);
-}
 
-void MCField::recompute()
-{
-    do_recompute(false);
-}
-
-void MCField::do_recompute(bool p_force_layout)
-{
-	if (!opened)
-		return;
-
-	uint2 fheight;
-	fheight = gettextheight();
-
-	uint2 t_old_fixeda;
-	t_old_fixeda = fixeda;
-
-	bool t_old_leaves_room;
-	t_old_leaves_room = textleavesroom();
-
-	MCParagraph *pgptr = paragraphs;
-	fixeda = fixedd = 0;
-	textwidth = 0;
-	m_label_overhang = 0;
-	do
-	{
-		// MW-2012-01-25: [[ ParaStyles ]] Whether to flow or noflow is decided on a
-		//   per-paragraph basis.
-		pgptr -> layout(p_force_layout);
-
-		uint2 ascent, descent, width;
-		pgptr->getmaxline(width, ascent, descent);
-		if (ascent > fixeda)
-			fixeda = ascent;
-		if (descent > fixedd)
-			fixedd = descent;
-		if (width > textwidth)
-			textwidth = width;
-		pgptr = pgptr->next();
-	}
-	while (pgptr != paragraphs);
-	m_text_ascent = fixeda;
-	m_text_descent = fixedd;
-	if (flags & F_FIXED_HEIGHT)
-	{
-		fixedheight = fheight;
-		fixeda = fixedheight - fixedd;
-
-		// OXT-Beyond: all lines have one baseline then, which is right for the
-		//   deepest of them. When that is another now, all of them have moved.
-		if (fixeda != t_old_fixeda)
-			layer_redrawrect(getshownrect());
-	}
-	else
-		fixedheight = 0;
-	textheight = 0;
-	do
-	{
-		textheight += pgptr->getheight(fixedheight);
-		pgptr = pgptr->next();
-	}
-	while (pgptr != paragraphs);
-
-	// OXT-Beyond: the lines of vGrid come and go in all of the field (drawrect).
-	if (getflag(F_VGRID) && textleavesroom() != t_old_leaves_room)
-		layer_redrawrect(getshownrect());
-
-	resetscrollbars(False);
-	if (clickedfield == this)
-		clickedfield = nil;
-
-	// MW-2006-03-21: Bug 3344/3377 - Fix the focus border lingering
-	if (cursorfield == this)
-		replacecursor(False, False);
-}
-
-void MCField::textchanged(void)
-{
-	if (getstate(CS_IN_TEXTCHANGED))
-		return;
-
-	signallisteners(P_TEXT);
-
-	setstate(True, CS_IN_TEXTCHANGED);
-	message(MCM_text_changed);
-	setstate(False, CS_IN_TEXTCHANGED);
+	// OXT-Beyond: a field that is only moved is not drawn again in a stack with
+	//   acceleratedRendering, but here its scrollbars can get another width then.
+	if (opened && scrollbarwidth != t_old_scrollbarwidth)
+		layer_redrawall();
 }
 
 // MW-2012-02-14: [[ FontRefs ]] Update the field's fontref and all its blocks
@@ -2607,493 +2372,6 @@ void MCField::unresolvechars(uint32_t p_part_id, findex_t& x_si, findex_t& x_ei)
     x_ei = t_count + t_si;
 }
 
-//-----------------------------------------------------------------------------
-//  Redraw Management
-
-// MW-2011-09-06: [[ Redraw ]] Added 'sprite' option - if true, ink and opacity are not set.
-void MCField::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p_sprite)
-{
-	MCRectangle dirty;
-	dirty = p_dirty;
-
-	if (!p_isolated)
-	{
-		// MW-2011-09-06: [[ Redraw ]] If rendering as a sprite, don't change opacity or ink.
-		if (!p_sprite)
-		{
-			dc -> setopacity(blendlevel * 255 / 100);
-			dc -> setfunction(ink);
-		}
-
-		// MW-2009-06-10: [[ Bitmap Effects ]]
-		if (m_bitmap_effects == NULL)
-			dc -> begin(false);
-		else
-		{
-			if (!dc -> begin_with_effects(m_bitmap_effects, MCU_reduce_rect(rect, -gettransient())))
-				return;
-			dirty = dc -> getclip();
-		}
-	}
-
-	if ((state & CS_SIZE || state & CS_MOVE) && flags & F_SCROLLBAR)
-		setsbrects();
-
-    // MM-2014-08-11: [[ Bug 13149 ]] Make sure only the first thread calls do_recompute.
-    if (m_recompute)
-    {
-        // MM-2014-08-05: [[ Bug 13012 ]] Put locks around recompute to prevent threading issues.
-        if (m_recompute)
-        {
-            if (state & CS_SIZE)
-            {
-                resetparagraphs();
-                do_recompute(true);
-            }
-            else if (state & CS_SELECTED && (texty != 0 || textx != 0))
-            {
-                resetparagraphs();
-                do_recompute(false);
-            }
-            m_recompute = false;
-        }
-    }
-
-	MCRectangle frect = getfrect();
-	
-	dc->save();
-	dc->cliprect(dirty);
-	
-	MCRectangle trect = frect;
-	if (flags & F_SHOW_BORDER && borderwidth)
-	{
-		trect = MCU_reduce_rect(trect, -borderwidth);
-		int2 offset = MCThemeGetLook() == LF_MOTIF ? 0 : -1;
-		if (flags & F_HSCROLLBAR && trect.height > scrollbarwidth)
-#if defined(_MACOSX) /* OXT-TOM: macOS */
-			trect.height += scrollbarwidth + offset;
-		// tperry 17-1-2026: Only expand border for scrollbar area when scrollbar is visible
-		if (flags & F_VSCROLLBAR && trect.width > scrollbarwidth && !vscrollbar->issbdisabled())
-#else /* OXT-TOM: Windows */
-			trect.height += scrollbarwidth + offset;
-		if (flags & F_VSCROLLBAR && trect.width > scrollbarwidth)
-#endif /* OXT-TOM */
-			trect.width += scrollbarwidth + offset;
-		if (flags & F_3D)
-		{
-			if (MCThemeGetCurrent()  && borderwidth == DEFAULT_BORDER && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TEXTFIELD_FRAME))
-			{
-				MCWidgetInfo winfo;
-				// OXT-Beyond: a frame that is a line with round corners, as
-				// GTK 3's, does not reach the inside, which drawrect fills from
-				// 3 pixels in: the card showed through between them. So all
-				// that is inside the line is filled here first. (The themes
-				// of Windows and macOS have this type too, and no such gap.)
-				if (flags & F_OPAQUE && IsNativeGTK() && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TEXTFIELD_FILL))
-				{
-					winfo.type = WTHEME_TYPE_TEXTFIELD_FILL;
-					getwidgetthemeinfo(winfo);
-					setfillforeground(dc);
-					MCThemeGetCurrent()->drawwidget(dc, winfo, trect);
-				}
-				winfo.type = WTHEME_TYPE_TEXTFIELD_FRAME;
-				if (MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_LISTBOX_FRAME)
-				        && flags & F_LIST_BEHAVIOR)
-					winfo.type = WTHEME_TYPE_LISTBOX_FRAME;
-				getwidgetthemeinfo(winfo);
-				MCThemeGetCurrent()->drawwidget(dc, winfo, trect);
-			}
-			else
-				draw3d(dc, trect, ETCH_SUNKEN, borderwidth);
-		}
-		else
-			drawborder(dc, trect, borderwidth);
-	}
-	
-	dc->restore();
-
-	// MW-2009-06-14: If the field is opaque, then render the contents with that
-	//   marked.
-	bool t_was_opaque = false;
-	if (getflag(F_OPAQUE))
-		t_was_opaque = dc -> changeopaque(true);
-	drawrect(dc, dirty);
-	if (getflag(F_OPAQUE))
-		dc -> changeopaque(t_was_opaque);
-
-	frect = getfrect();
-	if (flags & F_SHADOW)
-	{
-		drawshadow(dc, rect, shadowoffset);
-	}
-
-	if (state & CS_KFOCUSED && borderwidth != 0
-	        && !(extraflags & EF_NO_FOCUS_BORDER) &&
-	        !(MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEGTK) )
-		drawfocus(dc, p_dirty);
-
-	if (!p_isolated)
-	{
-		dc -> end();
-	}
-}
-
-//  Redraw Management
-//-----------------------------------------------------------------------------
-
-///////////////////////////////////////////////////////////////////////////////
-//
-//  SAVING AND LOADING
-//
-
-#define FIELD_EXTRA_TEXTDIRECTION   (1 << 0)
-// SN-2015-04-30: [[ Bug 15175 ]] TabAlignment flag added
-#define FIELD_EXTRA_TABALIGN        (1 << 1)
-#define FIELD_EXTRA_KEYBOARDTYPE    (1 << 2)
-#define FIELD_EXTRA_RETURNKEYTYPE    (1 << 3)
-
-IO_stat MCField::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
-{
-	uint32_t t_size, t_flags;
-	t_size = 0;
-	t_flags = 0;
-    
-    // MW-2014-06-20: [[ Bug 13315 ]] Save the textDirection of the field
-    if (text_direction != kMCTextDirectionAuto)
-    {
-        t_flags |= FIELD_EXTRA_TEXTDIRECTION;
-        t_size += sizeof(uint8_t);
-    }
-    
-    // SN-2015-04-30: [[ Bug 15175 ]] Save the tabalign property of the field
-    if (nalignments != 0)
-    {
-        t_flags |= FIELD_EXTRA_TABALIGN;
-        // Save number of tab alignments, and then each of them.
-        t_size += sizeof(uint16_t);
-        t_size += sizeof(int8_t) * nalignments;
-    }
-    
-    if (keyboard_type != kMCInterfaceKeyboardTypeNone)
-    {
-        t_flags |= FIELD_EXTRA_KEYBOARDTYPE;
-        t_size += sizeof(int8_t);
-    }
-    
-    if (return_key_type != kMCInterfaceReturnKeyTypeNone)
-    {
-        t_flags |= FIELD_EXTRA_RETURNKEYTYPE;
-        t_size += sizeof(int8_t);
-    }
-
-	IO_stat t_stat;
-	t_stat = p_stream . WriteTag(t_flags, t_size);
-
-    if (t_stat == IO_NORMAL && (t_flags & FIELD_EXTRA_TEXTDIRECTION))
-        t_stat = p_stream . WriteU8(text_direction);
-
-    if (t_stat == IO_NORMAL && (t_flags & FIELD_EXTRA_TABALIGN))
-    {
-        t_stat = p_stream . WriteU16(nalignments);
-
-        for (uint2 i = 0; i < nalignments && t_stat == IO_NORMAL; ++i)
-            t_stat = p_stream . WriteS8((int8_t)alignments[i]);
-    }
-    
-    if (t_stat == IO_NORMAL && (t_flags & FIELD_EXTRA_KEYBOARDTYPE))
-    {
-        t_stat = p_stream . WriteS8((int8_t)keyboard_type);
-    }
-    
-    if (t_stat == IO_NORMAL && (t_flags & FIELD_EXTRA_RETURNKEYTYPE))
-    {
-        t_stat = p_stream . WriteS8((int8_t)return_key_type);
-    }
-    
-    if (t_stat == IO_NORMAL)
-		t_stat = MCObject::extendedsave(p_stream, p_part, p_version);
-    
-	return t_stat;
-}
-
-IO_stat MCField::extendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_length)
-{
-    IO_stat t_stat;
-	t_stat = IO_NORMAL;
-    
-    if (p_length > 0)
-    {
-		uint4 t_flags, t_length, t_header_length;
-		t_stat = checkloadstat(p_stream . ReadTag(t_flags, t_length, t_header_length));
-        
-		if (t_stat == IO_NORMAL)
-			t_stat = checkloadstat(p_stream . Mark());
-        
-        // MW-2014-06-20: [[ 13315 ]] Load the textDirection of the field.
-        if (t_stat == IO_NORMAL && (t_flags & FIELD_EXTRA_TEXTDIRECTION) != 0)
-        {
-            uint8_t t_value;
-            t_stat = checkloadstat(p_stream . ReadU8(t_value));
-            if (t_stat == IO_NORMAL)
-                text_direction = (MCTextDirection)t_value;
-        }
-
-        // SN-2015-04-30: [[ Bug 15175 ]] Read the tablAlign property, if saved
-        if (t_stat == IO_NORMAL && (t_flags & FIELD_EXTRA_TABALIGN) != 0)
-        {
-            uint16_t t_nalign;
-            intenum_t *t_alignments;
-            t_alignments = NULL;
-
-            t_stat = checkloadstat(p_stream . ReadU16(t_nalign));
-
-            if (t_stat == IO_NORMAL && t_nalign != 0)
-            {
-                if (!MCMemoryAllocate(sizeof(intenum_t) * t_nalign, t_alignments))
-                    t_stat = checkloadstat(IO_ERROR);
-
-                for (uint2 i = 0; i < t_nalign && t_stat == IO_NORMAL; ++i)
-                {
-                    int8_t t_align;
-                    if ((t_stat = checkloadstat(p_stream . ReadS8(t_align))) == IO_NORMAL)
-                        t_alignments[i] = t_align;
-                }
-
-                if (t_stat == IO_NORMAL)
-                {
-                    nalignments = t_nalign;
-                    alignments = t_alignments;
-                }
-                else
-                    MCMemoryDelete(t_alignments);
-            }
-        }
-        
-        if (t_stat == IO_NORMAL && (t_flags & FIELD_EXTRA_KEYBOARDTYPE) != 0)
-        {
-            int8_t t_value;
-            t_stat = checkloadstat(p_stream . ReadS8(t_value));
-            if (t_stat == IO_NORMAL)
-            {
-                keyboard_type = static_cast<MCInterfaceKeyboardType>(t_value);
-            }
-        }
-        
-        if (t_stat == IO_NORMAL && (t_flags & FIELD_EXTRA_RETURNKEYTYPE) != 0)
-        {
-            int8_t t_value;
-            t_stat = checkloadstat(p_stream . ReadS8(t_value));
-            if (t_stat == IO_NORMAL)
-            {
-                return_key_type =  static_cast<MCInterfaceReturnKeyType>(t_value);
-            }
-        }
-        
-        if (t_stat == IO_NORMAL)
-            t_stat = checkloadstat(p_stream . Skip(t_length));
-        
-        if (t_stat == IO_NORMAL)
-            p_length -= t_length + t_header_length;
-    }
-    
-	if (t_stat == IO_NORMAL)
-		t_stat = MCObject::extendedload(p_stream, p_version, p_length);
-    
-	return t_stat;
-}
-
-IO_stat MCField::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
-{
-	IO_stat stat;
-	int4 savex = textx;
-	int4 savey = texty;
-
-	if ((stat = IO_write_uint1(OT_FIELD, stream)) != IO_NORMAL)
-		return stat;
-
-    // AL-2014-09-12: [[ Bug 13315 ]] Force an extension if field has explicit textDirection.
-    // SN-2015-04-30: [[ Bug 15175 ]] Force an extension if field has tabalign.
-    bool t_has_extension;
-    t_has_extension = text_direction != kMCTextDirectionAuto ||
-                      nalignments != 0 ||
-                      keyboard_type != kMCInterfaceKeyboardTypeNone ||
-                      return_key_type != kMCInterfaceReturnKeyTypeNone;
-    
-    if ((stat = MCObject::save(stream, p_part, t_has_extension || p_force_ext, p_version)) != IO_NORMAL)
-		return stat;
-
-	if ((stat = IO_write_int2(leftmargin, stream)) != IO_NORMAL)
-		return stat;
-	if ((stat = IO_write_int2(rightmargin, stream)) != IO_NORMAL)
-		return stat;
-	if ((stat = IO_write_int2(topmargin, stream)) != IO_NORMAL)
-		return stat;
-	if ((stat = IO_write_int2(bottommargin, stream)) != IO_NORMAL)
-		return stat;
-	if ((stat = IO_write_int2(indent, stream)) != IO_NORMAL)
-		return stat;
-	if (flags & F_TABS)
-	{
-		if ((stat = IO_write_uint2(ntabs, stream)) != IO_NORMAL)
-			return stat;
-		uint2 i;
-		for (i = 0 ; i < ntabs ; i++)
-			if ((stat = IO_write_uint2(tabs[i], stream)) != IO_NORMAL)
-				return stat;
-	}
-	if ((stat = savepropsets(stream, p_version)) != IO_NORMAL)
-		return stat;
-	if (fdata != NULL)
-	{
-		if (opened)
-		{
-			resetparagraphs();
-			fdata->setparagraphs(paragraphs);
-		}
-
-		// If p_part != 0, and the field is shared, we only want to save the '0' part.
-		if (getflag(F_SHARED_TEXT))
-		{
-			MCCdata *tptr;
-			tptr = getcarddata(fdata, 0, False);
-			if (tptr != NULL)
-				if ((stat = tptr -> save(stream, OT_FDATA, 0, this, p_version)) != IO_NORMAL)
-					return stat;
-		}
-		else
-		{
-			MCCdata *tptr = fdata;
-			do
-			{
-				if ((stat = tptr->save(stream, OT_FDATA, p_part, this, p_version)) != IO_NORMAL)
-					return stat;
-				tptr = tptr->next();
-			}
-			while (tptr != fdata);
-		}
-	}
-	if (vscrollbar != NULL)
-		if ((stat = vscrollbar->save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
-			return stat;
-	if (hscrollbar != NULL)
-		if ((stat = hscrollbar->save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
-			return stat;
-	if (opened)
-	{
-		// OK-2009-01-27: [[Bug 6884]] - Prevent messages being sent here as code execution while saving
-		// is a bad idea.
-		setstate(True, CS_NO_MESSAGES);
-
-		if (fdata == NULL)
-			resetparagraphs();
-		do_recompute(false);
-		hscroll(savex - textx, False);
-		vscroll(savey - texty, False);
-		resetscrollbars(True);
-
-		setstate(False, CS_NO_MESSAGES);
-	}
-	return IO_NORMAL;
-}
-
-IO_stat MCField::load(IO_handle stream, uint32_t version)
-{
-	IO_stat stat;
-
-	if ((stat = MCObject::load(stream, version)) != IO_NORMAL)
-		return checkloadstat(stat);
-	if ((stat = IO_read_int2(&leftmargin, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	if ((stat = IO_read_int2(&rightmargin, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	if ((stat = IO_read_int2(&topmargin, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	if ((stat = IO_read_int2(&bottommargin, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	if ((stat = IO_read_int2(&indent, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	if (flags & F_TABS)
-	{
-		if ((stat = IO_read_uint2(&ntabs, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		// OXT-Beyond: C heap memory, as the copy constructor says.
-		if (!MCMemoryNewArray(ntabs, tabs))
-		{
-			ntabs = 0;
-			return checkloadstat(IO_ERROR);
-		}
-		uint2 i;
-		for (i = 0 ; i < ntabs ; i++)
-			if ((stat = IO_read_uint2(&tabs[i], stream)) != IO_NORMAL)
-				return checkloadstat(stat);
-	}
-	if (version <= kMCStackFileFormatVersion_2_0)
-	{
-		rect = MCU_reduce_rect(rect, MCfocuswidth);
-		if (flags & F_LIST_BEHAVIOR)
-			flags |= F_TRAVERSAL_ON;
-	}
-	if (flags & F_VGRID)
-		flags |= F_DONT_WRAP;
-	if ((stat = loadpropsets(stream, version)) != IO_NORMAL)
-		return checkloadstat(stat);
-	while (True)
-	{
-		uint1 type;
-		if ((stat = IO_read_uint1(&type, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if (type == OT_FDATA)
-		{
-			MCCdata *newfdata = new (nothrow) MCCdata;
-			if ((stat = newfdata->load(stream, this, version)) != IO_NORMAL)
-			{
-				delete newfdata;
-				return checkloadstat(stat);
-			}
-			newfdata->appendto(fdata);
-		}
-		else
-			if (type == OT_SCROLLBAR)
-			{
-				if (flags & F_VSCROLLBAR && vscrollbar == NULL)
-				{
-					vscrollbar = new (nothrow) MCScrollbar;
-					vscrollbar->setparent(this);
-					if ((stat = vscrollbar->load(stream, version)) != IO_NORMAL)
-						return checkloadstat(stat);
-					vscrollbar->setflag(getflag(F_DISABLED), F_DISABLED);
-					vscrollbar->allowmessages(False);
-					vscrollbar->setembedded();
-					scrollbarwidth = vscrollbar->getrect().width;
-				}
-				else
-					if (flags & F_HSCROLLBAR && hscrollbar == NULL)
-					{
-						hscrollbar = new (nothrow) MCScrollbar;
-						hscrollbar->setparent(this);
-						if ((stat = hscrollbar->load(stream, version)) != IO_NORMAL)
-							return checkloadstat(stat);
-						hscrollbar->setflag(getflag(F_DISABLED), F_DISABLED);
-						hscrollbar->allowmessages(False);
-						hscrollbar->setembedded();
-						if (!(flags & F_VSCROLLBAR))
-							scrollbarwidth = hscrollbar->getrect().height;
-					}
-					else
-					{
-						MCS_seek_cur(stream, -1);
-						break;
-					}
-			}
-			else
-			{
-				MCS_seek_cur(stream, -1);
-				break;
-			}
-	}
-	return IO_NORMAL;
-}
-
 ///////////////////////////////////////////////////////////////////////////////
 
 void MCField::unlink(MCControl *p_control)
@@ -3115,6 +2393,8 @@ void MCField::unlink(MCControl *p_control)
 
 bool MCField::imagechanged(MCImage *p_image, bool p_deleting)
 {
+	MCScrollMessagesWait t_wait;
+
 	bool t_used = false;
 	MCParagraph *t_para = paragraphs;
 
@@ -3186,86 +2466,4 @@ MCPlatformControlState MCField::getcontrolstate()
     t_state = MCControl::getcontrolstate();
     
     return MCPlatformControlState(t_state);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-void MCField::layer_redrawrect(const MCRectangle& m_dirty_rect)
-{
-    // If the parent of this field is a button, this is the entry field for
-    // a combo-box. In that case, the text is vertically centred(-ish)
-    // within the field so the y offsets we calculate here are wrong.
-    // Calculating the correct position is fairly complicated so the simpler
-    // solution is to just invalidate the whole field in that case.
-    //
-    // This doesn't make much of a difference performance-wise; the number
-    // of pixels to be rasterised is higher but only by 3 or 4 rows in most
-    // cases.
-    if (getparent()->gettype() != CT_BUTTON)
-        MCControl::layer_redrawrect(m_dirty_rect);
-    else
-        MCControl::layer_redrawrect(rect);
-}
-
-// OXT-Beyond: what lines show can be a little above or below their place, and
-//   what the lines beside them show can be in it. Only the place itself was
-//   drawn anew, so after an edit a line could be cut off, or the edge of a box
-//   style could be missing, until the field was drawn whole (inherited from
-//   LiveCode). In a long text the place was also put into an MCRectangle,
-//   which it does not fit when it begins or ends far out of view.
-void MCField::layer_redrawlines(int32_t p_top, int32_t p_height)
-{
-    MCRectangle t_rect;
-    t_rect = getshownrect();
-
-    // (The text of a combo box is not where its lines are, see above.)
-    if (getparent()->gettype() != CT_BUTTON)
-    {
-        int32_t t_above, t_below;
-        gettextoverhang(t_above, t_below);
-
-        int32_t t_top, t_bottom;
-        t_top = MCMax(p_top - t_above, (int32_t)t_rect . y);
-        t_bottom = MCMin(p_top + p_height + t_below, t_rect . y + t_rect . height);
-        if (t_top >= t_bottom)
-            return;
-
-        t_rect . y = t_top;
-        t_rect . height = t_bottom - t_top;
-    }
-
-    layer_redrawrect(t_rect);
-}
-
-// OXT-Beyond: whether the text ends above the bottom of the field, as it is
-//   scrolled. Then the field itself draws the lines of vGrid, from its top
-//   (drawrect).
-bool MCField::textleavesroom(void) const
-{
-    MCRectangle t_rect;
-    t_rect = getfrect();
-    return getcontenty() + topmargin - texty + (int32_t)textheight < t_rect . y + t_rect . height;
-}
-
-void MCField::growtextheights(uint2 p_ascent, uint2 p_descent, uint2 p_label_overhang)
-{
-    m_text_ascent = MCMax(m_text_ascent, p_ascent);
-    m_text_descent = MCMax(m_text_descent, p_descent);
-    m_label_overhang = MCMax(m_label_overhang, p_label_overhang);
-}
-
-void MCField::gettextoverhang(int32_t& r_above, int32_t& r_below)
-{
-    // (The edge of a box style is a pixel outside of its text, and the place
-    // of a baseline is rounded.)
-    r_above = r_below = 2 + m_label_overhang;
-
-    // With a fixed height all lines have the baseline that is right for the
-    // highest of them when the text was laid out. (fixeda is less than nothing
-    // when even its descent is higher than the line.)
-    if (fixedheight != 0)
-    {
-        r_above += MCMax(m_text_ascent - (int2)fixeda, 0);
-        r_below += MCMax(m_text_descent - fixedd, 0);
-    }
 }

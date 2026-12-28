@@ -123,6 +123,21 @@ void MCFinalize(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
+bool MCMemoryIsWatched(void)
+{
+#if defined(__SANITIZE_ADDRESS__) || __has_feature(address_sanitizer)
+	return true;
+#elif defined(__linux__)
+	// memcheck has the program load a library with its own malloc and free
+	const char *t_preload = getenv("LD_PRELOAD");
+	return t_preload != nil && strstr(t_preload, "vgpreload_memcheck") != nil;
+#else
+	return false;
+#endif
+}
+
+//////////
+
 MC_DLLEXPORT_DEF
 bool MCMemoryAllocate(size_t p_size, void*& r_block)
 {
@@ -262,6 +277,36 @@ bool MCMemoryResizeArray(uindex_t p_new_count, size_t p_size, void*& x_array, ui
 		return true;
 	}
 	return false;
+}
+
+bool MCMemoryExtendArray(uindex_t p_new_count, size_t p_size, void*& x_array, uindex_t& x_count, uindex_t& x_room)
+{
+	// (An array of no elements is one too, and has a pointer.)
+	if (x_array == nil || p_new_count > x_room)
+	{
+		uindex_t t_room;
+		t_room = p_new_count;
+		if (p_new_count > x_count && p_new_count - x_count < x_count / 2 &&
+			x_count / 2 <= UINDEX_MAX - x_count &&
+			x_count + x_count / 2 <= SIZE_MAX / p_size)
+			t_room = x_count + x_count / 2;
+
+		uindex_t t_count;
+		t_count = x_count;
+		if (!MCMemoryResizeArray(t_room, p_size, x_array, t_count))
+		{
+			// What was asked for can still fit.
+			if (t_room == p_new_count)
+				return false;
+			MCErrorReset();
+			t_room = p_new_count;
+			if (!MCMemoryResizeArray(t_room, p_size, x_array, t_count))
+				return false;
+		}
+		x_room = t_room;
+	}
+	x_count = p_new_count;
+	return true;
 }
 
 void MCMemoryDeleteArray(void *p_array)

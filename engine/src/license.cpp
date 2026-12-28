@@ -30,11 +30,21 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "exec.h"
 
-Boolean MCenvironmentactive = False;
+static bool s_environment_active = false;
+
+bool MCLicenseIsEnvironmentActive(void)
+{
+	return s_environment_active;
+}
+
+void MCLicenseSetEnvironmentActive(bool p_active)
+{
+	s_environment_active = p_active;
+}
 
 void MCLicenseSetRevLicenseLimits(MCExecContext& ctxt, MCArrayRef p_settings)
 {
-    if(!MCenvironmentactive)
+    if (!s_environment_active)
         return;
     
     bool t_case_sensitive = ctxt . GetCaseSensitive();

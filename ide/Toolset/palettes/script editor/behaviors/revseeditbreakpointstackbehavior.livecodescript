@@ -22,6 +22,7 @@ on preOpenCard
    
    --   set the loc of me to the screenLoc
    
+   revIDEPlainGroupFrames the long id of me
    update
    
    if the cType of me is "watch" then
@@ -203,6 +204,17 @@ end updateProperties
 
 command update
    lock screen
+   
+   -- OXT-Beyond: the window says what it is for. It was called "New
+   -- Breakpoint" for a watch too
+   local tKind
+   put "Breakpoint" into tKind
+   if the cType of me is "watch" then put "Watch" into tKind
+   if the cMode of me is "edit" then
+      set the title of me to "Edit" && tKind
+   else
+      set the title of me to "New" && tKind
+   end if
    
    if the cType of me is "watch" then
       set the topLeft of group "Watch" of me to 10, 32

@@ -53,7 +53,8 @@ writes their names to android-tests.json in --work for run. With --engine,
 the engine the package will be built with, those that its baseline marks
 "- " are left out: tests that make that engine write past its memory and go
 on, after which the app can stop in any later test (LiveCode 9.6.3's did in
-run 51870063763, in a test that it passes otherwise).
+run 51870063763, in a test that it passes otherwise), and tests that it never
+ends, each of which would be waited for until --timeout.
 
 run installs the package that ide built (--apk, default
 <work>/out/debug.apk) on the device, starts it, and reads its lines in the
@@ -84,7 +85,8 @@ prepare leaves out with this engine). A failure not in it fails
 the check; baseline entries that passed are reported, so that they can be
 removed, and --update-baseline rewrites the baseline with the failures,
 keeping the comments of the entries that it had. The output says of each
-failure in the baseline the first line it gave. The results go to
+failure in the baseline the first line it gave, and of a new one what it
+said, once as it happens and again at the end. The results go to
 --results (default <work>/android-tests-<engine>.json), the log of every
 failed test's output and what the device said as the app stopped to --log
 (default <work>/android-tests-<engine>.log), with the tests run again and
@@ -168,7 +170,8 @@ BASELINE_HEADER = (
     '# to fail in an Android standalone built with the %s engine, run on an\n'
     '# Android emulator. One "lcs: <test>" per line; "? " before it: fails only\n'
     '# sometimes; "- " before it: not run with this engine (it writes past its\n'
-    '# memory in that test and can go on, and the app then stops in a later one);\n'
+    '# memory in that test and can go on, and the app then stops in a later one,\n'
+    '# or it never ends that test, which costs a minute each time);\n'
     '# text after " #" is a comment. A test that needs what a standalone cannot\n'
     '# have (the IDE, the documentation, the LiveCode Builder compiler) skips\n'
     '# there, through the test library\'s requirements\n'
@@ -538,6 +541,21 @@ def first_line(row, limit=300):
     return said if len(said) <= limit else said[:limit - 3] + '...'
 
 
+def what_it_said(row, lines=80, limit=400):
+    """What the test of row (as first_line's) printed, from its first
+    diagnostic line or failed assertion on, for the job's log: a failure
+    that comes only now and then can be read there, where the --log file,
+    an artifact, is not at hand. Of more than that many lines, the first
+    and the last."""
+    said = [x.rstrip() for x in row[2].splitlines() if x.strip()]
+    while said and said[0].startswith('ok'):
+        said.pop(0)
+    if len(said) > lines:
+        half = lines // 2
+        said = said[:half] + ['... %d lines ...' % (len(said) - 2 * half)] + said[-half:]
+    return [x if len(x) <= limit else x[:limit - 3] + '...' for x in said]
+
+
 def mark_app(lines, pids):
     """liblog's lines of the device's log (Device.dropped), those of the
     app's processes (pids) marked."""
@@ -899,6 +917,11 @@ def run_command(args):
             ident = 'lcs: ' + idents[line - 1] if 0 < line <= len(idents) else 'line %d' % line
             log('%-5s %s%s' % (result[0].upper(), ident[len('lcs: '):],
                                ' (in the baseline)' if result[0] == 'fail' and ident in known else ''))
+            # what a new failure said, at once: a run that is cut off (its
+            # step's time limit, a push) never comes to the list at its end
+            if result[0] == 'fail' and ident not in known:
+                for x in result[4][:10] + result[3][:20]:
+                    log('        %s' % x)
         # the tests the baseline lists, whose stops the restart limit does
         # not count
         expected = set(n for n, name in enumerate(idents, 1) if 'lcs: ' + name in known)
@@ -959,6 +982,8 @@ def run_command(args):
         log('  NEW   %s' % ident)
         for x in by_ident[ident][4][:10] + by_ident[ident][3][:20]:
             log('        %s' % x)
+        for x in what_it_said(by_ident[ident]):
+            log('          | %s' % x)
     # and the baseline's failures, each with the first line it gave (the
     # --log file has the rest): what a baseline's comment says of a test
     # can then be read against what this run says of it, where the file,

@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __MC_OBJECT_PROP_SETS__
 #define __MC_OBJECT_PROP_SETS__
 
@@ -89,7 +93,7 @@ public:
 
 	// Returns the (old-style) serialized size of the array. If 'nested_only'
 	// is true, then it only counts the size of the props containing arrays.
-	uint32_t measure_legacy(bool p_nested_only) const;
+	bool measure_legacy(bool p_nested_only, uint32_t& r_size) const;
 	// Returns true if the prop set has nested arrays.
 	bool isnested_legacy(void) const;
 	// Load the props from the given stream - this merges the existing array

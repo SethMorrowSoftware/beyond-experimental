@@ -57,6 +57,7 @@ ABOUT = {
     FOLDER: '# What scripts get for keys and the mouse (tools/ci/input_check.py, which also\n',
     'window-check': '# What is seen of the windows of stacks (tools/ci/window_check.py, which also\n',
     'screen-check': '# What is seen of the screens, and on them (tools/ci/screen_check.py, which also\n',
+    'snapshot-check': '# What the pictures of the screen show (tools/ci/snapshot_check.py, which also\n',
 }
 
 # Actions: "key K" (or "key MODIFIER+K"), "down K", "up K", "hold K" (one that is down
@@ -153,14 +154,16 @@ def scenarios(platform):
         ('Shift goes up before the letter', FIELD, ['down shift', 'down a', 'up shift', 'up a', TEXT]),
         ('the keysDown', FIELD, ['down a', 'down shift', 'say the keysDown', 'up a', 'up shift', 'say the keysDown']),
         ('a menu by its key', CARD, ['key alt+t', 'key control+t'] + (['key command+t'] if is_mac else [])),
+        # (they wait long enough that the next key comes meanwhile, on a slow computer too)
         ('a keyUp handler that waits for messages', CARD, with_script('card "card"', [
-            'on keyUp', 'wait 200 milliseconds with messages', 'inputCheckSay 1', 'end keyUp'], ['key a', 'key b'])),
+            'on keyUp', 'wait 1000 milliseconds with messages', 'inputCheckSay 1', 'end keyUp'], [
+                'key a', 'key b', 'wait 1300'])),
         ('a keyDown handler that waits for messages', CARD, with_script('card "card"', [
-            'on keyDown', 'wait 300 milliseconds with messages', 'inputCheckSay 1', 'end keyDown'], [
-                'key a', 'wait 500', 'key b', 'key c', 'wait 900'])),
+            'on keyDown', 'wait 1000 milliseconds with messages', 'inputCheckSay 1', 'end keyDown'], [
+                'key a', 'wait 1300', 'key b', 'key c', 'wait 2300'])),
         ('a keyDown handler of a field that waits for messages', FIELD, with_script('field "one"', [
-            'on keyDown pKey', 'wait 300 milliseconds with messages', 'inputCheckSay 1', 'pass keyDown', 'end keyDown'], [
-                'key a', 'wait 500', 'key b', 'key c', 'wait 900', TEXT])),
+            'on keyDown pKey', 'wait 1000 milliseconds with messages', 'inputCheckSay 1', 'pass keyDown', 'end keyDown'], [
+                'key a', 'wait 1300', 'key b', 'key c', 'wait 2300', TEXT])),
         ('a keyDown handler that takes the focus away', FIELD, with_script('field "one"', [
             'on keyDown', 'focus on nothing', 'end keyDown'], german + [
                 'type 44f', 'do select after text of field "one"', accent, 'key e', 'do select after text of field "one"',
@@ -229,7 +232,7 @@ def scenarios(platform):
         # (it looks all the time, and says what it sees twice)
         ('a script looks at the mouse and the keys itself', at(PUSH), later('inputCheckLook') + sum(
             ([action, 'wait 180'] for action in ('press 1', 'move ' + OTHER, 'release 1', 'down a', 'up a', 'down shift',
-                                                'up shift', 'press 3', 'release 3')), []) + ['wait 1200']),
+                                                'up shift', 'press 3', 'release 3')), []) + ['wait 1500']),
         ('a script waits for the mouse', at(PUSH), later('inputCheckWait') + ['press 1', 'wait 100', 'release 1',
                                                                               PAUSE, 'click 1', 'wait 200']),
         ('a script has what waits thrown away', at(PUSH), later('inputCheckFlush') + ['click 1', 'key a', 'wait 1600']),
@@ -392,15 +395,15 @@ class Input:
         for action in actions:
             for event in events(action):
                 word, _, rest = event.partition(' ')
-                if word == 'move':
+                if word in ('move', 'tap'):
                     self.place = rest
                     x, y = rest.split(',')
-                    event = 'move %d %d' % (self.corner[0] + int(x), self.corner[1] + int(y))
-                elif word in ('press', 'wheel'):
+                    event = '%s %d %d' % (word, self.corner[0] + int(x), self.corner[1] + int(y))
+                if word in ('press', 'wheel', 'tap'):
                     self.clicked_at = self.place
                 lines.append(event)
         said = self.tell(lines)
-        if any(action.startswith(('click', 'press', 'release')) for action in actions):
+        if any(action.startswith(('click', 'press', 'release', 'tap')) for action in actions):
             self.clicked = time.time()
         return int(said[-1].split()[1])
 
@@ -536,9 +539,10 @@ def together(runs):
         yield from iter(results.get, None)
 
 
-def make_test(platform, engine, peer, server=None):
+def make_test(platform, engine, peer, server=None, alone=False):
     """The engine and the other program of this platform, and what that is given. "server" starts
-    an X server for it that is no Xvfb."""
+    an X server for it that is no Xvfb. "alone" is for a Mac: the engine may do there what a
+    user has allowed it, which is nothing, and not what the program may that runs this."""
     if platform == 'windows':
         from windows_exchange_check import WindowsTest
         if server is not None:
@@ -559,7 +563,8 @@ def make_test(platform, engine, peer, server=None):
             # (else a key that is held shows the accents of its letter, when macOS has got
             # round to starting the program that does)
             def engine_command(self):
-                return super().engine_command() + ['-ApplePressAndHoldEnabled', 'NO']
+                return (self.other_command() + ['alone'] if alone else []) + super().engine_command() + [
+                    '-ApplePressAndHoldEnabled', 'NO']
         return MacInputTest(engine, peer), lambda test: []
     from clipboard_exchange_check import X11Test
     return X11Test(engine), lambda test: [test.display]

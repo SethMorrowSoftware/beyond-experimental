@@ -1002,14 +1002,15 @@ void MCPasteboardProcessToClipboard(MCExecContext& ctxt, MCObjectPtr *p_targets,
 	{
 		if (p_cut)
 		{
+			// OXT-Beyond: the messages about one of them can take the others away
+			MCObjectKeeper t_keeper(nullptr);
+			for(uindex_t i = 0; i < p_object_count; ++i)
+				t_keeper . keep(p_targets[i] . object, MCObjectKeeper::kIsFreed);
+
 			for(uint4 i = 0; i < p_object_count; ++i)
 			{
                 if (p_targets[i] . object -> del(true))
-                {
-                    if (p_targets[i] . object -> gettype() == CT_STACK)
-                        MCtodestroy -> remove(static_cast<MCStack *>(p_targets[i] . object));
                     p_targets[i] . object -> scheduledelete();
-                }
                 else if (!MCeerror -> isempty())
                 {
                     ctxt . Throw();
@@ -1044,7 +1045,7 @@ void MCPasteboardExecCopy(MCExecContext& ctxt)
 		t_field -> copytext();
 	else if (MCImage *t_image = MCImage::getactive())
 		t_image -> copyimage();
-	else if (!MCselected -> copy() && !MCeerror->isempty())
+	else if (!MCSelectedObjectsCopy() && !MCeerror->isempty())
         ctxt . Throw();
 }
 
@@ -1064,7 +1065,7 @@ void MCPasteboardExecCut(MCExecContext& ctxt)
 		t_field -> cuttext();
 	else if (MCImage *t_image = MCImage::getactive())
 		t_image -> cutimage();
-    else if (!MCselected -> cut() && !MCeerror->isempty())
+    else if (!MCSelectedObjectsCut() && !MCeerror->isempty())
         ctxt . Throw();
 }
 

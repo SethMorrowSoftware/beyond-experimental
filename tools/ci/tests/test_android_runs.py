@@ -215,7 +215,7 @@ class TheTrigger(unittest.TestCase):
         self.assertIn('python3 tools/ci/android_runs.py gate', ' '.join(run.split()))
         for option in ('--event "$EVENT"', '--repo "$REPO"', '--sha "$SHA"', '--pr "$PR"', '--before "$BEFORE"',
                        '--head-repo "$HEAD_REPO"', '--branch "$BRANCH"', '--run "$RUN"', '--attempt "$ATTEMPT"',
-                       '--output "$GITHUB_OUTPUT"', '--summary "$GITHUB_STEP_SUMMARY"'):
+                       '--engine-run "$ENGINE_RUN"', '--output "$GITHUB_OUTPUT"', '--summary "$GITHUB_STEP_SUMMARY"'):
             self.assertIn(option, run)
         self.assertNotIn('${{', run)
         env = [s for s in gate['steps'] if s.get('id') == 'decide'][0]['env']
@@ -223,6 +223,7 @@ class TheTrigger(unittest.TestCase):
         self.assertEqual(env['BRANCH'], '${{ github.event.pull_request.head.ref }}')
         self.assertEqual(env['RUN'], '${{ github.run_id }}')
         self.assertEqual(env['ATTEMPT'], '${{ github.run_attempt }}')
+        self.assertEqual(env['ENGINE_RUN'], '${{ inputs.engine_run }}')
         # a run that only decided is told from one that built by this name
         self.assertIn(gate['name'], kept_result.DECIDING)
         self.assertEqual(env['SHA'], '${{ github.sha }}')
@@ -271,14 +272,14 @@ class FakeGitHub(object):
 
 class Gating(unittest.TestCase):
 
-    def gate(self, api, event='pull_request', before=None, branch=None, attempt=1):
+    def gate(self, api, event='pull_request', before=None, branch=None, attempt=1, engine_run=''):
         out = tempfile.NamedTemporaryFile('w+', delete=False)
         out.close()
         summary = out.name + '.md'
         try:
             args = ar.argparse.Namespace(event=event, repo='o/r', sha=SHA, pr='7', before=before,
                                          head_repo='o/r', branch=branch, run=9, attempt=attempt,
-                                         output=out.name, summary=summary)
+                                         engine_run=engine_run, output=out.name, summary=summary)
             with mock.patch.object(ar, 'log'), mock.patch.object(kept_result, 'log'):
                 self.assertEqual(ar.gate(args, api), 0)
             with open(out.name) as f:
@@ -367,6 +368,19 @@ class Gating(unittest.TestCase):
         self.assertEqual(self.gate(api, event='workflow_dispatch'),
                          {'engine': 'true', 'tests': 'true', 'engine_run': ''})
         self.assertEqual(api.asked, [])
+
+    def test_by_hand_with_an_earlier_runs_engine(self):
+        api = FakeGitHub()
+        self.assertEqual(self.gate(api, event='workflow_dispatch', engine_run='52184078293'),
+                         {'engine': 'false', 'tests': 'true', 'engine_run': '52184078293'})
+        self.assertEqual(api.asked, [])
+        self.assertIn('with the engine of run 52184078293', self.summary)
+        # (a pull request says nothing of the kind)
+        self.assertEqual(ar.run_id(''), '')
+        self.assertEqual(ar.run_id('11'), '11')
+        for text in ('main', '11 --event push', '1.5', '-1'):
+            with self.assertRaises(ar.argparse.ArgumentTypeError):
+                ar.run_id(text)
 
     def test_an_unreadable_change_builds(self):
         self.assertEqual(self.gate(lambda path: None)['engine'], 'true')

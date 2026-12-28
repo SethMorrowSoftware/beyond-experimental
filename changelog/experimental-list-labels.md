@@ -1,0 +1,3 @@
+- Lists with letters: `the formattedText`, `the plainText` and copied text have the letters that the field shows ("a.", "b.", "c."); they had stray characters or the number of another line, different from one run to the next (oxt-beyond/beyond-experimental-dev#39)
+- Lists with numbers: `the formattedText`, `the plainText`, `the rtfText`, `the markdownText` and copied text have the numbers that the field shows, also after a bullet and for a part of a field; the second line of a list on its own had the number of the first (oxt-beyond/beyond-experimental-dev#39)
+- Lists with letters: the 26th line is "z.", not "az." (oxt-beyond/beyond-experimental-dev#39)

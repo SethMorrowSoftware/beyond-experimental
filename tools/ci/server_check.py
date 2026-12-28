@@ -54,14 +54,19 @@ page syntax (<?lc ?> blocks and literal text), $_GET, $_GET_RAW, $_POST,
 $_POST_RAW, $_FILES with the uploaded file's contents, $_COOKIE,
 $_SERVER, put header, put new header, a "Status:" header, put cookie
 with its attributes, include and require, start session and $_SESSION
-over two requests, the outputTextEncoding, the errorMode (a script error
+over two requests, a session's cookie name, lifetime and end, characters of
+a query and a cookie that nobody escaped, what "put
+content", "put markup", "put unicode" and "put binary" write, the
+outputTextEncoding and outputLineEndings, the errorMode (a script error
 shown in the page, then hidden), and revDB with SQLite, revXML and revZip
 loaded from externals/ and drivers/. On Linux and macOS a page that names
 the engine on its first line ("#!") is also run as a program of its own,
 as fcgiwrap and Apache's ExecCGI do. On the command line it checks the
 version, the $# and $0... variables, errors on standard error and quit's
 exit status, and that a script run by the engine's old name answers as by
-its new one.
+its new one. And a form of which the web server hands on only the first
+bytes gives the page an error that it can catch, whatever it does with
+$_POST first.
 
 The results these pin are the engine's as it was when the checks were
 written, which is LiveCode Community's: a change that alters one is a
@@ -97,7 +102,9 @@ import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, '..', '..'))
+sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(REPO, 'tools', 'oxt'))
+import memcheck_tests  # noqa: E402
 import package_server  # noqa: E402
 
 TIMEOUT = 60
@@ -144,6 +151,22 @@ PAGES = collections.OrderedDict([
     ('inc.lc', '<?lc\nfunction oxtGreet pWho\n  return "hello" && pWho\nend oxtGreet\n?>'),
     ('include.lc', '<?lc\ninclude "inc.lc"\nput oxtGreet("include") & ";" & return\n?>'),
     ('lib.lc', '<?lc\nfunction oxtLib pWho\n  return "from the library to" && pWho\nend oxtLib\n?>'),
+    # Files that end where the start of a comment or of a tag may have been
+    # met: nothing behind a file's last character is read for the rest of it
+    # (scriptpt.cpp, MCScriptPoint::next)
+    ('ends-text.lc', '<?lc put 1 ?>ab'),
+    ('ends-comment.lc', 'a <!-'),
+    ('ends-tag.lc', 'b <?'),
+    ('ends-lc.lc', 'c <?l'),
+    ('ends-rev.lc', 'd <?re'),
+    ('ends-livecode.lc', 'e <?livecod'),
+    ('ends.lc', '<?lc\n'
+                'repeat for each item tEnd in "text,comment,tag,lc,rev,livecode"\n'
+                '  put "["\n'
+                '  include "ends-" & tEnd & ".lc"\n'
+                '  put "]"\n'
+                'end repeat\n'
+                '?>'),
     # require loads a file once however often it is asked: the second
     # require of lib.lc used to crash the engine (srvscript.cpp, Include)
     ('require.lc', '<?lc\nrequire "lib.lc"\nput oxtLib("one") & ";" & return\n'
@@ -234,6 +257,122 @@ PAGES = collections.OrderedDict([
     ('utf8.lc', '<?lc\nput header "Content-Type: text/plain; charset=utf-8"\n'
                 'set the outputTextEncoding to "utf-8"\n'
                 'put "caf" & numToCodepoint(233) & " " & numToCodepoint(0x263A)\n?>'),
+    # Text with a character that the output's encoding has (an e acute) and
+    # two that it has not (a euro in ISO 8859-1, a Chinese one in all)
+    ('encodings.lc', '<?lc\nlocal tText, tEncoding\n'
+                     'put "caf" & numToCodepoint(233) & "-" & numToCodepoint(8364) & "-" & numToCodepoint(0x4E2D) & "!" into tText\n'
+                     'repeat for each item tEncoding in "iso-8859-1,windows-1252,macroman,utf-8,native"\n'
+                     'set the outputTextEncoding to tEncoding\n'
+                     'put tEncoding & "=" & tText & ";" & return\n'
+                     'put tEncoding & "-markup="\nput markup "<b>" & tText & "</b>"\nput ";" & return\n'
+                     'put tEncoding & "-content="\nput content "<b>" & tText & "</b>"\nput ";" & return\n'
+                     'end repeat\n?>'),
+    # What the debugger looks at can be the page, which is no handler. The
+    # engine crashed when a script asked for the debugContext then, or when
+    # another script was compiled
+    ('debug.lc', '<?lc\n'
+                 'local tPage\n'
+                 'put "the page" into tPage\n'
+                 'create stack "Other"\n'
+                 'on oxtDebug\n'
+                 '  set the debugContext to 1\n'
+                 '  put "context=" & the debugContext & ";" & return\n'
+                 '  set the script of stack "Other" to "function oxtOther" & return & "return tPage" & return & "end oxtOther"\n'
+                 '  put "other=" & value("oxtOther()", stack "Other") & ";" & return\n'
+                 '  debugDo "put 5 into tPage"\n'
+                 'end oxtDebug\n'
+                 'oxtDebug\n'
+                 'put "page=" & tPage & ";" & return\n'
+                 '?>'),
+    # What a page may put, in UTF-8: as it is, "content" with the characters
+    # that mean something in HTML written out, "markup", each of them given
+    # as UTF-16 too, and bytes
+    ('puts.lc', '<?lc\n'
+                'local tText\n'
+                'put "caf" & numToCodepoint(233) & numToCodepoint(0x263A) & " <b> &" into tText\n'
+                'set the outputTextEncoding to "utf-8"\n'
+                'put "plain=" & tText & ";" & return\n'
+                'put "content="\nput content tText\nput ";" & return\n'
+                'put "markup="\nput markup tText\nput ";" & return\n'
+                'put "unicode="\nput unicode textEncode(tText, "UTF-16")\nput ";" & return\n'
+                'put "unicodecontent="\nput unicode content textEncode(tText, "UTF-16")\nput ";" & return\n'
+                'put "unicodemarkup="\nput unicode markup textEncode(tText, "UTF-16")\nput ";" & return\n'
+                'put "binary="\nput binary "<" & numToByte(233) & numToByte(0) & numToByte(200)\nput ";" & return\n'
+                '?>'),
+    # The line ends of what a page puts (and of bytes: none are changed)
+    ('lineends.lc', '<?lc\n'
+                    'set the outputLineEndings to "crlf"\n'
+                    'put "crlf=a" & return & "b;" & return\n'
+                    'put "content="\nput content "a" & return & "b;" & return\n'
+                    'put "binary="\nput binary "a" & numToByte(10) & "b;"\nput return\n'
+                    'set the outputLineEndings to "cr"\n'
+                    'put "cr=a" & return & "b;" & return\n'
+                    'set the outputLineEndings to "lf"\n'
+                    'put "lf=a" & return & "b;" & return\n'
+                    '?>'),
+    # A page that reads what was sent to it itself: to a text, some
+    # characters, to the end. (Nothing is left then, nor for $_POST_RAW)
+    ('stdin.lc', '<?lc\n'
+                 'read from stdin until return\n'
+                 'put "line=" & it & ";" & return\n'
+                 'read from stdin for 3\n'
+                 'put "three=" & it & ";" & return\n'
+                 'read from stdin until "z"\n'
+                 'put "toz=" & it & ";" & return\n'
+                 'read from stdin until eof\n'
+                 'put "rest=" & it & ";" & return\n'
+                 'read from stdin until eof\n'
+                 'put "nothing=" & it & "," & the result & ";" & return\n'
+                 '?>'),
+    # The settings of a page read back, by every name an encoding has, and
+    # names that are none
+    ('settings.lc', '<?lc\n'
+                    'local tOut, tLine, tSettings\n'
+                    'put "session=" & the sessionCookieName & "," & the sessionLifetime & "," & the sessionID & ";" & return after tOut\n'
+                    'put "errormode=" & the errorMode & ";" & return after tOut\n'
+                    'repeat for each item tName in "windows-1252,windows,macintosh,macroman,mac,iso-8859-1,linux,utf-8,utf8"\n'
+                    '  set the outputTextEncoding to tName\n'
+                    '  put tName & "=" & the outputTextEncoding & ";" & return after tOut\n'
+                    'end repeat\n'
+                    'repeat for each item tName in "lf,cr,crlf"\n'
+                    '  set the outputLineEndings to tName\n'
+                    '  put tName & "=" & the outputLineEndings & ";" & return after tOut\n'
+                    'end repeat\n'
+                    'set the sessionSavePath to "{sessions}"\n'
+                    'set the sessionLifetime to 120\n'
+                    'set the sessionCookieName to "OXTNAME"\n'
+                    'set the sessionID to "0123456789ABCDEF"\n'
+                    'put "set=" & the sessionCookieName & "," & the sessionLifetime & "," & the sessionID & ";" & return after tOut\n'
+                    'put "savepath=" & (the sessionSavePath is "{sessions}") & ";" & return after tOut\n'
+                    'repeat for each item tName in "outputTextEncoding,outputLineEndings,errorMode,sessionLifetime"\n'
+                    '  try\n'
+                    '    do "set the" && tName && "to" && quote & "sideways" & quote\n'
+                    '    put "bad" & tName & "=taken;" & return after tOut\n'
+                    '  catch tError\n'
+                    '    put "bad" & tName & "=refused;" & return after tOut\n'
+                    '  end try\n'
+                    'end repeat\n'
+                    'put tOut\n'
+                    '?>'),
+    # A session with a cookie name of the page's own, that ends with the
+    # page ("stop session") or for good ("delete session"), or by itself
+    # when its lifetime is over (run_cases)
+    ('ownsession.lc', '<?lc\n'
+                      'local tOut\n'
+                      'set the sessionSavePath to "{sessions}"\n'
+                      'set the sessionCookieName to "OXTNAME"\n'
+                      'if $_GET["life"] is not empty then set the sessionLifetime to $_GET["life"]\n'
+                      'start session\n'
+                      'add 1 to $_SESSION["count"]\n'
+                      'put "count=" & $_SESSION["count"] & ";" & return into tOut\n'
+                      'if $_GET["delete"] is "true" then\n'
+                      '  delete session\n'
+                      'else\n'
+                      '  stop session\n'
+                      'end if\n'
+                      'put "idafter=" & the sessionID & ";" & return after tOut\n'
+                      'put tOut\n'
+                      '?>'),
     ('error.lc', '<?lc\nput "before;"\nput 1 / 0\n?>'),
     ('quiet.lc', '<?lc\nset the errorMode to "quiet"\nput "before;"\nput 1 / 0\n?>'),
     ('externals.lc', '<?lc\n'
@@ -294,6 +433,11 @@ def multipart(fields, files):
 
 UPLOAD_BODY, UPLOAD_TYPE = multipart([('note', 'a note')],
                                      [('doc', 'report.txt', 'text/plain', b'uploaded\x00bytes')])
+
+# What puts.lc puts, and the same as the content of a page
+PUT_TEXT = 'caf\u00e9\u263a <b> &'.encode('utf-8')
+PUT_CONTENT = 'caf\u00e9\u263a &lt;b&gt; &amp;'.encode('utf-8')
+ENCODING_NAMES = ('windows-1252', 'windows', 'macintosh', 'macroman', 'mac', 'iso-8859-1', 'linux', 'utf-8', 'utf8')
 
 # (name, request, checks): a check is (what, function(response) -> value,
 # wanted); a response has status, headers ([(name, value)]) and body
@@ -375,11 +519,56 @@ CASES = [
         ('body', lambda r: r.body_text().strip(), 'gone')]),
     ('include', request('include.lc'), [
         ('a handler of the included file', lambda r: r.body_text().strip(), 'hello include;')]),
+    ('files that end in a comment\'s or a tag\'s first characters', request('ends.lc'), [
+        ('each as it is', lambda r: r.body_text().strip(), '[1ab][a <!-][b <?][c <?l][d <?re][e <?livecod]')]),
     ('require twice', request('require.lc'), [
         ('the page ran to its end', lambda r: r.body_text().split(), ['from', 'the', 'library', 'to', 'one;',
                                                                    'from', 'the', 'library', 'to', 'two;'])]),
     ('outputTextEncoding', request('utf8.lc'), [
         ('bytes', lambda r: r.body.strip(), 'café ☺'.encode('utf-8'))]),
+    ('what an encoding has not', request('encodings.lc'), [
+        (encoding + kind, lambda r, name=encoding + kind: r.field_bytes(name), wanted)
+        for encoding, e_acute, euro in (('iso-8859-1', b'\xe9', None), ('windows-1252', b'\xe9', b'\x80'),
+                                        ('macroman', b'\x8e', b'\xdb'),
+                                        ('utf-8', b'\xc3\xa9', b'\xe2\x82\xac'))
+        for kind, wanted in (
+            ('', b'caf' + e_acute + b'-' + (euro or b'?') + b'-' +
+             (b'\xe4\xb8\xad' if encoding == 'utf-8' else b'?') + b'!'),
+            ('-markup', b'<b>caf' + e_acute + b'-' + (euro or b'&#8364;') + b'-' +
+             (b'\xe4\xb8\xad' if encoding == 'utf-8' else b'&#20013;') + b'!</b>'),
+            ('-content', b'&lt;b&gt;caf' + e_acute + b'-' + (euro or b'&#8364;') + b'-' +
+             (b'\xe4\xb8\xad' if encoding == 'utf-8' else b'&#20013;') + b'!&lt;/b&gt;'))]),
+    ('what a page puts', request('puts.lc'), [
+        ('text', lambda r: r.field_bytes('plain'), PUT_TEXT),
+        ('content', lambda r: r.field_bytes('content'), PUT_CONTENT),
+        ('markup', lambda r: r.field_bytes('markup'), PUT_TEXT),
+        ('unicode', lambda r: r.field_bytes('unicode'), PUT_TEXT),
+        ('unicode content', lambda r: r.field_bytes('unicodecontent'), PUT_CONTENT),
+        ('unicode markup', lambda r: r.field_bytes('unicodemarkup'), PUT_TEXT),
+        ('binary', lambda r: r.field_bytes('binary'), b'<\xe9\x00\xc8')]),
+    ('outputLineEndings', request('lineends.lc'), [
+        ('crlf', lambda r: r.field_bytes('crlf'), b'a\r\nb'),
+        ('crlf in content', lambda r: r.field_bytes('content'), b'a\r\nb'),
+        ('bytes are left as they are', lambda r: r.field_bytes('binary'), b'a\nb'),
+        ('cr', lambda r: r.field_bytes('cr'), b'a\rb'),
+        ('lf', lambda r: r.field_bytes('lf'), b'a\nb')]),
+    ('settings', request('settings.lc'), [
+        ('session, at first', lambda r: r.field('session'), 'LCSESSION,1440,'),
+        ('errorMode, at first', lambda r: r.field('errormode'), 'inline'),
+        ('names of encodings', lambda r: [r.field(n) for n in ENCODING_NAMES],
+         ['windows-1252'] * 2 + ['macintosh'] * 3 + ['iso-8859-1'] * 2 + ['utf-8'] * 2),
+        ('names of line ends', lambda r: [r.field(n) for n in ('lf', 'cr', 'crlf')], ['lf', 'cr', 'crlf']),
+        ('session, once set', lambda r: r.field('set'), 'OXTNAME,120,0123456789ABCDEF'),
+        ('sessionSavePath', lambda r: r.field('savepath'), 'true'),
+        ('names that are none', lambda r: [r.field('bad' + n) for n in (
+            'outputTextEncoding', 'outputLineEndings', 'errorMode', 'sessionLifetime')], ['refused'] * 4)]),
+    ('read from stdin', request('stdin.lc', method='POST', body=b'line one\nabcxyz rest\nlast',
+                                content_type='text/plain'), [
+        ('until return', lambda r: r.field('line'), re.compile(r'^line one\s+$')),
+        ('for 3', lambda r: r.field('three'), 'abc'),
+        ('until a text', lambda r: r.field('toz'), 'xyz'),
+        ('until eof', lambda r: line_ends(r.field('rest') or ''), ' rest\nlast'),
+        ('at the end', lambda r: r.field('nothing'), ',eof')]),
     ('script error shown', request('error.lc'), [
         ('status', lambda r: r.status, 200),
         ('output before the error', lambda r: r.body_text().startswith('before;'), True),
@@ -388,6 +577,11 @@ CASES = [
     ('errorMode quiet', request('quiet.lc'), [
         ('no error in the page', lambda r: 'divide by zero' in r.body_text(), False),
         ('output before the error', lambda r: r.body_text().startswith('before;'), True)]),
+    ('the debugger looks at the page', request('debug.lc'), [
+        ('the debugContext', lambda r: r.field('context'), re.compile(r'^stack "[^"]*debug\.lc",\d+$')),
+        ('another script compiled then', lambda r: r.field('other'), 'the page'),
+        ('debugDo', lambda r: r.field('page'), '5'),
+        ('status', lambda r: r.status, 200)]),
     ('externals and drivers', request('externals.lc'), [
         ('revDB with SQLite', lambda r: r.field('db'), 'true'),
         ('query', lambda r: r.field('query'), '42,forty-two'),
@@ -935,6 +1129,26 @@ def run_cases(transport, results, work=None, sessions=None):
         kept = (again.cookie('LCSESSION') or '').split(';')[0].split('=', 1)[-1]
         results.add(where, 'sessionStrictMode: the session it made goes on under its ID',
                     again.field('count') == '2' and kept == got, again.describe())
+        # A session under a cookie name of the page's own: the page goes on
+        # with it, deletes it, and starts again from nothing under its ID;
+        # and one whose lifetime is over starts from nothing too
+        own = transport.send(request('ownsession.lc'))
+        sid = (own.cookie('OXTNAME') or '').split(';')[0]
+        results.add(where, 'sessionCookieName: the cookie has it',
+                    re.match(r'^OXTNAME=[0-9A-F]{32}$', sid) is not None and own.field('count') == '1', own.describe())
+        gone = transport.send(request('ownsession.lc', query='delete=true', cookie=sid))
+        ends = [v for k, v in gone.headers if k.lower() == 'set-cookie' and v.startswith('OXTNAME=EXPIRE;')]
+        results.add(where, 'delete session: the page had the session, and its cookie is sent to end',
+                    gone.field('count') == '2' and len(ends) == 1 and 'Expires=' in ends[0], gone.describe())
+        results.add(where, 'stop session and delete session: the sessionID is empty',
+                    (own.field('idafter'), gone.field('idafter')) == ('', ''), own.describe() + '; ' + gone.describe())
+        after = transport.send(request('ownsession.lc', cookie=sid))
+        results.add(where, 'delete session: nothing is left of it', after.field('count') == '1', after.describe())
+        short = [transport.send(request('ownsession.lc', query='life=1', cookie=sid)).field('count')]
+        time.sleep(2.1)
+        short.append(transport.send(request('ownsession.lc', query='life=1', cookie=sid)).field('count'))
+        results.add(where, 'sessionLifetime: a session starts from nothing when its time is over',
+                    short == ['2', '1'], 'counts %s' % short)
         if sessions:
             run_overlaps(transport, results, where, sessions)
         # The session files and their index hold $_SESSION and every
@@ -959,6 +1173,12 @@ MEMCHECK_COOKIES = ('LCSESSION=0123456789ABCDEF0123456789ABCDEF', 'one=abc; ', '
 # its data after an encoded CR LF, and four gigabytes past it after a "%"
 # with no hex digits
 MEMCHECK_QUERIES = ('a=' + '%0D%0A' * 200, 'a=ab%zzz', 'a=%0Aab%zzz&b=x%0D%0Ay')
+# and a form (srvcgi.cpp, cgi_compute_post_raw_var), whose bytes were not
+# given back as they were got
+MEMCHECK_FORMS = (b'p=ab%zzz',)
+# and the end of a page, behind which its reader looked for the rest of a
+# comment's or a tag's first characters
+MEMCHECK_PAGES = ('ends.lc',)
 
 
 def run_direct(transport, results, guarded=True):
@@ -1005,45 +1225,34 @@ def run_direct(transport, results, guarded=True):
 
 
 def memcheck_errors(stderr):
-    """The lines of Valgrind's report that name a read or write outside
-    memory, each with the two frames after it. (Only those: the 0.2.7
-    server engine also gives a "Mismatched free()" as it quits, on every
-    request, so Valgrind's error exit status says nothing here.)"""
-    lines = stderr.decode('utf-8', 'replace').splitlines()
-    out = []
-    for i, line in enumerate(lines):
-        if re.search(r'==\d+== Invalid (read|write)', line):
-            out.append(' / '.join(l.split('== ', 1)[-1].strip() for l in lines[i:i + 3]))
-    return out
+    """memcheck's reports in what the engine it ran wrote to its standard
+    error, each as its first line and the two frames after it."""
+    return [' / '.join(line.strip() for line in whole.splitlines()[:3])
+            for _, whole in memcheck_tests.memcheck_reports(stderr.decode('utf-8', 'replace'))]
 
 
 def run_memcheck(engine, www, valgrind, results):
-    """The engine's cookie parsing and URL decoding under memcheck: no
-    request may read or write outside its memory. The engine read one byte past the cookie
-    header, and the session id of a request came one character short
-    whenever that byte was a space (Windows, 8 Nov 2026); on Linux the
-    byte is rarely one, so the read itself is what is checked."""
-    where = 'memcheck'
+    """The engine's cookie parsing and URL decoding, a form and the end of a
+    page under memcheck: no request may give a report. The engine read one
+    byte past the cookie header, and the session id of a request came one
+    character short whenever that byte was a space (Windows, 8 Nov 2026); on
+    Linux the byte is rarely one, so the read itself is what is checked."""
+    requests = [('cookie %r' % cookie, request('cookies.lc', cookie=cookie), None) for cookie in MEMCHECK_COOKIES]
+    requests += [('query %.40r' % query, request('decode.lc', query=query), 'a') for query in MEMCHECK_QUERIES]
+    requests += [('form %.40r' % body, request('decode.lc', method='POST', body=body,
+                                               content_type='application/x-www-form-urlencoded'), 'p')
+                 for body in MEMCHECK_FORMS]
+    requests += [('page %s' % page, request(page), None) for page in MEMCHECK_PAGES]
     transport = CgiTransport(engine, www, [valgrind, '-q'])
-    for cookie in MEMCHECK_COOKIES:
+    for name, req, field in requests:
         try:
-            r = transport.send(Request('cookies.lc', 'GET', '', b'', '', cookie))
+            r = transport.send(req)
         except (OSError, subprocess.SubprocessError) as e:
-            results.add(where, 'cookie %r' % cookie, False, str(e))
+            results.add('memcheck', name, False, str(e))
             continue
         errors = memcheck_errors(r.stderr)
-        results.add(where, 'cookie %r: no read or write outside memory' % cookie,
-                    r.status is not None and not errors,
-                    '; '.join(errors[:3]) or r.describe())
-    for query in MEMCHECK_QUERIES:
-        try:
-            r = transport.send(Request('decode.lc', 'GET', query, b'', '', ''))
-        except (OSError, subprocess.SubprocessError) as e:
-            results.add(where, 'query %.40r' % query, False, str(e))
-            continue
-        errors = memcheck_errors(r.stderr)
-        results.add(where, 'query %.40r: no read or write outside memory' % query,
-                    r.status is not None and r.field('a') is not None and not errors,
+        results.add('memcheck', '%s: no report of a memory error' % name,
+                    r.status is not None and (field is None or r.field(field) is not None) and not errors,
                     '; '.join(errors[:3]) or r.describe())
 
 
@@ -1265,6 +1474,59 @@ def run_body_in_pieces(engine, www, results):
                 'exit %s, %s, stderr %r' % (p.returncode, r.describe(), err[:200]))
 
 
+# What a page does with $_POST before anything else, and how that is said
+BROKEN_OFF_USES = (('reads', 'get $_POST["a"]'), ('puts something into', 'put "x" into $_POST["a"]'),
+                   ('replaces', 'put "x" into $_POST'), ('adds to', 'add 1 to $_POST["a"]'),
+                   ('deletes a part of', 'delete $_POST["a"]'), ('splits', 'split $_POST["a"] by ","'))
+BROKEN_OFF_PAGE = ('<?lc\nlocal tError\ntry\n  %s\ncatch tError\nend try\n'
+                   'put "error=" & (tError is not empty) & ";" & return\n'
+                   'put "again=" & $_POST["a"] & ";" & return\n?>')
+
+
+def run_broken_off_form(engine, www, results):
+    """A form that ends before its CONTENT_LENGTH says, as when an upload
+    breaks off. $_POST cannot be made then: a page that reads it gets an
+    error, once, and finds it empty after that. But where a page wrote
+    into it before it had read it, the engine crashed, up to 0.2.10.
+    LiveCode Community's source has the same lines."""
+    where = 'cgi form that breaks off'
+    page = os.path.join(www, 'brokenoff.lc')
+    for says, statement in BROKEN_OFF_USES:
+        with open(page, 'w', newline='\n') as f:
+            f.write(BROKEN_OFF_PAGE % statement)
+        env = base_env()
+        env.update({'GATEWAY_INTERFACE': 'CGI/1.1', 'SERVER_PROTOCOL': 'HTTP/1.1', 'REQUEST_METHOD': 'POST',
+                    'CONTENT_TYPE': 'application/x-www-form-urlencoded', 'CONTENT_LENGTH': '500',
+                    'SCRIPT_NAME': '/brokenoff.lc', 'PATH_TRANSLATED': page, 'SCRIPT_FILENAME': page,
+                    'DOCUMENT_ROOT': www, 'REMOTE_ADDR': '127.0.0.1'})
+        try:
+            r = run_cgi([engine], env, b'a=1&b=', www)
+        except (OSError, subprocess.SubprocessError) as e:
+            results.add(where, 'a page that %s $_POST' % says, False, repr(e))
+            continue
+        results.add(where, 'a page that %s $_POST gets an error, and goes on' % says,
+                    r.returncode == 0 and r.field('error') == 'true' and r.field('again') == '',
+                    'exit %s, %s, stderr %r' % (r.returncode, r.describe(), r.stderr[:200]))
+
+
+def run_unescaped(engine, www, results):
+    """A query and a cookie with characters that nobody escaped, as some
+    programs send them. The page has them as it has the escaped ones, as
+    the bytes of UTF-8. Up to 0.2.10 one that the native encoding does not
+    have garbled every name and value of $_GET or $_COOKIE."""
+    where = 'cgi unescaped characters'
+    text = '\u65e5\u672c'
+    try:
+        r = CgiTransport(engine, www).send(request('decode.lc', query='a=%s&b=after' % text, cookie='one=1; k=' + text))
+    except (OSError, subprocess.SubprocessError) as e:
+        results.add(where, 'run', False, repr(e))
+        return
+    for what, field, wanted in (('a value in the query', 'a', text), ('the value after it', 'b', 'after'),
+                                ('a cookie', 'k', text)):
+        results.add(where, what, r.field(field) == wanted.encode('utf-8').hex(),
+                    'exit %s, %s, stderr %r' % (r.returncode, r.describe(), r.stderr[:200]))
+
+
 # A command whose background children end while it is still writing, so
 # SIGCHLD comes in the middle of shell()'s wait for more output.
 SHELL_COMMAND = ('for i in 1 2 3 4 5; do (sleep 0.0$i; exit 0) & done; '
@@ -1425,7 +1687,7 @@ def main(argv=None):
     ap.add_argument('--platform', choices=list(package_server.PLATFORMS), default=None)
     ap.add_argument('--apache', choices=('auto', 'yes', 'no'), default='auto')
     ap.add_argument('--memcheck', choices=('auto', 'yes', 'no'), default='no',
-                    help='also run the cookie requests under Valgrind (Linux): yes fails without valgrind, '
+                    help='also run some requests under Valgrind (Linux): yes fails without valgrind, '
                          'auto skips them (default: no)')
     ap.add_argument('--work', help='folder to work in (default: a temporary one, removed after)')
     ap.add_argument('--log', help='write the log here too')
@@ -1471,6 +1733,8 @@ def main(argv=None):
             run_env_bytes(engine, www, results)
         run_no_document_root(engine, www, results, p.family == 'windows')
         run_body_in_pieces(engine, www, results)
+        run_broken_off_form(engine, www, results)
+        run_unescaped(engine, www, results)
         if args.memcheck != 'no':
             valgrind = shutil.which('valgrind') if p.family == 'linux' else None
             if valgrind:

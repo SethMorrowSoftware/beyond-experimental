@@ -33,15 +33,17 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sellst.h"
 #include "util.h"
 
-#include "debug.h"
 #include "param.h"
 
 #include "mctheme.h"
 
 #include "globals.h"
+#include "scriptresult.h"
+#include "currentstacks.h"
 #include "startup.h"
 
 #include "w32dc.h"
+#include "dskw32.h"
 
 #include <shobjidl.h>
 #include <shlobj.h>
@@ -72,7 +74,6 @@ struct message_t
 };
 
 extern void md5_compute(const char *p_data, unsigned int p_length, void *p_buffer);
-extern MCStringRef MCcmdline;
 
 static char *s_previous_folder = NULL;
 
@@ -454,14 +455,14 @@ bool relaunch_startup(MCStringRef p_stack_name)
 		for(unsigned int t_instance = 0; t_instance < t_existing_instance_count; ++t_instance)
 		{
 			MCAutoStringRefAsLPWSTR t_cmdline_wstr;
-			/* UNCHECKED */ t_cmdline_wstr.Lock(MCcmdline);
+			/* UNCHECKED */ t_cmdline_wstr.Lock(MCWindowsGetCommandLine());
 			
 			message_t t_message;
 			t_message . window = t_existing_instances[t_instance] . message_window;
 			t_message . id = CWM_RELAUNCH;
 			t_message . data = *t_cmdline_wstr;
 			// SN-2014-11-19: [[ Bug 14058 ]] We pass the number of bytes, not the numbers of wchars 
-			t_message . data_length = MCStringGetLength(MCcmdline) * 2;
+			t_message . data_length = MCStringGetLength(MCWindowsGetCommandLine()) * 2;
 			t_message . timeout = 1 << 30;
 
 			unsigned int t_reply;
@@ -502,7 +503,7 @@ LRESULT relaunch_receive(const COPYDATASTRUCT *p_data)
 	t_result = 0;
 	if (p_data -> dwData == CWM_RELAUNCH)
 	{
-		MCresult -> clear();
+		MCScriptResultClear();
 
 		MCParameter *t_first_parameter = NULL;
 		MCParameter *t_current_parameter = NULL;
@@ -569,14 +570,14 @@ LRESULT relaunch_receive(const COPYDATASTRUCT *p_data)
 		{
 			MCExecContext ctxt(nil, nil, nil);
 			MCAutoValueRef t_value;
-			/* UNCHECKED */ MCresult -> eval(ctxt, &t_value);
+			/* UNCHECKED */ MCScriptResultCopy(&t_value);
 			MCAutoStringRef t_string;
 			/* UNCHECKED */ ctxt . ConvertToString(*t_value, &t_string);
 
 			if (MCStringIsEqualToCString(*t_string, "background", kMCCompareCaseless))
 				t_result = (LRESULT)HWND_BOTTOM;
 			else
-				t_result = MCdefaultstackptr -> getwindow() == NULL ? (LRESULT)HWND_BOTTOM : (LRESULT)(MCdefaultstackptr -> getwindow() -> handle . window);
+				t_result = MCDefaultStackGet() -> getwindow() == NULL ? (LRESULT)HWND_BOTTOM : (LRESULT)(MCDefaultStackGet() -> getwindow() -> handle . window);
 		}
 
 		while(t_first_parameter != NULL)
@@ -587,7 +588,7 @@ LRESULT relaunch_receive(const COPYDATASTRUCT *p_data)
 			t_first_parameter = t_next;
 		}
 
-		MCresult -> clear();
+		MCScriptResultClear();
 	}
 
 	return t_result;

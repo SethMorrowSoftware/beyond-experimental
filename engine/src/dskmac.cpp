@@ -31,6 +31,8 @@
 #include "exec.h"
 #include "files-settings.h"
 #include "globals.h"
+#include "scriptresult.h"
+#include "currentstacks.h"
 #include "startup.h"
 #include "engine-settings.h"
 #include "system.h"
@@ -47,6 +49,7 @@
 #include "param.h"
 #include "mode.h"
 #include "securemode.h"
+#include "usersignals.h"
 #include "text.h"
 #include "socket.h"
 #include "notify.h"
@@ -121,6 +124,20 @@ static bool MCMacGetProductVersion(char *r_buffer, size_t p_size)
         pclose(t_pipe);
     }
     return t_success;
+}
+
+// What MCOSVersionGetCurrent gives from now on
+void MCMacReadOSVersion(void)
+{
+    // Fix for systemversion bug: Gestalt is deprecated
+    char t_version_str[256];
+    if (MCMacGetProductVersion(t_version_str, sizeof(t_version_str)))
+    {
+        // Parse a version string like "11.7.10"
+        int t_major = 0, t_minor = 0, t_bugfix = 0;
+        sscanf(t_version_str, "%d.%d.%d", &t_major, &t_minor, &t_bugfix);
+        s_os_version = MCOSVersionMake(t_major, t_minor, t_bugfix);
+    }
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -216,6 +233,28 @@ static MCStringRef AEAnswerData;
 static MCStringRef AEAnswerErr;
 static const AppleEvent *aePtr; //current apple event for mcs_request_ae()
 
+// The current Apple event is one for as long as it is handled: after that the system takes it
+// away. (Another one can come while a handler waits)
+class MCCurrentAppleEvent
+{
+	const AppleEvent *m_before;
+
+public:
+	explicit MCCurrentAppleEvent(const AppleEvent *p_event)
+		: m_before(aePtr)
+	{
+		aePtr = p_event;
+	}
+
+	~MCCurrentAppleEvent()
+	{
+		aePtr = m_before;
+	}
+
+	MCCurrentAppleEvent(const MCCurrentAppleEvent&) = delete;
+	MCCurrentAppleEvent& operator = (const MCCurrentAppleEvent&) = delete;
+};
+
 /***************************************************************************
  * utility functions used by this module only		                   *
  ***************************************************************************/
@@ -282,7 +321,7 @@ OSErr MCAppleEventHandlerDoSpecial(const AppleEvent *ae, AppleEvent *reply, long
 	else
 		p3val[0] = '\0';
     
-	aePtr = ae; //saving the current AE pointer for use in mcs_request_ae()
+	MCCurrentAppleEvent t_current(ae); //saving the current AE pointer for use in mcs_request_ae()
 	MCParameter p1, p2, p3;
 	MCAutoStringRef s1;
 	MCAutoStringRef s2;
@@ -301,7 +340,7 @@ OSErr MCAppleEventHandlerDoSpecial(const AppleEvent *ae, AppleEvent *reply, long
 	p3.setvalueref_argument(*s3);
 	/*for "appleEvent class, id, sender" message to inform script that
      there is an AE arrived */
-	Exec_stat stat = MCdefaultstackptr->getcard()->message(MCM_apple_event, &p1);
+	Exec_stat stat = MCDefaultStackGet()->getcard()->message(MCM_apple_event, &p1);
 	if (stat != ES_PASS && stat != ES_NOT_HANDLED)
 	{ //if AE is handled by MC
 		if (stat == ES_ERROR)
@@ -344,16 +383,16 @@ OSErr MCAppleEventHandlerDoSpecial(const AppleEvent *ae, AppleEvent *reply, long
 			{
 				byte_t *sptr = new (nothrow) byte_t[rSize + 1];
 				AEGetParamPtr(aePtr, keyDirectObject, typeUTF8Text, &rType, sptr, rSize, &rSize);
-                MCExecContext ctxt(MCdefaultstackptr -> getcard(), nil, nil);
+                MCExecContext ctxt(MCDefaultStackGet() -> getcard(), nil, nil);
                 MCAutoStringRef t_sptr;
                 /* UNCHECKED */ MCStringCreateWithBytesAndRelease(sptr, rSize, kMCStringEncodingUTF8, false, &t_sptr);
 				if (aeid == kAEDoScript)
 				{
-                    MCdefaultstackptr->getcard()->domess(*t_sptr);
+                    MCDefaultStackGet()->getcard()->domess(*t_sptr);
                     MCAutoValueRef t_value;
                     MCAutoStringRef t_string;
                     MCAutoStringRefAsUTF8String t_utf8_string;
-                    /* UNCHECKED */ MCresult->eval(ctxt, &t_value);
+                    /* UNCHECKED */ MCScriptResultCopy(&t_value);
                     /* UNCHECKED */ ctxt . ConvertToString(*t_value, &t_string);
                     /* UNCHECKED */ t_utf8_string.Lock(*t_string);
                     AEPutParamPtr(reply, '----', typeUTF8Text, *t_utf8_string, t_utf8_string.Size());
@@ -364,7 +403,7 @@ OSErr MCAppleEventHandlerDoSpecial(const AppleEvent *ae, AppleEvent *reply, long
 					MCAutoStringRef t_string;
                     MCAutoStringRefAsUTF8String t_utf8;
 
-					MCdefaultstackptr->getcard()->eval(ctxt, *t_sptr, &t_val);
+					MCDefaultStackGet()->getcard()->eval(ctxt, *t_sptr, &t_val);
 					/* UNCHECKED */ ctxt.ConvertToString(*t_val, &t_string);
                     /* UNCHECKED */ t_utf8.Lock(*t_string);
 
@@ -389,6 +428,9 @@ OSErr MCAppleEventHandlerDoOpenDoc(const AppleEvent *theAppleEvent, AppleEvent *
 	if (!MCSecureModeCanAccessAppleScript())
 		return errAEEventNotHandled;
     
+	// (Scripts of a stack that opens ask about the event too)
+	MCCurrentAppleEvent t_current(theAppleEvent);
+
 	AEDescList docList; //get a list of alias records for the documents
 	errno = AEGetParamDesc(theAppleEvent, keyDirectObject, typeAEList, &docList);
 	if (errno != noErr)
@@ -522,19 +564,19 @@ static void MCS_launch_set_result_from_lsstatus(void)
 	switch(t_error)
 	{
         case 0:
-            MCresult -> clear();
+            MCScriptResultClear();
             break;
             
         case 1:
-            MCresult -> sets("can't open file");
+            MCScriptResultSet("can't open file");
             break;
             
         case 2:
-            MCresult -> sets("request failed");
+            MCScriptResultSet("request failed");
             break;
             
         case 3:
-            MCresult -> sets("no association");
+            MCScriptResultSet("no association");
             break;
 	}
     
@@ -1016,15 +1058,15 @@ static volatile sig_atomic_t s_term_queued = 0;
 static void handle_term_request(void *)
 {
     s_term_queued = 0;
-    if (MCdefaultstackptr)
+    if (MCDefaultStackGet() != nil)
     {
-        switch (MCdefaultstackptr->getcard()->message(MCM_shut_down_request))
+        switch (MCDefaultStackGet()->getcard()->message(MCM_shut_down_request))
         {
             case ES_NORMAL:
                 return;
             case ES_PASS:
             case ES_NOT_HANDLED:
-                MCdefaultstackptr->getcard()->message(MCM_shut_down);
+                MCDefaultStackGet()->getcard()->message(MCM_shut_down);
                 MCEngineQuit();
                 return;
             default:
@@ -1074,10 +1116,10 @@ static void handle_signal(int sig)
 	switch (sig)
 	{
         case SIGUSR1:
-            MCsiguser1++;
+            MCUserSignalCame(1);
             break;
         case SIGUSR2:
-            MCsiguser2++;
+            MCUserSignalCame(2);
             break;
         case SIGTERM:
 #ifndef _MAC_SERVER
@@ -1087,15 +1129,15 @@ static void handle_signal(int sig)
                 return;
 #endif
             // Without the source (it could not be made), as before
-            if (MCdefaultstackptr)
+            if (MCDefaultStackGet() != nil)
             {
-                switch (MCdefaultstackptr->getcard()->message(MCM_shut_down_request))
+                switch (MCDefaultStackGet()->getcard()->message(MCM_shut_down_request))
                 {
                     case ES_NORMAL:
                         return;
                     case ES_PASS:
                     case ES_NOT_HANDLED:
-                        MCdefaultstackptr->getcard()->message(MCM_shut_down);
+                        MCDefaultStackGet()->getcard()->message(MCM_shut_down);
                         MCEngineQuit();
                         return;
                     default:
@@ -1134,20 +1176,12 @@ static void handle_signal(int sig)
             MCS_checkprocesses();
             break;
         case SIGALRM:
-            MCalarm = True;
-            break;
         case SIGPIPE:
         default:
             break;
 	}
 	return;
 }
-
-///////////////////////////////////////////////////////////////////////////////
-
-// MW-2005-02-22: Make this global scope for now to enable socket_io.cpp
-//   to access it.
-real8 curtime;
 
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -1649,10 +1683,9 @@ public:
         if (m_stream == NULL)
             return Seek(-1, 0);
         
-        if (ungetc(p_char, m_stream) != p_char)
-            return false;
-        
-        return true;
+        // OXT-Beyond: ungetc gives back an unsigned char, so for one that is not
+        //   ASCII this said that nothing had been put back, though it had been.
+        return ungetc((unsigned char)p_char, m_stream) != EOF;
 	}
 	
 	virtual int64_t Tell(void)
@@ -1747,7 +1780,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         ResFileRefNum resFileRefNum; //open resource fork for read and write permission
         if (!MCS_mac_openresourcefile_with_path(p_source, fsRdWrPerm, true, resFileRefNum, r_error))
         {
-            return MCresult -> setvalueref(r_error);
+            return MCScriptResultSetValue(r_error);
         }
         
         // Resource handle
@@ -1798,7 +1831,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         rh = NewHandle(len);
         if (rh == NULL)
         {
-            MCresult -> sets("can't create resource handle");
+            MCScriptResultSet("can't create resource handle");
         }
         else
         {
@@ -1810,16 +1843,16 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
             if ((errno = ResError()) != noErr)
             {
                 DisposeHandle(rh);
-                MCresult -> sets("can't add resource");
+                MCScriptResultSet("can't add resource");
             }
             else
                 SetResAttrs(rh, newflags);
         }
         CloseResFile(resFileRefNum);
         
-        if (!MCresult -> isclear())
+        if (!MCScriptResultIsClear())
         {
-            return MCStringCopy((MCStringRef)MCresult -> getvalueref(), r_error);
+            return MCStringCopy((MCStringRef)MCScriptResultGet(), r_error);
         }
         
         return true;
@@ -1832,13 +1865,13 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         
         if (MCS_mac_hasnoresourcefork(p_source))
         {
-            MCresult -> sets("can't find specified resource");
-            return MCStringCopy((MCStringRef)MCresult->getvalueref(), r_error);
+            MCScriptResultSet("can't find specified resource");
+            return MCStringCopy((MCStringRef)MCScriptResultGet(), r_error);
         }
         
         if (!MCS_mac_openresourcefile_with_path(p_source, fsRdPerm, true, resFileRefNum, r_error))
         {
-            return MCresult -> setvalueref(r_error);
+            return MCScriptResultSetValue(r_error);
         }
         
         ResType rtype;
@@ -1878,17 +1911,17 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         {
             errno = ResError();
             CloseResFile(resFileRefNum);
-            MCresult -> sets("can't find specified resource");
+            MCScriptResultSet("can't find specified resource");
         }
         
         bool t_success = true;
-        if (MCresult -> isclear())
+        if (MCScriptResultIsClear())
         {
             //getting the the resource's size throuth the resource handle
             Size resLength = GetHandleSize(rh);
             if (resLength <= 0)
             {
-                MCresult -> sets("can't get resouce length.");
+                MCScriptResultSet("can't get resouce length.");
             }
             else
                 t_success = MCStringCreateWithNativeChars((char_t*)(*rh), resLength, r_value);
@@ -1896,9 +1929,9 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
             CloseResFile(resFileRefNum);
         }
         
-        if (!MCresult -> isclear())
+        if (!MCScriptResultIsClear())
         {
-            return MCStringCopy((MCStringRef)MCresult->getvalueref(), r_error);
+            return MCStringCopy((MCStringRef)MCScriptResultGet(), r_error);
         }
         
         return t_success;
@@ -2115,7 +2148,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         MCAutoStringRef t_error;
         if (!MCS_mac_openresourcefile_with_path(p_source, fsRdWrPerm, true, rfRefNum, &t_error))
         {
-            return MCresult -> setvalueref(*t_error);
+            return MCScriptResultSetValue(*t_error);
         }
         
         Handle rh = NULL;
@@ -2135,23 +2168,23 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         }
         
         if (rh == NULL)
-            MCresult->sets("can't find the resource specified");
+            MCScriptResultSet("can't find the resource specified");
         else
         {
             SetResAttrs(rh, 0); // override protect flag
             RemoveResource(rh);
             if ((errno = ResError()) != noErr)
-                MCresult->sets("can't remove the resource specified");
+                MCScriptResultSet("can't remove the resource specified");
             DisposeHandle(rh);
         }
         
         CloseResFile(rfRefNum);
-        if (MCresult->isclear())
+        if (MCScriptResultIsClear())
             return true;
         
-        MCAssert(MCValueGetTypeCode(MCresult->getvalueref()) == kMCValueTypeCodeString);
+        MCAssert(MCValueGetTypeCode(MCScriptResultGet()) == kMCValueTypeCodeString);
         
-        return MCStringCopy((MCStringRef)MCresult->getvalueref(), r_error);
+        return MCStringCopy((MCStringRef)MCScriptResultGet(), r_error);
     }
     
     virtual void CopyResourceFork(MCStringRef p_source, MCStringRef p_destination)
@@ -2187,7 +2220,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         if (!MCSecureModeCanAccessDisk())
         {
             r_data = MCValueRetain(kMCEmptyString);
-            MCresult->sets("can't open file");
+            MCScriptResultSet("can't open file");
             return;
         }
         
@@ -2202,29 +2235,29 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         t_fork = MCS_mac_openresourcefork_with_path(*t_redirected, false, &t_open_res_error_string); // RESFORK
         if (t_fork == -1)
         {
-            MCresult -> setvalueref(*t_open_res_error_string);
+            MCScriptResultSetValue(*t_open_res_error_string);
             return;
         }
         
         // We only support sizes that fit inside a uindex_t
         struct stat t_info;
         if (fstat(t_fork, &t_info) != 0)
-            MCresult->sets("can't get file size");
+            MCScriptResultSet("can't get file size");
         else if (t_info.st_size < 0 || t_info.st_size > UINDEX_MAX)
-            MCresult->sets("invalid file size");
+            MCScriptResultSet("invalid file size");
         else
         {
             MCAutoArray<char_t> t_buffer;
             size_t t_read;
             if (!t_buffer.New(uindex_t(t_info.st_size)))
-                MCresult->sets("can't create data buffer");
+                MCScriptResultSet("can't create data buffer");
             else if (!MCMacReadFully(t_fork, t_buffer.Ptr(), t_buffer.Size(), t_read) ||
                      t_read != t_buffer.Size()) //did not read bytes as specified
-                MCresult->sets("error reading file");
+                MCScriptResultSet("error reading file");
             else
             {
                 /* UNCHECKED */ MCStringCreateWithNativeChars(t_buffer.Ptr(), t_buffer.Size(), r_data);
-                MCresult->clear(False);
+                MCScriptResultClear();
             }
         }
         
@@ -2253,9 +2286,9 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         }
         
         if (*t_error != nil)
-		/* UNCHECKED */ MCresult -> setvalueref(*t_error);
+		/* UNCHECKED */ MCScriptResultSetValue(*t_error);
         else
-            MCresult -> clear();
+            MCScriptResultClear();
     }
     
     // MW-2006-08-05: Vetted for Endian issues
@@ -2266,15 +2299,15 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
             return;
         
         
-        AEAddressDesc receiver;
+        AEAddressDesc receiver = { typeNull, NULL };
         errno = getDescFromAddress(p_program, &receiver);
         if (errno != noErr)
         {
             AEDisposeDesc(&receiver);
-            MCresult->sets("no such program");
+            MCScriptResultSet("no such program");
             return;
         }
-        AppleEvent ae;
+        AppleEvent ae = { typeNull, NULL };
         if (p_eventtype == NULL)
             MCStringCreateWithCString("miscdosc", p_eventtype);
         
@@ -2291,8 +2324,8 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         // create a document descriptor of type fypeFSS for the document
         
         Boolean docmessage = False; //Is this message contains a document descriptor?
-        AEDescList files_list, file_desc;
-        AliasHandle the_alias;
+        AEDescList files_list = { typeNull, NULL }, file_desc = { typeNull, NULL };
+        AliasHandle the_alias = NULL;
         
         if (aid == 'odoc' || aid == 'pdoc')
         {
@@ -2319,7 +2352,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         }
         
         //Send the Apple event
-        AppleEvent answer;
+        AppleEvent answer = { typeNull, NULL };
         if (p_reply == True)
             errno = AESend(&ae, &answer, kAEQueueReply, kAENormalPriority,
                            kAEDefaultTimeout, NULL, NULL); //no reply
@@ -2338,7 +2371,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         {
             char *buffer = new (nothrow) char[6 + I2L];
             sprintf(buffer, "error %d", errno);
-            MCresult->copysvalue(buffer);
+            MCScriptResultSet(buffer);
             delete[] buffer;
             return;
         }
@@ -2346,17 +2379,17 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         { /* wait for a reply in a loop.  The reply comes in
            from regular event handling loop
            and is handled by an Apple event handler*/
-            real8 endtime = curtime + AETIMEOUT;
+            real8 endtime = MCS_lasttime() + AETIMEOUT;
             while (True)
             {
                 if (MCscreen->wait(READ_INTERVAL, False, True))
                 {
-                    MCresult->sets("user interrupt");
+                    MCScriptResultSet("user interrupt");
                     return;
                 }
-                if (curtime > endtime)
+                if (MCS_lasttime() > endtime)
                 {
-                    MCresult->sets("timeout");
+                    MCScriptResultSet("timeout");
                     return;
                 }
                 if (AEAnswerErr != NULL || AEAnswerData != NULL)
@@ -2364,20 +2397,20 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
             }
             if (AEAnswerErr != NULL)
             {
-                MCresult->setvalueref(AEAnswerErr);
+                MCScriptResultSetValue(AEAnswerErr);
                 MCValueRelease(AEAnswerErr);
                 AEAnswerErr = NULL;
             }
             else
             {
-                MCresult->setvalueref(AEAnswerData);
+                MCScriptResultSetValue(AEAnswerData);
                 MCValueRelease(AEAnswerData);
                 AEAnswerData = NULL;
             }
             AEDisposeDesc(&answer);
         }
         else
-            MCresult->clear(False);
+            MCScriptResultClear();
     }
     
     // MW-2006-08-05: Vetted for Endian issues
@@ -2521,16 +2554,16 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
     // MW-2006-08-05: Vetted for Endian issues
     virtual bool RequestProgram(MCStringRef p_message, MCStringRef p_program, MCStringRef& r_value)
     {
-        AEAddressDesc receiver;
+        AEAddressDesc receiver = { typeNull, NULL };
         errno = getDescFromAddress(p_program, &receiver);
         if (errno != noErr)
         {
             AEDisposeDesc(&receiver);
-            MCresult->sets("no such program");
+            MCScriptResultSet("no such program");
             r_value = MCValueRetain(kMCEmptyString);
             return false;
         }
-        AppleEvent ae;
+        AppleEvent ae = { typeNull, NULL };
         errno = AECreateAppleEvent('misc', 'eval', &receiver,
                                    kAutoGenerateReturnID, kAnyTransactionID, &ae);
         AEDisposeDesc(&receiver); //dispose of the receiver description record
@@ -2539,7 +2572,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         /* UNCHECKED */ t_message.Lock(p_message);
         AEPutParamPtr(&ae, keyDirectObject, typeUTF8Text, *t_message, t_message.Size());
         //Send the Apple event
-        AppleEvent answer;
+        AppleEvent answer = { typeNull, NULL };
         errno = AESend(&ae, &answer, kAEQueueReply, kAENormalPriority,
                        kAEDefaultTimeout, NULL, NULL); //no reply
         AEDisposeDesc(&ae);
@@ -2548,24 +2581,24 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         {
             char *buffer = new (nothrow) char[6 + I2L];
             sprintf(buffer, "error %d", errno);
-            MCresult->copysvalue(buffer);
+            MCScriptResultSet(buffer);
             delete[] buffer;
             
             r_value = MCValueRetain(kMCEmptyString);
             return false;
         }
-        real8 endtime = curtime + AETIMEOUT;
+        real8 endtime = MCS_lasttime() + AETIMEOUT;
         while (True)
         {
             if (MCscreen->wait(READ_INTERVAL, False, True))
             {
-                MCresult->sets("user interrupt");
+                MCScriptResultSet("user interrupt");
                 r_value = MCValueRetain(kMCEmptyString);
                 return false;
             }
-            if (curtime > endtime)
+            if (MCS_lasttime() > endtime)
             {
-                MCresult->sets("timeout");
+                MCScriptResultSet("timeout");
                 r_value = MCValueRetain(kMCEmptyString);
                 return false;
             }
@@ -2574,7 +2607,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         }
         if (AEAnswerErr != NULL)
         {
-            MCresult->setvalueref(AEAnswerErr);
+            MCScriptResultSetValue(AEAnswerErr);
             MCValueRelease(AEAnswerErr);
             AEAnswerErr = NULL;
             r_value = MCValueRetain(kMCEmptyString);
@@ -2582,7 +2615,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         }
         else
         {
-            MCresult->clear(False);
+            MCScriptResultClear();
             r_value = AEAnswerData;     // Pass on the reference
             AEAnswerData = NULL;
             return false;
@@ -2847,15 +2880,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         
         _CurrentRuneLocale->__runetype[202] = _CurrentRuneLocale->__runetype[201];
         
-        // Fix for systemversion bug: Gestalt is deprecated
-        char t_version_str[256];
-        if (MCMacGetProductVersion(t_version_str, sizeof(t_version_str)))
-        {
-            // Parse a version string like "11.7.10"
-            int t_major = 0, t_minor = 0, t_bugfix = 0;
-            sscanf(t_version_str, "%d.%d.%d", &t_major, &t_minor, &t_bugfix);
-            s_os_version = MCOSVersionMake(t_major, t_minor, t_bugfix);
-        }
+        MCMacReadOSVersion();
 		
         init_utf8_converters();
         //
@@ -3002,9 +3027,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         struct timeval tv;
         
         gettimeofday(&tv, &tz);
-        curtime = tv.tv_sec + (real8)tv.tv_usec / 1000000.0;
-        
-        return curtime;
+        return tv.tv_sec + (real8)tv.tv_usec / 1000000.0;
     }
     
     virtual void ResetTime(void)
@@ -3197,20 +3220,20 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         struct stat t_info;
         if (!MCS_mac_lock_path(p_target, t_alias) || stat(*t_alias, &t_info) != 0)
         {
-            MCresult -> sets("file not found");
+            MCScriptResultSet("file not found");
             return False;
         }
         
         char t_path[PATH_MAX];
         if (!MCMacResolveAlias(*t_alias, t_path))
         {
-            MCresult -> sets("can't get alias");
+            MCScriptResultSet("can't get alias");
             return False;
         }
         
         if (!MCStringCreateWithBytes((const byte_t *)t_path, strlen(t_path), kMCStringEncodingUTF8, false, r_resolved_path))
         {
-            MCresult -> sets("can't get alias path");
+            MCScriptResultSet("can't get alias path");
             return False;
         }
         
@@ -3465,7 +3488,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         {
             char *buffer = new (nothrow) char[6 + I2L];
             sprintf(buffer, "error %d", errno);
-            MCresult->copysvalue(buffer);
+            MCScriptResultSet(buffer);
             delete[] buffer;
             return false;
         }
@@ -4130,7 +4153,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
             if (errno != noErr)
             {
                 // MW-2008-06-12: [[ Bug 6336 ]] No result set if file not found on OS X
-                MCresult -> sets("can't open file");
+                MCScriptResultSet("can't open file");
                 t_error = 1;
             }
         }
@@ -4244,8 +4267,8 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
 		{
 			MCParameter *t_param = new (nothrow) MCParameter;
 			t_param->setvalueref_argument(p_script);
-			MCresult->clear();
-			MCdefaultstackptr->domess(MCSTR(APPLESCRIPT_SCRIPT), t_param, true);
+			MCScriptResultClear();
+			MCDefaultStackGet()->domess(MCSTR(APPLESCRIPT_SCRIPT), t_param, true);
 			delete t_param;
 			return;
 		}
@@ -4263,7 +4286,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         }
         if (posacomp == NULL)
         {
-            MCresult->sets("alternate language not found");
+            MCScriptResultSet("alternate language not found");
             return;
         }
         if (posacomp->compinstance == NULL)
@@ -4273,7 +4296,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         OSAID scriptid;
         if (osacompile(p_script, posacomp->compinstance, scriptid) != noErr)
         {
-            MCresult->sets("compiler error");
+            MCScriptResultSet("compiler error");
             return;
         }
         MCAutoStringRef rvalue;
@@ -4281,7 +4304,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         err = osaexecute(&rvalue, posacomp->compinstance, scriptid);
         if (err == noErr)
         {
-            /* UNCHECKED */ MCresult->setvalueref(*rvalue);
+            /* UNCHECKED */ MCScriptResultSetValue(*rvalue);
         }
         else if (err == errOSAScriptError)
         {
@@ -4293,10 +4316,10 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
              ep . setstring("execution error,%s",);
              AEDisposeDesc(&err_str);*/
             
-            MCresult->sets("execution error");
+            MCScriptResultSet("execution error");
         }
         else
-            MCresult->sets("execution error");
+            MCScriptResultSet("execution error");
         
         OSADispose(posacomp->compinstance, scriptid);
     }
@@ -4322,11 +4345,11 @@ delete last char of it; return it"
     {
         MCAutoListRef t_list;
         
-        MCresult->clear();
-        MCdefaultstackptr->domess(MCSTR(DNS_SCRIPT));
+        MCScriptResultClear();
+        MCDefaultStackGet()->domess(MCSTR(DNS_SCRIPT));
         
         return MCListCreateMutable('\n', &t_list) &&
-            MCListAppend(*t_list, MCresult->getvalueref()) &&
+            MCListAppend(*t_list, MCScriptResultGet()) &&
             MCListCopy(*t_list, r_list);
     }
     
@@ -4405,27 +4428,11 @@ static bool fetch_ae_as_fsref_list(MCListRef &r_list)
 
 static OSStatus getDescFromAddress(MCStringRef address, AEDesc *retDesc)
 {
-	/* return an address descriptor based on the target address passed in
-     * * There are 3 possible forms of target string: *
-     * 1. ZONE:MACHINE:APP NAME
-     * 2. MACHINE:APP NAME(sender & receiver are in the same zone but on different machine)
-     * 3. APP NAME
-     */
-	errno = noErr;
-	retDesc->dataHandle = NULL;  /* So caller can dispose always. */
-    
-    uindex_t t_index;
-	/* UNCHECKED */ MCStringFirstIndexOfChar(address, ':', 0, kMCStringOptionCompareExact, t_index);
-    
-	if (t_index == 0)
-	{ //address contains application name only. Form # 3
-		errno = getDesc(0, NULL, NULL, address, retDesc);
-	}
-    
-	/* CARBON doesn't support the seding apple events between systmes. Therefore no
-	 need to do the complicated location/zone searching                       */
-    
-	return errno;
+	// OXT-Beyond: the address is the name of a program on this Mac, whatever is in it.
+	//   (In the days of AppleTalk it could be "zone:machine:program" too. The place of
+	//   the ':' was read here even where there was none: depending on what was in memory,
+	//   no program was looked for, and the engine went on with an address that was none.)
+	return getDesc(0, NULL, NULL, address, retDesc);
 }
 
 // MW-2006-08-05: Vetted for Endian issues
@@ -4817,7 +4824,7 @@ static void getosacomponents()
         MCAutoStringRef t_compname;
         /* UNCHECKED */ MCStringCreateWithPascalString((unsigned char*)*compname, &t_compname);
         /* UNCHECKED */ t_compname.MakeMutable();
-        /* UNCHECKED */ MCStringLowercase(*t_compname, kMCBasicLocale);
+        /* UNCHECKED */ MCStringLowercase(*t_compname, kMCLocaleBasic);
         /* UNCHECKED */ t_compname.MakeImmutable();
         osacomponents[osancomponents].compname = MCValueRetain(*t_compname);
 		osacomponents[osancomponents].compsubtype = founddesc.componentSubType;

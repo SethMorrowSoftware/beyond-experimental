@@ -1,0 +1,7 @@
+# OXT-Beyond: the Snippet Viewer's title. It had none, so its title bar
+# showed the name it has inside the IDE, "revIDESnippetViewer".
+file: Toolset/palettes/snippet viewer/revidesnippetviewer.livecode
+object: stack "revIDESnippetViewer"
+property: title
+from:
+to: Snippet Viewer

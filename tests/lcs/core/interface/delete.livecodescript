@@ -189,3 +189,49 @@ on TestDeleteStackOfTarget
 	TestAssert "delete the stack of the target: the handler goes on after the delete", \
 		the cGoneAfterDelete of stack tLibrary is true
 end TestDeleteStackOfTarget
+
+-- A card that came from the clipboard into a stack that is not open: neither it, nor
+-- the stack could be deleted before the card had been opened once
+on TestDeletePastedCard
+	-- (The engine keeps nothing on a clipboard on Android)
+	TestSkipIf "platform", "android"
+	local tWhat, tHasBeen, tError
+	repeat for each item tWhat in "button,card,stack"
+		create stack "Pasted From"
+		set the defaultStack to "Pasted From"
+		create button "B"
+		create group "G"
+		create button "InG" in group "G"
+		create stack "Pasted To"
+		close stack "Pasted To"
+		lock the clipboard
+		copy card 1 of stack "Pasted From"
+		set the defaultStack to "Pasted To"
+		paste
+		unlock the clipboard
+		TestAssert "the card is there", there is a button "B" of card 2 of stack "Pasted To"
+		put false into tHasBeen
+		try
+			if tWhat is "button" then
+				delete button "InG" of card 2 of stack "Pasted To"
+				delete button "B" of card 2 of stack "Pasted To"
+				put there is no button 1 of card 2 of stack "Pasted To" into tHasBeen
+			else if tWhat is "card" then
+				delete card 2 of stack "Pasted To"
+				put the number of cards of stack "Pasted To" is 1 into tHasBeen
+			else
+				delete stack "Pasted To"
+				put there is no stack "Pasted To" into tHasBeen
+			end if
+		catch tError
+			TestDiagnostic line 1 of tError
+		end try
+		TestAssert "the" && tWhat && "is deleted", tHasBeen
+		if there is a stack "Pasted To" then
+			go card 2 of stack "Pasted To"
+			go card 1 of stack "Pasted To"
+			delete stack "Pasted To"
+		end if
+		delete stack "Pasted From"
+	end repeat
+end TestDeletePastedCard

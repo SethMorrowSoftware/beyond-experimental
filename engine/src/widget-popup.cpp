@@ -39,7 +39,6 @@
 #include "cmds.h"
 #include "scriptpt.h"
 #include "hndlrlst.h"
-#include "debug.h"
 #include "redraw.h"
 #include "font.h"
 #include "chunk.h"
@@ -47,6 +46,7 @@
 #include "mcio.h"
 #include "system.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "engine-settings.h"
 #include "inputstate.h"
 #include "templateobjects.h"
@@ -187,7 +187,7 @@ private:
 		m_widget->bind(p_kind, nil);
 		m_widget->attach(OP_NONE, false);
         
-		MCExecContext ctxt(MCdefaultstackptr, nil, nil);
+		MCExecContext ctxt(MCDefaultStackGet(), nil, nil);
 		uintptr_t t_iter;
 		t_iter = 0;
 		
@@ -236,7 +236,7 @@ private:
 	
 	bool getwidgetpreferredsize(uint32_t &r_width, uint32_t &r_height)
 	{
-		MCExecContext ctxt(MCdefaultstackptr, nil, nil);
+		MCExecContext ctxt(MCDefaultStackGet(), nil, nil);
 		MCAutoValueRef t_value;
 		t_value = MCEngineGetPropertyOfObject(ctxt, MCSTR("preferredSize"), m_widget, 0);
 		if (MCErrorIsPending())
@@ -338,7 +338,7 @@ extern "C" MC_DLLEXPORT_DEF MCStringRef MCWidgetExecPopupMenuAtLocation(MCString
 		MCGPoint t_point;
 		MCCanvasPointGetMCGPoint(p_at, t_point);
 		
-		t_at = MCGPointToMCPoint(MCWidgetMapPointToGlobal(MCcurrentwidget, t_point));
+		t_at = MCGPointToMCPoint(MCWidgetMapPointToGlobal(MCWidgetGetCurrent(), t_point));
 		t_at_ptr = &t_at;
 	}
 	
@@ -354,10 +354,11 @@ extern "C" MC_DLLEXPORT_DEF MCStringRef MCWidgetExecPopupMenuAtLocation(MCString
 	}
 	
 	t_button->SetVisible(ctxt, 0, false);
-    MCerrorlock++;
-    if (t_button->del(false))
-        t_button->scheduledelete();
-    MCerrorlock--;
+	{
+		MCErrorsLocked t_locked;
+		if (t_button->del(false))
+			t_button->scheduledelete();
+	}
     
 	MCAutoStringRef t_string;
 	
@@ -410,10 +411,11 @@ bool MCWidgetPopupAtLocationWithProperties(MCNameRef p_kind, const MCPoint &p_at
 	MCValueRef t_result;
 	t_result = MCValueRetain(t_popup->getpopupresult());
 	
-    MCerrorlock++;
-    if (t_popup->del(false))
-        t_popup->scheduledelete();
-    MCerrorlock--;
+	{
+		MCErrorsLocked t_locked;
+		if (t_popup->del(false))
+			t_popup->scheduledelete();
+	}
     
 	s_widget_popup = t_old_popup;
 	
@@ -431,7 +433,7 @@ extern "C" MC_DLLEXPORT_DEF MCValueRef MCWidgetExecPopupAtLocationWithProperties
 	MCCanvasPointGetMCGPoint(p_at, t_point);
 	
     MCWidget *t_host;
-    t_host = MCWidgetGetHost(MCcurrentwidget);
+    t_host = MCWidgetGetHost(MCWidgetGetCurrent());
     
     if (!t_host->getstack()->getopened() || !t_host->getstack()->isvisible())
     {
@@ -439,7 +441,7 @@ extern "C" MC_DLLEXPORT_DEF MCValueRef MCWidgetExecPopupAtLocationWithProperties
     }
     
     MCPoint t_at;
-	t_at = t_host->getstack()->stacktogloballoc(MCGPointToMCPoint(MCWidgetMapPointToGlobal(MCcurrentwidget, t_point)));
+	t_at = t_host->getstack()->stacktogloballoc(MCGPointToMCPoint(MCWidgetMapPointToGlobal(MCWidgetGetCurrent(), t_point)));
     
 	MCNewAutoNameRef t_kind;
 	/* UNCHECKED */ MCNameCreate(p_kind, &t_kind);
@@ -461,7 +463,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetEvalIsPopup(bool &r_popup)
     if (!MCWidgetEnsureCurrentWidget())
         return;
 	
-	r_popup = s_widget_popup != nil && MCWidgetGetHost(MCcurrentwidget) == s_widget_popup->getpopupwidget();
+	r_popup = s_widget_popup != nil && MCWidgetGetHost(MCWidgetGetCurrent()) == s_widget_popup->getpopupwidget();
 }
 
 extern "C" MC_DLLEXPORT_DEF void MCWidgetExecClosePopupWithResult(MCValueRef p_result)

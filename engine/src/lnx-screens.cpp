@@ -30,6 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "startup.h"
 #include "cursors.h"
 
@@ -214,13 +215,21 @@ bool MCScreenDC::platform_getdisplays(bool p_effective, MCDisplayList& x_display
 
 static void monitors_changed(GdkScreen *p_screen, gpointer p_context)
 {
-	if (MCdefaultstackptr)
-		MCscreen -> delaymessage(MCdefaultstackptr -> getcurcard(), MCM_desktop_changed);
+	if (MCDefaultStackGet() != nil)
+		MCscreen -> delaymessage(MCDefaultStackGet() -> getcurcard(), MCM_desktop_changed);
+}
+
+// All of the screens together are larger or smaller than before
+static void size_changed(GdkScreen *p_screen, gpointer p_context)
+{
+	MCscreen -> placebackdrop();
 }
 
 void MCScreenDC::watchdisplays(void)
 {
-	g_signal_connect(gdk_display_get_default_screen(dpy), "monitors-changed", G_CALLBACK(&monitors_changed), nil);
+	GdkScreen *t_screen = gdk_display_get_default_screen(dpy);
+	g_signal_connect(t_screen, "monitors-changed", G_CALLBACK(&monitors_changed), nil);
+	g_signal_connect(t_screen, "size-changed", G_CALLBACK(&size_changed), nil);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -539,6 +548,29 @@ static bool MCLinuxReadXftDpiScale(GdkDisplay *p_display, int &r_scale)
 	return t_found;
 }
 
+// The scale that the desktop itself asks for: from the XSETTINGS manager
+// (r_window_scale, and the fonts are that much larger too), or, where there is
+// none, from the fonts' resolution alone.
+static void MCLinuxReadDesktopOwnScale(GdkDisplay *p_display, int &r_window_scale, int &r_font_scale)
+{
+	r_window_scale = 1;
+
+	bool t_has_manager, t_has_scale;
+	MCLinuxReadXSettingsScale(p_display, t_has_manager, r_window_scale, t_has_scale);
+	r_font_scale = r_window_scale;
+
+	int t_dpi_scale;
+	if (!t_has_scale && !t_has_manager && MCLinuxReadXftDpiScale(p_display, t_dpi_scale))
+		r_font_scale = t_dpi_scale;
+}
+
+#ifdef _LINUX_GTK3
+void MCLinuxGetDesktopOwnScale(GdkDisplay *p_display, int &r_window_scale, int &r_font_scale)
+{
+	MCLinuxReadDesktopOwnScale(p_display, r_window_scale, r_font_scale);
+}
+#endif
+
 void MCLinuxReadDesktopScale(GdkDisplay *p_display)
 {
 	int t_scale = 1;
@@ -547,17 +579,8 @@ void MCLinuxReadDesktopScale(GdkDisplay *p_display)
 	// (GDK_SCALE=1 turns the scaling off).
 	if (!MCLinuxScaleFromString(getenv("GDK_SCALE"), t_scale))
 	{
-		bool t_has_manager, t_has_scale;
-		int t_xsettings_scale = 1;
-		MCLinuxReadXSettingsScale(p_display, t_has_manager, t_xsettings_scale, t_has_scale);
-		if (t_has_scale)
-			t_scale = t_xsettings_scale;
-		else if (!t_has_manager)
-		{
-			int t_dpi_scale;
-			if (MCLinuxReadXftDpiScale(p_display, t_dpi_scale))
-				t_scale = t_dpi_scale;
-		}
+		int t_window_scale;
+		MCLinuxReadDesktopOwnScale(p_display, t_window_scale, t_scale);
 	}
 
 	s_linux_desktop_scale = t_scale;
@@ -636,8 +659,7 @@ void MCResPlatformHandleScaleChange(void)
 	MCInterfaceChangeWindowBoundingRect(MCRectangleGetScaledFloorRect(MCInterfaceWindowSettings() . bounding_rect, s_linux_applied_scale / t_scale));
 	s_linux_applied_scale = t_scale;
 
-	if (MCstacks != nil)
-		MCstacks->reopenallstackwindows();
+	MCOpenStacksReopenWindows();
 
 	// The cursors made from images are scaled by the scale they were made at
 	// (MCScreenDC::createcursor, lnxcursor.cpp): make them again, once they

@@ -91,6 +91,7 @@ on dragStart
    if the short name of the target is "Source" then
       set the dragData["text"] to "words"
       set the allowableDragActions to "copy,move"
+      doIt "dragStart"
       exit dragStart
    end if
    pass dragStart
@@ -126,6 +127,11 @@ on mouseLeave
    doIt "mouseLeave"
    pass mouseLeave
 end mouseLeave
+
+on mouseRelease
+   doIt "mouseRelease"
+   pass mouseRelease
+end mouseRelease
 
 on exitField
    doIt "exitField"

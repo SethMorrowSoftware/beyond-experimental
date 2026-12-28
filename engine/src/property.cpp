@@ -48,7 +48,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "date.h"
 #include "printer.h"
-#include "debug.h"
 #include "funcs.h"
 #include "parentscript.h"
 #include "securemode.h"
@@ -60,7 +59,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "font.h"
 #include "mctheme.h"
 
-#include "globals.h"
 #include "license.h"
 
 #include "iquantization.h"
@@ -175,8 +173,8 @@ static MCPropertyInfo kMCPropertyInfoTable[] =
 	DEFINE_RW_PROPERTY(P_STATUS_ICON_TOOLTIP, String, Interface, StatusIconToolTip)
 	DEFINE_RW_PROPERTY(P_STATUS_ICON_MENU, String, Interface, StatusIconMenu)
 	DEFINE_RW_ENUM_PROPERTY(P_PROCESS_TYPE, InterfaceProcessType, Interface, ProcessType)
-	DEFINE_RW_PROPERTY(P_STACK_LIMIT, UInt32, Engine, StackLimit)
-	DEFINE_RO_EFFECTIVE_PROPERTY(P_STACK_LIMIT, UInt32, Engine, StackLimit)
+	DEFINE_RW_NON_EFFECTIVE_PROPERTY(P_STACK_LIMIT, UInt32, Engine, StackLimit)
+	DEFINE_RW_EFFECTIVE_PROPERTY(P_STACK_LIMIT, UInt32, Engine, StackLimit)
 	DEFINE_RW_PROPERTY(P_IMAGE_CACHE_LIMIT, UInt32, Graphics, ImageCacheLimit)
 	DEFINE_RO_PROPERTY(P_IMAGE_CACHE_USAGE, UInt32, Graphics, ImageCacheUsage)
 	DEFINE_RW_PROPERTY(P_ALLOW_DATAGRAM_BROADCASTS, Bool, Network, AllowDatagramBroadcasts)
@@ -463,45 +461,6 @@ static bool MCPropertyInfoTableLookup(Properties p_which, Boolean p_effective, c
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct Property_Override
-{
-	LT lt;
-	Properties property;
-};
-
-// List of syntax marks that should be interpreted as properties (if preceded by "the")
-Property_Override property_overrides[] =
-{
-	{{"url", TT_CHUNK, CT_URL}, P_URL},
-};
-extern const uint32_t property_overrides_size = ELEMENTS(property_overrides);
-
-bool lookup_property_override(const LT&p_lt, Properties &r_property)
-{
-	for (uint32_t i = 0; i < property_overrides_size; i++)
-		if (p_lt.type == property_overrides[i].lt.type && p_lt.which == property_overrides[i].lt.which)
-		{
-			r_property = property_overrides[i].property;
-			return true;
-		}
-	
-	return false;
-}
-
-bool lookup_property_override_name(uint16_t p_property, MCNameRef &r_name)
-{
-	for (uint32_t i = 0; i < property_overrides_size; i++)
-		if (property_overrides[i].property == p_property)
-        {
-            r_name = MCNAME(property_overrides[i].lt.token);
-            return true;
-        }
-	
-	return false;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
 MCProperty::MCProperty()
 {
 	tocount = CT_UNDEFINED;
@@ -519,14 +478,15 @@ MCObject *MCProperty::getobj(MCExecContext &ctxt)
 {
 	MCObject *objptr = NULL;
 	MCChunk *tchunk = new (nothrow) MCChunk(False);
-	MCerrorlock++;
 	MCScriptPoint sp(ctxt);
-	if (tchunk->parse(sp, False) == PS_NORMAL)
 	{
-		uint4 parid;
-		tchunk->getobj(ctxt, objptr, parid, True);
+		MCErrorsLocked t_locked;
+		if (tchunk->parse(sp, False) == PS_NORMAL)
+		{
+			uint4 parid;
+			tchunk->getobj(ctxt, objptr, parid, True);
+		}
 	}
-	MCerrorlock--;
 	delete tchunk;
 	return objptr;
 }
@@ -543,7 +503,7 @@ Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
 		effective = True;
 	if (sp.next(type) != PS_NORMAL)
 	{
-		MCperror->add(PE_PROPERTY_NOPROP, sp);
+		sp.adderror(PE_PROPERTY_NOPROP);
 		return PS_ERROR;
 	}
 	// OXT-Beyond: HyperXTalk's "the sql date". "sql" is no keyword (a
@@ -696,7 +656,7 @@ Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
 				if (sp.parseexp(False, True, &(&customindex)) != PS_NORMAL
 				        || sp.next(type) != PS_NORMAL || type != ST_RB)
 				{
-					MCperror->add(PE_PROPERTY_BADINDEX, sp);
+					sp.adderror(PE_PROPERTY_BADINDEX);
 					return PS_ERROR;
 				}
 			}
@@ -717,7 +677,7 @@ Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
 				which = t_override;
 			else
 			{
-				MCperror->add(PE_PROPERTY_NOTAPROP, sp);
+				sp.adderror(PE_PROPERTY_NOTAPROP);
 				return PS_ERROR;
 			}
 		}
@@ -731,14 +691,14 @@ Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
 	{
 		if (sp . next(type) != PS_NORMAL)
 		{
-			MCperror->add(PE_GENERAL_NOMODIFY, sp);
+			sp.adderror(PE_GENERAL_NOMODIFY);
 			return PS_ERROR;
 		}
 
 		if (sp.lookup(SP_FACTOR, te) != PS_NORMAL ||
 			te -> which != P_DIRECTORY)
 		{
-			MCperror->add(PE_GENERAL_CANTMODIFY, sp);
+			sp.adderror(PE_GENERAL_CANTMODIFY);
 			return PS_ERROR;
 		}
 	}
@@ -774,7 +734,7 @@ Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
 
 		if (sp.next(type) != PS_NORMAL)
 		{
-			MCperror->add(PE_GENERAL_NOMODIFY, sp);
+			sp.adderror(PE_GENERAL_NOMODIFY);
 			return PS_ERROR;
 		}
 
@@ -782,24 +742,24 @@ Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
 		{
 			// OXT-Beyond: HyperXTalk's "the long microseconds", and every
 			// other form "the milliseconds" takes. Its names are no keywords
-			// (MCMicrosecs::isname), so they were an error here. Only after
+			// (token_is_microseconds), so they were an error here. Only after
 			// "the": without it the parse failed more gently ("long" became
 			// a literal), and "create button long microseconds" made a
 			// button named long, then ran a handler named microseconds. And
 			// only where what holds it did not compile without it, as with
 			// "the microseconds" (MCNewSyntax)
-			if (the && type == ST_ID && MCMicrosecs::isname(sp) &&
+			if (the && type == ST_ID && sp.token_is_microseconds() &&
 				MCNewSyntax::Read())
 			{
 				function = F_MICROSECS;
 				if (which == P_INTERNET)
 				{
-					MCperror->add(PE_FACTOR_BADPARAM, sp);
+					sp.adderror(PE_FACTOR_BADPARAM);
 					return PS_ERROR;
 				}
 				return PS_NORMAL;
 			}
-			MCperror->add(PE_GENERAL_CANTMODIFY, sp);
+			sp.adderror(PE_GENERAL_CANTMODIFY);
 			return PS_ERROR;
 		}
 
@@ -813,7 +773,7 @@ Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
 			}
 			else
 			{
-				MCperror->add(PE_PROPERTY_CANTMODIFY, sp);
+				sp.adderror(PE_PROPERTY_CANTMODIFY);
 				return PS_ERROR;
 			}
 			break;
@@ -841,7 +801,7 @@ Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
 				function = (Functions)te->which;
 				if (which == P_INTERNET && function != F_DATE)
 				{
-					MCperror->add(PE_FACTOR_BADPARAM, sp);
+					sp.adderror(PE_FACTOR_BADPARAM);
 					return PS_ERROR;
 				}
 				return PS_NORMAL;
@@ -849,7 +809,7 @@ Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
 			case F_SCREEN_RECTS:
 				if (which != (1000 + P_WORKING))
 				{
-					MCperror -> add(PE_FACTOR_BADPARAM, sp);
+					sp.adderror(PE_FACTOR_BADPARAM);
 					return PS_ERROR;
 				}
 				
@@ -859,12 +819,12 @@ Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
 				function = F_SCREEN_RECT;
 				return PS_NORMAL;
 			default:
-				MCperror->add(PE_FUNCTION_CANTMODIFY, sp);
+				sp.adderror(PE_FUNCTION_CANTMODIFY);
 				return PS_ERROR;
 			}
 			break;
 		default:
-			MCperror->add(PE_GENERAL_CANTMODIFY, sp);
+			sp.adderror(PE_GENERAL_CANTMODIFY);
 			return PS_ERROR;
 		}
 	}
@@ -1157,12 +1117,12 @@ Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
 		}
 		if (sp.parseexp(False, True, &(&customindex)) != PS_NORMAL)
 		{
-			MCperror->add(PE_VARIABLE_BADINDEX, sp);
+			sp.adderror(PE_VARIABLE_BADINDEX);
 			return PS_ERROR;
 		}
 		if (sp.next(type) != PS_NORMAL || type != ST_RB)
 		{
-			MCperror->add(PE_VARIABLE_NORBRACE, sp);
+			sp.adderror(PE_VARIABLE_NORBRACE);
 			return PS_ERROR;
 		}
 		break;
@@ -1171,7 +1131,7 @@ Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
 		{
 			if (sp.skip_token(SP_FACTOR, TT_RPAREN) != PS_NORMAL)
 			{
-				MCperror->add(PE_FACTOR_NORPAREN, sp);
+				sp.adderror(PE_FACTOR_NORPAREN);
 				return PS_ERROR;
 			}
 			break;
@@ -1237,7 +1197,7 @@ Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
                 if (sp.parseexp(False, True, &(&customindex)) != PS_NORMAL
                         || sp.next(type) != PS_NORMAL || type != ST_RB)
                 {
-                    MCperror->add(PE_PROPERTY_BADINDEX, sp);
+                    sp.adderror(PE_PROPERTY_BADINDEX);
                     return PS_ERROR;
                 }
             }
@@ -1257,15 +1217,14 @@ Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
 				//   execution outwith a handler.
 				if (sp . finduqlvar(sp.gettoken_nameref(), &(&destvar)) != PS_NORMAL)
 				{
-					MCperror->add(PE_PROPERTY_NOTOF, sp);
+					sp.adderror(PE_PROPERTY_NOTOF);
 					return PS_ERROR;
 				}
 				return PS_NORMAL;
 			}
 		if (sp.next(type) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_PROPERTY_MISSINGTARGET, sp);
+			sp.adderror(PE_PROPERTY_MISSINGTARGET);
 			return PS_ERROR;
 		}
 		Boolean doingthe = False;
@@ -1280,8 +1239,7 @@ Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
 					ptype = (Chunk_term)te->which;
 					if (sp.next(type) != PS_NORMAL)
 					{
-						MCperror->add
-						(PE_PROPERTY_MISSINGTARGET, sp);
+						sp.adderror(PE_PROPERTY_MISSINGTARGET);
 						return PS_ERROR;
 					}
 					if (sp.lookup(SP_FACTOR, te) != PS_NORMAL || te->type != TT_CLASS
@@ -1312,8 +1270,7 @@ Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
 					}
 					else
 					{
-						MCperror->add
-						(PE_PROPERTY_MISSINGOFORIN, sp);
+						sp.adderror(PE_PROPERTY_MISSINGOFORIN);
 						return PS_ERROR;
 					}
 				}
@@ -1328,8 +1285,7 @@ Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
 					}
 					else
 					{
-						MCperror->add
-						(PE_PROPERTY_NOTOFORIN, sp);
+						sp.adderror(PE_PROPERTY_NOTOFORIN);
 						return PS_ERROR;
 					}
 				}
@@ -1342,8 +1298,7 @@ Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
 		/* UNCHECKED */ target.Reset(new (nothrow) MCChunk(False));
 		if (target->parse(sp, doingthe) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_PROPERTY_BADCHUNK, sp);
+			sp.adderror(PE_PROPERTY_BADCHUNK);
 			return PS_ERROR;
 
 		}

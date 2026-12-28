@@ -41,7 +41,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stack.h"
 #include "dispatch.h"
 #include "util.h"
-#include "debug.h"
 #include "paragraf.h"
 #include "variable.h"
 #include "ide.h"
@@ -53,6 +52,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "keywords.h"
 
 #include "exec-interface.h"
+#include "exec-logic.h"
 
 #include "globals.h"
 #include "messagepath.h"
@@ -117,8 +117,8 @@ MCIdeState::MCIdeState(void)
 
 MCIdeState::~MCIdeState(void)
 {
-	if (f_line_properties != NULL)
-		delete[] f_line_properties;
+	// (made with realloc, in SetCommentDelta)
+	free(f_line_properties);
 }
 
 MCIdeState *MCIdeState::Find(MCField *p_field)
@@ -1228,7 +1228,8 @@ static void tokenize_stringref_line(MCStringRef p_string, uint4 p_in_nesting, ui
         return;
     }
         
-    if (MCStringIsTrivial(p_string))
+    // OXT-Beyond: (only such a string has all of its characters as a C string)
+    if (MCStringCanBeNative(p_string))
     {
         MCAutoStringRefAsCString t_cstring;
         t_cstring . Lock(p_string);
@@ -1647,6 +1648,12 @@ static void TokenizeField(MCField *p_field, MCIdeState *p_state, Chunk_term p_ty
 	uint4 t_first_line;
 	uint4 t_last_line;
 
+	// OXT-Beyond: line 0 is taken for the first one (linestoparagraphs), so it
+	//   has its number too. What is known of a line was looked for in front of
+	//   the list of them, which ended the engine.
+	if (p_type == CT_LINE && t_start == 0)
+		t_start = 1;
+
 	if (t_start > t_end)
 		t_end = t_start;
 
@@ -1721,6 +1728,14 @@ static void TokenizeField(MCField *p_field, MCIdeState *p_state, Chunk_term p_ty
 		t_final_height += t_paragraph -> getheight(t_target -> getfixedheight());
 	}
 	while(t_paragraph != t_first_paragraph);
+	
+	// OXT-Beyond: A field whose window is closed has no current paragraph for
+	//   paragraphtoy to start at (MCField::close), and nothing to redraw: it
+	//   lays itself out again when it is opened. "script replace", unlike
+	//   "script colorize", gets here with such a field: the Script Editor's,
+	//   when it is given a script just after its window was closed.
+	if (!t_target -> getopened())
+		return;
 	
 	// MW-2013-10-24: [[ FasterField ]] Get the y offset of the initial paragraph
 	int32_t t_paragraph_y;
@@ -2387,7 +2402,7 @@ void MCIdeScriptClassify::exec_ctxt(MCExecContext &ctxt)
             if (sp . lookup(SP_COMMAND, t_entry) != PS_NORMAL)
             {
                 if (t_type != ST_ID)
-                    MCperror -> add(PE_HANDLER_NOCOMMAND, sp);
+                    sp.adderror(PE_HANDLER_NOCOMMAND);
                 else
                 {
                     // Now we must search to see what kind of handler (if any)

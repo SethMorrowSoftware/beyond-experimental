@@ -15,6 +15,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "system-private.h"
 
 #include <foundation-auto.h>
@@ -41,7 +45,9 @@ MC_DLLEXPORT_DEF bool
 MCSErrorGetDescription (uint32_t p_code,
                         MCStringRef& r_description)
 {
-	DWORD t_code = GetLastError ();
+	/* OXT-Beyond: the code that was asked for, and not the one that the last
+	 * call of the system gave */
+	DWORD t_code = p_code;
 
 	/* No error has been recorded */
 	if (0 == t_code)

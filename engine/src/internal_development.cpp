@@ -53,7 +53,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "cmds.h"
 #include "chunk.h"
 #include "param.h"
-#include "mcerror.h"
 #include "property.h"
 #include "object.h"
 #include "button.h"
@@ -78,9 +77,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "hndlrlst.h"
 #include "osspec.h"
 
-#include "debug.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "engine-settings.h"
 #include "internal.h"
 #include "ide.h"
@@ -132,7 +131,7 @@ public:
 	{
 		if (sp . parseexp(False, True, &m_noun) != PS_NORMAL)
 		{
-			MCperror -> add(PE_PUT_BADEXP, sp);
+			sp.adderror(PE_PUT_BADEXP);
 			return PS_ERROR;
 		}
 
@@ -316,7 +315,7 @@ public:
 	{
 		if (sp . parseexp(False, True, &m_stackfile) != PS_NORMAL)
 		{
-			MCperror -> add(PE_PUT_BADEXP, sp);
+			sp.adderror(PE_PUT_BADEXP);
 			return PS_ERROR;
 		}
 
@@ -341,10 +340,10 @@ public:
 
 		MCdispatcher -> changehome(t_new_home);	
 
-		MCdefaultstackptr = MCstaticdefaultstackptr = t_new_home;
-		MCdefaultstackptr -> setextendedstate(true, ECS_DURING_STARTUP);
-		MCdefaultstackptr -> getcard() -> message(MCM_start_up);
-		MCdefaultstackptr -> setextendedstate(false, ECS_DURING_STARTUP);
+		MCDefaultStackSetForGood(t_new_home);
+		MCDefaultStackGet() -> setextendedstate(true, ECS_DURING_STARTUP);
+		MCDefaultStackGet() -> getcard() -> message(MCM_start_up);
+		MCDefaultStackGet() -> setextendedstate(false, ECS_DURING_STARTUP);
 		if (!MCEngineIsQuitting())
             t_new_home -> open();
 	}
@@ -637,13 +636,13 @@ public:
 		initpoint(sp);
 		if (sp . skip_token(SP_FACTOR, TT_TO, PT_TO) != PS_NORMAL)
 		{
-			MCperror -> add(PE_OBJECT_NAME, sp);
+			sp.adderror(PE_OBJECT_NAME);
 			return PS_ERROR;
 		}				
 		m_object = new (nothrow) MCChunk(False);
 		if (m_object -> parse(sp, False) != PS_NORMAL)
 		{
-			MCperror -> add(PE_OBJECT_NAME, sp);
+			sp.adderror(PE_OBJECT_NAME);
 			return PS_ERROR;
 		}
 		return PS_NORMAL;		
@@ -690,7 +689,7 @@ public:
 		t_target = nil;
 		
 		MCObjectHandle t_target_object;
-        t_target_object = ctxt . GetObjectHandle();
+        t_target_object = ctxt . GetHandleOfCaller();
 		
 		for (t_target = t_listener -> targets; t_target != nil; t_target = t_target -> next)
 		{
@@ -734,18 +733,18 @@ public:
 		initpoint(sp);
 		if (sp . skip_token(SP_SUGAR, TT_UNDEFINED, SG_LISTENER) != PS_NORMAL)
 		{
-			MCperror -> add(PE_OBJECT_NAME, sp);
+			sp.adderror(PE_OBJECT_NAME);
 			return PS_ERROR;
 		}
 		if (sp . skip_token(SP_REPEAT, TT_UNDEFINED, RF_FOR) != PS_NORMAL)
 		{
-			MCperror -> add(PE_OBJECT_NAME, sp);
+			sp.adderror(PE_OBJECT_NAME);
 			return PS_ERROR;
 		}
 		m_object = new (nothrow) MCChunk(False);
 		if (m_object -> parse(sp, False) != PS_NORMAL)
 		{
-			MCperror -> add(PE_OBJECT_NAME, sp);
+			sp.adderror(PE_OBJECT_NAME);
 			return PS_ERROR;
 		}
 		return PS_NORMAL;
@@ -780,7 +779,7 @@ public:
 			t_target = nil;
 			
 			MCObjectHandle t_target_object;
-            t_target_object = ctxt . GetObjectHandle();
+            t_target_object = ctxt . GetHandleOfCaller();
 			
             bool t_changed;
             t_changed = false;

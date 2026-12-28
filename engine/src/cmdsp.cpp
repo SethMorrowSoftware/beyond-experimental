@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -32,6 +36,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "printer.h"
 #include "util.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "securemode.h"
 #include "exec.h"
 
@@ -85,19 +90,19 @@ Parse_stat MCPrint::parse(MCScriptPoint &sp)
 
 		if (sp . parseexp(False, True, &from) != PS_NORMAL)
 		{
-			MCperror -> add(PE_PRINTANCHOR_BADNAMEEXP, sp);
+			sp.adderror(PE_PRINTANCHOR_BADNAMEEXP);
 			return PS_ERROR;
 		}
 
 		if (sp . skip_token(SP_FACTOR, TT_PREP, PT_AT) != PS_NORMAL)
 		{
-			MCperror -> add(PE_PRINTANCHOR_NOATEXP, sp);
+			sp.adderror(PE_PRINTANCHOR_NOATEXP);
 			return PS_ERROR;
 		}
 
 		if (sp . parseexp(False, True, &rect) != PS_NORMAL)
 		{
-			MCperror -> add(PE_PRINTANCHOR_BADTOEXP, sp);
+			sp.adderror(PE_PRINTANCHOR_BADTOEXP);
 			return PS_ERROR;
 		}
 
@@ -114,7 +119,7 @@ Parse_stat MCPrint::parse(MCScriptPoint &sp)
 
 		if (sp . skip_token(SP_FACTOR, TT_TO, PT_TO) != PS_NORMAL)
 		{
-			MCperror -> add(PE_PRINTLINK_NOTOEXP, sp);
+			sp.adderror(PE_PRINTLINK_NOTOEXP);
 			return PS_ERROR;
 		}
 
@@ -125,20 +130,20 @@ Parse_stat MCPrint::parse(MCScriptPoint &sp)
 
 		if (sp . parseexp(False, True, &to) != PS_NORMAL)
 		{
-			MCperror -> add(PE_PRINTLINK_BADTOEXP, sp);
+			sp.adderror(PE_PRINTLINK_BADTOEXP);
 			return PS_ERROR;
 		}
 		
 		if (sp . skip_token(SP_REPEAT, TT_UNDEFINED, RF_WITH) != PS_NORMAL ||
 			sp . skip_token(SP_FACTOR, TT_PROPERTY, P_RECTANGLE) != PS_NORMAL)
 		{
-			MCperror -> add(PE_PRINTLINK_NOAREAEXP, sp);
+			sp.adderror(PE_PRINTLINK_NOAREAEXP);
 			return PS_ERROR;
 		}
 
 		if (sp . parseexp(False, True, &rect) != PS_NORMAL)
 		{
-			MCperror -> add(PE_PRINTLINK_BADAREAEXP, sp);
+			sp.adderror(PE_PRINTLINK_BADAREAEXP);
 			return PS_ERROR;
 		}
 
@@ -155,7 +160,7 @@ Parse_stat MCPrint::parse(MCScriptPoint &sp)
 	{
 		if (mode == PM_UNICODE_BOOKMARK)
 		{
-			MCperror->add(PE_PRINTBOOKMARK_NOBOOKMARK, sp);
+			sp.adderror(PE_PRINTBOOKMARK_NOBOOKMARK);
 			return PS_ERROR;
 		}
 	}
@@ -166,19 +171,19 @@ Parse_stat MCPrint::parse(MCScriptPoint &sp)
 
 		if (sp.parseexp(False, True, &from) != PS_NORMAL)
 		{
-			MCperror->add(PE_PRINTBOOKMARK_BADTITLEEXP, sp);
+			sp.adderror(PE_PRINTBOOKMARK_BADTITLEEXP);
 			return PS_ERROR;
 		}
 		if (sp.skip_token(SP_REPEAT, TT_UNDEFINED, RF_WITH) == PS_NORMAL)
 		{
 			if (sp.skip_token(SP_SUGAR, TT_UNDEFINED, SG_LEVEL) != PS_NORMAL)
 			{
-				MCperror->add(PE_PRINTBOOKMARK_NOLEVEL, sp);
+				sp.adderror(PE_PRINTBOOKMARK_NOLEVEL);
 				return PS_ERROR;
 			}
 			if (sp.parseexp(False, True, &to) != PS_NORMAL)
 			{
-				MCperror->add(PE_PRINTBOOKMARK_BADLEVELEXP, sp);
+				sp.adderror(PE_PRINTBOOKMARK_BADLEVELEXP);
 				return PS_ERROR;
 			}
 		}
@@ -186,7 +191,7 @@ Parse_stat MCPrint::parse(MCScriptPoint &sp)
 		{
 			if (sp.parseexp(False, True, &rect) != PS_NORMAL)
 			{
-				MCperror->add(PE_PRINTBOOKMARK_BADATEXP, sp);
+				sp.adderror(PE_PRINTBOOKMARK_BADATEXP);
 				return PS_ERROR;
 			}
 		}
@@ -198,7 +203,7 @@ Parse_stat MCPrint::parse(MCScriptPoint &sp)
 				bookmark_closed = true;
 			else if (sp.parseexp(False, True, &initial_state) != PS_NORMAL)
 			{
-				MCperror->add(PE_PRINTBOOKMARK_BADINITIALEXP, sp);
+				sp.adderror(PE_PRINTBOOKMARK_BADINITIALEXP);
 				return PS_ERROR;
 			}
 		}
@@ -216,7 +221,7 @@ Parse_stat MCPrint::parse(MCScriptPoint &sp)
 				mode = (Show_object)te->which == SO_ALL ? PM_ALL : PM_MARKED;
 				if (sp.skip_token(SP_FACTOR, TT_CLASS, CT_CARD) != PS_NORMAL)
 				{
-					MCperror->add(PE_PRINT_BADTARGET, sp);
+					sp.adderror(PE_PRINT_BADTARGET);
 					return PS_ERROR;
 				}
 			}
@@ -231,7 +236,7 @@ Parse_stat MCPrint::parse(MCScriptPoint &sp)
 				MCScriptPoint oldsp(sp);
 				sp.backup();
 				target = new (nothrow) MCChunk(False);
-				MCerrorlock++;
+				MCErrorsLocked t_locked;
 				if (target->parse(sp, False) != PS_NORMAL)
 				{
 					sp = oldsp;
@@ -239,7 +244,6 @@ Parse_stat MCPrint::parse(MCScriptPoint &sp)
 					target = NULL;
 					single = True;
 				}
-				MCerrorlock--;
 			}
 		}
 		else
@@ -251,7 +255,7 @@ Parse_stat MCPrint::parse(MCScriptPoint &sp)
 		target = new (nothrow) MCChunk(False);
 		if (target->parse(sp, False) != PS_NORMAL)
 		{
-			MCperror->add(PE_PRINT_BADTARGET, sp);
+			sp.adderror(PE_PRINT_BADTARGET);
 			return PS_ERROR;
 		}
 	}
@@ -261,17 +265,17 @@ Parse_stat MCPrint::parse(MCScriptPoint &sp)
 	{
 		if (sp.parseexp(False, True, &from) != PS_NORMAL)
 		{
-			MCperror->add(PE_PRINT_BADFROMEXP, sp);
+			sp.adderror(PE_PRINT_BADFROMEXP);
 			return PS_ERROR;
 		}
 		if (sp.skip_token(SP_FACTOR, TT_TO) != PS_NORMAL)
 		{
-			MCperror->add(PE_PRINT_NOTO, sp);
+			sp.adderror(PE_PRINT_NOTO);
 			return PS_ERROR;
 		}
 		if (sp.parseexp(False, True, &to) != PS_NORMAL)
 		{
-			MCperror->add(PE_PRINT_BADTOEXP, sp);
+			sp.adderror(PE_PRINT_BADTOEXP);
 			return PS_ERROR;
 		}
 	}
@@ -280,7 +284,7 @@ Parse_stat MCPrint::parse(MCScriptPoint &sp)
 		sp.skip_token(SP_FACTOR, TT_PROPERTY, P_RECTANGLE);
 		if (sp.parseexp(False, True, &rect) != PS_NORMAL)
 		{
-			MCperror->add(PE_PRINT_BADRECTEXP, sp);
+			sp.adderror(PE_PRINT_BADRECTEXP);
 			return PS_ERROR;
 		}
 	}
@@ -412,9 +416,12 @@ void MCPrint::exec_ctxt(MCExecContext &ctxt)
 		}
 
 		MCPoint t_area_from, t_area_to;
+		MCObjectHandle t_there(t_stack);
 		if (from != nil &&
                 !evaluate_src_rect(ctxt, t_area_from, t_area_to))
             return;
+		if (!ctxt . EnsureObjectIsThere(t_there, EE_PRINT_NOTARGET))
+			return;
 
 		if (from == nil)
 			MCPrintingExecPrintAllCards(ctxt, t_stack, mode == PM_MARKED);
@@ -439,12 +446,15 @@ void MCPrint::exec_ctxt(MCExecContext &ctxt)
 			}
 		}
 		else
-			t_object = MCdefaultstackptr -> getcurcard();
+			t_object = MCDefaultStackGet() -> getcurcard();
 
 		MCPoint t_from, t_to;
+		MCObjectHandle t_there(t_object);
 		if (from != nil &&
                 !evaluate_src_rect(ctxt, t_from, t_to))
             return;
+		if (!ctxt . EnsureObjectIsThere(t_there, EE_PRINT_NOTARGET))
+			return;
 
 		if (t_object -> gettype() == CT_STACK)
 		{
@@ -463,7 +473,8 @@ void MCPrint::exec_ctxt(MCExecContext &ctxt)
 		else
 		{
             MCRectangle t_dst_area;
-            if (!ctxt . EvalExprAsRectangle(rect, EE_PRINT_CANTGETRECT, t_dst_area))
+            if (!ctxt . EvalExprAsRectangle(rect, EE_PRINT_CANTGETRECT, t_dst_area) ||
+                !ctxt . EnsureObjectIsThere(t_there, EE_PRINT_NOTARGET))
                 return;
 
 			if (from == nil)

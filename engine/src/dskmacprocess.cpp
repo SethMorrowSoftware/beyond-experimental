@@ -29,10 +29,12 @@
 #include "globdefs.h"
 #include "objdefs.h"
 
+#include "command-host.h"
 #include "exec.h"
 #include "files-settings.h"
 #include "globals.h"
 #include "startup.h"
+#include "dskunxwait.h"
 #include "processtable.h"
 #include "system.h"
 #include "osspec.h"
@@ -157,28 +159,21 @@ Boolean MCS_mac_nodelay(int4 p_fd)
 // Reads what a shell command still has to write
 static IO_stat MCS_mac_shellread(int fd, MCUnixOutput& x_output)
 {
-	MCshellfd = fd;
+	MCUnixWaitAlsoFor t_wait_for_it(fd);
 	while (True)
 	{
 		MCUnixOutput::Result t_read = x_output.Read(fd);
 		if (t_read == MCUnixOutput::kEnd)
 			break;
 		if (t_read == MCUnixOutput::kTooMuch)
-		{
-			MCshellfd = -1;
 			return IO_ERROR;
-		}
 		if (t_read == MCUnixOutput::kNothingYet)
 		{
 			if (!MCS_poll(SHELL_INTERVAL, -1))
-				if (MCStartupHasUI() && MCscreen->wait(SHELL_INTERVAL, False, True))
-				{
-					MCshellfd = -1;
+				if (MCStartupHasUI() && MCprocesses.GetHost()->Wait(SHELL_INTERVAL, true))
 					return IO_ERROR;
-				}
 		}
 	}
-	MCshellfd = -1;
 	return IO_NORMAL;
 }
 
@@ -255,7 +250,7 @@ bool MCMacProcesses::Shell(MCStringRef p_command, MCDataRef& r_data, int& r_retc
         uint2 count = SHELL_COUNT;
         while (count--)
         {
-            if (MCscreen->wait(SHELL_INTERVAL, False, False))
+            if (MCprocesses.GetHost()->Wait(SHELL_INTERVAL, false))
             {
                 if (MCprocesses[index].pid != 0)
                     Kill(MCprocesses[index].pid, SIGKILL);
@@ -306,14 +301,15 @@ void MCMacProcesses::Kill(int4 p_pid, int4 p_sig)
     for (uindex_t i = 0 ; i < MCprocesses.GetCount() ; i++)
         if (p_pid == MCprocesses[i].pid && (MCprocesses[i].sn.highLongOfPSN != 0 || MCprocesses[i].sn.lowLongOfPSN != 0))
         {
-            AppleEvent ae, answer;
-            AEDesc pdesc;
+            AppleEvent ae = { typeNull, NULL }, answer = { typeNull, NULL };
+            AEDesc pdesc = { typeNull, NULL };
             AECreateDesc(typeProcessSerialNumber, &MCprocesses[i].sn,
                          sizeof(ProcessSerialNumber), &pdesc);
             AECreateAppleEvent('aevt', 'quit', &pdesc, kAutoGenerateReturnID,
                                kAnyTransactionID, &ae);
             AESend(&ae, &answer, kAEQueueReply, kAENormalPriority,
                    kAEDefaultTimeout, NULL, NULL);
+            AEDisposeDesc(&pdesc);
             AEDisposeDesc(&ae);
             AEDisposeDesc(&answer);
             return;
@@ -410,10 +406,11 @@ static void MCS_startprocess_launch(MCNameRef name, MCStringRef docname, Open_mo
 	launchParms.launchFileFlags = 0;
 	launchParms.launchControlFlags = launchContinue + launchNoFileFlags;
 	launchParms.launchAppParameters = NULL;
-	AEDesc pd, target;
-	AEDescList files_list, file_desc;
-	AliasHandle the_alias;
-	AppleEvent ae;
+	// (What isn't made has nothing in it, and can be let go of all the same)
+	AEDesc pd = { typeNull, NULL }, target = { typeNull, NULL };
+	AEDescList files_list = { typeNull, NULL }, file_desc = { typeNull, NULL };
+	AliasHandle the_alias = NULL;
+	AppleEvent ae = { typeNull, NULL };
 	
 	FSRef t_app_fsref;
 	errno = MCS_mac_pathtoref(MCNameGetString(name), t_app_fsref);
@@ -424,7 +421,7 @@ static void MCS_startprocess_launch(MCNameRef name, MCStringRef docname, Open_mo
 	{
 		if (errno != noErr)
 		{
-			MCresult->sets("no such program");
+			MCprocesses.GetHost()->SetResult("no such program");
 			return;
 		}
         
@@ -438,7 +435,7 @@ static void MCS_startprocess_launch(MCNameRef name, MCStringRef docname, Open_mo
 		{
 			if (MCS_mac_pathtoref(docname, t_doc_fsref) != noErr)
 			{
-				MCresult->sets("no such document");
+				MCprocesses.GetHost()->SetResult("no such document");
 				return;
 			}
 			inLaunchSpec.numDocs = 1;
@@ -465,7 +462,7 @@ static void MCS_startprocess_launch(MCNameRef name, MCStringRef docname, Open_mo
             FSCatalogInfo t_catalog_info;
             if ((errno = FSGetCatalogInfo(&t_app_fsref, kFSCatInfoFinderInfo, &t_catalog_info, NULL, NULL, NULL)) != noErr)
             {
-                MCresult->sets("no such program");
+                MCprocesses.GetHost()->SetResult("no such program");
                 return;
             }
             
@@ -496,9 +493,11 @@ static void MCS_startprocess_launch(MCNameRef name, MCStringRef docname, Open_mo
 		errno = AESend(&ae, &the_reply, kAENoReply,
 		               kAENormalPriority, kNoTimeOut, NULL, NULL);
 		AEDisposeDesc(&the_reply);
-		AECoerceDesc(&ae, typeAppParameters, &pd);
-		launchParms.launchAppParameters = (AppParametersPtr)*(Handle)pd.dataHandle;
-		HLock((Handle)pd.dataHandle);
+		if (AECoerceDesc(&ae, typeAppParameters, &pd) == noErr && pd.dataHandle != NULL)
+		{
+			launchParms.launchAppParameters = (AppParametersPtr)*(Handle)pd.dataHandle;
+			HLock((Handle)pd.dataHandle);
+		}
         
 	}
 	
@@ -518,11 +517,11 @@ static void MCS_startprocess_launch(MCNameRef name, MCStringRef docname, Open_mo
 		{
 			char buffer[7 + I2L];
 			sprintf(buffer, "error %d", errno);
-			MCresult->copysvalue(buffer);
+			MCprocesses.GetHost()->SetResult(buffer);
 		}
 		else
 		{
-			MCresult->clear(False);
+			MCprocesses.GetHost()->ClearResult();
 			for (i = 0 ; i < MCprocesses.GetCount() ; i++)
 			{
 				Boolean result;
@@ -538,16 +537,14 @@ static void MCS_startprocess_launch(MCNameRef name, MCStringRef docname, Open_mo
 		}
 	}
 	if (launchParms.launchAppParameters != NULL)
-	{
 		HUnlock((Handle)pd.dataHandle);
-		AEDisposeDesc(&target);
-		AEDisposeDesc(&pd);
+	if (the_alias != NULL)
 		DisposeHandle((Handle)the_alias);
-		AEDisposeDesc(&file_desc);
-		AEDisposeDesc(&files_list);
-		AEDisposeDesc(&file_desc);
-		AEDisposeDesc(&ae);
-	}
+	AEDisposeDesc(&target);
+	AEDisposeDesc(&pd);
+	AEDisposeDesc(&file_desc);
+	AEDisposeDesc(&files_list);
+	AEDisposeDesc(&ae);
 }
 
 // Starts a program that the user allows to do anything. r_from_program and
@@ -670,7 +667,7 @@ static void MCS_startprocess_unix(MCNameRef name, Open_mode mode, Boolean elevat
 	uindex_t index;
 	if (!t_started || !MCprocesses.Add(name, mode, index))
 	{
-		MCresult->sets("not opened");
+		MCprocesses.GetHost()->SetResult("not opened");
 		return;
 	}
 	
@@ -693,9 +690,9 @@ static void MCS_startprocess_unix(MCNameRef name, Open_mode mode, Boolean elevat
 
 	// (A program that has ended by now was opened all the same)
 	if (t_pid == -1 || t_pid == 0)
-		MCresult->sets("not opened");
+		MCprocesses.GetHost()->SetResult("not opened");
 	else
-		MCresult->clear(False);
+		MCprocesses.GetHost()->ClearResult();
 }
 
 ///////////////////////////////////////////////////////////////////////////////

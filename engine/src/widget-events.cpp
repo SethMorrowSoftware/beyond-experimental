@@ -38,7 +38,6 @@
 #include "cmds.h"
 #include "scriptpt.h"
 #include "hndlrlst.h"
-#include "debug.h"
 #include "redraw.h"
 #include "font.h"
 #include "chunk.h"
@@ -100,7 +99,23 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCWidgetEventManager* MCwidgeteventmanager = nil;
+static MCWidgetEventManager *s_event_manager = nil;
+
+MCWidgetEventManager *MCWidgetGetEventManager(void)
+{
+    return s_event_manager;
+}
+
+void MCWidgetEventsInitialize(void)
+{
+    s_event_manager = new (nothrow) MCWidgetEventManager;
+}
+
+void MCWidgetEventsFinalize(void)
+{
+    delete s_event_manager;
+    s_event_manager = nil;
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -375,7 +390,7 @@ Boolean MCWidgetEventManager::event_mfocus(MCWidget* p_widget, int2 p_x, int2 p_
             
             // If we are in browse mode, then trigger the tooltip.
             if (p_widget -> getstack() -> gettool(p_widget) == T_BROWSE)
-                MCtooltip -> settip(p_widget -> gettooltip());
+                MCTooltipSetText(p_widget -> gettooltip());
         }
         
         if (t_pos_changed)

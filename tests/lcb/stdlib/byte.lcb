@@ -15,6 +15,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 module com.livecode.byte.tests
 
 use com.livecode.foreign
@@ -221,6 +225,27 @@ public handler TestOffsetBefore()
 	MCUnitTestHandlerThrows(TestFirstOffsetBefore_SingleInvalidNegative, "first offset before (single, invalid -ve)")
 	MCUnitTestHandlerThrows(TestLastOffsetBefore_SingleInvalidPositive, "last offset before (single, invalid +ve)")
 	MCUnitTestHandlerThrows(TestLastOffsetBefore_SingleInvalidNegative, "last offset before (single, invalid -ve)")
+end handler
+
+-- What is at the index or behind it is not before it. (The first one was found
+-- there)
+public handler TestOffsetBeforeWhatIsBehind()
+	variable N as Data
+	variable H as Data
+
+	put EncodeUTF8("x") into N
+	put EncodeUTF8("..xx.") into H
+	test "first offset before (it is at the index)" when the first offset of N before 3 in H is 0
+	test "first offset before (it is behind)" when the first offset of N before 2 in H is 0
+	test "first offset before (it is behind, -ve)" when the first offset of N before -4 in H is 0
+	test "last offset before (it is at the index)" when the last offset of N before 3 in H is 0
+	test "first offset before (it is in front)" when the first offset of N before 4 in H is 3
+
+	put EncodeUTF8("xx") into N
+	test "first offset before (a part is in front)" when the first offset of N before 4 in H is 0
+	test "last offset before (a part is in front)" when the last offset of N before 4 in H is 0
+	test "first offset before (all is in front)" when the first offset of N before 5 in H is 3
+	test "last offset before (all is in front)" when the last offset of N before 5 in H is 3
 end handler
 
 handler TestOffsetBefore_SingleInvalidPositive()

@@ -37,16 +37,22 @@ use com.livecode.foreign
 public foreign type TimeStruct binds to "MCAggregateTypeInfo:EEEEEEEEE"
 public type Time is UInt64
 
+-- OXT-Beyond: C's struct tm in full. On Windows it is the nine numbers of a
+-- TimeStruct. On the other platforms a long and a pointer follow them: how far
+-- the time is from UTC, and the name of its zone. The tz code wrote both of
+-- them behind the TimeStruct that it was given, and read the first from there
+public foreign type __TimeStruct binds to "MCAggregateTypeInfo:EEEEEEEEEFr"
+
 foreign handler TimeZoneSetLocale(in pName as ZStringNative) returns nothing \
 	binds to "tz>tzsetlcl"
 
-foreign handler TimeFromLocalTimeStruct(inout pStruct as TimeStruct) returns Time \
+foreign handler TimeFromLocalTimeStruct(inout pStruct as __TimeStruct) returns Time \
 	binds to "tz>mktime_tz"
 
-foreign handler GMTimeStruct(inout pTime as Time, out pStruct as TimeStruct) returns Pointer \
+foreign handler GMTimeStruct(inout pTime as Time, out pStruct as __TimeStruct) returns Pointer \
 	binds to "tz>gmtime_r"
 
-foreign handler LocalTimeStruct(inout pTime as Time, out rStruct as TimeStruct) returns Pointer \
+foreign handler LocalTimeStruct(inout pTime as Time, out rStruct as __TimeStruct) returns Pointer \
 	binds to "tz>localtime_r"
 
 -- OXT-Beyond: the same three functions with the time as C's time_t is
@@ -56,13 +62,13 @@ foreign handler LocalTimeStruct(inout pTime as Time, out rStruct as TimeStruct) 
 -- Linux). They bind the functions the tz code has always exported, so the
 -- tz code built before this works with them: Android's, and that of the
 -- other platforms in each package.
-foreign handler TimeFromLocalTimeStructLong(inout pStruct as TimeStruct) returns CLong \
+foreign handler TimeFromLocalTimeStructLong(inout pStruct as __TimeStruct) returns CLong \
 	binds to "tz>mktime_tz"
 
-foreign handler GMTimeStructLong(inout pTime as CLong, out pStruct as TimeStruct) returns Pointer \
+foreign handler GMTimeStructLong(inout pTime as CLong, out pStruct as __TimeStruct) returns Pointer \
 	binds to "tz>gmtime_r"
 
-foreign handler LocalTimeStructLong(inout pTime as CLong, out rStruct as TimeStruct) returns Pointer \
+foreign handler LocalTimeStructLong(inout pTime as CLong, out rStruct as __TimeStruct) returns Pointer \
 	binds to "tz>localtime_r"
 
 foreign handler SetTZDataDir(in pDir as ZStringNative) returns CBool \
@@ -84,6 +90,17 @@ handler __TimeFromLong(in pTime as CLong) returns Time
 		throw "Time out of range"
 	end if
 	return pTime
+end handler
+
+-- OXT-Beyond: leaves to mktime_tz what is not known of a local time: whether
+-- it is in daylight saving time (-1), and how far it is from UTC. mktime_tz
+-- tries what is there for that if it is less than a day, so this is nothing
+handler __ForgetZone(inout xTimeStruct as __TimeStruct)
+	variable tFields as List
+	put xTimeStruct into tFields
+	put -1 into element 9 of tFields
+	put 2147483647 into element 10 of tFields
+	put tFields into xTimeStruct
 end handler
 
 private variable mInited as Boolean
@@ -732,7 +749,7 @@ TimeZones (handler)
 public handler ToUniversalTime(in pSeconds as Time, in pTimeZone as String) returns Time
 	__EnsureDataDir()
 	unsafe
-		variable tTimeStruct as TimeStruct
+		variable tTimeStruct as __TimeStruct
 		variable tLong as CLong
 		if __TimeIsLong() then
 			put pSeconds into tLong
@@ -741,8 +758,7 @@ public handler ToUniversalTime(in pSeconds as Time, in pTimeZone as String) retu
 			GMTimeStruct(pSeconds, tTimeStruct)
 		end if
 		
-		-- Invalidate daylight savings value
-		put -1 into the last element of tTimeStruct
+		__ForgetZone(tTimeStruct)
 		TimeZoneSetLocale(pTimeZone)
 		
 		if __TimeIsLong() then
@@ -785,7 +801,7 @@ public handler FromUniversalTime(in pSeconds as Time, in pTimeZone as String) re
 	unsafe
 		TimeZoneSetLocale(pTimeZone)
 			
-		variable tTimeStruct as TimeStruct
+		variable tTimeStruct as __TimeStruct
 		variable tLong as CLong
 		if __TimeIsLong() then
 			put pSeconds into tLong
@@ -794,8 +810,7 @@ public handler FromUniversalTime(in pSeconds as Time, in pTimeZone as String) re
 			LocalTimeStruct(pSeconds, tTimeStruct)
 		end if
 
-		-- Invalidate daylight savings value
-		put -1 into the last element of tTimeStruct	
+		__ForgetZone(tTimeStruct)
 		TimeZoneSetLocale("")
 		
 		if __TimeIsLong() then

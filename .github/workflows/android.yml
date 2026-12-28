@@ -67,6 +67,10 @@
 #     packages with the release's Java layer go on through a font size
 #     change (the manifest lists it), and, for the record, what that
 #     layer does across a density change and opened again.
+#   - Linux only, every size of the window (StackSize in the Java layer): the
+#     size probe, built with this Java layer, on both emulators, whose window
+#     is made that of a foldable that is opened, and a part of the screen, and
+#     turned: its stack takes each size, and none of what the keyboard leaves.
 #   - Linux only, the xTalk Suite's extensions with their Android
 #     libraries (tools/oxt/xtalk-extensions.json) and the script libraries
 #     over them, in the third copy: a probe that calls each one's smoke
@@ -395,6 +399,17 @@ jobs:
           "$PY" tools/ci/android_check.py verify --work "$WORK/java-edge" --sdk "$SDK" --jdk "$JDK" \
             --builds debug --target 36 --adaptive-icon
 
+      # The size probe (AndroidSizeProbe): the app probe whose stack has the
+      # size of its window, which it says each time it is given one, with the
+      # Java layer built here, which gives it every size (StackSize)
+      - name: The size probe, with this Java layer
+        if: runner.os == 'Linux'
+        run: |
+          "$PY" tools/ci/android_check.py ide --install "$JAVA_IDE" --platform "$PLATFORM" \
+            --work "$WORK/java-size" --sdk "$SDK" --jdk "$JDK" --no-units --builds debug --probe size
+          "$PY" tools/ci/android_check.py verify --work "$WORK/java-size" --sdk "$SDK" --jdk "$JDK" \
+            --builds debug --target 36 --fills-large-screens
+
       # The packages' cache, as web.yml's checks read it (see there)
       - name: Restore cached xTalk extension files
         if: runner.os == 'Linux'
@@ -536,6 +551,16 @@ jobs:
             --sdk "$SDK" --out "$WORK/screen-api33-java-edge.png" --log-out "$WORK/logcat-api33-java-edge.txt" \
             --edge-to-edge
 
+      # The size probe: its window opened as a foldable, made a part of the
+      # screen, the first again while the keyboard shows, and turned on its
+      # side: the stack takes each size, and none of what the keyboard leaves
+      - name: Run the size probe on Android 13
+        if: runner.os == 'Linux'
+        run: |
+          "$PY" tools/ci/android_check.py device --apk "$WORK/java-size/out/debug.apk" --serial emulator-5554 \
+            --sdk "$SDK" --out "$WORK/screen-api33-java-size.png" --log-out "$WORK/logcat-api33-java-size.txt" \
+            --within-bars --sizes
+
       # The xTalk Suite's probe: each extension's library loads from the
       # package and its smoke test answers what the desktop check expects,
       # each functional test passes (a loopback exchange may wait 20 s, so
@@ -664,6 +689,8 @@ jobs:
           # busy probe through density changes, as on Android 13 (Android 16
           # is where a relaunch while it drew hung 9.6.3's engine); and the
           # edge probe drawn under the bars, not padded inside them; and the
+          # size probe, whose stack is padded inside them there and told of the
+          # keyboard by the window's insets (Android 13's is measured); and the
           # xTalk Suite's probe, whose 64-bit libraries are 16 KB aligned
           "$PY" tools/ci/android_check.py device --apk "$WORK/changed/out/debug.apk" --serial emulator-5554 \
             --sdk "$SDK" --out "$WORK/screen-16k-debug.png" --log-out "$WORK/logcat-16k-debug.txt" --within-bars
@@ -676,6 +703,9 @@ jobs:
           "$PY" tools/ci/android_check.py device --apk "$WORK/java-edge/out/debug.apk" --serial emulator-5554 \
             --sdk "$SDK" --out "$WORK/screen-16k-java-edge.png" --log-out "$WORK/logcat-16k-java-edge.txt" \
             --edge-to-edge
+          "$PY" tools/ci/android_check.py device --apk "$WORK/java-size/out/debug.apk" --serial emulator-5554 \
+            --sdk "$SDK" --out "$WORK/screen-16k-java-size.png" --log-out "$WORK/logcat-16k-java-size.txt" \
+            --within-bars --sizes
           "$PY" tools/ci/android_check.py device --apk "$WORK/java-xtalk/out/debug.apk" --serial emulator-5554 \
             --sdk "$SDK" --out "$WORK/screen-16k-java-xtalk.png" --log-out "$WORK/logcat-16k-java-xtalk.txt" \
             --within-bars --timeout 240 --xtalk "$WORK/java-xtalk/xtalk-probes.txt"

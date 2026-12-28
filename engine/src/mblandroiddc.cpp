@@ -26,7 +26,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 
 #include "printer.h"
+#include "scriptflow.h"
 #include "globals.h"
+#include "scriptresult.h"
+#include "currentstacks.h"
 #include "engine-settings.h"
 #include "startup.h"
 #include "callstack.h"
@@ -72,8 +75,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // Various globals depended on by other parts of the engine.
 
-Boolean tripleclick = False;
-uint4 g_current_background_colour = 0;
 
 typedef void (*co_yield_callback_t)(void *);
 
@@ -164,8 +165,6 @@ static bool s_engine_running = false;
 // OXT-Beyond: whether the engine thread has finished (co_leave_engine),
 // which doDestroy waits for
 static bool s_engine_left = false;
-
-int32_t g_android_keyboard_type = 1;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -350,11 +349,6 @@ uint2 MCScreenDC::getvclass()
 }
 
 uint2 MCScreenDC::getdepth()
-{
-	return 32;
-}
-
-uint2 MCScreenDC::getrealdepth(void)
 {
 	return 32;
 }
@@ -666,10 +660,6 @@ void MCScreenDC::pingwait(void)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-void MCScreenDC::openIME()
-{
-}
 
 extern int32_t MCInterfaceAndroidKeyboardEnumFromMCExecEnum(MCInterfaceKeyboardType p_type);
 extern int32_t MCInterfaceAndroidReturnKeyTypeEnumFromMCExecEnum(MCInterfaceReturnKeyType p_type);
@@ -1367,7 +1357,7 @@ static void *mobile_main(void *arg)
 
 	// Make sure that nothing says quit before we start running things
 	MCEngineCancelQuit();
-	MCexitall = False;
+	MCExitToTop::SetAsked(false);
 
 	// Initialize and the run the main loop
 
@@ -1380,7 +1370,7 @@ static void *mobile_main(void *arg)
     t_options.app_code_path = nullptr;
 	if (!X_init(t_options))
 	{
-		MCLog("X_init failed %@", MCresult->getvalueref());
+		MCLog("X_init failed %@", MCScriptResultGet());
 
 		// IM-2013-05-01: [[ BZ 10586 ]] signal java ui thread to exit
 		// finish LiveCodeActivity
@@ -2480,7 +2470,7 @@ struct MCKeyboardActivatedEvent: public MCCustomEvent
 	void Dispatch(void)
 	{
         MCscreen -> cleardisplayinfocache();
-        MCdefaultstackptr -> getcurcard() -> message(MCM_keyboard_activated);
+        MCDefaultStackGet() -> getcurcard() -> message(MCM_keyboard_activated);
 	}
 	
 private:
@@ -2497,7 +2487,7 @@ struct MCKeyboardDeactivatedEvent: public MCCustomEvent
 	void Dispatch(void)
 	{
         MCscreen -> cleardisplayinfocache();
-        MCdefaultstackptr -> getcurcard() -> message(MCM_keyboard_deactivated);
+        MCDefaultStackGet() -> getcurcard() -> message(MCM_keyboard_deactivated);
 	}
 };
 
@@ -2635,10 +2625,14 @@ static const char *s_build_keys[] = {
 
 static MCStringRef *s_build_info = NULL;
 
-MCAndroidDeviceConfiguration s_device_configuration = {
-	false,
-	{0,0,0,0}
-};
+// The rotations of the screen for the four orientations, on a device whose own are others
+static int s_orientation_map[4] = {0, 0, 0, 0};
+static bool s_have_orientation_map = false;
+
+const int *MCAndroidGetOrientationMap(void)
+{
+	return s_have_orientation_map ? s_orientation_map : nullptr;
+}
 
 bool MCAndroidInitBuildInfo()
 {
@@ -2751,7 +2745,6 @@ bool MCAndroidLoadDeviceConfiguration()
 	bool t_success = true;
 	bool t_this_device = false;
 
-	MCAndroidDeviceConfiguration *t_configuration = NULL;
 
 	MCAutoStringRef t_config_file_path;
 
@@ -2810,8 +2803,8 @@ bool MCAndroidLoadDeviceConfiguration()
 			{
 				if (MCCStringBeginsWith(t_lines[i], "orientation_map="))
 				{
-					if (MCAndroidSetOrientationMap(s_device_configuration.orientation_map, t_lines[i] + 16))
-						s_device_configuration.have_orientation_map = true;
+					if (MCAndroidSetOrientationMap(s_orientation_map, t_lines[i] + 16))
+						s_have_orientation_map = true;
 				}
 			}
 		}
@@ -3213,7 +3206,7 @@ JNIEXPORT jstring JNICALL Java_com_runrev_android_Engine_doGetCustomPropertyValu
     MCExecValue t_value;
     MCExecContext ctxt(nil, nil, nil);
     
-    if (MCdefaultstackptr -> getcustomprop(ctxt, *t_set_name, *t_prop_name, nil, t_value))
+    if (MCDefaultStackGet() -> getcustomprop(ctxt, *t_set_name, *t_prop_name, nil, t_value))
     {
         MCAutoStringRef t_string_value;
         MCExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value , kMCExecValueTypeStringRef, &(&t_string_value));
@@ -3232,12 +3225,12 @@ JNIEXPORT jobject JNICALL Java_com_runrev_android_Engine_doGetFocusedRect(JNIEnv
     MCObject *t_object = MCField::getactive();
     if (t_object == nullptr)
     {
-        t_object = MCdefaultstackptr->getcard()->getkfocused();
+        t_object = MCDefaultStackGet()->getcard()->getkfocused();
     }
     
     if (t_object == nullptr)
     {
-        t_object = MCdefaultstackptr->getcard();
+        t_object = MCDefaultStackGet()->getcard();
     }
     
     if (t_object == nullptr)
@@ -3246,7 +3239,7 @@ JNIEXPORT jobject JNICALL Java_com_runrev_android_Engine_doGetFocusedRect(JNIEnv
     }
     
     MCRectangle t_object_rect = t_object -> getrect();
-    MCGAffineTransform t_transform = MCdefaultstackptr->getdevicetransform();
+    MCGAffineTransform t_transform = MCDefaultStackGet()->getdevicetransform();
     
     MCRectangle t_transformed_object_rect =
             MCRectangleGetTransformedBounds(t_object_rect, t_transform);

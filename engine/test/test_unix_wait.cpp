@@ -21,7 +21,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #if defined(__linux__) || defined(_MACOSX)
 
 #include "dskunxwait.h"
-#include "globals.h"
 #include "sysunxpipe.h"
 
 #include <chrono>
@@ -52,17 +51,9 @@ protected:
 	void SetUp() override
 	{
 		ASSERT_TRUE(m_pipe.Open());
-		m_shell = MCshellfd;
-		MCshellfd = -1;
-
 		// (An earlier test can have woken an engine that did not wait)
 		bool t_came;
 		wait(0, t_came);
-	}
-
-	void TearDown() override
-	{
-		MCshellfd = m_shell;
 	}
 
 	// Waits for the end of the pipe that is read, or for p_descriptor, and says how
@@ -91,7 +82,6 @@ protected:
 	struct pollfd m_wanted;
 
 private:
-	int m_shell;
 };
 
 }
@@ -171,12 +161,33 @@ TEST_F(unix_wait, can_be_for_nothing_but_the_time)
 TEST_F(unix_wait, ends_with_what_a_shell_command_writes)
 {
 	bool t_came;
-	MCshellfd = m_pipe.GetReadEnd();
+	MCUnixWaitAlsoFor t_shell(m_pipe.GetReadEnd());
 	EXPECT_GE(wait(0.1, t_came, -1), 0.099);
 	EXPECT_FALSE(t_came);
 	put();
 	EXPECT_LT(wait(kLongWait, t_came, -1), kLongWait / 2);
 	EXPECT_TRUE(t_came);
+}
+
+// The handler of a message can say shell() while the engine waits for a shell()
+TEST_F(unix_wait, a_shell_command_during_another_one)
+{
+	bool t_came;
+	put();
+	{
+		MCUnixWaitAlsoFor t_shell(m_pipe.GetReadEnd());
+		{
+			MCUnixPipe t_other;
+			ASSERT_TRUE(t_other.Open());
+			MCUnixWaitAlsoFor t_other_shell(t_other.GetReadEnd());
+			EXPECT_GE(wait(0.1, t_came, -1), 0.099);
+			EXPECT_FALSE(t_came);
+		}
+		EXPECT_LT(wait(kLongWait, t_came, -1), kLongWait / 2);
+		EXPECT_TRUE(t_came);
+	}
+	EXPECT_GE(wait(0.1, t_came, -1), 0.099);
+	EXPECT_FALSE(t_came);
 }
 
 // select() has room for 1,024 files, and wrote past its end for one that was opened
@@ -203,9 +214,11 @@ TEST_F(unix_wait, any_number_of_files_can_be_open)
 	EXPECT_TRUE(t_came);
 	EXPECT_EQ(m_wanted.revents, POLLIN);
 
-	MCshellfd = kHigh;
-	EXPECT_LT(wait(kLongWait, t_came, -1), kLongWait / 2);
-	EXPECT_TRUE(t_came);
+	{
+		MCUnixWaitAlsoFor t_shell(kHigh);
+		EXPECT_LT(wait(kLongWait, t_came, -1), kLongWait / 2);
+		EXPECT_TRUE(t_came);
+	}
 
 	close(kHigh);
 	setrlimit(RLIMIT_NOFILE, &t_limit);

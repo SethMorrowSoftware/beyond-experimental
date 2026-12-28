@@ -46,6 +46,8 @@ The numbers here are lines and columns of that script:
    24     get 2 / (sNumber + 0)              42  end leaves
    25     write "failsHere goes on" ...      43  on body
    26  end failsHere                         44     (what a test gives it)
+
+and after that the handler "addsToGlobal", which adds 1 to the global gValue.
 */
 
 -- The handlers' bodies for one run, and what is expected of each
@@ -91,6 +93,8 @@ on TestBreakpoint
    _AssertDebug "the script stands still until the debugger lets it go", "break 30 wait steps", \
          "traceBreak steps 30 1 info|after a while|steps goes on|traceDone"
    _AssertDebug "or ends it", "break 30 abort steps", "traceBreak steps 30 1 info|traceDone"
+   _AssertDebug "in the script of a behavior", "break 34 behavior steps", \
+         "traceBreak more 34 1 info|steps goes on|traceDone"
 end TestBreakpoint
 
 on TestStep
@@ -102,12 +106,185 @@ on TestStep
    _AssertDebug "of one handler (the traceUntil)", "step over steps", \
          "trace steps 27 0|trace steps 28 1|trace steps 29 1|trace steps 30 1|" & \
          "trace steps 31 1|steps goes on|trace steps 32 0|traceDone"
+   _AssertDebug "of a behavior", "step behavior steps", \
+         "trace steps 27 0|trace steps 28 1|trace steps 29 1|trace steps 30 1|" & \
+         "trace more 33 0|trace more 34 1|trace more 35 0|" & \
+         "trace steps 31 1|steps goes on|trace steps 32 0|traceDone"
 end TestStep
+
+on TestStepOverWhatOpens
+   -- What a stack does when a statement opens it is not gone through step by
+   -- step, and the debugger is still there at the next statement
+   put empty into sBodies
+   put empty into sExpected
+   local tDone
+   -- (Told once by the script, which waits there, and once more when nothing
+   -- runs. This debugger has its handlers in the stack that it steps through)
+   put "|traceDone|trace traceDone 10 0|trace traceDone 11 1|traceDone" into tDone
+   _Body "go invisible stack 'Opened'|close stack 'Opened'", \
+         "trace body 43 0|trace body 44 1|Opened opened|trace body 45 1|trace body 46 0" & tDone
+   _Body "palette 'Opened'|close stack 'Opened'", \
+         "trace body 43 0|trace body 44 1|Opened opened|trace body 45 1|trace body 46 0" & tDone
+   _Body "modal 'Opened'|get 1", \
+         "trace body 43 0|trace body 44 1|Opened opened|trace body 45 1|trace body 46 0" & tDone
+   _Body "push card 1 of stack 'Opened'|pop card|close stack 'Opened'", \
+         "trace body 43 0|trace body 44 1|trace body 45 1|Opened opened|trace body 46 1|" & \
+         "trace body 47 0" & tDone
+   _Body "set the systemFileSelector to false|answer file 'Which?'|get 1", \
+         "trace body 43 0|trace body 44 1|trace body 45 1|File Selector opened|" & \
+         "trace body 46 1|trace body 47 0" & tDone
+   _AssertBodies "step leaves opens body"
+end TestStepOverWhatOpens
 
 on TestWatchedVariable
    _AssertDebug "each value that it is given", "watch steps", \
          "updateVariable 29 tValue 1|updateVariable 30 tValue 2|steps goes on|traceDone"
+
+   -- <object>,<handler>,<name>,<condition>
+   local tBody
+   put "local tValue|put 1 into tValue|put 5 into tValue|repeat with tValue = 1 to 2|end repeat" into tBody
+   -- (A loop begins one step before its first value)
+   _AssertWatched "a loop's variable too", "a,body,tValue,", tBody, \
+         "updateVariable 45 tValue 1|updateVariable 46 tValue 5|updateVariable 47 tValue 0|" & \
+         "updateVariable 47 tValue 1|updateVariable 47 tValue 2|traceDone"
+   _AssertWatched "as soon as its condition is true", "a,body,tValue,tValue>3", tBody, \
+         "updateVariable 46 tValue 5|traceDone"
+   _AssertWatched "the first that there is for it counts", \
+         "a,body,tValue,tValue>3|a,body,tValue,", tBody, "updateVariable 46 tValue 5|traceDone"
+   _AssertWatched "not one of another handler", "a,steps,tValue,", tBody, empty
 end TestWatchedVariable
+
+-- pWords is what else the debugger is or does
+private command _AssertWatched pDescription, pWatched, pBody, pExpected, pWords
+   replace "|" with return in pExpected
+   TestAssertIs pDescription, _Debug(pWords && "watched" && pWatched && "body", pBody), pExpected
+end _AssertWatched
+
+on TestWatchedInEachStatement
+   -- Whatever gives it a value. (Nothing is to be seen of an array here)
+   local tBody, tExpected, tLine, tChange
+   put "local tValue" into tBody
+   put 44 into tLine
+   repeat for each line tChange in _Changes()
+      add 1 to tLine
+      set the itemDelimiter to "/"
+      put "|" & item 1 of tChange after tBody
+      put word 1 to -1 of ("updateVariable" && tLine && "tValue" && item 2 of tChange) & "|" after tExpected
+   end repeat
+   _AssertWatched "each value that it is given", "a,body,tValue,", tBody, tExpected & "traceDone"
+end TestWatchedInEachStatement
+
+-- A statement, and what the variable is after it
+private function _Changes
+   return "put 1 into tValue/1" & return & \
+         "add 2 to tValue/3" & return & \
+         "multiply tValue by 3/9" & return & \
+         "subtract 1 from tValue/8" & return & \
+         "divide tValue by 2/4" & return & \
+         "put 1 before tValue/14" & return & \
+         "put 2 after tValue/142" & return & \
+         "replace 4 with 7 in tValue/172" & return & \
+         "put 'z' into char 2 of tValue/1z2" & return & \
+         "put 'b,a' into tValue/b,a" & return & \
+         "sort items of tValue/a,b" & return & \
+         "delete item 1 of tValue/b" & return & \
+         "put 'a:1' into tValue/a:1" & return & \
+         "split tValue by comma and ':'/" & return & \
+         "put 2 into tValue['b']/" & return & \
+         "combine tValue by comma and ':'/a:1,b:2" & return & \
+         "filter items of tValue without 'a*'/b:2"
+end _Changes
+
+on TestWatchedGlobal
+   -- With no object and no handler it is a global variable, whichever script
+   -- gives it a value. (The engine never told of one)
+   local tBody
+   put "global gValue|put 1 into gValue|put 5 into gValue|addsToGlobal" into tBody
+   _AssertWatched "each value that it is given", ",,gValue,", tBody, \
+         "updateVariable 45 gValue 1|updateVariable 46 gValue 5|updateVariable 51 gValue 6|traceDone"
+   _AssertWatched "as soon as its condition is true", ",,gValue,gValue>3", tBody, \
+         "updateVariable 46 gValue 5|updateVariable 51 gValue 6|traceDone"
+   _AssertWatched "not a local one of that name", ",,tValue,", "local tValue|put 1 into tValue", empty
+   _AssertWatched "in the scripts of one object", "a,,gValue,", tBody, \
+         "updateVariable 45 gValue 1|updateVariable 46 gValue 5|updateVariable 51 gValue 6|traceDone"
+   _AssertWatched "in one handler", "a,body,gValue,", tBody, \
+         "updateVariable 45 gValue 1|updateVariable 46 gValue 5|traceDone"
+end TestWatchedGlobal
+
+on TestWatchedInAWholeScript
+   -- With an object and no handler it is any variable of that name in there.
+   -- (The engine never told of one)
+   local tBody
+   put "put 3 into sNumber|local tValue|put 4 into tValue|steps" into tBody
+   _AssertWatched "a script's own variable", "a,,sNumber,", tBody, \
+         "updateVariable 44 sNumber 3|steps goes on|traceDone"
+   _AssertWatched "those of its handlers", "a,,tValue,", tBody, \
+         "updateVariable 46 tValue 4|updateVariable 29 tValue 1|updateVariable 30 tValue 2|" & \
+         "steps goes on|traceDone"
+end TestWatchedInAWholeScript
+
+on TestWatchedInABehavior
+   -- The script is the behavior's, and the object that has the behavior runs it
+   local tBody
+   put "local tValue|put 1 into tValue|put 3 into sNumber" into tBody
+   _AssertWatched "in the object that has it", "a,body,tValue,", tBody, \
+         "updateVariable 45 tValue 1|traceDone", "behavior"
+   -- (The engine never told of these, and the IDE sets them)
+   _AssertWatched "in the behavior", "b,body,tValue,", tBody, \
+         "updateVariable 45 tValue 1|traceDone", "behavior"
+   _AssertWatched "in its whole script", "b,,sNumber,", tBody, \
+         "updateVariable 46 sNumber 3|traceDone", "behavior"
+end TestWatchedInABehavior
+
+on TestWatchedVariableThatIsNewInABehavior
+   -- It had no name there, and the engine crashed when it was set
+   local tBody
+   put "local tValue|put 1 into tValue|put 3 into sNumber" into tBody
+   _AssertWatched "in the behavior", "b,,sNumber,", tBody, \
+         "updateVariable 46 sNumber 3|traceDone", "behavior applied"
+   _AssertWatched "in the object that has it", "a,body,sNumber,", tBody, \
+         "updateVariable 46 sNumber 3|traceDone", "behavior applied"
+   _AssertWatched "while another one is watched", "a,body,tValue,", tBody, \
+         "updateVariable 45 tValue 1|traceDone", "behavior applied"
+   _AssertWatched "in an object's own script", "a,,sNumber,", tBody, \
+         "updateVariable 46 sNumber 3|traceDone", "applied"
+end TestWatchedVariableThatIsNewInABehavior
+
+on TestWatchedInWhatIsDeleted
+   -- It is over with the object. (It was one of any object then)
+   local tBody
+   put "lock messages|create button 'c'|unlock messages|local tValue|" & \
+         "set the watchedVariables to the long id of button 'c' & ',body,tValue,'|" & \
+         "put 1 into tValue|delete button 'c'|put 2 into tValue|" & \
+         "write the watchedVariables & return to stdout" into tBody
+   _AssertWatched "a handler of an object that is gone", ",,gNone,", tBody, ",body,tValue,"
+end TestWatchedInWhatIsDeleted
+
+on TestWatchedWithAWrongCondition
+   -- What is wrong with a condition is the debugger's business: the script goes
+   -- on. (It failed)
+   local tBody
+   put "local tValue|put 1 into tValue|get counted()" into tBody
+   _AssertWatched "one that fails", "a,body,tValue,tValue+x>3", tBody, "counted"
+   _AssertWatched "one that is none", "a,body,tValue,tValue>", tBody, "counted"
+   _AssertWatched "one that is not true or false", "a,body,tValue,tValue", tBody, "counted"
+   _AssertWatched "one that calls a handler that fails", "a,body,tValue,divided(tValue)>1", tBody, "counted"
+   -- (With a breakpoint somewhere the debugger hears of what fails)
+   _AssertWatched "the same with a breakpoint", "a,body,tValue,divided(tValue)>1", tBody, "counted", "on"
+end TestWatchedWithAWrongCondition
+
+on TestAConditionLeavesTheResult
+   _AssertWatched "of the script", "a,body,tValue,more(tValue)>5", \
+         "local tValue|get more(7)|put 1 into tValue|get the result|write it & return to stdout", "8"
+end TestAConditionLeavesTheResult
+
+on TestQuit
+   -- The script that stands still ends with the engine
+   _AssertDebug "at a breakpoint", "break 30 quit steps", "traceBreak steps 30 1 info|traceDone|"
+   _AssertDebug "after a while", "break 30 wait quit steps", \
+         "traceBreak steps 30 1 info|after a while|traceDone|"
+   _AssertDebug "at an error", "on quit fails", "traceError divided 7 1: 153 511 241 353|traceDone|"
+end TestQuit
 
 on TestError
    _AssertDebug "with no debugger the object is told", "none fails", \
@@ -248,3 +425,21 @@ on TestPutRight
          "traceError body 48 1: 153 223 603 353|trace body 50 1|counted|counted|traceDone"
    _AssertBodies "repairStep on body"
 end TestPutRight
+
+on TestWhatAScriptWentToIsGone
+   -- While the debugger has a script, the engine puts the card aside that the
+   -- script went to. That card may be gone when the script goes on. (It was
+   -- taken up again all the same: a use of memory that was no longer the
+   -- card's, which not every engine ends at)
+   local tBody, tExpected
+   put "create invisible stack 'Elsewhere'|" & \
+         "set the dynamicPaths of stack 'Elsewhere' to true|" & \
+         "go invisible stack 'Elsewhere'|" & \
+         "get counted()|" & \
+         "dispatch 'nowhere'|" & \
+         "write 'it goes on|' to stdout" into tBody
+   put "traceBreak body 47 1 info|counted|it goes on|traceDone" into tExpected
+   replace "|" with return in tExpected
+   TestAssertIs "a script goes on when the stack that it went to is gone", \
+         _Debug("break 47 gone body", tBody), tExpected
+end TestWhatAScriptWentToIsGone

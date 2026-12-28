@@ -29,7 +29,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "scriptpt.h"
 #include "visual.h"
 #include "mcerror.h"
-#include "globals.h"
 #include "util.h"
 #include "exec.h"
 #include "exec-interface.h"
@@ -132,7 +131,7 @@ Parse_stat MCVisualEffect::parse(MCScriptPoint &sp)
 	sp.skip_token(SP_VISUAL, TT_VISUAL, VE_EFFECT);
 	if (sp.next(type) != PS_NORMAL)
 	{
-		MCperror->add(PE_VISUAL_NOTVISUAL, sp);
+		sp.adderror(PE_VISUAL_NOTVISUAL);
 		return PS_ERROR;
 	}
 	if (sp.lookup(SP_VISUAL, te) == PS_NORMAL && te->which != VE_EFFECT)
@@ -140,7 +139,7 @@ Parse_stat MCVisualEffect::parse(MCScriptPoint &sp)
 	sp.backup();
 	if (sp.parseexp(False, True, &nameexp) != PS_NORMAL)
 	{
-		MCperror->add(PE_VISUAL_NOTVISUAL, sp);
+		sp.adderror(PE_VISUAL_NOTVISUAL);
 		return PS_ERROR;
 	}
 	
@@ -163,7 +162,7 @@ Parse_stat MCVisualEffect::parse(MCScriptPoint &sp)
 		//   else it's an error.
 		if (sp.lookup(SP_VISUAL, te) != PS_NORMAL)
 		{
-			MCperror -> add(PE_VISUAL_NOTVISUAL, sp);
+			sp.adderror(PE_VISUAL_NOTVISUAL);
 			return PS_ERROR;
 		}
 			
@@ -189,7 +188,7 @@ Parse_stat MCVisualEffect::parse(MCScriptPoint &sp)
 		case VE_TOP:
 			if (direction != VE_UNDEFINED)
 			{
-				MCperror->add(PE_VISUAL_DUPDIRECTION, sp);
+				sp.adderror(PE_VISUAL_DUPDIRECTION);
 				return PS_ERROR;
 			}
 			direction = (Visual_effects)te->which;
@@ -222,7 +221,7 @@ Parse_stat MCVisualEffect::parse(MCScriptPoint &sp)
 	{
 		if (sp . parseexp(True, False, &soundexp) != PS_NORMAL)
 		{
-			MCperror -> add(PE_VISUAL_NOTVISUAL, sp);
+			sp.adderror(PE_VISUAL_NOTVISUAL);
 			return PS_ERROR;
 		}
 		
@@ -254,7 +253,7 @@ Parse_stat MCVisualEffect::parse(MCScriptPoint &sp)
 		}
 		else
 		{
-			MCperror -> add(PE_VISUAL_BADPARAM, sp);
+			sp.adderror(PE_VISUAL_BADPARAM);
 		}
 	}
 	while(sp . skip_token(SP_FACTOR, TT_BINOP, O_AND) == PS_NORMAL);
@@ -274,27 +273,26 @@ void MCVisualEffect::exec_ctxt(MCExecContext &ctxt)
 
     // Was previously setting the ScriptPoint to the content of EP after having evaluated nameexp
     MCScriptPoint spt(ctxt . GetObject(), ctxt . GetHandlerList(), *t_name);
-	MCerrorlock++;
+	{
+		MCErrorsLocked t_locked;
+		// reset values so expression parsing can proceed
+		MCExpression *oldnameexp = nameexp;
+		nameexp = NULL;
+		Visual_effects olddirection = direction;
+		direction = VE_UNDEFINED;
+		Visual_effects oldspeed = speed;
+		speed = VE_NORMAL;
 
-	// reset values so expression parsing can proceed
-	MCExpression *oldnameexp = nameexp;
-	nameexp = NULL;
-	Visual_effects olddirection = direction;
-	direction = VE_UNDEFINED;
-	Visual_effects oldspeed = speed;
-	speed = VE_NORMAL;
+		parse(spt); // get values from variable, don't worry about errors
 
-	parse(spt); // get values from variable, don't worry about errors
-	
-	// restore values if not set in expression
-	delete nameexp;
-	nameexp = oldnameexp;
-	if (direction == VE_UNDEFINED)
-		direction = olddirection;
-	if (speed == VE_NORMAL)
-		speed = oldspeed;
-	
-    MCerrorlock--;
+		// restore values if not set in expression
+		delete nameexp;
+		nameexp = oldnameexp;
+		if (direction == VE_UNDEFINED)
+			direction = olddirection;
+		if (speed == VE_NORMAL)
+			speed = oldspeed;
+	}
 
 	MCAutoArray<MCInterfaceVisualEffectArgument> t_args_array;
 

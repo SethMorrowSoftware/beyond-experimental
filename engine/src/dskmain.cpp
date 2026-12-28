@@ -29,8 +29,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "mcerror.h"
 #include "globals.h"
+#include "scriptresult.h"
+#include "currentstacks.h"
 #include "messagepath.h"
 #include "engine-settings.h"
+#include "mainloop.h"
 #include "diagnostics.h"
 #include "callstack.h"
 #include "exec.h"
@@ -41,6 +44,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "startup.h"
 #include "dispatch.h"
 #include "stacklst.h"
+#include "closedstacks.h"
 #include "stack.h"
 #include "debug.h"
 #include "card.h"
@@ -77,12 +81,6 @@ static void create_var(uint4 p_v)
 	MCVariable *tvar;
 	/* UNCHECKED */ MCVariable::ensureglobal(MCNAME("$#"), tvar);
 	tvar->setnvalue(p_v);
-}
-
-static Boolean byte_swapped()
-{
-	uint2 test = 1;
-	return *((uint1 *)&test);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -144,17 +142,14 @@ void X_get_startup_error(MCStringRef& r_reason, bool& r_is_told)
 	}
 
 	// Whoever failed has put why into the result, or has not
-	if (MCresult != nil)
+	MCExecContext ctxt(nil, nil, nil);
+	MCAutoValueRef t_result;
+	MCAutoStringRef t_reason;
+	if (MCScriptResultCopy(&t_result) && ctxt . ConvertToString(*t_result, &t_reason) &&
+	    !MCStringIsEmpty(*t_reason))
 	{
-		MCExecContext ctxt(nil, nil, nil);
-		MCAutoValueRef t_result;
-		MCAutoStringRef t_reason;
-		MCresult -> eval(ctxt, &t_result);
-		if (ctxt . ConvertToString(*t_result, &t_reason) && !MCStringIsEmpty(*t_reason))
-		{
-			r_reason = MCValueRetain(*t_reason);
-			return;
-		}
+		r_reason = MCValueRetain(*t_reason);
+		return;
 	}
 	r_reason = MCValueRetain(MCSTR("unknown reason"));
 }
@@ -174,9 +169,8 @@ bool X_init(const X_init_options& p_options)
 #ifdef _WINDOWS_DESKTOP
 	// MW-2011-07-26: Make sure errno pointer is initialized - this won't be
 	//   if the engine is running through the plugin.
-	extern int *g_mainthread_errno;
-	if (g_mainthread_errno == nil)
-		g_mainthread_errno = _errno();
+	if (!MCWindowsHasErrno())
+		MCWindowsUseErrnoOfThisThread();
 #endif
 
 	////
@@ -205,18 +199,12 @@ bool X_init(const X_init_options& p_options)
 	
 	////
 
-	MCswapbytes = byte_swapped();
-	MCtruemcstring = MCtruestring;
-	MCfalsemcstring = MCfalsestring;
-	MCnullmcstring = MCnullmcstring;
-
 #ifdef _WINDOWS_DESKTOP
 	// Make sure certain things are already created before MCS_init. This is
 	// required right now because the Windows MCS_init uses MCS_query_registry
 	// which needs these things.
-	MCperror = new (nothrow) MCError();
-	MCeerror = new (nothrow) MCError();
-	/* UNCHECKED */ MCVariable::create(MCresult);
+	/* UNCHECKED */ MCErrorsInitialize();
+	/* UNCHECKED */ MCScriptResultInitialize();
 #endif
 
 #ifdef _WINDOWS_DESKTOP
@@ -234,19 +222,11 @@ bool X_init(const X_init_options& p_options)
 #ifdef _WINDOWS_DESKTOP
 	// (X_open makes them anew. If it does not come to that, main looks for the
 	// result)
-	delete MCperror;
-	MCperror = nil;
-	delete MCeerror;
-	MCeerror = nil;
-	delete MCresult;
-	MCresult = nil;
+	MCErrorsFinalize();
+	MCScriptResultFinalize();
 #endif
 
-    // Create the basic locale and the system locale
-    if (!MCLocaleCreateWithName(MCSTR("en_US"), kMCBasicLocale))
-        return false;
-    kMCSystemLocale = MCS_getsystemlocale();
-    if (kMCSystemLocale == nil)
+    if (!MCStringsInitialize())
         return false;
 		
 	MCSCommandLineSetName (argv[0]);
@@ -350,7 +330,7 @@ bool X_init(const X_init_options& p_options)
 		}
 		
 		if (MCStringIsEqualToCString(argv[i], "-h", kMCCompareExact)
-			&& MCglobals == NULL)
+			&& MCGlobalVariablesGetNewest() == nil)
 		{
 			s_told_startup_error = "";
 			MCDiagnosticsWriteLine("LiveCode %@ Copyright 2003-2015 LiveCode Ltd\n\
@@ -398,12 +378,6 @@ bool X_init(const X_init_options& p_options)
 	return true;
 }
 
-// Respring support — function pointers set by respring.cpp in development
-// builds; shared by every desktop platform's X_main_loop.
-Boolean (*MCRespringIsPendingPtr)(void) = nil;
-Boolean (*MCRespringDoRespringPtr)(void) = nil;
-Boolean MCRespringInProgress = False;
-
 bool X_main_loop_iteration()
 {
     void *t_bottom;
@@ -412,14 +386,14 @@ bool X_main_loop_iteration()
 	////
 
 	// Respring support — don't quit when stacks are empty during respring
-	// (A stack that is minimized is in MCstacks like any other that is open.
+	// (A stack that is minimized is in the list of the open stacks like any other that is open.
 	// They were counted once more, and the count was wrong after a script had
 	// minimized or restored one: such an app never quit)
-	if (!MCscreen->hasmessages() && MCstacks->isempty() && MCsockets.GetCount() == 0 && !MCRespringInProgress)
+	if (!MCscreen->hasmessages() && MCOpenStacksGetCount() == 0 && MCsockets.GetCount() == 0 && !MCMainLoopIsInRespring())
 	{
 		// MW-2005-11-01: We want to keep the result here so we call with send=True
 		//   (the result is used by the development environment bootstrap code)
-		MCdefaultstackptr->getcard()->message(MCM_shut_down, (MCParameter *)NULL, True, True);
+		MCDefaultStackGet()->getcard()->message(MCM_shut_down, (MCParameter *)NULL, True, True);
 		MCEngineQuit();
 		return false;
 	}
@@ -428,19 +402,15 @@ bool X_main_loop_iteration()
 	// MW-2011-08-19: [[ Redraw ]] Make sure we flush any updates.
 	MCRedrawUpdateScreen();
 	MCEngineEndAbort();
-	if (MCtracedobject)
-	{
-		MCtracedobject->message(MCM_trace_done);
-		MCtracedobject = nil;
-	}
-    if (!MCtodestroy -> isempty())
+	MCDebugger::NoneRuns();
+    if (MCClosedStacksIsWaiting())
     {
-        MCtooltip -> cleartip();
-        MCtodestroy -> destroy();
+        MCTooltipClear();
+        MCClosedStacksDestroy();
     }
 	MCMessagePathClean();
 	MCscreen->siguser();
-	MCdefaultstackptr = MCstaticdefaultstackptr;
+	MCDefaultStackReset();
 	MCS_alarm(0.0);
     
     return true;

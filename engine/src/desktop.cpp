@@ -33,6 +33,9 @@
 #include "scriptpt.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "currentstacks.h"
+#include "lockmessages.h"
+#include "mainloop.h"
 #include "engine-settings.h"
 #include "inputstate.h"
 #include "dragdrop.h"
@@ -47,7 +50,6 @@
 #include "redraw.h"
 #include "player.h"
 #include "aclip.h"
-#include "stacklst.h"
 #include "clipboard.h"
 
 #include "desktop-dc.h"
@@ -57,35 +59,15 @@
 
 #if defined(FEATURE_PLATFORM_APPLICATION)
 
-// Respring support: defined in dskmain.cpp and set by respring.cpp in
-// development builds. The Windows and Linux main loops check it the same way.
-extern Boolean (*MCRespringIsPendingPtr)(void);
-extern Boolean (*MCRespringDoRespringPtr)(void);
-extern Boolean MCRespringInProgress;
-
-// Runs a pending respring; returns true if one ran
-static bool MCPlatformRunPendingRespring(void)
-{
-	if (MCRespringIsPendingPtr == nil || !MCRespringIsPendingPtr())
-		return false;
-
-	MCRespringInProgress = True;
-	MCRespringDoRespringPtr();
-	MCRespringInProgress = False;
-	MCEngineCancelQuit();
-	MCexitall = False;
-	return true;
-}
-
 void X_main_loop(void)
 {
 	// A pending respring runs first: OpenXTalk Lite's macOS respring quits, to
 	// unwind the handlers before it runs
 	for (;;)
 	{
-		if (MCPlatformRunPendingRespring())
+		if (MCMainLoopRunRespring())
 			continue;
-		if (MCEngineIsQuitting() && !MCRespringInProgress)
+		if (MCEngineIsQuitting() && !MCMainLoopIsInRespring())
 			break;
 		X_main_loop_iteration();
 	}
@@ -124,11 +106,11 @@ void MCPlatformHandleApplicationShutdown(int& r_exit_code)
 
 void MCPlatformHandleApplicationShutdownRequest(bool& r_terminate)
 {
-	switch(MCdefaultstackptr->getcard()->message(MCM_shut_down_request))
+	switch(MCDefaultStackGet()->getcard()->message(MCM_shut_down_request))
 	{
 		case ES_PASS:
 		case ES_NOT_HANDLED:
-			MCdefaultstackptr->getcard()->message(MCM_shut_down);
+			MCDefaultStackGet()->getcard()->message(MCM_shut_down);
 			MCEngineQuitAndExitHandlers();
 			r_terminate = true;
 			break;
@@ -140,28 +122,38 @@ void MCPlatformHandleApplicationShutdownRequest(bool& r_terminate)
 
 void MCPlatformHandleApplicationSuspend(void)
 {
+	// (The system can tell of these before there is a screen)
+	if (MCscreen != nil)
+		MCscreen -> hidebackdrop(true);
+
 	// FG-2014-09-22: [[ Bugfix 13480 ]] May have no default stack on startup
-    if (MCdefaultstackptr)
-        MCdefaultstackptr -> getcard() -> message(MCM_suspend);
+    if (MCDefaultStackGet() != nil)
+        MCDefaultStackGet() -> getcard() -> message(MCM_suspend);
 	MCUIDC::setapplicationisactive(false);
+	// (Controls have other colours when the application is not the one in front)
+	MCRedrawDirtyScreen();
 }
 
 void MCPlatformHandleApplicationResume(void)
 {
+	if (MCscreen != nil)
+		MCscreen -> hidebackdrop(false);
+
 	// FG-2014-09-22: [[ Bugfix 13480 ]] May have no default stack on startup
     MCUIDC::setapplicationisactive(true);
-    if (MCdefaultstackptr)
-        MCdefaultstackptr -> getcard() -> message(MCM_resume);
+	MCRedrawDirtyScreen();
+    if (MCDefaultStackGet() != nil)
+        MCDefaultStackGet() -> getcard() -> message(MCM_resume);
 }
 
 void MCPlatformHandleApplicationRun(bool& r_continue)
 {
-	if (!MCPlatformRunPendingRespring())
+	if (!MCMainLoopRunRespring())
 	{
 		X_main_loop_iteration();
 		// OpenXTalk Lite's macOS respring quits to unwind the handlers: run it
 		// now rather than end
-		MCPlatformRunPendingRespring();
+		MCMainLoopRunRespring();
 	}
     r_continue = !MCEngineIsQuitting();
 }
@@ -178,22 +170,10 @@ void MCPlatformHandleSystemAppearanceChanged(void)
 	//-- tperry 11th October 2025
 	// Redraw all stacks to reflect new appearance colors
 	// (Colors are now applied at render time in MCObject::getforecolor)
-	MCStacknode *t_node = MCstacks->topnode();
-	if (t_node != nil)
-	{
-		MCStacknode *t_start = t_node;
-		do
-		{
-			MCStack *t_stack = t_node->getstack();
-			if (t_stack != NULL)
-				t_stack->dirtyall();
-			
-			t_node = t_node->next();
-		} while (t_node != nil && t_node != t_start);
-	}
+	MCRedrawDirtyScreen();
 	
 	// Also send the message so scripts can handle it if needed
-	MCscreen -> delaymessage(MCdefaultstackptr -> getcurcard(), MCM_system_appearance_changed);
+	MCscreen -> delaymessage(MCDefaultStackGet() -> getcurcard(), MCM_system_appearance_changed);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -312,8 +292,6 @@ void MCPlatformHandleViewFocusSwitched(MCPlatformWindowRef p_window, uint32_t p_
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern Boolean tripleclick;
-
 void MCPlatformHandleMouseEnter(MCPlatformWindowRef p_window)
 {
 	MCStack *t_stack;
@@ -378,6 +356,8 @@ void MCPlatformHandleMouseMove(MCPlatformWindowRef p_window, MCPoint p_location)
 		
         //MCLog("MouseMove(%p, %d, %d)", t_target, t_mouseloc . x, t_mouseloc . y);
 		
+		// (a handler can delete what gets the event)
+		MCObjectKeeper t_keeper(t_target);
 		t_target -> mfocus(t_mouseloc . x, t_mouseloc . y);		
 	}
 }
@@ -408,8 +388,9 @@ void MCPlatformHandleMouseDown(MCPlatformWindowRef p_window, uint32_t p_button, 
 		
 		MCObject *t_target;
 		t_target = t_menu != nil ? t_menu : MCInputGetClickStack();
+		MCObjectKeeper t_keeper(t_target);
 		
-		tripleclick = p_count == 2;
+		MCInputSetTripleClick(p_count == 2);
 		
         //MCLog("MouseDown(%p, %d, %d)", t_target, p_button, p_count);
 		
@@ -458,6 +439,7 @@ void MCPlatformHandleMouseUp(MCPlatformWindowRef p_window, uint32_t p_button, ui
         
 		MCObject *t_target;
 		t_target = t_menu != nil ? t_menu : MCInputGetClickStack();
+		MCObjectKeeper t_keeper(t_target);
 		
         //MCLog("MouseUp(%p, %d, %d)", t_target, p_button, p_count);
 		
@@ -491,7 +473,7 @@ void MCPlatformHandleMouseRelease(MCPlatformWindowRef p_window, uint32_t p_butto
 	
 	if (MCInputGetMouseStack() == t_stack || t_menu != nil)
 	{
-		tripleclick = False;
+		MCInputSetTripleClick(false);
 		
 		MCInputRemoveButtons(1 << p_button);
 		
@@ -516,16 +498,15 @@ void MCPlatformHandleMouseRelease(MCPlatformWindowRef p_window, uint32_t p_butto
 		
 		MCObject *t_target;
 		t_target = t_menu != nil ? t_menu : MCInputGetClickStack();
+		MCObjectKeeper t_keeper(t_target);
 		
         // MW-2014-06-11: [[ Bug 12339 ]] Only send a mouseRelease message if this wasn't the result of a popup menu.
         if (!p_was_menu)
             t_target -> mup(p_button + 1, true);
         else
         {
-            bool old_lock = MClockmessages;
-            MClockmessages = true;
+            MCMessagesLocked t_locked;
             t_target -> mup(p_button + 1, true);
-            MClockmessages = old_lock;
         }
         
         //MCLog("MouseRelease(%p, %d)", t_target, p_button);
@@ -711,22 +692,5 @@ void MCPlatformHandlePlayerBufferUpdated(MCPlatformPlayerRef p_player)
 #endif // FEATURE_PLATFORM_PLAYER
 
 ////////////////////////////////////////////////////////////////////////////////
-
-#if defined(FEATURE_PLATFORM_AUDIO)
-
-void MCPlatformHandleSoundFinished(MCPlatformSoundRef p_sound)
-{
-    MCAudioClip *t_clip = MCAudioClip::getplaying();
-    if (t_clip != nil)
-    {
-        MCscreen -> addtimer(t_clip, MCM_internal, 0);
-        // PM-2014-12-09: [[ Bug 14176 ]] Release and nullify the sound once it is done
-        t_clip->stop(True);
-        // PM-2014-12-22: [[ Bug 14269 ]] It plays no more, to prevent looping when play audioclip is followed by wait until the sound is done
-        MCAudioClip::setplaying(nil);
-    }
-}
-
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -1,0 +1,2086 @@
+/* Copyright (C) 2003-2015 LiveCode Ltd.
+
+This file is part of LiveCode.
+
+LiveCode is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License v3 as published by the Free
+Software Foundation.
+
+LiveCode is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
+
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
+// How the text of a field is drawn: the field itself, its lines from the first that
+// can be seen, the parts of a line, what is selected or found in it, and the
+// insertion point.
+
+#include "prefix.h"
+
+#include "globdefs.h"
+#include "filedefs.h"
+#include "objdefs.h"
+#include "parsedef.h"
+#include "mcio.h"
+
+#include "scrolbar.h"
+#include "scrollmessages.h"
+#include "field.h"
+#include "paragraf.h"
+#include "line.h"
+#include "segment.h"
+#include "MCBlock.h"
+#include "util.h"
+#include "font.h"
+#include "mctheme.h"
+#include "context.h"
+#include "interface-settings.h"
+#include "globals.h"
+
+#include <utility>
+
+////////////////////////////////////////////////////////////////////////////////
+
+// MW-2011-09-06: [[ Redraw ]] Added 'sprite' option - if true, ink and opacity are not set.
+void MCField::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p_sprite)
+{
+	MCRectangle dirty;
+	dirty = p_dirty;
+
+	if (!p_isolated)
+	{
+		// MW-2011-09-06: [[ Redraw ]] If rendering as a sprite, don't change opacity or ink.
+		if (!p_sprite)
+		{
+			dc -> setopacity(blendlevel * 255 / 100);
+			dc -> setfunction(ink);
+		}
+
+		// MW-2009-06-10: [[ Bitmap Effects ]]
+		if (m_bitmap_effects == NULL)
+			dc -> begin(false);
+		else
+		{
+			if (!dc -> begin_with_effects(m_bitmap_effects, MCU_reduce_rect(rect, -gettransient())))
+				return;
+			dirty = dc -> getclip();
+		}
+	}
+
+	if ((state & CS_SIZE || state & CS_MOVE) && flags & F_SCROLLBAR)
+		setsbrects();
+
+    // MM-2014-08-11: [[ Bug 13149 ]] Make sure only the first thread calls do_recompute.
+    if (m_recompute)
+    {
+        // MM-2014-08-05: [[ Bug 13012 ]] Put locks around recompute to prevent threading issues.
+        if (m_recompute)
+        {
+            if (state & CS_SIZE)
+            {
+                resetparagraphs();
+                do_recompute(true);
+            }
+            else if (state & CS_SELECTED && (texty != 0 || textx != 0))
+            {
+                resetparagraphs();
+                do_recompute(false);
+            }
+            m_recompute = false;
+        }
+    }
+
+	MCRectangle frect = getfrect();
+	
+	dc->save();
+	dc->cliprect(dirty);
+	
+	MCRectangle trect = frect;
+	if (flags & F_SHOW_BORDER && borderwidth)
+	{
+		trect = MCU_reduce_rect(trect, -borderwidth);
+		int2 offset = MCThemeGetLook() == LF_MOTIF ? 0 : -1;
+		if (flags & F_HSCROLLBAR && trect.height > scrollbarwidth)
+#if defined(_MACOSX) /* OXT-TOM: macOS */
+			trect.height += scrollbarwidth + offset;
+		// tperry 17-1-2026: Only expand border for scrollbar area when scrollbar is visible
+		if (flags & F_VSCROLLBAR && trect.width > scrollbarwidth && !vscrollbar->issbdisabled())
+#else /* OXT-TOM: Windows */
+			trect.height += scrollbarwidth + offset;
+		if (flags & F_VSCROLLBAR && trect.width > scrollbarwidth)
+#endif /* OXT-TOM */
+			trect.width += scrollbarwidth + offset;
+		if (flags & F_3D)
+		{
+			if (MCThemeGetCurrent()  && borderwidth == DEFAULT_BORDER && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TEXTFIELD_FRAME))
+			{
+				MCWidgetInfo winfo;
+				// OXT-Beyond: a frame that is a line with round corners, as
+				// GTK 3's, does not reach the inside, which drawrect fills from
+				// 3 pixels in: the card showed through between them. So all
+				// that is inside the line is filled here first. (The themes
+				// of Windows and macOS have this type too, and no such gap.)
+				if (flags & F_OPAQUE && IsNativeGTK() && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TEXTFIELD_FILL))
+				{
+					winfo.type = WTHEME_TYPE_TEXTFIELD_FILL;
+					getwidgetthemeinfo(winfo);
+					setfillforeground(dc);
+					MCThemeGetCurrent()->drawwidget(dc, winfo, trect);
+				}
+				winfo.type = WTHEME_TYPE_TEXTFIELD_FRAME;
+				if (MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_LISTBOX_FRAME)
+				        && flags & F_LIST_BEHAVIOR)
+					winfo.type = WTHEME_TYPE_LISTBOX_FRAME;
+				getwidgetthemeinfo(winfo);
+				MCThemeGetCurrent()->drawwidget(dc, winfo, trect);
+			}
+			else
+				draw3d(dc, trect, ETCH_SUNKEN, borderwidth);
+		}
+		else
+			drawborder(dc, trect, borderwidth);
+	}
+	
+	dc->restore();
+
+	// MW-2009-06-14: If the field is opaque, then render the contents with that
+	//   marked.
+	bool t_was_opaque = false;
+	if (getflag(F_OPAQUE))
+		t_was_opaque = dc -> changeopaque(true);
+	drawrect(dc, dirty);
+	if (getflag(F_OPAQUE))
+		dc -> changeopaque(t_was_opaque);
+
+	frect = getfrect();
+	if (flags & F_SHADOW)
+	{
+		drawshadow(dc, rect, shadowoffset);
+	}
+
+	if (state & CS_KFOCUSED && borderwidth != 0
+	        && !(extraflags & EF_NO_FOCUS_BORDER) &&
+	        !(MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEGTK) )
+		drawfocus(dc, p_dirty);
+
+	if (!p_isolated)
+	{
+		dc -> end();
+	}
+}
+
+void MCField::layer_redrawrect(const MCRectangle& m_dirty_rect)
+{
+    // If the parent of this field is a button, this is the entry field for
+    // a combo-box. In that case, the text is vertically centred(-ish)
+    // within the field so the y offsets we calculate here are wrong.
+    // Calculating the correct position is fairly complicated so the simpler
+    // solution is to just invalidate the whole field in that case.
+    //
+    // This doesn't make much of a difference performance-wise; the number
+    // of pixels to be rasterised is higher but only by 3 or 4 rows in most
+    // cases.
+    if (getparent()->gettype() != CT_BUTTON)
+        MCControl::layer_redrawrect(m_dirty_rect);
+    else
+        MCControl::layer_redrawrect(rect);
+}
+
+// OXT-Beyond: what lines show can be a little above or below their place, and
+//   what the lines beside them show can be in it. Only the place itself was
+//   drawn anew, so after an edit a line could be cut off, or the edge of a box
+//   style could be missing, until the field was drawn whole (inherited from
+//   LiveCode). In a long text the place was also put into an MCRectangle,
+//   which it does not fit when it begins or ends far out of view.
+void MCField::layer_redrawlines(int32_t p_top, int32_t p_height)
+{
+    MCRectangle t_rect;
+    t_rect = getshownrect();
+
+    // (The text of a combo box is not where its lines are, see above.)
+    if (getparent()->gettype() != CT_BUTTON)
+    {
+        int32_t t_above, t_below;
+        gettextoverhang(t_above, t_below);
+
+        int32_t t_top, t_bottom;
+        t_top = MCMax(p_top - t_above, (int32_t)t_rect . y);
+        t_bottom = MCMin(p_top + p_height + t_below, t_rect . y + t_rect . height);
+        if (t_top >= t_bottom)
+            return;
+
+        t_rect . y = t_top;
+        t_rect . height = t_bottom - t_top;
+    }
+
+    layer_redrawrect(t_rect);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+void MCField::removecursor()
+{
+	// MW-2006-07-05: [[ Bug 4840 ]] Previous this wouldn't do anything if 'locktext' were true
+	//   this meant that the cursor wouldn't be removed correctly when the property changed.
+	if (!opened)
+		return;
+	if (cursorfield == this && (cursoron || flags & F_LIST_BEHAVIOR))
+	{
+		cursoron = False;
+		cursorfield = NULL;
+		// MW-2011-08-18: [[ Layers ]] Invalidate the cursor rect.
+		layer_redrawrect(cursorrectp);
+        layer_redrawrect(cursorrects);
+	}
+}
+
+void MCField::drawcursor(MCContext *p_context, const MCRectangle &dirty)
+{
+	setforeground(p_context, DI_FORE, False);
+	if (flags & F_LIST_BEHAVIOR)
+	{
+		// MW-2012-01-27: [[ Bug 9511 ]] Make sure we don't render the win95-esque focus
+		//   border in native GTK mode.
+		// OXT-Beyond: only the primary rect. A list field's cursor is not split
+		//   (replacecursor sets cursorrectp alone), so cursorrects, which all
+		//   fields share, held the lower half of the last text caret of any
+		//   field, and a focused list field on Windows drew it as a stray line
+		//   at that place in its own window (in Preferences' list of panes).
+		if (!focusedparagraph->IsEmpty() && !IsMacLF() && !IsNativeGTK() && !getstate(CS_MENUFIELD))
+		{
+			if (MCThemeGetLook() == LF_WIN95)
+			{
+				p_context->setforeground(p_context->getwhite());
+				p_context->setbackground(p_context->getblack());
+				p_context->setfillstyle(FillSolid, nil, 0, 0);
+				p_context->setlineatts(0, LineDoubleDash, CapButt, JoinBevel);
+				p_context->setdashes(0, dotlist, 2);
+				p_context->setfunction(GXxor);
+				p_context->drawrect(cursorrectp);
+				p_context->setfunction(GXcopy);
+				p_context->setlineatts(0, LineSolid, CapButt, JoinBevel);
+			}
+			else
+            {
+				p_context->drawrect(cursorrectp);
+            }
+		}
+	}
+	else
+	{
+		// MW-2013-08-07: [[ Bug 10840 ]] If the background is opaque then use XOR otherwise
+		//   just black (XORing against transparent has no effect).
+		bool t_is_opaque;
+		t_is_opaque = p_context -> changeopaque(true);
+		p_context -> changeopaque(t_is_opaque);
+		
+		if (!t_is_opaque)
+			p_context -> setforeground(p_context -> getblack());
+		else
+		{
+			// MW-2012-08-06: Use XOR to render the caret so it remains visible regardless
+			//   of background color (apart from 128,128,128!).
+			p_context->setforeground(p_context->getwhite());
+            
+            /* The XOR blend is no longer supported, fortunately exlusion
+             * (and difference) are the same as XOR when the source is white or
+             * black. */
+			p_context->setfunction(GXblendExclusion);
+			
+			// MW-2012-09-19: [[ Bug 10393 ]] Draw the caret inside a layer to ensure the XOR
+			//   ink works correctly.
+			p_context->begin(false);
+		}
+		
+        // MW-2014-04-10: [[ Bug 12020 ]] Make sure we use a linesize of 1 rather than 0 (hairline)
+        //   to ensure caret is not too thin on retina displays.
+        p_context->setlineatts(1, LineSolid, CapButt, JoinBevel);
+		p_context->drawline(cursorrectp.x, cursorrectp.y, cursorrectp.x, cursorrectp.y + cursorrectp.height - 1);
+		// OXT-Beyond: (the lower half can be out of view, positioncursor)
+		if (cursorrects.width != 0)
+			p_context->drawline(cursorrects.x, cursorrects.y, cursorrects.x, cursorrects.y + cursorrects.height - 1);
+        p_context->setlineatts(0, LineSolid, CapButt, JoinBevel);
+		
+		if (t_is_opaque)
+		{
+			p_context->end();
+		
+			p_context->setfunction(GXcopy);
+		}
+	}
+}
+
+void MCField::replacecursor(Boolean force, Boolean goal)
+{
+	MCScrollMessagesWait t_wait;
+
+	if (!opened)
+		return;
+
+	MCRectangle drectp, drects;
+    // AL-2014-03-21: [[ Bug 11963 ]] If the field has list behavior, don't split
+    //  the cursor rect.
+    if (flags & F_LIST_BEHAVIOR)
+	{
+		drectp = focusedparagraph->getcursorrect(-1, fixedheight, true);
+		positioncursor(force, goal, drectp, focusedy, true);
+		return;
+	}
+    
+	if (composing && composelength)
+	{
+		findex_t compsi, compei;
+		compsi = composeoffset + composecursorindex;
+		compei = composeoffset + composelength;
+		indextoparagraph(paragraphs,compsi,compei);
+		// MW-2012-01-25: [[ ParaStyles ]] Request the cursor-rect of the line
+		//   not including any space above/below.
+		drectp = focusedparagraph->getcursorrect(compsi, fixedheight, false, kMCParagraphCursorTypePrimary);
+        drects = focusedparagraph->getcursorrect(compsi, fixedheight, false, kMCParagraphCursorTypeSecondary);
+	}
+	else
+	{
+		// MW-2012-01-25: [[ ParaStyles ]] Request the cursor-rect of the line
+		//   not including any space above/below.
+		drectp = focusedparagraph->getcursorrect(-1, fixedheight, false, kMCParagraphCursorTypePrimary);
+        drects = focusedparagraph->getcursorrect(-1, fixedheight, false, kMCParagraphCursorTypeSecondary);
+	}
+	positioncursor(force, goal, drects, focusedy, false);
+    positioncursor(force, goal, drectp, focusedy, true);
+}
+
+void MCField::adjustpixmapoffset(MCContext *dc, uint2 index, int4 dy)
+{
+	uint2 i;
+	if (!getpindex(index, i))
+		return;
+	
+	uint2 t_current_style;
+	MCPatternRef t_current_pixmap;
+	int2 t_current_x;
+	int2 t_current_y;
+	dc -> getfillstyle(t_current_style, t_current_pixmap, t_current_x, t_current_y);
+	
+	// IM-2014-05-13: [[ HiResPatterns ]] Update to use pattern geometry function
+	uint32_t t_width, t_height;
+	if (!MCPatternGetGeometry(t_current_pixmap, t_width, t_height))
+		return;
+
+	int4 t_offset_x, t_offset_y;
+	t_offset_x = t_current_x - textx;
+	t_offset_y = t_current_y - texty + dy;
+    
+    // Ensure the offsets are in the 16-bit signed int range.
+    t_offset_y = MCSgn(t_offset_y) * (MCAbs(t_offset_y) % t_height);
+    t_offset_x = MCSgn(t_offset_x) * (MCAbs(t_offset_x) % t_width);
+    
+	dc -> setfillstyle(t_current_style, t_current_pixmap, t_offset_x, t_offset_y);
+}
+
+void MCField::setfillforeground(MCDC *dc)
+{
+	setforeground(dc, DI_BACK, False, flags & F_SHOW_BORDER && (!(flags & F_F_AUTO_ARM) || MCThemeGetLook() == LF_WIN95));
+
+	// MW-2012-09-04: [[ Bug 9759 ]] Make sure any pattern is offset correctly.
+	adjustpixmapoffset(dc, DI_BACK);
+}
+
+void MCField::drawrect(MCDC *dc, const MCRectangle &dirty)
+{
+	MCRectangle frect = getfrect();
+	MCRectangle trect = MCU_intersect_rect(getshownrect(), dirty);
+	MCRectangle grect = frect;
+	MCRectangle textrect = frect;
+	if (trect.width != 0 && trect.height != 0)
+	{
+		dc->save();
+		dc->cliprect(trect);
+		
+		// MW-2008-07-23: [[ Bug ]] Previously the background wouldn't be repainted if
+		//   linkstart != NULL and this was the field containing it. This caused redraw
+		//   oddness on Windows, so have removed the clause.
+		if (flags & F_OPAQUE)
+		{
+			// MW-2010-07-20: Under GTK, field borders are actually 3 pixels, not 2. So
+			//   here we take this into account by only filling from an extra pixel in.
+			// (OXT-Beyond: but not those that the theme does not draw. They keep
+			// theirs with GTK 2, whose look is as it was.)
+			MCRectangle t_fill_rect;
+			if (getflag(F_SHOW_BORDER) && borderwidth == DEFAULT_BORDER && IsNativeGTK() &&
+			    (getflag(F_3D) || !MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TEXTFIELD_FILL)))
+				t_fill_rect = MCU_intersect_rect(MCU_reduce_rect(frect, 1), dirty);
+			else
+				t_fill_rect = trect;
+
+			setfillforeground(dc);
+			dc->fillrect(t_fill_rect);
+		}
+
+		// Reduce the textrect by horizontal margins.
+		textrect.x += leftmargin;
+		if (textrect.width > leftmargin + rightmargin)
+			textrect.width -= leftmargin + rightmargin;
+		else
+			textrect.width = 0;
+
+		// Draw the leader lines (if required).
+		trect = MCU_intersect_rect(trect, textrect);
+		if (flags & F_FIXED_HEIGHT && (flags & F_SHOW_LINES || state & CS_SIZE))
+		{
+			dc->setforeground(dc->getblack());
+			dc->setlineatts(1, LineOnOffDash, CapButt, JoinBevel);
+			dc->setdashes(0, dotlist, 2);
+			
+			int2 x, y;
+			x = textrect . x - 2 - textx;
+			y = cury + frect.y + fixeda - TEXT_Y_OFFSET;
+			while(y <= trect.y + trect.height)
+			{
+				if (y >= trect.y)
+					dc -> drawline(x, y, x + MCU_max(textrect . width + 4, textwidth), y);
+				y += fixedheight;
+			}
+			
+			dc -> setlineatts(0, LineSolid, CapButt, JoinBevel);
+		}
+
+		uint2 fontstyle;
+		fontstyle = gettextstyle();
+		
+		setforeground(dc, DI_FORE, False);
+
+		// Compute the find range.
+		MCParagraph *foundpgptr = NULL;
+		findex_t fstart = 0;
+		findex_t fend = 0;
+		if (foundlength != 0)
+		{
+			fstart = foundoffset;
+			fend = foundoffset + foundlength;
+			foundpgptr = indextoparagraph(paragraphs, fstart, fend);
+		}
+
+		// Compute the composition range.
+		MCParagraph *comppgptr = NULL;
+		findex_t compstart,compend;
+		compstart = compend = 0;
+		if (composelength)
+		{
+			compstart = composeoffset;
+			compend = composeoffset+composelength;
+			comppgptr = indextoparagraph(paragraphs, compstart, compend);
+		}
+
+		// MW-2012-01-10: [[ Field Metrics ]] Compute the top-left of the current
+		//   paragraph content in card co-ords.
+		int32_t x, y;
+		MCParagraph *pgptr;
+		pgptr = curparagraph;
+		x = getcontentx();
+		y = cury + getcontenty();
+
+		// MW-2012-01-25: [[ FieldMetrics ]] Compute the layout width.
+		int32_t t_layout_width;
+		t_layout_width = getlayoutwidth();
+
+		// MW-2012-01-25: [[ FieldMetrics ]] Compute the selection offset / width.
+		uint2 sx, swidth;
+		if (getflag(F_LIST_BEHAVIOR))
+			sx = frect . x, swidth = frect . width;
+		else
+			sx = x, swidth = t_layout_width;
+
+		uint2 a = 0;
+		uint2 d = 0;
+		if (flags & F_FIXED_HEIGHT)
+		{
+			a = fixeda;
+			d = fixedd;
+		}
+
+        // Calculate the total heights of all paragraphs for vertical centring
+        // purposes (this is currently only for combo box entry fields)
+        if (parent && parent->gettype() == CT_BUTTON)
+        {
+            coord_t t_totalpgheight;
+            t_totalpgheight = 0.0f;
+            MCParagraph* t_pg = pgptr;
+            do
+            {
+                t_totalpgheight += pgptr->getheight(fixedheight);
+                t_pg = t_pg->next();
+            }
+            while (t_pg != paragraphs);
+            
+            // Single-line fields look better when centred slightly differently
+            bool t_single_line;
+            t_single_line = paragraphs->next() == paragraphs && t_pg->getlines()->next() == t_pg->getlines();
+            if (t_single_line)
+            {
+                t_totalpgheight -= paragraphs->getlines()->GetLeading();
+            }
+            
+            // Adjust the drawing y coordinate to account for centring
+            if (t_totalpgheight < getfheight())
+            {
+                // Amount of unused space in the field
+                coord_t t_spare;
+                t_spare = getfheight() - t_totalpgheight;
+
+                if (t_single_line)
+                    y += t_spare/2 + (paragraphs->getlines()->GetAscent() - paragraphs->getlines()->GetDescent())/4;
+                else
+                    y += t_spare/2;
+            }
+        }
+        
+		// OXT-Beyond: what a line shows can be a little above or below its place
+		//   (gettextoverhang). When only a part of the field is drawn anew, that
+		//   part gets the same as when all of it is: from every paragraph that
+		//   has its place in the field, also what is there of those beside it.
+		//   And the grids below the text begin where it ends, not where the
+		//   part does. The lines of vGrid are from the top of the field when
+		//   the text leaves some of it free, so they were drawn across the
+		//   paragraphs that have tabs of their own, wherever text was edited.
+		int32_t t_above, t_below;
+		gettextoverhang(t_above, t_below);
+		int32_t t_field_bottom;
+		t_field_bottom = textrect.y + textrect.height;
+
+		int32_t pgheight;
+		do
+		{
+            pgheight = pgptr->getheight(fixedheight);
+			
+			// MW-2012-03-15: [[ Bug 10069 ]] A paragraph might render a grid line above or below
+			//   so make sure we render paragraphs above and below the apparant limits.
+			if (y + pgheight >= textrect.y && y <= t_field_bottom &&
+			    y + pgheight + t_below >= trect.y && y - t_above <= trect.y + trect.height)
+			{
+				pgptr->draw(dc, x, y, a, d,
+				            pgptr == foundpgptr ? fstart : 0,
+				            pgptr == foundpgptr ? fend : 0,
+				            pgptr == comppgptr ? compstart : 0,
+				            pgptr == comppgptr ? compend : 0,
+				            pgptr == comppgptr ? composeconvertingsi : 0,
+				            pgptr == comppgptr ? composeconvertingei : 0,
+				            t_layout_width, pgheight, sx, swidth,
+							fontstyle);
+			}
+			y += pgheight;
+			pgptr = pgptr->next();
+		}
+		while (y < t_field_bottom && pgptr != paragraphs);
+
+		// MW-2012-03-15: [[ Bug 10069 ]] If we have hGrid set on the field, then render grid lines
+		//   to fill the rest of the field using the last pgheight we had.
+		if (getflag(F_HGRID))
+		{
+			setforeground(dc, DI_BORDER, False);
+			
+            // SN-2014-09-10: [[ Bug 13374 ]] If the last line is hidden, the we take the field's lineheight.
+            // OXT-Beyond: (that is 0 when the lines have no fixed height, and then this went on
+            //   for ever: the height that they have by the field's font, in its place)
+            if (pgheight == 0)
+                pgheight = fixedheight != 0 ? fixedheight : MCU_max(gettextheight(), 1);
+            
+            int32_t cy;
+            cy = y + pgheight;
+            while(cy < grect . y + grect . height)
+            {
+                if (y >= grect . y)
+                    dc -> drawline(grect . x, cy, grect . x + grect . width, cy);
+                cy += pgheight;
+            }
+		}
+		
+		// MW-2012-03-15: [[ Bug 10069 ]] If we have vGrid set on the field, then render grid lines
+		//   using field tabStops in bottom part of field.
+		if (getflag(F_VGRID) && y < grect . y + grect . height)
+		{
+			uint2 *t;
+			uint2 nt;
+			Boolean fixed;
+			gettabs(t, nt, fixed);
+			
+			setforeground(dc, DI_BORDER, False);
+			
+			// MW-2012-03-19: [[ Bug 10069 ]] Replicate the exact same calculation as at paragraph
+			//   level, otherwise a strange 'shift' occurs.
+			int32_t t_delta;
+			t_delta = getcontentx() - 1;
+			
+			uint2 ct = 0;
+			int4 t_x;
+			t_x = t_delta + t[0];
+            
+			while (t_x <= grect.x + grect.width)
+			{
+				// MW-2012-05-03: [[ Bug 10200 ]] If set at the field level, the vGrid should start
+				//   just inside the border for backwards compatibility.
+				if (t_x >= grect.x)
+					dc->drawline(t_x, grect.y, t_x, grect.y + grect.height);
+
+				if (ct < nt - 1)
+					t_x = t_delta + t[++ct];
+				else if (nt == 1)
+					t_x += t[0];
+				else
+					t_x += t[nt - 1] - t[nt - 2];
+				
+				// MW-2012-03-19: [[ FixedTable ]] If we have reached the final tab in fixed
+				//   table mode, we are done.
+				// PM-2014-04-08: [[ Bug 12146 ]] Setting tabstops to 2 equal numbers and then
+                //  turning VGrid on, hangs LC, because this while loop ran forever
+                // MW-2015-05-28: [[ Bug 12341 ]] Only stop rendering lines if in 'fixed width table'
+                //   mode - indicated by the last two tabstops being the same.
+                if (nt >= 2 && t[nt - 1] == t[nt - 2] && ct == nt - 1)
+                    break;
+			}
+		}
+
+		if (cursoron && cursorfield == this)
+			drawcursor(dc, dirty);
+
+		dc->restore();
+	}
+	
+	trect = MCU_intersect_rect(rect, dirty);
+	if (flags & F_HSCROLLBAR)
+	{
+		MCRectangle hrect = MCU_intersect_rect(hscrollbar->getrect(), trect);
+		if (hrect.width != 0 && hrect.height != 0)
+		{
+			dc->save();
+			dc->cliprect(hrect);
+			
+			// MW-2011-09-06: [[ Redraw ]] Render the scrollbar normally (not as a sprite).
+			hscrollbar->draw(dc, hrect, false, false);
+			
+			dc->restore();
+		}
+#if defined(_MACOSX) /* OXT-TOM: macOS */
+	}
+	// tperry 17-1-2026: Only draw scrollbar if it's not disabled (track visible)
+	if (flags & F_VSCROLLBAR && !vscrollbar->issbdisabled())
+#else /* OXT-TOM: Windows */
+	}
+	if (flags & F_VSCROLLBAR)
+#endif /* OXT-TOM */
+	{
+		MCRectangle vrect = MCU_intersect_rect(vscrollbar->getrect(), trect);
+		if (vrect.width != 0 && vrect.height != 0)
+		{
+			dc->save();
+			dc->cliprect(vrect);
+			
+			// MW-2011-09-06: [[ Redraw ]] Render the scrollbar normally (not as a sprite).
+			vscrollbar->draw(dc, vrect, false, false);
+			
+			dc->restore();
+		}
+	}
+}
+
+void MCField::draw3dhilite(MCDC *dc, const MCRectangle &trect)
+{
+	if (flags & F_3D_HILITE)
+	{
+		draw3d(dc, trect, ETCH_RAISED, borderwidth);
+		parent->setforeground(dc, DI_FORE, False);
+	}
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+// MW-2008-04-02: [[ Bug 6259 ]] Make sure front and back hilites are only
+//   drawn if appropriate.
+void MCParagraph::fillselect(MCDC *dc, MCLine *lptr, int2 x, int2 y, uint2 height, int2 sx, uint2 swidth)
+{
+	findex_t i, l;
+	lptr->GetRange(i, l);
+	if ((state & PS_FRONT && lptr == lines)
+	        || (state & PS_BACK && lptr == lines->prev())
+	        || (endindex >= i && startindex < i + l))
+	{
+        MCRectangle srect;
+        
+        bool t_show_front;
+		t_show_front = (state & PS_FRONT) != 0 && (parent -> getflag(F_LIST_BEHAVIOR) || this != parent -> getparagraphs() || lptr != lines);
+
+		bool t_show_back;
+		t_show_back = (state & PS_BACK) != 0 && (parent -> getflag(F_LIST_BEHAVIOR) || this != parent -> getparagraphs() -> prev() || lptr != lines -> prev());
+
+        bool t_show_all;
+        t_show_all = t_show_front && t_show_back;
+        
+        // Do some adjustment of the start/end indices for block drawing purposes
+        // (This is needed so that we have valid indices when highlighting comboboxes)
+        findex_t startindex_draw, endindex_draw;
+        startindex_draw = t_show_front ? i : startindex;
+        endindex_draw = t_show_back ? i + l : endindex;
+		
+		// MW-2012-03-19: [[ Bug 10069 ]] The padding to use vertically depends on
+		//   the vgrid property and such.
+		int32_t t_padding;
+		t_padding = getvpadding();
+		
+		// MW-2012-03-16: [[ Bug ]] Make sure padding is taken into account for
+		//   the first and last lines in a paragraph.
+		if (lptr == lines)
+		{
+			y -= t_padding;
+			height += t_padding;
+		}
+		
+		if (lptr == lines -> prev())
+			height += t_padding;
+
+		srect.y = y;
+		srect.height = height;
+
+		// MW-2012-09-04: [[ Bug 9759 ]] Adjust any pattern origin to scroll with text.
+		parent->setforeground(dc, DI_HILITE, False, True);
+		// MW-2012-11-22: [[ Bug 9759 ]] In listBehavior fields make hilite pattern origin
+		//   top left of line.
+		parent->adjustpixmapoffset(dc, DI_HILITE, parent -> getflag(F_LIST_BEHAVIOR) ? y + parent -> gettexty() - parent -> getcontenty() - TEXT_Y_OFFSET : 0);
+
+		// MW-2012-01-08: [[ Paragraph Spacing ]] If we are the first line and
+		//   the 'front' selection is being shown, then render the hilite over
+		//   the space above the paragraph.
+		if (t_show_front && lptr == lines)
+		{
+			// MW-2012-03-16: [[ Bug ]] The topmargin includes padding, which we
+			//   don't want.
+			int32_t t_space_height;
+			t_space_height = computetopmargin() - t_padding;
+
+			MCRectangle t_rect;
+			MCU_set_rect(t_rect, sx, y - t_space_height, swidth, t_space_height);
+			dc -> fillrect(t_rect);
+		}
+        
+        // MW-2012-03-15: [[ Bug ]] If we have an implicit grid line, then don't fill over it!
+		if (computetopborder() == 0 && gethgrid())
+		{
+			srect . y += 1;
+			srect . height -= 1;
+		}
+        
+        // Iterate over the blocks in the line
+        MCBlock *firstblock, *lastblock;
+        lptr->getblocks(firstblock, lastblock);
+        MCBlock *bptr = firstblock;
+        MCSegment *sgptr = segments;
+        
+        // AL-2014-08-13: [[ Bug 13108 ]] Use left and right of segments for boundaries of fill rect if necessary
+        bool t_segment_front, t_segment_back, t_whole_segment;
+        
+        do
+        {
+            t_segment_front = false;
+            t_segment_back = false;
+            t_whole_segment = false;
+            
+            // Is part of this block selected?
+            findex_t bi, bl;
+            bptr->GetRange(bi, bl);
+            
+            // AL-2014-07-29: [[ Bug 12951 ]] Selection rect should include whitespace between tabbed cells
+            // If this is the first block of a segment, check if the selection covers the front of the segment.
+            // SN-2014-08-22: [[ Bug 13249 ]] startindex and endindex are not set when hiliting the whole line of a field.
+            if (bptr == sgptr -> GetFirstBlock() && endindex > bi && (startindex < bi || (t_show_front && (startindex == bi || startindex == INT32_MAX))))
+            {
+                t_segment_front = true;
+                findex_t ei, el;
+                MCBlock *t_seg_last = sgptr -> GetLastBlock();
+                t_seg_last -> GetRange(ei, el);
+                
+                if (endindex > ei + el || (t_show_back && endindex == bi + bl))
+                    t_whole_segment = true;
+            }
+            
+            // If this is the last block of a segment, check if the selection covers the back of the segment.
+            // SN-2014-08-22: [[ Bug 13249 ]] startindex and endindex are not set when hiliting the whole line of a field.
+            if (!t_whole_segment && bptr == sgptr -> GetLastBlock() && startindex < bi + bl &&
+                ((sgptr -> next() != segments && endindex > bi + bl) || (t_show_back && (endindex == bi + bl || endindex == INT32_MAX))))
+                t_segment_back = true;
+
+             // If selection covers the whole segment, we can fill it and skip to the first block of the next segment.           
+            if (t_whole_segment)
+            {
+                srect . x  = x + sgptr -> GetLeft();
+                srect . width = sgptr -> GetWidth();
+                dc->fillrect(srect);
+                
+                bptr = sgptr -> GetLastBlock();
+            }
+            else if (t_show_all || (startindex <= bi + bl && endindex >= bi))
+            {
+                findex_t si, ei;
+                if (startindex_draw > bi)
+                    si = startindex_draw;
+                else
+                    si = bi;
+                if (endindex_draw < bi + bl)
+                    ei = endindex_draw;
+                else
+                    ei = bi + bl;
+                
+                // Get the X coordinates for the selection
+                coord_t bix, bex;
+                // SN-2014-08-14: [[ Bug 13106 ]] GetCursorX includes the cell padding, which we don't want
+                bix = bptr->GetCursorX(si) - sgptr -> GetPadding();
+                bex = bptr->GetCursorX(ei) - sgptr -> GetPadding();
+                
+                // AL-2014-07-17: [[ Bug 12823 ]] Include segment offset in the block coordinate calculation
+                // Re-ordering will be required if the block is RTL
+                if (bix > bex)
+                {
+                    coord_t t_temp;
+                    t_temp = bix;
+                    bix  = bex;
+                    bex = t_temp;
+                }
+                
+                coord_t temp_x,temp_width;
+
+                if (t_segment_front)
+                    temp_x = x + sgptr -> GetLeft();
+                else
+                    temp_x = x + sgptr -> GetLeftEdge() + bix;
+                
+                // AL-2014-07-29: [[ Bug 12951 ]] If selection traverses a segment boundary, include the boundary in the fill rect.
+                
+                srect.x = MCClamp(temp_x, INT16_MIN, INT16_MAX);
+                
+                if (t_segment_back)
+                    temp_width = x + sgptr -> GetRight() - srect . x;
+                else
+                    temp_width = x + sgptr -> GetLeftEdge() + bex - srect . x;
+                
+                srect.width = MCClamp(temp_width, INT16_MIN, INT16_MAX);
+                
+                // Draw this block
+                dc->fillrect(srect);
+            }
+            
+            // AL-2014-03-28: [[ Bug 11960 ]] Break out of the loop if we have dealt with the last block
+            //  in this line, otherwise GetCursorX will not be happy with the index passed to it.
+            if (bptr == lastblock)
+                break;
+            
+            bptr = bptr->next();
+            
+            // AL-2014-07-17: [[ Bug 12823 ]] Block origin is relative to the segment, so keep track
+            //  of the current segment to get correct selection coordinates.
+            // Advance to the next segment, if necessary
+            if (sgptr->next()->GetFirstBlock() == bptr)
+                sgptr = sgptr->next();
+        }
+        while (bptr != firstblock);
+        
+        // Draw the left-hand side, if required
+        if (t_show_front || startindex < i)
+        {
+            // AL-2014-07-30: [[ Bug 12924 ]] Get first visual block in the line for front selection fill
+            MCBlock *t_first_visual = lptr -> GetFirstSegment() -> GetFirstVisualBlock();
+            
+            srect.x = sx;
+            // AL-2014-07-17: [[ Bug 12951 ]] Include segment offset in the block coordinate calculation
+            srect.width = x + lptr -> GetFirstSegment() -> GetLeftEdge() + t_first_visual->getorigin() - sx;
+            dc->fillrect(srect);
+        }
+        
+        // Draw the right-hand side, if required
+        if (t_show_back || endindex > i + l)
+        {
+            // AL-2014-07-17: [[ Bug 12951 ]] Include segment offset in the block coordinate calculation
+            // SN-2014-09-11: [[ Bug 13407 ]] Include the part not drawn in case of text overflow
+            srect.x = x + lptr -> GetLastSegment() -> GetRightEdge();
+            srect.width = swidth - (srect.x - sx);
+            dc->fillrect(srect);
+        }
+        
+
+		//dc->fillrect(srect);
+
+		// MW-2012-01-08: [[ Paragraph Spacing ]] If we are the last line and
+		//   the 'back' selection is being shown, then render the hilite over
+		//   the space above the paragraph.
+		if (t_show_back && lptr -> next() == lines)
+		{
+			// MW-2012-03-16: [[ Bug ]] The bottommargin includes padding, which
+			//   we don't want.
+			int32_t t_space_height;
+			t_space_height = computebottommargin() - t_padding;
+
+			MCRectangle t_rect;
+			MCU_set_rect(t_rect, sx, y + height, swidth, t_space_height);
+			dc -> fillrect(t_rect);
+		}
+		parent->setforeground(dc, DI_FORE, False, True);
+		parent->draw3dhilite(dc, srect);
+	}
+}
+
+//draw box around found text
+void MCParagraph::drawcomposition(MCDC *dc, MCLine *lptr, int2 x, int2 y, uint2 height, findex_t compstart, findex_t compend, findex_t compconvstart, findex_t compconvend)
+{
+	findex_t i, l;
+	lptr->GetRange(i, l);
+	if (compstart >= i || compend >= i)
+	{
+		MCRectangle srect;
+		srect.x = x;
+		srect.y = y;
+		srect.height = height;
+		if (compstart > i)
+			srect.x += lptr->GetCursorXPrimary(compstart, moving_forward);
+		if (compend > i + l)
+			srect.width = lptr->getwidth() - (srect.x - x);
+		else
+			srect.width = x + lptr->GetCursorXPrimary(compend, moving_forward) - srect.x;
+
+		// OXT-Beyond: the same for text that goes from right to left as in drawfound.
+		coord_t t_left, t_right;
+		if (lptr->GetRightToLeftExtents(compstart, compend, t_left, t_right))
+		{
+			srect.x = x + t_left;
+			srect.width = t_right - t_left;
+		}
+		dc->setforeground(dc->getgray());
+		dc->drawline(srect.x, srect.y + srect.height - 1, srect.x + srect.width,
+		             srect.y + srect.height - 1);
+		dc->setforeground(dc->getblack());
+		dc->setlineatts(2, LineSolid, CapButt, JoinBevel);
+		if (compconvstart != compconvend)
+		{
+			compconvstart += compstart;
+			compconvend += compstart;
+			srect.x = x;
+			srect.y = y;
+			srect.height = height;
+			if (compconvstart > i)
+				srect.x += lptr->GetCursorXPrimary(compconvstart, moving_forward);
+			if (compconvend > i + l)
+				srect.width = lptr->getwidth() - (srect.x - x);
+			else
+				srect.width = x + lptr->GetCursorXPrimary(compconvend, moving_forward) - srect.x;
+			if (lptr->GetRightToLeftExtents(compconvstart, compconvend, t_left, t_right))
+			{
+				srect.x = x + t_left;
+				srect.width = t_right - t_left;
+			}
+
+			dc->drawline(srect.x, srect.y + srect.height - 1, srect.x + srect.width,
+			             srect.y + srect.height - 1);
+		}
+		else
+			if (IsMacLFAM())
+				dc->drawline(srect.x, srect.y + srect.height - 1, srect.x + srect.width,
+				             srect.y + srect.height - 1);
+		dc->setlineatts(0, LineSolid, CapButt, JoinBevel);
+		parent->setforeground(dc, DI_FORE, False, True);
+	}
+}
+
+// MW-2007-07-05: [[ Bug 110 ]] - Make sure the find box is continued over multiple lines
+void MCParagraph::drawfound(MCDC *dc, MCLine *lptr, int2 x, int2 y, uint2 height, findex_t fstart, findex_t fend)
+{
+	findex_t i, l;
+	lptr->GetRange(i, l);
+	if (fstart < i + l && fend > i)
+	{
+		MCRectangle srect;
+		srect.x = x;
+		srect.y = y;
+		srect.height = height;
+
+		bool t_has_start;
+		t_has_start = fstart >= i;
+		if (fstart > i)
+			srect.x += lptr->GetCursorXPrimary(fstart, moving_forward);
+
+		bool t_has_end;
+		t_has_end = fend <= i + l;
+		if (fend > i + l)
+			srect.width = lptr->getwidth() - (srect.x - x);
+		else
+			srect.width = x + lptr->GetCursorXPrimary(fend, moving_forward) - srect.x;
+
+		// OXT-Beyond: where the letters go from right to left, the end is to the left of
+		//   the start. The box went from there to the right edge of the field (inherited
+		//   from LiveCode).
+		coord_t t_left, t_right;
+		if (lptr->GetRightToLeftExtents(fstart, fend, t_left, t_right))
+		{
+			srect.x = x + t_left;
+			srect.width = t_right - t_left;
+
+			// Where the text goes on in another line, the box is open on that side.
+			if (getbasetextdirection() == kMCTextDirectionRTL)
+				std::swap(t_has_start, t_has_end);
+		}
+
+		parent->setforeground(dc, DI_FORE, False, True);
+		if (t_has_start && t_has_end)
+			dc->drawrect(srect);
+		else
+		{
+			dc ->drawline(srect . x, srect . y, srect . x + srect . width - 1, srect . y);
+			dc ->drawline(srect . x, srect . y + srect . height - 1, srect . x + srect . width - 1, srect . y + srect . height - 1);
+			if (t_has_start)
+				dc -> drawline(srect . x, srect . y, srect . x, srect . y + srect . height - 1);
+			if (t_has_end)
+				dc -> drawline(srect . x + srect . width - 1, srect . y, srect . x + srect . width - 1, srect . y + srect . height - 1);
+		}
+	}
+}
+
+//draw text of paragraph
+// OXT-Beyond: the paragraph's own backgroundColor, when it has one
+bool MCParagraph::getownbackcolor(MCColor &r_color) const
+{
+	if (attrs == nil || (attrs -> flags & PA_HAS_BACKGROUND_COLOR) == 0)
+		return false;
+	MCColorSetPixel(r_color, attrs -> background_color);
+	return true;
+}
+
+void MCParagraph::draw(MCDC *dc, int2 x, int2 y, uint2 fixeda,
+                       uint2 fixedd, findex_t fstart, findex_t fend, findex_t compstart,
+                       findex_t compend, findex_t compconvstart, findex_t compconvend,
+                       uint2 textwidth, uint2 pgheight, uint2 sx, uint2 swidth, uint2 pstyle)
+{
+	if (lines == NULL)
+		return;
+		
+	// MW-2012-03-05: [[ HiddenText ]] If the paragraph is not visible, then don't draw
+	//   anything.
+	if (gethidden())
+		return;
+
+	MCRectangle t_clip;
+	t_clip = dc -> getclip();
+	
+	dc->save();
+
+	coord_t ascent, descent, leading, linespace;
+	ascent = fixeda;
+	descent = fixedd;
+    leading = 0;
+
+	// MW-2012-03-16: [[ Bug 10001 ]] Compute the paragraph offset (from leftmargin) and minimal width.
+	int32_t t_paragraph_offset, t_paragraph_width;
+	computeparaoffsetandwidth(t_paragraph_offset, t_paragraph_width);
+
+	// MW-2012-03-15: [[ Bug 10001 ]] Compute the selection offset and width. Notice that
+	//   the width is at least the textwidth.
+	int32_t t_select_x, t_select_width;
+	t_select_x = x;
+	t_select_width = MCMax(t_paragraph_width, textwidth);
+
+	// If the field is in listbehavior mode the selection fill also covers the left and
+	// right margins.
+	if (parent -> getflag(F_LIST_BEHAVIOR))
+	{
+		t_select_x -= parent -> getleftmargin() + DEFAULT_BORDER - parent -> getborderwidth();
+		t_select_width += parent -> getleftmargin() + parent -> getrightmargin() + 2 * DEFAULT_BORDER - 2 * parent -> getborderwidth();
+	}
+
+	// MW-2012-01-25: [[ ParaStyles ]] Compute the inner and outer rects of the
+	//   paragraph.
+	MCRectangle t_outer_rect(kMCEmptyRectangle);
+	MCRectangle t_inner_rect(kMCEmptyRectangle);
+	computerects(x, y, textwidth, t_paragraph_width, pgheight, t_outer_rect, t_inner_rect); 
+
+	// MW-2012-02-09: [[ ParaStyles ]] Compute the inner rect excluding padding (for
+	//   border and background rendering).
+	// MW-2012-03-19: [[ Bug 10069 ]] Make sure the appropriate h/v padding is used to
+	//   adjust the rect.
+	MCRectangle t_inner_border_rect;
+	t_inner_border_rect . x = t_inner_rect . x - gethpadding();
+	t_inner_border_rect . width = t_inner_rect . width + 2 * gethpadding();
+	t_inner_border_rect . y = t_inner_rect . y - getvpadding();
+	t_inner_border_rect . height = t_inner_rect . height + 2 * getvpadding();
+
+	// MW-2012-02-10: [[ FixedTable ]] Adjust the rects to take into account any
+	//   fixed width table mode.
+	adjustrectsfortable(t_inner_border_rect, t_outer_rect);
+
+	// MW-2012-01-25: [[ ParaStyles ]] If the paragraph has a background color
+	//   then fill it in.
+	// OXT-Beyond: its words are on that colour until its lines are drawn
+	//   (MCField::setwordsback, getlegacywords)
+	MCColor t_words_back;
+	const MCColor *t_old_words_back = nil;
+	bool t_has_words_back = false;
+	if (attrs != nil && (attrs -> flags & PA_HAS_BACKGROUND_COLOR) != 0)
+	{
+		MCColor t_color;
+		MCColorSetPixel(t_color, attrs -> background_color);
+		dc -> setforeground(t_color);
+		dc -> fillrect(t_inner_border_rect);
+		t_words_back = t_color;
+		t_old_words_back = parent -> setwordsback(&t_words_back);
+		t_has_words_back = true;
+		parent->setforeground(dc, DI_FORE, False, True);
+	}
+
+	// Compute the top of the first line.
+	int32_t t_current_y;
+	t_current_y = t_inner_rect . y;
+
+	findex_t si, ei;
+	getselectionindex(si, ei);
+
+	// OXT-Beyond: the lines that are drawn are those that have their place in
+	//   the field, and show something in the part of it that is drawn anew
+	//   (MCField::drawrect). The first and the last line also show the
+	//   selection in the space around the paragraph.
+	MCRectangle t_field_rect;
+	t_field_rect = parent -> getfrect();
+	int32_t t_above, t_below;
+	parent -> gettextoverhang(t_above, t_below);
+
+	MCLine *lptr;
+	lptr = lines;
+	do
+	{
+		if (fixeda == 0)
+		{
+			ascent = lptr -> GetAscent();
+			descent = lptr -> GetDescent();
+            leading = lptr -> GetLeading();
+		}
+        
+        linespace = ascent + descent + leading;
+
+		int32_t t_shown_top, t_shown_bottom;
+		t_shown_top = t_current_y - t_above - (lptr == lines ? computetopmargin() : 0);
+		t_shown_bottom = t_current_y + ceilf(linespace) + t_below + (lptr -> next() == lines ? computebottommargin() : 0);
+
+		if (t_current_y < t_field_rect . y + t_field_rect . height && t_current_y + ascent + descent > t_field_rect . y &&
+		    t_shown_top < t_clip . y + t_clip . height && t_shown_bottom > t_clip . y)
+		{
+			int32_t t_current_x;
+			t_current_x = t_inner_rect . x + computelineinneroffset(t_inner_rect . width, lptr);
+
+			if (startindex != endindex || state & PS_FRONT || state & PS_BACK)
+				fillselect(dc, lptr, t_current_x, t_current_y, ceilf(linespace), t_select_x, t_select_width);
+
+			uint32_t t_list_style;
+			t_list_style = getliststyle();
+			if (t_list_style != kMCParagraphListStyleNone && t_list_style != kMCParagraphListStyleSkip && lptr == lines)
+			{
+				char t_index_buffer[PG_MAX_INDEX_SIZE];
+				const char *t_string;
+				uint32_t t_string_length;
+				bool t_is_unicode;
+				if (t_list_style < kMCParagraphListStyleNumeric)
+				{
+					switch(t_list_style)
+					{
+					case kMCParagraphListStyleDisc:
+						t_string = (const char *)L"\u2022";
+						break;
+					case kMCParagraphListStyleCircle:
+						t_string = (const char *)L"\u25E6";
+						break;
+					case kMCParagraphListStyleSquare:
+						t_string = (const char *)L"\u25AA";
+						break;
+					}
+					// OXT-Beyond: one character. This was 2, its bytes, from
+					// when drawtext took bytes: the zero that ends the string
+					// was drawn too, and Windows could not print a PDF of it.
+					t_string_length = 1;
+					t_is_unicode = true;
+				}
+				else
+				{
+					computeliststyleindex(parent -> getparagraphs() -> prev(), t_index_buffer, t_string, t_string_length);
+					t_is_unicode = false;
+				}
+
+				// MW-2012-02-06: [[ Bug ]] If the front part of the paragraph is selected,
+				//   then make sure we change color to background, draw text, then reset to
+				//   foreground.
+				if ((state & PS_FRONT) != 0 && this != parent -> getparagraphs())
+				{
+					// MW-2012-03-07: [[ Bug 10059 ]] Set the text color appropriately for the
+					//   list labels.
+					if (IsMacLF() && !parent->isautoarm())
+					{
+						MCPatternRef t_pattern;
+						int2 t_x, t_y;
+						MCColor fc, hc;
+						// (as MCBlock::draw)
+						if (parent->getforecolor(DI_FORE, False, True, fc, t_pattern, t_x, t_y, dc -> gettype(), parent) &&
+						    parent->getforecolor(DI_HILITE, False, True, hc, t_pattern, t_x, t_y, dc -> gettype(), parent) &&
+						    MCColorGetPixel(hc) == MCColorGetPixel(fc))
+							parent->setforeground(dc, DI_BACK, False, True);
+					}
+					else
+						parent->setforeground(dc, DI_BACK, False, True);
+				}
+                
+                MCAutoStringRef t_stringref;
+                if (t_is_unicode)
+                    /* UNCHECKED */ MCStringCreateWithChars((const unichar_t*)t_string, t_string_length, &t_stringref);
+                else
+                    /* UNCHECKED */ MCStringCreateWithNativeChars((const char_t*)t_string, t_string_length, &t_stringref);
+                
+                dc -> drawtext(t_current_x - getlistlabelwidth(), ceilf(t_current_y + ascent - 1), *t_stringref, parent->getfontref(), false);
+                
+				if ((state & PS_FRONT) != 0 && this != parent -> getparagraphs())
+					parent -> setforeground(dc, DI_FORE, False, True);
+			}
+
+			// OXT-Beyond: a line above or below the part that is drawn is drawn for
+			//   the ends of its letters. On a page, its links would be places to
+			//   click where nobody sees them.
+			bool t_links;
+			t_links = t_current_y < t_clip . y + t_clip . height && t_current_y + ascent + descent > t_clip . y;
+
+			lptr->draw(dc, t_current_x, ceilf(t_current_y + ascent - 1), si, ei, *m_text, pstyle, t_links);
+			if (fstart != fend)
+				drawfound(dc, lptr, t_current_x, t_current_y, ceilf(linespace), fstart, fend);
+			if (compstart != compend)
+				drawcomposition(dc, lptr, t_current_x, t_current_y, ceilf(linespace), compstart, compend, compconvstart, compconvend);
+		}
+
+		t_current_y += ceilf(linespace);
+
+		lptr = lptr->next();
+	}
+	while (lptr != lines);
+
+	dc->restore();
+
+	if (t_has_words_back)
+		parent -> setwordsback(t_old_words_back);
+	
+	// MW-2012-01-08: [[ Paragraph Border ]] Render the paragraph's border (if
+	//   any).
+	if (!MCU_equal_rect(t_inner_border_rect, t_outer_rect) || gethgrid() || getvgrid())
+	{
+		if (attrs != nil && (attrs -> flags & PA_HAS_BORDER_COLOR) != 0)
+		{
+			MCColor t_color;
+			MCColorSetPixel(t_color, attrs -> border_color);
+			dc -> setforeground(t_color);
+		}
+		else
+		{
+			// MW-2012-09-04: [[ Bug 9759 ]] Adjust any pattern origin to scroll with text.
+			parent->setforeground(dc, DI_BORDER, False, True);
+			parent->adjustpixmapoffset(dc, DI_BORDER);
+		}
+
+		// MW-2012-03-15: [[ Bug 10069 ]] If we have no border, and hgrid is set on the parent but not
+		//   this paragraph we are in compatibility mode. This means:
+		//     1) No top line is rendered.
+		//     2) The hgrid lines extend full width of field.
+		bool t_compat_hgrid;
+		t_compat_hgrid = (attrs == nil || !(attrs -> flags & PA_HAS_HGRID)) && (parent -> getflags() & F_HGRID) != 0 && getborderwidth() == 0;
+
+		// Fill the top border - slightly complicated by the need to handle the
+		// implicit 'grid' case.
+		// MW-2012-03-15: [[ Bug 10069 ]] Skip rendering the top border if in hgrid compat mode.
+		if (!t_compat_hgrid)
+		{
+			if (!gethgrid() || !elidetopborder() || this == parent -> getparagraphs())
+				dc -> fillrect(MCU_make_rect(t_outer_rect . x, t_outer_rect . y, t_outer_rect . width, MCMax(gethgrid() ? 1 : 0, t_inner_border_rect . y - t_outer_rect . y)));
+			else
+			{
+				MCRectangle t_prev_inner(kMCEmptyRectangle);
+				MCRectangle t_prev_outer(kMCEmptyRectangle);
+				prev() -> computerects(x, y, textwidth, prev() -> getwidth(), pgheight, t_prev_outer, t_prev_inner);
+				
+				// MW-2012-02-10: [[ FixedTable ]] The adjustrects method uses both rects so make
+				//   sure we adjust the prev inner rect for padding.
+				// MW-2012-03-19: [[ Bug 10069 ]] Make sure the appropriate h/v padding is used to
+				//   adjust the rect.
+				// MW-2013-08-08: [[ Bug 10616 ]] Previously was making t_prev_inner equal to t_inner_rect
+				//   adjusted for padding, causing incorrect length of hline.
+				t_prev_inner . x = t_prev_inner . x - prev() -> gethpadding();
+				t_prev_inner . width = t_prev_inner . width + 2 * prev() -> gethpadding();
+				t_prev_inner . y = t_prev_inner . y - prev() -> getvpadding();
+				t_prev_inner . height = t_prev_inner . height + 2 * prev() -> getvpadding();
+				
+				// MW-2012-02-10: [[ FixedTable ]] Adjust the outer rect to take into account any
+				//   fixed width table mode.
+				prev() -> adjustrectsfortable(t_prev_inner, t_prev_outer);
+
+				int32_t t_left, t_right;
+				t_left = MCMin(t_outer_rect . x, t_prev_outer . x);
+				t_right = MCMax(t_outer_rect . x + t_outer_rect . width, t_prev_outer . x + t_prev_outer . width);
+				dc -> fillrect(MCU_make_rect(t_left, t_outer_rect . y, t_right - t_left, MCMax(1, t_inner_border_rect . y - t_outer_rect . y)));
+			}
+		}
+
+		// Fill the left border.
+		dc -> fillrect(MCU_make_rect(t_outer_rect . x, t_inner_border_rect . y, t_inner_border_rect . x - t_outer_rect . x, t_inner_border_rect . height));
+
+		// Fill the right border.
+		dc -> fillrect(MCU_make_rect(t_inner_border_rect . x + t_inner_border_rect . width, t_inner_border_rect . y, t_outer_rect . x + t_outer_rect . width - (t_inner_border_rect . x + t_inner_border_rect . width), t_inner_border_rect . height));
+		
+		// Fill the bottom border - slightly complicated by the need to handle the
+		// implicit 'grid' case.
+		// MW-2012-03-15: [[ Bug 10069 ]] If in hgrid compat mode, render a compatibility border.
+		if (!t_compat_hgrid)
+		{
+			int32_t t_bottom_border;
+			t_bottom_border = t_outer_rect . y + t_outer_rect . height - (t_inner_border_rect . y + t_inner_border_rect . height);
+			if (gethgrid() && t_bottom_border == 0 && !elidebottomborder())
+				t_bottom_border = 1;
+			dc -> fillrect(MCU_make_rect(t_outer_rect . x, t_inner_border_rect . y + t_inner_border_rect . height, t_outer_rect . width, t_bottom_border));
+		}
+		else
+			dc -> fillrect(MCU_make_rect(parent -> getrect() . x, t_inner_border_rect . y + t_inner_border_rect . height, parent -> getrect() . width, 1));
+		
+		// Render the cell boundaries (if vGrid set).
+		if (getvgrid())
+		{
+			uint2 *t;
+			uint2 nt;
+			Boolean fixed;
+			gettabs(t, nt, fixed);
+
+			// MW-2012-02-10: Compute the delta between tab and field offset.
+			int32_t t_delta;
+			t_delta = t_inner_border_rect . x + computelineinneroffset(t_inner_border_rect . width, lines) - 1;
+
+			// MW-2012-03-15: [[ Bug 10069 ]] Continue the vgrid lines all the way across.
+			int32_t t_limit;
+			t_limit = parent -> getrect() . x + parent -> getrect() . width;
+
+			uint2 ct = 0; 
+			int4 t_x = t[0] + t_delta;
+			while (t_x <= t_limit)
+			{
+				dc->drawline(t_x, t_inner_border_rect . y, t_x, t_inner_border_rect . y + t_inner_border_rect . height);
+				
+				if (ct < nt - 1)
+					t_x = t_delta + t[++ct];
+				else if (nt == 1)
+					t_x += t[0];
+				else
+					t_x += t[nt - 1] - t[nt - 2];
+
+				// MW-2012-02-10: [[ FixedTable ]] If we have reached the final tab in fixed
+				//   table mode, we are done.
+				// MW-2013-05-20: [[ Bug 10878 ]] Tweaked conditions to work for min two tabStops
+				//   rather than 3.
+                // MW-2015-05-28: [[ Bug 12341 ]] Only stop rendering lines if in 'fixed width table'
+                //   mode - indicated by the last two tabstops being the same.
+				if (nt >= 2 && t[nt - 1] == t[nt - 2] && ct == nt - 1)
+					break;
+			}
+		}
+
+		parent->setforeground(dc, DI_FORE, False, True);
+	}
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+void MCLine::draw(MCDC *dc, int2 x, int2 y, findex_t si, findex_t ei, MCStringRef p_string, uint2 pstyle, bool p_links)
+{
+	MCSegment *sgptr = firstsegment;
+    do
+    {
+        sgptr->Draw(dc, x, y, si, ei, p_string, pstyle, p_links);
+        sgptr = sgptr->next();
+    }
+    while (sgptr->prev() != lastsegment);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+void MCSegment::Draw(MCDC *dc, coord_t p_line_origin_x, int16_t p_line_origin_y, findex_t si, findex_t ei, MCStringRef p_text, uint16_t p_style, bool p_links)
+{
+    MCBlock *bptr = m_FirstBlock;
+    
+    uint32_t t_flags;
+    t_flags = 0;
+    
+    bool t_is_flagged;
+    t_is_flagged = false;
+    int32_t t_flagged_sx, t_flagged_ex;
+    t_flagged_sx = 0;
+    t_flagged_ex = 0;
+
+    // Calculate the coordinates for drawing the contents of the segment
+    coord_t x, y;
+    if (m_HAlign == kMCSegmentTextHAlignLeft)
+    {
+        // Left-hand edge of the cell
+        x = p_line_origin_x + m_LeftEdge;
+    }
+    else if (m_HAlign == kMCSegmentTextHAlignCenter)
+    {
+        // Centre of the cell minus half the length of the content
+        // SN-2014-08-14: [[ Bug 13106 ]] Update to GetInnerWidth
+        x = p_line_origin_x + m_LeftEdge + (GetInnerWidth() / 2) - (GetContentLength() / 2);
+    }
+    else if (m_HAlign == kMCSegmentTextHAlignRight)
+    {
+        // Right-hand edge of the cell
+        // SN-2014-08-14: [[ Bug 13106 ]] Update to GetInnerWidth
+        x = p_line_origin_x + m_LeftEdge + GetInnerWidth() - GetContentLength();
+    }
+    else    // m_HAlign == kMCSegmentTextHAlignJustify
+    {
+        MCUnreachableReturn();
+    }
+    
+    // TODO: vertical alignment
+    y = p_line_origin_y;
+    
+    do
+    {
+        // MW-2012-02-27: [[ Bug 2939 ]] We need to compute whether to render the left/right
+		//   edge of the box style. This is determined by whether the previous block has such
+		//   a style or not.
+		
+		// Fetch the style of this block.
+		uint2 t_this_style;
+		if (!bptr -> gettextstyle(t_this_style))
+			t_this_style = p_style;
+		
+		// Start off with 0 flags.
+		t_flags = 0;
+		
+		// If this block has a box style then we have something to do.
+		if ((t_this_style & (FA_BOX | FA_3D_BOX)) != 0)
+		{
+			// If we are not the first block, check the text style of the previous one.
+			// Otherwise we must render the left edge.
+			if (bptr != m_FirstBlock)
+			{
+				uint2 t_prev_style;
+				if (!bptr -> prev() -> gettextstyle(t_prev_style))
+					t_prev_style = p_style;
+				if ((t_this_style & FA_BOX) != 0 && (t_prev_style & FA_BOX) == 0)
+					t_flags |= DBF_DRAW_LEFT_EDGE;
+				else if ((t_this_style & FA_3D_BOX) != 0 && (t_prev_style & FA_3D_BOX) == 0)
+					t_flags |= DBF_DRAW_LEFT_EDGE;
+			}
+			else
+				t_flags |= DBF_DRAW_LEFT_EDGE;
+			
+			// If we are not the last block, check the text style of the next one.
+			// Otherwise we must render the right edge.
+			if (bptr != m_LastBlock)
+			{
+				uint2 t_next_style;
+				if (!bptr -> next() -> gettextstyle(t_next_style))
+					t_next_style = p_style;
+				if ((t_this_style & FA_BOX) != 0 && (t_next_style & FA_BOX) == 0)
+					t_flags |= DBF_DRAW_RIGHT_EDGE;
+				else if ((t_this_style & FA_3D_BOX) != 0 && (t_next_style & FA_3D_BOX) == 0)
+					t_flags |= DBF_DRAW_RIGHT_EDGE;
+			}
+			else
+				t_flags |= DBF_DRAW_RIGHT_EDGE;
+		}
+        
+		// Pass the computed flags to the block to draw.
+        // SN-2014-08-13: [[ Bug 13016 ]] Added a parameter for the left of the cell
+		bptr->draw(dc, x + bptr->getorigin(), p_line_origin_x + m_LeftEdge, p_line_origin_x + m_RightEdge, y, si, ei, p_text, p_style, t_flags, p_links);
+
+		coord_t twidth;
+		twidth = bptr->getwidth(dc);
+		
+		if (bptr -> getflagged())
+		{
+			// AL-2014-09-01: [[ Bug 13311 ]] Take block origin into account when drawing flagged range
+			if (!t_is_flagged)
+			{
+				t_is_flagged = true;
+				t_flagged_sx = floorf(x + bptr -> getorigin());
+			}
+			t_flagged_ex = ceilf(x + bptr -> getorigin() + twidth);
+		}
+		
+		if (t_is_flagged && (!bptr -> getflagged() || bptr == m_LastBlock))
+		{
+			static uint1 s_dashes[2] = {3, 2};
+			MCColor t_color;
+			t_color . red = 255 << 8;
+			t_color . green = 0 << 8;
+			t_color . blue = 0 << 8;
+			dc -> setforeground(t_color);
+			dc -> setquality(QUALITY_SMOOTH);
+			dc -> setlineatts(2, LineOnOffDash, CapButt, JoinRound);
+			dc -> setdashes(0, s_dashes, 2);
+			dc -> drawline(t_flagged_sx, y + 1, t_flagged_ex, y + 1);
+			dc -> setlineatts(0, LineSolid, CapButt, JoinBevel);
+			dc -> setquality(QUALITY_DEFAULT);
+			t_is_flagged = false;
+			m_Parent->getparent()->getparent()->setforeground(dc, DI_FORE, False, True);
+		}
+        
+        bptr = bptr->next();
+    }
+    while (bptr->prev() != m_LastBlock);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+static MCRectangle
+MCBlockMakeRectangle(double x, double y,
+                     double width, double height)
+{
+	MCRectangle p_result;
+	p_result.x = int2(x);
+	p_result.y = int2(y);
+	p_result.width = uint2(width);
+	p_result.height = uint2(height);
+	return p_result;
+}
+
+// SN-2014-08-13: [[ Bug 13016 ]] Added a parameter for the left of the cell
+void MCBlock::drawstring(MCDC *dc, coord_t x, coord_t p_cell_left, coord_t p_cell_right, int2 y, findex_t start, findex_t length, Boolean image, uint32_t style)
+{
+	// MW-2012-02-16: [[ FontRefs ]] Fetch the font metrics we need to draw.
+	coord_t t_ascent, t_descent, t_leading, t_xheight;
+	t_ascent = MCFontGetAscent(m_font);
+	t_descent = MCFontGetDescent(m_font);
+    t_leading = MCFontGetLeading(m_font);
+    t_xheight = MCFontGetXHeight(m_font);
+    
+    // Width for strike-through/underline lines. Factor is arbitrary...
+    coord_t t_strikewidth;
+    t_strikewidth = ceilf(MCFontGetAscent(m_font)/16);
+	
+	// MW-2012-01-25: [[ ParaStyles ]] Fetch the vGrid setting from the owning paragraph.
+	if (parent -> getvgrid())
+	{
+        MCRectangle t_cell_clip;
+        t_cell_clip = dc->getclip();
+        dc -> save();
+
+		findex_t t_index;
+		t_index = start;
+		while(t_index < start + length)
+		{
+			uindex_t t_next_tab;
+            // FG-2014-04-30: [[ TabAlignments ]] Blocks no longer contain tabs
+			/*if (MCStringFirstIndexOfChar(parent->GetInternalStringRef(), '\t', t_index, kMCStringOptionCompareExact, t_next_tab))
+            {
+                if (t_next_tab >= m_index + m_size)
+					t_next_tab = -1;
+            }
+			else*/
+				t_next_tab = UINDEX_MAX;
+
+			findex_t t_next_index;
+			if (t_next_tab == UINDEX_MAX)
+				t_next_index = start + length;
+			else
+				t_next_index = t_next_tab;
+
+			//int2 t_tab_width;
+			//t_tab_width = 64; //gettabwidth(0, t_index);
+
+			// MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
+            // FG-2014-07-16: [[ Bug 12539 ]] Make sure not to draw tab characters
+			coord_t t_width;
+			MCRange t_range;
+			t_range = MCRangeMakeMinMax(t_index, t_next_index);
+            if (length > 0 && parent->GetCodepointAtIndex(t_next_index - 1) == '\t')
+                t_range.length--;
+            t_width = MCFontMeasureTextSubstringFloat(m_font, parent->GetInternalStringRef(), t_range, parent -> getparent() -> getstack() -> getdevicetransform());
+
+			// MW-2012-02-09: [[ ParaStyles ]] Compute the cell clip, taking into account padding.
+            // SN-2014-08-14: [[ Bug 13106 ]] Fix for the cell clipping and update to GetInnerWidth
+            // SN-2015-09-07: [[ Bug 15273 ]] We clip from the origin of the block
+            t_cell_clip . x = p_cell_left + origin - 1;
+            // AL-2014-07-29: [[ Bug 12952 ]] Clip to segment boundaries
+			t_cell_clip . width = MCU_max(segment -> GetInnerWidth() - origin, 0.0f);
+
+            dc -> cliprect(t_cell_clip);
+            dc -> drawtext_substring(x, y, parent->GetInternalStringRef(), t_range, m_font, image == True, kMCDrawTextBreak, is_rtl() ? kMCDrawTextDirectionRTL : kMCDrawTextDirectionLTR);
+
+			// Only draw the various boxes/lines if there is any content.
+			if (t_next_index - t_index > 0)
+			{
+				if ((style & FA_UNDERLINE) != 0)
+                {
+                    MCRectangle t_underlinerect;
+                    t_underlinerect = MCU_make_rect(x, y + t_strikewidth, t_width, t_strikewidth);
+                    dc -> fillrect(t_underlinerect);
+                }
+				if ((style & FA_STRIKEOUT) != 0)
+                {
+                    MCRectangle t_strikerect;
+                    t_strikerect = MCU_make_rect(x, y - (t_xheight / 2) - (t_strikewidth / 2), t_width, t_strikewidth);
+                    dc -> fillrect(t_strikerect);
+                }
+				if ((style & FA_BOX) != 0)
+				{
+					// MW-2012-09-04: [[ Bug 9759 ]] Adjust any pattern origin to scroll with text.
+					parent -> getparent() -> setforeground(dc, DI_BORDER, False, True);
+					parent -> getparent() -> adjustpixmapoffset(dc, DI_BORDER);
+					MCRectangle trect = MCBlockMakeRectangle(x - 1, y - t_ascent, t_width + 3, t_ascent + t_descent);
+					dc->drawrect(trect);
+					parent -> getparent() -> setforeground(dc, DI_FORE, False, True);
+				}
+				else if ((style & FA_3D_BOX) != 0)
+				{
+					MCRectangle trect = MCBlockMakeRectangle(x - 1, y - t_ascent, t_width + 2, t_ascent + t_descent);
+					parent -> getparent() -> draw3d(dc, trect, ETCH_RAISED, 1);
+					parent -> getparent() -> setforeground(dc, DI_FORE, False, True);
+				}
+			}
+
+			x += t_width;
+
+			if (t_next_tab != UINDEX_MAX)
+			{
+				x = p_cell_right;
+				t_next_index = parent->IncrementIndex(t_next_index);
+			}
+
+            t_index = t_next_index;
+		}
+
+        dc -> restore();
+	}
+	else
+	{
+		findex_t sptr;
+		findex_t size;
+		sptr = start;
+		size = length;
+		
+		// MW-2012-02-21: [[ LineBreak ]] Trim the block slightly if there is an explicit line break
+		//   at the end of the block.
+		// MW-2013-02-12: [[ Bug 10662 ]] Make sure we take into account unicode chars.
+		if (size > 0 && parent->TextIsLineBreak(parent->GetCodepointAtIndex(sptr + size - 1)))
+			size -= 1;
+		
+		// If we need an underline/strikeout then compute the start and width.
+		int32_t t_line_width, t_line_x;
+		t_line_width = 0;
+		t_line_x = x;
+		if ((style & (FA_UNDERLINE | FA_STRIKEOUT)) != 0)
+			t_line_width = getsubwidth(dc, 0, start, size);
+		
+        // FG-2014-04-30: [[ TabAlignments ]] Blocks no longer contain tabs
+		/*if (flags & F_HAS_TAB)
+		{
+			uindex_t eptr;
+			while (MCStringFirstIndexOfChar(parent->GetInternalStringRef(), '\t', sptr, kMCStringOptionCompareExact, eptr))
+			{
+				// If beyond this block, ignore
+				findex_t l = eptr - sptr;
+				if (l >= size)
+                    break;
+
+                // MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
+                coord_t twidth;
+				MCRange t_range;
+				t_range = MCRangeMake(sptr, l);
+                twidth = MCFontMeasureTextSubstringFloat(m_font, parent->GetInternalStringRef(), t_range, parent -> getparent() -> getstack() -> getdevicetransform());
+				twidth += gettabwidth(cx + twidth, eptr);
+
+                dc -> drawtext_substring(x, y, parent->GetInternalStringRef(), t_range, m_font, image == True, kMCDrawTextBreak, is_rtl() ? kMCDrawTextDirectionRTL : kMCDrawTextDirectionLTR);
+
+				cx += twidth;
+				x += twidth;
+// FRAGILE ???
+                // Adjust for the tab character.
+                eptr = parent->IncrementIndex(eptr);
+                findex_t sl = eptr - sptr;
+
+                sptr += sl;
+                size -= sl;
+
+                // Adjust for the tab character.
+//				l = parent->IncrementIndex(eptr);
+
+//				sptr = l;
+//                size = length - l;
+			}
+		}*/
+
+        // FG-2014-07-16: [[ Bug 12539 ]] Make sure not to draw tab characters
+        MCRange t_range;
+        t_range = MCRangeMake(sptr, size);
+        if (size > 0 && parent->GetCodepointAtIndex(sptr + size - 1) == '\t')
+            t_range.length--;
+        dc -> drawtext_substring(x, y, parent->GetInternalStringRef(), t_range, m_font, image == True, kMCDrawTextBreak, is_rtl() ? kMCDrawTextDirectionRTL : kMCDrawTextDirectionLTR);
+
+		// Apply strike/underline.
+		if ((style & FA_UNDERLINE) != 0)
+        {
+            MCRectangle t_underlinerect;
+            t_underlinerect = MCU_make_rect(t_line_x, y + t_strikewidth, t_line_width, t_strikewidth);
+            dc -> fillrect(t_underlinerect);
+        }
+		if ((style & FA_STRIKEOUT) != 0)
+        {
+            MCRectangle t_strikerect;
+            t_strikerect = MCU_make_rect(t_line_x, y - (t_xheight / 2) - (t_strikewidth / 2), t_line_width, t_strikewidth);
+            dc -> fillrect(t_strikerect);
+        }
+	}
+}
+
+
+// SN-2014-08-13: [[ Bug 13016 ]] Added a parameter for the left of the cell
+void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t si, findex_t ei, MCStringRef p_string, uint2 pstyle, uint32_t p_border_flags, bool p_links)
+{
+	if (flags & F_HAS_SHIFT)
+		y += atts->shift;
+
+	if (flags & F_HAS_IMAGE && atts->image != NULL)
+	{
+		// store coordinates away so we can animate it (yeah, it's not a
+		// good idea to store data in pointers, but it's better than
+		// increasing the size of the atts structure...)
+		atts->x = x;
+		atts->y = y;
+		atts->image->drawcentered(dc, x + (atts->image->getrect().width >> 1), y - (atts->image->getrect().height >> 1), False);
+		return;
+	}
+
+	// MW-2012-02-16: [[ FontRefs ]] Fetch the font metrics we need to draw.
+	int32_t t_ascent, t_descent;
+	t_ascent = MCFontGetAscent(m_font);
+	t_descent = MCFontGetDescent(m_font);
+
+	// MW-2012-02-17: [[ SplitTextAttrs ]] If we have a font style, then use that; otherwise
+	//   use the parent's.
+	uint2 fontstyle;
+	if (getflag(F_HAS_FSTYLE))
+		fontstyle = atts->fontstyle;
+	else
+		fontstyle = pstyle;
+
+	MCField *f = parent->getparent();
+	Boolean ull = MCInterfaceLinkSettings() . underline;
+
+	const MCColor *t_foreground_color;
+	t_foreground_color = NULL;
+
+	// MW-2008-02-05: [[ Bug 5821 ]] Compute the appropriate foreground color here and use
+	//   it to set the foreground either side of the selected run.
+	if (fontstyle & FA_LINK)
+	{
+		const Linkatts *a = f->getstack()->getlinkatts();
+		// OXT-Beyond: in a stack whose hyperTalkCompatible is true, link
+		//   text is HyperCard's grouped text, which HyperCard drew as the
+		//   text it was, in its own colour, clicked or not, and underlined
+		//   only after "show groups"; unless the stack has link colours or
+		//   an underlineLinks of its own
+		if (a == &MCInterfaceLinkSettings() && f->getstack()->ishypertalkcompatible())
+			ull = MCInterfaceControlSettings() . underline_hypertalk_groups;
+		else
+		{
+			if (flags & F_HILITED)
+				t_foreground_color = &a -> hilitecolor;
+			else
+				if (flags & F_VISITED)
+					t_foreground_color = &a -> visitedcolor;
+				else
+					t_foreground_color = &a -> color;
+			ull = a->underline;
+		}
+	}
+
+	// MM-2013-11-05: [[ Bug 11547 ]] We now pack alpha values into pixels meaning we shouldn't check against MAXUNIT4. Not sure why this check was here previously.
+	if (flags & F_HAS_COLOR)
+		t_foreground_color = atts -> color;
+
+	// MM-2013-11-05: [[ Bug 11547 ]] We now pack alpha values into pixels meaning we shouldn't check against MAXUNIT4. Not sure why this check was here previously.
+	// OXT-Beyond: the run's words are on its own colour until it is drawn
+	//   (MCField::setwordsback, getlegacywords)
+	const MCColor *t_old_words_back = nil;
+	if (flags & F_HAS_BACK_COLOR)
+	{
+		dc->setbackground(*atts->backcolor);
+		t_old_words_back = f -> setwordsback(atts -> backcolor);
+	}
+
+    setcolorfornormaltext(dc, t_foreground_color);
+	
+	uint32_t t_style;
+	t_style = 0;
+	if (fontstyle & FA_UNDERLINE || (fontstyle & FA_LINK && ull))
+		t_style |= FA_UNDERLINE;
+	if (fontstyle & FA_STRIKEOUT)
+		t_style |= FA_STRIKEOUT;
+	if (fontstyle & FA_3D_BOX)
+		t_style |= FA_3D_BOX;
+	if (fontstyle & FA_BOX)
+		t_style |= FA_BOX;
+	
+	// If there is no selection, or the entire block is outside the selection, then
+	// just draw normally. Otherwise use clipping to make change the hilite color of
+	// the selected portion of text, thus stopping drawing the selection changing the
+	// metrics of the text (due to sub-pixel positioning).
+	if (ei == si || si >= m_index + m_size || ei <= m_index)
+        // SN-2014-08-13: [[ Bug 13016 ]] Added a parameter for the left of the cell
+		drawstring(dc, x, lx, cx, y, m_index, m_size, (flags & F_HAS_BACK_COLOR) != 0, t_style);
+	else
+	{
+        // Save the current clip.
+        // SN-2014-07-09: [[ MERGE-6.7 ]] Update to the new clipping methods
+        dc->save();
+
+        coord_t t_width;
+        t_width = gettextwidth();
+
+        // This will hold the clip for the selection.
+        MCRectangle t_sel_clip, t_old_clip;
+        t_sel_clip = dc->getclip();
+        t_old_clip = t_sel_clip;
+		
+		// If there is some unselected text at the start of the block, then render it.
+		if (si > m_index)
+		{
+			int2 t_start_dx;
+			t_start_dx = getsubwidth(dc, cx, m_index, si - m_index);
+			
+            MCRectangle t_unsel_clip;
+            t_unsel_clip = t_old_clip;
+
+            if (is_rtl())
+            {
+                t_unsel_clip . x = x + t_width - t_start_dx;
+                t_unsel_clip . width = t_start_dx;
+                t_sel_clip . x = x;
+                t_sel_clip . width = t_unsel_clip . x - t_sel_clip . x;
+            }
+            else
+            {
+                t_unsel_clip . x = x;
+                t_unsel_clip . width = t_start_dx;
+                t_sel_clip . x = t_unsel_clip . x + t_unsel_clip . width;
+                t_sel_clip . width = t_width - t_start_dx;
+            }
+
+            // SN-2014-07-09: [[ MERGE-6.7 ]] Update to the new clipping methods
+            dc -> cliprect(t_unsel_clip);
+            // SN-2014-08-13: [[ Bug 13016 ]] Added a parameter for the left of the cell
+			drawstring(dc, x, lx, cx, y, m_index, m_size, (flags & F_HAS_BACK_COLOR) != 0, t_style);
+        }
+
+        // SN-2014-07-09: [[ MERGE-6.7 ]] Switch back to the initial clip
+        dc -> restore();
+        dc -> save();
+
+		// If there is some unselected text at the end of the block, then render it.
+		if (ei < m_index + m_size)
+		{
+			coord_t t_end_dx;
+			t_end_dx = getsubwidth(dc, cx, m_index, ei - m_index);
+			
+            MCRectangle t_unsel_clip;
+            t_unsel_clip = dc -> getclip();
+            
+            // OXT-Beyond: where the selection began before this block, its clip
+            //   is still the part of the field that is drawn anew, and all of
+            //   that can be after the end of the selection. The width that is
+            //   left was less than nothing then, which a rect has as 65,000
+            //   pixels: the text after the selection was drawn once more in the
+            //   colour of selected text, white on white mostly, until the field
+            //   was drawn whole (inherited from LiveCode).
+            int32_t t_sel_left, t_sel_width;
+            if (is_rtl())
+            {
+                t_unsel_clip . x = x;
+                t_unsel_clip . width = t_width - t_end_dx;
+                t_sel_left = t_unsel_clip . x + t_unsel_clip . width;
+                if (si > m_index)
+                    t_sel_width = t_sel_clip . width - (t_width - t_end_dx);
+                else
+                    t_sel_width = t_sel_clip . x + t_sel_clip . width - t_sel_left;
+            }
+            else
+            {
+                t_unsel_clip . x = x + t_end_dx;
+                t_unsel_clip . width = t_width - t_end_dx;
+                t_sel_left = t_sel_clip . x;
+                t_sel_width = x + t_end_dx - t_sel_left;
+            }
+            t_sel_clip . x = t_sel_left;
+            t_sel_clip . width = t_sel_width > 0 ? t_sel_width : 0;
+
+            dc -> cliprect(t_unsel_clip);
+            // SN-2014-08-13: [[ Bug 13016 ]] Added a parameter for the left of the cell
+			drawstring(dc, x, lx, cx, y, m_index, m_size, (flags & F_HAS_BACK_COLOR) != 0, t_style);
+        }
+
+        // SN-2014-07-09: [[ MERGE-6.7 ]] Switch back to the initial clip
+        dc -> restore();
+        dc -> save();
+
+        // Now use the clip rect we've computed for the selected portion.
+        dc -> cliprect(t_sel_clip);
+		
+		// Change the hilite color (if necessary).
+		// MM-2013-11-05: [[ Bug 11547 ]] We now pack alpha values into pixels meaning we shouldn't check against MAXUNIT4. Not sure why this check was here previously.
+		if (!(flags & F_HAS_COLOR))
+		{
+			if (IsMacLF() && !f->isautoarm())
+			{
+				MCPatternRef t_pattern;
+				int2 t_x, t_y;
+				MCColor fc, hc;
+				// (a pattern sets no colour, so there is nothing to compare)
+				if (f->getforecolor(DI_FORE, False, True, fc, t_pattern, t_x, t_y, dc -> gettype(), f) &&
+				    f->getforecolor(DI_HILITE, False, True, hc, t_pattern, t_x, t_y, dc -> gettype(), f) &&
+				    MCColorGetPixel(hc) == MCColorGetPixel(fc))
+					f->setforeground(dc, DI_BACK, False, True);
+                else
+                    setcolorforselectedtext(dc, nil);
+			}
+			else
+                setcolorforselectedtext(dc, t_foreground_color);
+		}
+
+		// Draw the selected text.
+        // SN-2014-08-13: [[ Bug 13016 ]] Added a parameter for the left of the cell
+		drawstring(dc, x, lx, cx, y, m_index, m_size, (flags & F_HAS_BACK_COLOR) != 0, t_style);
+		
+		// MM-2013-11-05: [[ Bug 11547 ]] We now pack alpha values into pixels meaning we shouldn't check against MAXUNIT4. Not sure why this check was here previously.
+		// Revert to the previous clip and foreground color.
+		if (t_foreground_color != NULL)
+			dc->setforeground(*t_foreground_color);
+		else if (!(flags & F_HAS_COLOR))
+			f->setforeground(dc, DI_FORE, False, True);
+		
+		dc->restore();
+	}
+	
+	// MW-2012-01-25: [[ ParaStyles ]] Use the owning paragraph to test for vGrid-ness.
+	if (!parent -> getvgrid() && (fontstyle & (FA_BOX | FA_3D_BOX)) != 0)
+	{
+		// MW-2012-02-27: [[ Bug 2939 ]] Setup a clipping rect so that we can clip out
+		//   the left and/or right edge of the box style as determined by 'flags'.
+		
+		// Save the current clip setting.
+		MCRectangle t_old_clip;
+        t_old_clip = dc -> getclip();
+		
+		// Compute the width of the block.
+		coord_t t_width;
+		t_width = getwidth(dc, cx);
+		
+		// Start off with the clip being that which it was previously.
+		// OXT-Beyond: and never let it be larger. A block that begins or ends
+		//   out of view moved the clip out there too, and the lines of the box
+		//   were drawn across the card, beside the field (inherited from
+		//   LiveCode).
+		int32_t t_clip_left, t_clip_right;
+		t_clip_left = t_old_clip . x;
+		t_clip_right = t_old_clip . x + t_old_clip . width;
+		
+		// If we aren't drawing the left edge, move it inwards.
+		if ((p_border_flags & DBF_DRAW_LEFT_EDGE) == 0)
+			t_clip_left = MCMax(t_clip_left, (int32_t)x);
+		
+		// If we aren't drawing the right edge, move it inwards.
+		if ((p_border_flags & DBF_DRAW_RIGHT_EDGE) == 0)
+			t_clip_right = MCMin(t_clip_right, (int32_t)(x + t_width));
+		
+		MCRectangle t_clip;
+		t_clip = t_old_clip;
+		t_clip . x = MCMin(t_clip_left, t_old_clip . x + t_old_clip . width);
+		t_clip . width = MCMax(t_clip_right - t_clip . x, 0);
+		
+		// Set the clip temporarily.
+		dc->save();
+        dc->setclip(t_clip);
+		
+		if (fontstyle & FA_BOX)
+		{
+			// MW-2012-09-04: [[ Bug 9759 ]] Adjust any pattern origin to scroll with text.
+			f->setforeground(dc, DI_BORDER, False, True);
+			f->adjustpixmapoffset(dc, DI_BORDER);
+			MCRectangle trect = MCBlockMakeRectangle(x - 1, y - t_ascent, t_width + 2, t_ascent + t_descent);
+			
+			// MW-2014-03-11: [[ Bug 11882 ]] Ensure we use miter join for drawing the border.
+			dc->setlineatts(1, LineSolid, CapButt, JoinMiter);
+			dc->drawrect(trect, true);
+			dc->setlineatts(0, LineSolid, CapButt, JoinBevel);
+			
+			f->setforeground(dc, DI_FORE, False, True);
+		}
+		else if (fontstyle & FA_3D_BOX)
+		{
+			MCRectangle trect = MCBlockMakeRectangle(x - 1, y - t_ascent, t_width + 2, t_ascent + t_descent);
+			f->draw3d(dc, trect, ETCH_RAISED, 1);
+			f->setforeground(dc, DI_FORE, False, True);
+		}
+		
+		// Revert the clip back to the previous setting.
+		dc->restore();
+	}
+	
+	// MM-2013-11-05: [[ Bug 11547 ]] We now pack alpha values into pixels meaning we shouldn't check against MAXUNIT4. Not sure why this check was here previously.
+	if (flags & F_HAS_BACK_COLOR)
+	{
+		f -> setwordsback(t_old_words_back);
+		dc->setbackground(MCscreen->zero_pixel);
+	}
+
+	// MM-2013-11-05: [[ Bug 11547 ]] We now pack alpha values into pixels meaning we shouldn't check against MAXUNIT4. Not sure why this check was here previously.
+	if (flags & F_HAS_COLOR || fontstyle & FA_LINK)
+		f->setforeground(dc, DI_FORE, False, True);
+
+	// MW-2010-01-06: If there is link text, then draw a link
+	if (p_links && (fontstyle & FA_LINK) != 0 && getlinktext() != nil)
+	{
+		MCRectangle t_box;
+		MCU_set_rect(t_box, x - 1, y - t_ascent, getwidth(dc, cx) + 3, t_ascent + t_descent);
+		dc -> drawlink(getlinktext(), t_box);
+	}
+}
+
+void MCBlock::setcolorfornormaltext(MCDC* dc, const MCColor* p_color)
+{
+    MCField* f = parent->getparent();
+    
+    if (p_color != nil)
+        dc->setforeground(*p_color);
+    else if (flags & F_HAS_COLOR)
+        dc->setforeground(*atts -> color);
+    else
+        f->setforeground(dc, DI_PSEUDO_TEXT_COLOR, False, True);
+}
+
+void MCBlock::setcolorforhilite(MCDC* dc)
+{
+    MCField* f = parent->getparent();
+    
+    f->setforeground(dc, DI_PSEUDO_TEXT_BACKGROUND_SEL, False, True);
+}
+
+void MCBlock::setcolorforselectedtext(MCDC* dc, const MCColor* p_color)
+{
+    MCField* f = parent->getparent();
+    
+    if (p_color != nil)
+        dc->setforeground(*p_color);
+    else if (flags & F_HAS_COLOR)
+        dc->setforeground(*atts -> color);
+    else if (!IsMacLF()) // TODO: if platform reverses selected text
+        f->setforeground(dc, DI_PSEUDO_TEXT_COLOR_SEL_BACK, False, True, true);
+    else
+        f->setforeground(dc, DI_PSEUDO_TEXT_COLOR_SEL_FORE, False, True, true);
+}

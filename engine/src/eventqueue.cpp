@@ -26,6 +26,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 #include "globals.h"
+#include "currentstacks.h"
+#include "lockmessages.h"
 #include "engine-settings.h"
 #include "inputstate.h"
 #include "interface-settings.h"
@@ -44,8 +46,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphics_util.h"
 
 ////////////////////////////////////////////////////////////////////////////////
-
-extern Boolean tripleclick;
 
 #ifdef _MOBILE
 static void handle_touch(MCStack *p_stack, MCEventTouchPhase p_phase, uint32_t p_id, uint32_t p_taps, int32_t x, int32_t y);
@@ -300,11 +300,11 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 			
 	case kMCEventTypeQuitApp:
 	{
-		switch(MCdefaultstackptr->getcard()->message(MCM_shut_down_request))
+		switch(MCDefaultStackGet()->getcard()->message(MCM_shut_down_request))
 		{
 			case ES_PASS:
 			case ES_NOT_HANDLED:
-				MCdefaultstackptr->getcard()->message(MCM_shut_down);
+				MCDefaultStackGet()->getcard()->message(MCM_shut_down);
 				MCEngineQuitAndExitHandlers();
 				break;
 			default:
@@ -314,11 +314,11 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 	break;
 
 	case kMCEventTypeSuspendApp:
-		MCdefaultstackptr->getcard()->message(MCM_suspend);
+		MCDefaultStackGet()->getcard()->message(MCM_suspend);
 		break;
 		
 	case kMCEventTypeResumeApp:
-		MCdefaultstackptr->getcard()->message(MCM_resume);
+		MCDefaultStackGet()->getcard()->message(MCM_resume);
 		break;
 			
 	case kMCEventTypeUpdateMenu:
@@ -363,7 +363,10 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 				t_stack -> enter();
 			}
 
-			// (a handler of mouseEnter can close the stack)
+			// (a handler of mouseEnter can close the stack, and open or
+			// close a menu)
+			t_menu = MCdispatcher -> getmenu();
+			MCObjectKeeper t_keeper(t_menu);
 			if (t_menu != nil)
 				t_menu -> mfocus(MCInputGetMouseX(), MCInputGetMouseY());
 			else if (MCInputGetMouseStack() != nil)
@@ -408,10 +411,13 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 
 			MCObject *t_target;
 			t_target = t_menu != nil ? t_menu : MCInputGetClickStack();
+			
+			// (a handler can delete what gets the event)
+			MCObjectKeeper t_keeper(t_target);
 
 			if (t_event -> mouse . press . state == kMCMousePressStateDown)
 			{
-				tripleclick = s_click_count == 2;
+				MCInputSetTripleClick(s_click_count == 2);
 
 				if (s_click_count != 1)
 					t_target -> mdown(t_event -> mouse . press . button + 1);
@@ -428,7 +434,7 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 			else
 			{
 				s_click_count = 0;
-				tripleclick = False;
+				MCInputSetTripleClick(false);
 			
 				// If the press was 'released' i.e. cancelled then we stop messages, mup then
 				// dispatch a mouseRelease message ourselves.
@@ -442,10 +448,10 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 				//t_target -> mup(t_event -> mouse . press . button + 1);
 				//t_target -> setstate(False, CS_NO_MESSAGES);
                 
-                bool old_lock = MClockmessages;
-                MClockmessages = true;
-                t_target -> mup(t_event -> mouse . press . button + 1, false);
-                MClockmessages = old_lock;
+                {
+                    MCMessagesLocked t_locked;
+                    t_target -> mup(t_event -> mouse . press . button + 1, false);
+                }
 				
 				t_target -> message_with_args(MCM_mouse_release, t_event -> mouse . press . button + 1);
 			}
@@ -505,6 +511,7 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 			
 			MCInputSetMouseLoc(t_mouseloc.x, t_mouseloc.y);
 
+			MCObjectKeeper t_keeper(t_target);
 			t_target -> mfocus(t_mouseloc . x, t_mouseloc . y);
 
 #if defined(__EMSCRIPTEN__)
@@ -545,6 +552,7 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 			MCStackHandle t_stack = t_event->key.stack;
 
 			MCObject *t_target = t_menu != nil ? t_menu : t_stack;
+			MCObjectKeeper t_keeper(t_target);
 
 			MCInputSetModifiers(t_event -> key . press . modifiers);
 
@@ -649,7 +657,7 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 					break;
 			}
 			
-			MCdefaultstackptr -> getcurcard() -> message_with_valueref_args(t_message, t_motion);
+			MCDefaultStackGet() -> getcurcard() -> message_with_valueref_args(t_message, t_motion);
 		}
 #else
 		MCUnreachable();
@@ -661,7 +669,7 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 		{
 			MCAutoStringRef t_value;
             /* UNCHECKED */ MCStringFormat(&t_value, "%.6f,%.6f,%.6f,%f", t_event -> acceleration . x, t_event -> acceleration . y, t_event -> acceleration . z, t_event -> acceleration . t);
-			MCdefaultstackptr -> getcurcard() -> message_with_valueref_args(MCM_acceleration_changed, *t_value);
+			MCDefaultStackGet() -> getcurcard() -> message_with_valueref_args(MCM_acceleration_changed, *t_value);
 		}
 #else
 		MCUnreachable();
@@ -670,7 +678,7 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 		
 	case kMCEventTypeOrientation:
 #ifdef _MOBILE
-		MCdefaultstackptr -> getcurcard() -> message(MCM_orientation_changed);
+		MCDefaultStackGet() -> getcurcard() -> message(MCM_orientation_changed);
 #else
 		MCUnreachable();
 #endif
@@ -678,7 +686,7 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 		
 	case kMCEventTypeLocation:
 #ifdef _MOBILE
-		MCdefaultstackptr -> getcurcard() -> message(t_event -> location . error == nil ? MCM_location_changed : MCM_location_error);
+		MCDefaultStackGet() -> getcurcard() -> message(t_event -> location . error == nil ? MCM_location_changed : MCM_location_error);
 #else
 		MCUnreachable();
 #endif
@@ -686,7 +694,7 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 		
 	case kMCEventTypeHeading:
 #ifdef _MOBILE
-		MCdefaultstackptr -> getcurcard() -> message(t_event -> location . error == nil ? MCM_heading_changed : MCM_heading_error);
+		MCDefaultStackGet() -> getcurcard() -> message(t_event -> location . error == nil ? MCM_heading_changed : MCM_heading_error);
 #else
 		MCUnreachable();
 #endif
@@ -777,7 +785,11 @@ bool MCEventQueueDispatch(void)
 	else
 		s_first_event = s_first_event -> next;
 
-	MCEventQueueDispatchEvent(t_event);
+	// (what is for a stack that is gone is for nobody, also not for an open menu. On a Mac
+	// the events of a stack that is deleted stay in the queue)
+	MCStackHandle t_stack = MCEventQueueGetEventStack(t_event);
+	if (!t_stack . IsBound() || t_stack . IsValid())
+		MCEventQueueDispatchEvent(t_event);
 	
 	MCEventQueueDestroyEvent(t_event);
 	
@@ -1389,7 +1401,7 @@ static void handle_touch(MCStack *p_stack, MCEventTouchPhase p_phase, uint32_t p
              * touches in a sequence (s_touches_for_widget == true), then
              * make sure all future touches are handled by the widget em and
              * don't fall through to the engine. */
-            if (MCwidgeteventmanager->event_touch(MCObjectCast<MCWidget>(t_target),
+            if (MCWidgetGetEventManager()->event_touch(MCObjectCast<MCWidget>(t_target),
                                                   p_id, p_phase, t_touch_loc.x, t_touch_loc.y) ||
                 s_touches_for_widget)
             {

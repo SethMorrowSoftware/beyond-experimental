@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __MC_EXTERNALV1_H__
 #define __MC_EXTERNALV1_H__
 
@@ -40,7 +44,6 @@
 #include "stack.h"
 #include "card.h"
 #include "eventqueue.h"
-#include "debug.h"
 
 #include "external.h"
 
@@ -420,8 +423,6 @@ typedef void (*MCExternalFinalizeProc)(void);
 
 extern MCExternalInterface g_external_interface;
 
-extern MCExecPoint *MCEPptr;
-
 ////////////////////////////////////////////////////////////////////////////////
 
 // MW-2014-01-22: [[ CompatV1 ]] Shim classes that emulate the old MCVariableValue
@@ -518,12 +519,6 @@ public:
 private:
     MCContainer& m_container;
 };
-
-// MW-2014-01-22: [[ CompatV1 ]] This global holds the current handlers it-shim.
-static MCReferenceExternalVariable *s_external_v1_current_it = nil;
-// MW-2014-01-22: [[ CompatV1 ]] This global holds the result-shim.
-static MCReferenceExternalVariable *s_external_v1_result = nil;
-static MCContainer *s_external_v1_result_container = nil;
 
 ////////////////////////////////////////////////////////////////////////////////
 

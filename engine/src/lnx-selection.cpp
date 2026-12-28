@@ -278,7 +278,7 @@ void MCScreenDC::HandleSelectionRequest(GdkEvent *p_event)
         t_clipboard = static_cast<MCLinuxRawClipboard*> (MCClipboard::GetSystemSelectionClipboard()->GetRawClipboard());
     else if (p_event->selection.selection == GDK_SELECTION_CLIPBOARD)
         t_clipboard = static_cast<MCLinuxRawClipboard*> (MCClipboard::GetSystemClipboard()->GetRawClipboard());
-    else if (p_event->selection.selection == MCdndselectionatom)
+    else if (p_event->selection.selection == MCLinuxGetDragSelection())
         t_clipboard = static_cast<MCLinuxRawClipboard*> (MCClipboard::GetSystemDragboard()->GetRawClipboard());
     else
         t_clipboard = NULL;

@@ -14,6 +14,11 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026) and Emily-Elizabeth Howard (2026); its Git history and
+   CHANGELOG.md say what changed. */
+
 //
 // MCTooltip class declarations
 //
@@ -21,8 +26,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define	TOOLTIP_H
 
 #include "object.h"
-
-typedef MCObjectProxy<MCTooltip>::Handle MCTooltipHandle;
 
 class MCTooltip : public MCStack, public MCMixinObjectHandle<MCTooltip>
 {
@@ -54,13 +57,32 @@ public:
 	void closetip();
 	void cleartip();
 	void settip(MCStringRef p_tip);
-	MCStringRef gettip()
-	{
-		return tip;
-	}
     
 protected:
     
     virtual MCPlatformControlType getcontroltype();
 };
+
+////////////////////////////////////////////////////////////////////////////////
+
+// There is one tooltip, for all of the engine. It is a transient stack of the
+// dispatcher from the engine's start to its end, and lives on the thread that
+// scripts run on. Before the one and after the other these functions do nothing.
+void MCTooltipInitialize(void);
+void MCTooltipFinalize(void);
+
+// What the control that the pointer is over has to say. The tooltip opens when
+// the pointer has not moved for the toolTipDelay
+void MCTooltipSetText(MCStringRef p_text);
+
+// The pointer is over nothing that has a tooltip: it closes
+void MCTooltipClear(void);
+
+// It closes until the pointer moves again
+void MCTooltipClose(void);
+
+// Where the pointer is on a card, and that the card is not open any more
+void MCTooltipPointerMoved(int2 p_x, int2 p_y, MCCard *p_card);
+void MCTooltipForgetCard(MCCard *p_card);
+
 #endif

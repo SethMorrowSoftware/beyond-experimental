@@ -2564,7 +2564,11 @@ def handler_class(site, engine, log=None):
             if p.stderr and log:
                 log('engine stderr: ' + p.stderr.decode('utf-8', 'replace').rstrip())
             if p.returncode != 0 and not p.stdout:
-                return self._plain(502, 'The engine stopped')
+                # (with what it said last: "... exiting on signal 11" is a
+                # crash)
+                said = p.stderr.decode('utf-8', 'replace').strip()[-400:]
+                return self._plain(502, 'The engine stopped, with exit status %d%s' % (
+                    p.returncode, ': ' + said if said else ''))
             status, headers, out = parse_cgi(p.stdout)
             self.send_response(status)
             for key, value in headers:

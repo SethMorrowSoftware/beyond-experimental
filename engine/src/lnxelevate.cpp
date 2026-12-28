@@ -100,9 +100,6 @@ static int32_t open_to_slave(const char *p_name, int p_flags, pid_t p_slave)
 		if (errno != EINTR)
 			break;
 
-		// Reset the alarm global.
-		MCalarm = False;
-
 		// If the open failed due to a SIGCHLD, and our slave is still there just
 		// try again.
 		if (waitpid(p_slave, nil, WNOHANG) == 0)
@@ -200,7 +197,9 @@ bool MCSystemOpenElevatedProcess(MCStringRef p_command, int32_t& r_pid, int32_t&
 	// Unicode unscathed (hopefully)
 	MCAutoMallocPointer<char> t_command;
     size_t t_command_len;
-	/* UNCHECKED */ MCStringConvertToSysString(p_command, &t_command, t_command_len);
+	// OXT-Beyond: a character that the system's encoding does not have fails
+	// the command. The engine ended.
+	t_success = MCStringConvertToSysString(p_command, &t_command, t_command_len);
 	
 	// First split the command args into the argc/argv array we need.
 	char **t_argv;

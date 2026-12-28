@@ -906,8 +906,8 @@ end TestPDFPrinterGroupsInGroups
 -- in the PDF, so that it can be selected and searched for. PDF has no words
 -- for some of the inks: a page with one of these can only go into the file as
 -- a picture, with all its text, unless the PDF printer says it otherwise.
--- (An opaque graphic of the ink blendSrc takes away what is below it on the
--- whole page, as it always did in a PDF.)
+-- And an ink changes what is below its object, as on the screen, and not the
+-- rest of the page.
 on TestPDFPrinterTextBesideInks
    TestSkipIfNot "external", "revpdfprinter"
 
@@ -931,7 +931,7 @@ on TestPDFPrinterTextBesideInks
       end if
    end repeat
 
-   repeat for each item tInk in "srcCopy,blendClear,blendSrc,blendDst,blendSrcOver,blendDstOut,blendMultiply,blendDodge"
+   repeat for each item tInk in "srcCopy,blendClear,blendSrc,blendDst,blendSrcOver,blendSrcIn,blendDstIn,blendSrcOut,blendDstOut,blendDstAtop,blendMultiply,blendDodge"
       set the ink of graphic "Ink" to tInk
       if there is a file tFile then
          delete file tFile
@@ -949,7 +949,7 @@ on TestPDFPrinterTextBesideInks
    TestAssert "a page with a graphic of any ink prints", tResult is empty
    TestDiagnostic "texts in the pdf:" && tPrinted
    TestAssert "the text on it is text in the pdf", tPrinted is \
-         "srcCopy 2,blendClear 2,blendSrc 1,blendDst 2,blendSrcOver 2,blendDstOut 2,blendMultiply 2,blendDodge 2,"
+         "srcCopy 2,blendClear 2,blendSrc 2,blendDst 2,blendSrcOver 2,blendSrcIn 2,blendDstIn 2,blendSrcOut 2,blendDstOut 2,blendDstAtop 2,blendMultiply 2,blendDodge 2,"
    delete file tFile
    delete stack tStack
 end TestPDFPrinterTextBesideInks
@@ -1161,6 +1161,73 @@ private function _TestPDFDrawing pData
    return tDrawing
 end _TestPDFDrawing
 
+-- An image of 8 by 8 red pixels, clear as the bytes of pAlpha say (which are
+-- used again from the first one)
+private command _TestMakeRedImage pName, pAlpha
+   local tData, tAlpha
+   repeat with i = 0 to 63
+      put binaryEncode("CCCC", 0, 255, 0, 0) after tData
+      put byte (i mod the number of bytes of pAlpha) + 1 of pAlpha after tAlpha
+   end repeat
+   create image pName
+   set the rect of image pName to 20, 20, 28, 28
+   set the imageData of image pName to tData
+   set the alphaData of image pName to tAlpha
+end _TestMakeRedImage
+
+-- OXT-Beyond: an image that is partly clear has its own colours in the PDF,
+-- beside how clear they are. They were darker, the more so the clearer they
+-- are: a half clear red one was a half clear dark red.
+on TestPDFPrinterPartlyClearImage
+   TestSkipIfNot "external", "revpdfprinter"
+
+   local tFile, tStack, tDrawing
+   put TestGetTestBuildFolder() & slash & "test-clear-image.pdf" into tFile
+   create stack
+   put it into tStack
+   set the defaultStack to the short name of tStack
+   _TestMakeRedImage "Red", numToByte(128)
+   open printing to pdf tFile
+   print card 1 of tStack
+   close printing
+
+   put _TestPDFDrawing(URL ("binfile:" & tFile)) into tDrawing
+   TestAssert "how clear a partly clear image is, is in the PDF", tDrawing contains binaryEncode("CCCC", 128, 128, 128, 128)
+   TestAssert "a partly clear image has its own colour", tDrawing contains binaryEncode("CCCCCC", 255, 0, 0, 255, 0, 0)
+   TestAssert "and not a darker one", not (tDrawing contains binaryEncode("CCCCCC", 128, 0, 0, 128, 0, 0))
+end TestPDFPrinterPartlyClearImage
+
+-- OXT-Beyond: what is under a pattern shows where its image is clear. It was
+-- black there.
+on TestPDFPrinterPartlyClearPattern
+   TestSkipIfNot "external", "revpdfprinter"
+
+   local tFile, tStack, tPattern, tPDF, tAlpha, tMasks
+   put TestGetTestBuildFolder() & slash & "test-clear-pattern.pdf" into tFile
+   repeat for each item tAlpha in "255,0"
+      create stack
+      put it into tStack
+      set the defaultStack to the short name of tStack
+      _TestMakeRedImage "Red", numToByte(255) & numToByte(tAlpha)
+      hide image "Red"
+      put the id of image "Red" into tPattern
+      create graphic "Box"
+      set the style of graphic "Box" to "rectangle"
+      set the filled of graphic "Box" to true
+      set the rect of graphic "Box" to 20, 100, 120, 160
+      set the backgroundPattern of graphic "Box" to tPattern
+      open printing to pdf tFile
+      print card 1 of tStack
+      close printing
+
+      put URL ("binfile:" & tFile) into tPDF
+      TestAssert "a pattern is in the PDF," && tAlpha, _TestPDFDrawing(tPDF) contains binaryEncode("CCC", 255, 0, 0)
+      put tPDF contains "/SMask" into tMasks
+      TestAssertIs "how clear a pattern is, is in the PDF," && tAlpha, tMasks, tAlpha is 0
+      delete stack tStack
+   end repeat
+end TestPDFPrinterPartlyClearPattern
+
 -- The object of a PDF that has a title, from its number to its end
 private function _TestPDFObjectOf pTitle, pData
    local tEnd, tStart, tNext
@@ -1217,6 +1284,213 @@ command _TestOpenPrintingBadDest
    put TestGetTestBuildFolder() & slash & "test" into tFile
    open printing to baddest tFile
 end _TestOpenPrintingBadDest
+
+-- The settings that a job can have of its own, in the order of _PDFPrinterSettings
+constant kPrinterSettings = "printPaperSize,printPaperOrientation,printPaperScale,printMargins,printCardBorders,printGutters,printRowsFirst,printScale"
+
+private function _PDFPrinterSettings
+   local tSettings, tName
+   repeat for each item tName in kPrinterSettings
+      put value("the" && tName) & slash after tSettings
+   end repeat
+   return char 1 to -2 of tSettings
+end _PDFPrinterSettings
+
+private command _SetPDFPrinterSettings pSettings
+   local tName
+   set the itemDelimiter to slash
+   repeat for each word tName in replaceText(kPrinterSettings, comma, space)
+      do "set the" && tName && "to" && quote & item 1 of pSettings & quote
+      delete item 1 of pSettings
+   end repeat
+end _SetPDFPrinterSettings
+
+-- "open printing to pdf" begins with the settings that the printer has at the time. What a
+-- script sets during the job is for the job only, however it ends.
+on TestPDFPrinterHasItsOwnSettings
+   TestSkipIfNot "external", "revpdfprinter"
+
+   local tFile, tBefore, tPrinters, tJobs, tEnd
+   put TestGetTestBuildFolder() & slash & "test-settings.pdf" into tFile
+   put "400,500/landscape/0.5/10,11,12,13/true/5,6/false/0.25" into tPrinters
+   put "300,350/portrait/0.75/1,2,3,4/false/7,8/true/0.5" into tJobs
+   create stack "PDFPrinterSettings"
+   set the defaultStack to "PDFPrinterSettings"
+
+   put _PDFPrinterSettings() into tBefore
+   repeat for each item tEnd in "close,cancel,reset"
+      _SetPDFPrinterSettings tPrinters
+      open printing to pdf tFile
+      TestAssertIs "the settings as the job begins," && tEnd, _PDFPrinterSettings(), tPrinters
+      _SetPDFPrinterSettings tJobs
+      print this card
+      open printing
+      TestAssertIs "the settings during the job," && tEnd, _PDFPrinterSettings(), tJobs
+      close printing
+      do tEnd && "printing"
+      TestAssertIs "the settings after" && tEnd && "printing", _PDFPrinterSettings(), tPrinters
+   end repeat
+   _SetPDFPrinterSettings tBefore
+   TestAssertIs "the settings as they were", _PDFPrinterSettings(), tBefore
+   delete stack "PDFPrinterSettings"
+end TestPDFPrinterHasItsOwnSettings
+
+private function _PDFPages pFile
+   local tData
+   put URL ("binfile:" & pFile) into tData
+   if not (tData begins with "%PDF-") or not (tData contains "%%EOF") then
+      return "no PDF," && the number of bytes of tData && "bytes"
+   end if
+   return _TestCountOf("/Type /Page" & lf, tData)
+end _PDFPages
+
+-- A job that is still open when the next one begins ends then. Its file stayed empty, as
+-- no "close printing" could reach it any more.
+on TestPDFPrinterSecondJob
+   TestSkipIfNot "external", "revpdfprinter"
+
+   local tFirst, tSecond, tOutput
+   put TestGetTestBuildFolder() & "test-first-job.pdf" into tFirst
+   put TestGetTestBuildFolder() & "test-second-job.pdf" into tSecond
+   create stack "PDFPrinterJobs"
+   set the defaultStack to "PDFPrinterJobs"
+
+   open printing to pdf tFirst
+   print this card
+   print break
+   print this card
+   open printing to pdf tSecond
+   put the printerOutput into tOutput
+   if the platform is "Win32" then replace "\" with "/" in tOutput
+   TestAssertIs "the printerOutput is the second job's", tOutput, "file:" & tSecond
+   TestAssertIs "the first job has its pages", _PDFPages(tFirst), 2
+   print this card
+   close printing
+   TestAssertIs "the second job has its page", _PDFPages(tSecond), 1
+   TestAssert "and no job is open", the printerName is not "pdf"
+
+   -- The same file, with "open printing" once more inside
+   open printing to pdf tFirst
+   open printing
+   print this card
+   open printing to pdf tFirst
+   print this card
+   print break
+   print this card
+   print break
+   print this card
+   close printing
+   TestAssertIs "the second job writes over the first one's file", _PDFPages(tFirst), 3
+   TestAssert "and no job is open after that either", the printerName is not "pdf"
+   delete stack "PDFPrinterJobs"
+end TestPDFPrinterSecondJob
+
+-- "print -1 cards" never ended, and filled the disk.
+on TestPrintFewerThanNoCards
+   TestSkipIfNot "external", "revpdfprinter"
+
+   local tFile, tHowMany
+   put TestGetTestBuildFolder() & slash & "test-no-cards.pdf" into tFile
+   create stack "PDFPrinterNoCards"
+   set the defaultStack to "PDFPrinterNoCards"
+   repeat for each item tHowMany in "0,-1,-32768"
+      open printing to pdf tFile
+      print this card
+      print break
+      print tHowMany cards
+      TestAssertIs "the result of printing" && tHowMany && "cards", the result, empty
+      print tHowMany cards from 0,0 to 20,20
+      TestAssertIs "the result of printing a part of" && tHowMany && "cards", the result, empty
+      print break
+      print this card
+      close printing
+      TestAssertIs "the pages with" && tHowMany && "cards", _PDFPages(tFile), 3
+   end repeat
+   delete stack "PDFPrinterNoCards"
+end TestPrintFewerThanNoCards
+
+-- Nothing of a card, a line of it, and a card made as small as nothing leave the page as it
+-- is. There is no scale for them: the job failed, and there was no file.
+on TestPDFPrinterNothingOfACard
+   TestSkipIfNot "external", "revpdfprinter"
+
+   local tFile, tHow, tResults, tScale
+   put TestGetTestBuildFolder() & slash & "test-nothing-of-a-card.pdf" into tFile
+   put the printScale into tScale
+   create stack "PDFPrinterNothing"
+   set the defaultStack to "PDFPrinterNothing"
+   create field "Text"
+   set the text of field "Text" to "Before and after"
+   repeat for each line tHow in \
+         "this card from 10,10 to 10,10" & return & \
+         "this card from 10,10 to 100,10" & return & \
+         "this card from 10,10 to 10,100" & return & \
+         "this card from 10,10 to 100,10 into 20,20,120,120"
+      if there is a file tFile then
+         delete file tFile
+      end if
+      open printing to pdf tFile
+      print this card
+      print break
+      do "print" && tHow
+      put the result into tResults
+      print break
+      print this card
+      close printing
+      TestAssertIs "the results of printing" && tHow, tResults & the result, empty
+      TestAssertIs "the pages with" && tHow, _PDFPages(tFile), 3
+      TestAssertIs "the texts with" && tHow, _TestCountOf("TJ" & lf & "ET" & lf, _TestPDFDrawing(URL ("binfile:" & tFile))), 2
+   end repeat
+
+   delete file tFile
+   open printing to pdf tFile
+   set the printScale to 0
+   print this card
+   put the result into tResults
+   set the printScale to 1
+   print this card
+   close printing
+   TestAssertIs "the results with a printScale of 0", tResults & the result, empty
+   TestAssertIs "the pages with a printScale of 0", _PDFPages(tFile), 1
+   TestAssertIs "the texts with a printScale of 0", _TestCountOf("TJ" & lf & "ET" & lf, _TestPDFDrawing(URL ("binfile:" & tFile))), 1
+   set the printScale to tScale
+   delete file tFile
+   delete stack "PDFPrinterNothing"
+end TestPDFPrinterNothingOfACard
+
+-- A card that is printed opens its widgets first. One of them can run a script then, which
+-- ends the job that the card is printed for.
+on TestPDFPrinterJobEndsAsAWidgetOpens
+   TestSkipIfNot "external", "revpdfprinter"
+   TestSkipIfNot "lcb"
+   TestLoadAuxiliaryExtension "_widget_opens"
+
+   local tFile, tOther, tEnds, tEnd, tPrint, tWhat
+   put TestGetTestBuildFolder() & slash & "test-widget.pdf" into tFile
+   put TestGetTestBuildFolder() & slash & "test-widget-other.pdf" into tOther
+   create stack "PDFPrinterWidget"
+   set the defaultStack to "PDFPrinterWidget"
+   create card
+   create widget "W" as "com.livecode.lcs_tests.core.printing.widget_opens"
+   go card 1
+
+   put "close printing" & return & "cancel printing" & return & "reset printing" & return & \
+         "open printing to pdf" && quote & tOther & quote into tEnds
+   repeat for each line tEnd in tEnds
+      repeat for each line tPrint in "print 2 cards" & return & "print card 2" & return & "print card 2 into 0,0,100,100"
+         put tPrint & ", and" && word 1 to 2 of tEnd && "as the widget opens" into tWhat
+         open printing to pdf tFile
+         set the scriptToRun of widget "W" of card 2 to tEnd
+         do tPrint
+         TestAssertIs tWhat & ": it has", the scriptToRun of widget "W" of card 2, empty
+         TestAssertIs tWhat & ": the printer", (the printerName is "pdf"), (word 1 of tEnd is "open")
+         close printing
+         TestAssert tWhat & ": no job is open", the printerName is not "pdf"
+         TestAssertIs tWhat & ": the card", the number of this card, 1
+      end repeat
+   end repeat
+   delete stack "PDFPrinterWidget"
+end TestPDFPrinterJobEndsAsAWidgetOpens
 
 on TestOpenPrintingBadDest
    TestAssertThrow "open printing to bad dest throws", \

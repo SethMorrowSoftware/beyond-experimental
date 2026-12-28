@@ -30,6 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "uidc.h"
 #include "variable.h"
 #include "chunk.h"
+#include "exec-interface-functions.h"
 
 // general commands in cmds.cc
 
@@ -1134,6 +1135,7 @@ public:
 	{
 		object = NULL;
 		startloc = endloc = durationexp = NULL;
+		units = F_UNDEFINED;
 		relative = False;
 		messages = waiting = True;
 		trash_path = NULL;
@@ -1603,7 +1605,7 @@ class MCAdd : public MCStatement
 	MCExpression *source;
 	MCChunk *dest;
 	MCVarref *destvar;
-	// OXT-Beyond: the compile step's choice (parse; globals.h,
+	// OXT-Beyond: the compile step's choice (parse; variable.h,
 	// MCfastpaths): destvar is a whole local of the handler.
 	bool m_fast_dest;
 public:
@@ -1624,7 +1626,7 @@ class MCDivide : public MCStatement
 	MCExpression *source;
 	MCChunk *dest;
 	MCVarref *destvar;
-	// OXT-Beyond: the compile step's choice (parse; globals.h,
+	// OXT-Beyond: the compile step's choice (parse; variable.h,
 	// MCfastpaths): destvar is a whole local of the handler.
 	bool m_fast_dest;
 public:
@@ -1645,7 +1647,7 @@ class MCMultiply : public MCStatement
 	MCExpression *source;
 	MCChunk *dest;
 	MCVarref *destvar;
-	// OXT-Beyond: the compile step's choice (parse; globals.h,
+	// OXT-Beyond: the compile step's choice (parse; variable.h,
 	// MCfastpaths): destvar is a whole local of the handler.
 	bool m_fast_dest;
 public:
@@ -1666,7 +1668,7 @@ class MCSubtract : public MCStatement
 	MCExpression *source;
 	MCChunk *dest;
 	MCVarref *destvar;
-	// OXT-Beyond: the compile step's choice (parse; globals.h,
+	// OXT-Beyond: the compile step's choice (parse; variable.h,
 	// MCfastpaths): destvar is a whole local of the handler.
 	bool m_fast_dest;
 public:
@@ -1821,7 +1823,7 @@ public:
     virtual void exec_ctxt(MCExecContext &ctxt);
     MCStack *findstack(MCExecContext &ctxt, MCStringRef p_value, Chunk_term etype, MCCard *&cptr);
 private:
-	bool finddestination(MCExecContext &ctxt, MCCard *&r_card, bool &r_is_home, bool &r_is_recent, real8 &r_count);
+	bool finddestination(MCExecContext &ctxt, MCCard *&r_card, bool &r_is_home, bool &r_is_recent, real8 &r_count, MCStringRef &r_window);
 };
 
 class MCHide : public MCStatement

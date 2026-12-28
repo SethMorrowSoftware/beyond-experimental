@@ -45,10 +45,7 @@ WORKFLOWS = os.path.join(REPO, '.github', 'workflows')
 RUN_TESTS = os.path.join(REPO, 'util', 'run-tests.pl')
 
 # engine/test files that no engine_test_source_files lists, with why
-NOT_BUILT = {
-    'test_match_name.cpp': 'includes util.cpp itself, so its symbols would be defined twice '
-                           'in a kernel test program (LiveCode never listed it either)',
-}
+NOT_BUILT = {}
 
 # What the "check" target runs
 PROGRAMS = (
@@ -190,6 +187,8 @@ class MacOS(Job):
         step = self.step(name)
         self.assertEqual(step.get('if'), 'failure()')
         self.assertIn('_build/mac/Release/test-*.log', step['run'])
+        # (and what a test that failed has said, which nothing else shows)
+        self.assertRegex(step['run'], r"grep -A \d+ ': Failure\$' .*xcodebuild-check\.log")
 
 
 class RunTests(unittest.TestCase):
@@ -267,8 +266,10 @@ class CheckTarget(unittest.TestCase):
     def test_unix_headers_are_not_included_on_windows(self):
         # test_time64.cpp included <unistd.h> on every system, which Visual
         # C++ does not have; nothing had compiled it there. So they are for
-        # Linux only, or for the Mac only (test_mac_files.cpp)
-        guard = re.compile(r'.*__linux__|\s*#\s*if(def\s+|\s+defined\s*\(?\s*)(TARGET_PLATFORM_MACOS_X|_MACOSX)\b')
+        # Linux only, for the Mac only (test_mac_files.cpp), or for all but
+        # Windows (test_system-file.cpp)
+        guard = re.compile(r'.*__linux__|\s*#\s*if(def\s+|\s+defined\s*\(?\s*)(TARGET_PLATFORM_MACOS_X|_MACOSX)\b'
+                           r'|\s*#\s*if\s+!\s*defined\s*\(?\s*__WINDOWS__\b')
         for folder in ('engine/test', 'libfoundation/test'):
             for name in sorted(os.listdir(os.path.join(REPO, folder))):
                 if not name.endswith('.cpp') or name in NOT_BUILT:

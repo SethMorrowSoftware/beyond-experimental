@@ -29,6 +29,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysdefs.h"
 
 #include "globals.h"
+#include "messagepath.h"
+#include "scriptresult.h"
+#include "scriptcontexts.h"
+#include "currentstacks.h"
+#include "lockmessages.h"
 #include "inputstate.h"
 #include "menustate.h"
 #include "toolstate.h"
@@ -49,7 +54,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "date.h"
 
 #include "exec.h"
-#include "mode.h"
 
 #include "eps.h"
 #include "graphic.h"
@@ -69,6 +73,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "undolst.h"
 
 #include "redraw.h"
+#include "scrollmessages.h"
+#include "controldrag.h"
 #include "visual.h"
 
 #include "scriptpt.h"
@@ -78,6 +84,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec-interface.h"
 #include "graphics_util.h"
 #include "mcerror.h"
+
+#include <vector>
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -193,14 +201,15 @@ bool MCInterfaceTryToResolveObject(MCExecContext& ctxt, MCStringRef long_id, MCO
 	t_found = false;
 	
 	MCChunk *tchunk = new (nothrow) MCChunk(False);
-	MCerrorlock++;
 	MCScriptPoint sp(long_id);
-	if (tchunk->parse(sp, False) == PS_NORMAL)
 	{
-		if (tchunk->getobj(ctxt, r_object, True))
-			t_found = true;
+		MCErrorsLocked t_locked;
+		if (tchunk->parse(sp, False) == PS_NORMAL)
+		{
+			if (tchunk->getobj(ctxt, r_object, True))
+				t_found = true;
+		}
 	}
-	MCerrorlock--;
 	delete tchunk;
 
 	return t_found;
@@ -216,17 +225,10 @@ void MCInterfaceMakeCustomImagePaletteSettings(MCExecContext& ctxt, MCColor *col
 		return;
 	}
 
-	if (MCMemoryAllocate(color_count * sizeof(MCColor), r_settings . custom . colors))
-	{
-		for (uindex_t i = 0; i < color_count; i++)
-			r_settings . custom . colors[i] = colors[i];
-		r_settings. custom . count = color_count;
-		r_settings . custom . colors = colors;
-		r_settings . type = kMCImagePaletteTypeCustom;
-		return;
-	}
-
-	ctxt . Throw();
+	// (The settings have the colors from now on, and free them)
+	r_settings . custom . count = color_count;
+	r_settings . custom . colors = colors;
+	r_settings . type = kMCImagePaletteTypeCustom;
 }
 
 void MCInterfaceMakeOptimalImagePaletteSettings(MCExecContext& ctxt, integer_t *count, MCInterfaceImagePaletteSettings& r_settings)
@@ -492,7 +494,7 @@ void MCInterfaceEvalMouseH(MCExecContext& ctxt, integer_t& r_value)
     
 	// IM-2013-10-10: [[ FullscreenMode ]] Update to use stack coord conversion methods
 	MCPoint t_mouseloc;
-	t_mouseloc = MCdefaultstackptr->globaltostackloc(MCPointMake(x, y));
+	t_mouseloc = MCDefaultStackGet()->globaltostackloc(MCPointMake(x, y));
     r_value = t_mouseloc . x;
 }
 
@@ -503,7 +505,7 @@ void MCInterfaceEvalMouseV(MCExecContext& ctxt, integer_t& r_value)
     
 	// IM-2013-10-10: [[ FullscreenMode ]] Update to use stack coord conversion methods
 	MCPoint t_mouseloc;
-	t_mouseloc = MCdefaultstackptr->globaltostackloc(MCPointMake(x, y));
+	t_mouseloc = MCDefaultStackGet()->globaltostackloc(MCPointMake(x, y));
     r_value = t_mouseloc . y;
 }
 
@@ -512,7 +514,7 @@ void MCInterfaceEvalMouseLoc(MCExecContext& ctxt, MCStringRef& r_string)
 	int16_t x, y;
 	MCscreen->querymouse(x, y); 
     MCPoint t_mouse_loc;
-    t_mouse_loc = MCdefaultstackptr -> globaltostackloc(MCPointMake(x, y));
+    t_mouse_loc = MCDefaultStackGet() -> globaltostackloc(MCPointMake(x, y));
     if (MCStringFormat(r_string, "%d,%d", t_mouse_loc. x, t_mouse_loc . y))
         return;
     ctxt . Throw();
@@ -976,7 +978,7 @@ void MCInterfaceEvalSelectedImage(MCExecContext& ctxt, MCStringRef& r_string)
 void MCInterfaceEvalSelectedObject(MCExecContext& ctxt, MCStringRef& r_string)
 {
 	MCAutoListRef t_list;
-	if (MCselected->getids(&t_list) && MCListCopyAsString(*t_list, r_string))
+	if (MCSelectedObjectsGetIds(&t_list) && MCListCopyAsString(*t_list, r_string))
 		return;
 
 	ctxt.Throw();
@@ -1096,18 +1098,18 @@ void MCInterfaceEvalMouseColor(MCExecContext& ctxt, MCColor& r_color)
 
 void MCInterfaceEvalFocusedObject(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (!MCfocusedstackptr)
+	if (MCFocusedStackGet() == nil)
 	{
 		r_string = MCValueRetain(kMCEmptyString);
 		return;
 	}
 
 	MCControl *t_cptr;
-	t_cptr = MCfocusedstackptr->getcard()->getkfocused();
+	t_cptr = MCFocusedStackGet()->getcard()->getkfocused();
 	if (t_cptr != nil)
 		t_cptr->getstringprop(ctxt, 0, P_LONG_ID, False, r_string);
 	else
-		MCfocusedstackptr->getcard()->getstringprop(ctxt, 0, P_LONG_ID, False, r_string);
+		MCFocusedStackGet()->getcard()->getstringprop(ctxt, 0, P_LONG_ID, False, r_string);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1145,13 +1147,13 @@ void MCInterfaceEvalFlushEvents(MCExecContext& ctxt, MCNameRef p_name, MCStringR
 void MCInterfaceEvalGlobalLoc(MCExecContext& ctxt, MCPoint p_point, MCPoint& r_global_point)
 {
 	// IM-2013-10-09: [[ FullscreenMode ]] Update to use stack coord conversion methods
-	r_global_point = MCdefaultstackptr->stacktogloballoc(p_point);
+	r_global_point = MCDefaultStackGet()->stacktogloballoc(p_point);
 }
 
 void MCInterfaceEvalLocalLoc(MCExecContext& ctxt, MCPoint p_point, MCPoint& r_local_point)
 {
 	// IM-2013-10-09: [[ FullscreenMode ]] Update to use stack coord conversion methods
-	r_local_point = MCdefaultstackptr->globaltostackloc(p_point);
+	r_local_point = MCDefaultStackGet()->globaltostackloc(p_point);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1170,7 +1172,7 @@ void MCInterfaceEvalMainStacks(MCExecContext& ctxt, MCStringRef& r_string)
 void MCInterfaceEvalOpenStacks(MCExecContext& ctxt, MCStringRef& r_string)
 {
 	MCAutoListRef t_list;
-	if (MCstacks->stackprops(ctxt, P_SHORT_NAME, &t_list) && MCListCopyAsString(*t_list, r_string))
+	if (MCOpenStacksGetProperties(ctxt, P_SHORT_NAME, &t_list) && MCListCopyAsString(*t_list, r_string))
 		return;
 
 	if (!ctxt.HasError())
@@ -1182,7 +1184,7 @@ void MCInterfaceEvalOpenStacks(MCExecContext& ctxt, MCStringRef& r_string)
 void MCInterfaceEvalStacks(MCExecContext& ctxt, MCStringRef& r_string)
 {
 	MCAutoListRef t_list;
-	if (MCstacks->stackprops(ctxt, P_FILE_NAME, &t_list) && MCListCopyAsString(*t_list, r_string))
+	if (MCOpenStacksGetProperties(ctxt, P_FILE_NAME, &t_list) && MCListCopyAsString(*t_list, r_string))
 		return;
 
 	if (!ctxt.HasError())
@@ -1199,12 +1201,12 @@ void MCInterfaceTopStack(MCExecContext& ctxt, MCStack *p_stack, MCStringRef& r_s
 
 void MCInterfaceEvalTopStack(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	MCInterfaceTopStack(ctxt, MCtopstackptr, r_string);
+	MCInterfaceTopStack(ctxt, MCTopStackGet(), r_string);
 }
 
 void MCInterfaceEvalTopStackOf(MCExecContext& ctxt, integer_t p_stack_number, MCStringRef& r_string)
 {
-	MCInterfaceTopStack(ctxt, MCstacks->getstack(p_stack_number), r_string);
+	MCInterfaceTopStack(ctxt, MCOpenStacksGetNumber(p_stack_number), r_string);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1276,11 +1278,10 @@ void MCInterfaceEvalWithin(MCExecContext& ctxt, MCObjectPtr p_object, MCPoint p_
 void MCInterfaceEvalThereIsAnObject(MCExecContext& ctxt, MCChunk *p_object, bool& r_exists)
 {
     MCObjectPtr t_object;
-	MCerrorlock++;
+	MCErrorsLocked t_locked;
     p_object->getoptionalobj(ctxt, t_object, True);
     r_exists = (t_object . object == nil ? false : true);
     ctxt . IgnoreLastError();
-	MCerrorlock--;
 }
 
 void MCInterfaceEvalThereIsNotAnObject(MCExecContext& ctxt, MCChunk *p_object, bool& r_not_exists)
@@ -1315,8 +1316,8 @@ void MCInterfaceExecBeep(MCExecContext& ctxt, integer_t p_count)
 
 void MCInterfaceExecFocusOnNothing(MCExecContext &ctxt)
 {
-	if (MCfocusedstackptr && MCfocusedstackptr -> getcard() != NULL)
-		MCfocusedstackptr -> getcard() -> kunfocus();
+	if (MCFocusedStackGet() != nil && MCFocusedStackGet() -> getcard() != NULL)
+		MCFocusedStackGet() -> getcard() -> kunfocus();
 #ifdef _MOBILE
 	// Make sure the IME is forced closed if explicitly asked to be.
 	MCscreen -> closeIME();
@@ -1345,7 +1346,7 @@ void MCInterfaceExecGrab(MCExecContext &ctxt, MCControl *p_control)
 
 void MCInterfaceExecResetCursors(MCExecContext& ctxt)
 {
-	MCModeResetCursors();
+	MCscreen -> resetcursors();
 }
 
 void MCInterfaceExecResetTemplate(MCExecContext& ctxt, Reset_type p_type)
@@ -1363,7 +1364,7 @@ static MCObject *MCInterfaceEvalControlAtLocInStack(MCStack *p_stack, MCPoint p_
 void MCInterfaceEvalControlAtLoc(MCExecContext& ctxt, MCPoint p_location, MCStringRef& r_control)
 {
 	MCObject *t_object;
-	t_object = MCInterfaceEvalControlAtLocInStack(MCdefaultstackptr, p_location);
+	t_object = MCInterfaceEvalControlAtLocInStack(MCDefaultStackGet(), p_location);
 	if (t_object -> gettype() != CT_CARD)
 	{
 		uinteger_t t_layer;
@@ -1417,6 +1418,7 @@ void MCInterfaceEvalControlAtScreenLoc(MCExecContext& ctxt, MCPoint p_location, 
 
 void MCInterfaceExecDrag(MCExecContext& ctxt, uint2 p_which, MCPoint p_start, MCPoint p_end, uint2 p_modifiers)
 {
+	MCControlDragByScript t_by_script;
 	uint2 oldmstate = MCInputGetModifiers();
 	uint2 oldbstate = MCInputGetButtons();
 	int2 oldx = MCInputGetMouseX();
@@ -1425,20 +1427,20 @@ void MCInterfaceExecDrag(MCExecContext& ctxt, uint2 p_which, MCPoint p_start, MC
 	MCInputSetButtons(0x1 << (p_which - 1));
 	MCInputSetMouseLoc(p_start . x, p_start . y);
 	MCscreen->setlockmods(True);
-	MCdefaultstackptr->mfocus(p_start . x, p_start . y);
-	MCdefaultstackptr->mdown(p_which);
+	MCDefaultStackGet()->mfocus(p_start . x, p_start . y);
+	MCDefaultStackGet()->mdown(p_which);
 	if (MCInterfaceRateSettings() . drag_speed == 0)
 	{
 		MCInputSetMouseLoc(p_end . x, p_end . y);
-		MCdefaultstackptr->mfocus(p_end . x, p_end . y);
-		MCdefaultstackptr->mup(p_which, false);
+		MCDefaultStackGet()->mfocus(p_end . x, p_end . y);
+		MCDefaultStackGet()->mup(p_which, false);
 		MCscreen->setlockmods(False);
 		MCInputSetModifiers(oldmstate);
 		MCInputSetButtons(oldbstate);
 		MCInputSetMouseLoc(oldx, oldy);
 		return;
 	}
-	MCscreen->sync(MCdefaultstackptr->getw());
+	MCscreen->sync(MCDefaultStackGet()->getw());
 	real8 dx = MCU_abs(p_end . x - p_start . x);
 	real8 dy = MCU_abs(p_end . y - p_start . y);
 	real8 ix = 0.0;
@@ -1476,9 +1478,9 @@ void MCInterfaceExecDrag(MCExecContext& ctxt, uint2 p_which, MCPoint p_start, MC
 			curtime = endtime;
 		}
 		if (x != t_oldx || y != t_oldy)
-			MCdefaultstackptr->mfocus(x, y);
+			MCDefaultStackGet()->mfocus(x, y);
 	}
-	MCdefaultstackptr->mup(p_which, false);
+	MCDefaultStackGet()->mup(p_which, false);
 	MCInputSetModifiers(oldmstate);
 	MCInputSetButtons(oldbstate);
 	MCInputSetMouseLoc(oldx, oldy);
@@ -1500,7 +1502,7 @@ void MCInterfaceExecType(MCExecContext& ctxt, MCStringRef p_typing, uint2 p_modi
     // AL-2014-01-07 need to lock mods here to ensure these are the modifiers
     MCscreen -> setlockmods(True);
     
-	MCdefaultstackptr->kfocus();
+	MCDefaultStackGet()->kfocus();
 	uint2 i;
 	real8 nexttime = MCS_time();
 
@@ -1549,8 +1551,8 @@ void MCInterfaceExecType(MCExecContext& ctxt, MCStringRef p_typing, uint2 p_modi
 		if (*t_char == nil)
 			t_char = kMCEmptyString;
 		
-		MCdefaultstackptr->kdown(*t_char, keysym);
-		MCdefaultstackptr->kup(*t_char, keysym);
+		MCDefaultStackGet()->kdown(*t_char, keysym);
+		MCDefaultStackGet()->kup(*t_char, keysym);
 		nexttime += (real8)MCInterfaceRateSettings() . typing_rate / 1000.0;
 		real8 delay = nexttime - MCS_time();
 		if (MCscreen->wait(delay, False, False))
@@ -1581,16 +1583,11 @@ void MCInterfaceExecPopToLast(MCExecContext& ctxt)
 		return;
 	}
 	MCStack *sptr = cptr->getstack();
-	MCdefaultstackptr = sptr;
-	Boolean oldtrace = MCtrace;
-	MCtrace = False;
+	MCDefaultStackSet(sptr);
+	MCDebuggerPause t_pause;
 	if (sptr->setcard(cptr, True, False) == ES_NORMAL
 		        && sptr->openrect(sptr->getrect(), WM_LAST, NULL, WP_DEFAULT, OP_NONE) == ES_NORMAL)
-	{
-		MCtrace = oldtrace;
 		return;
-	}
-	MCtrace = oldtrace;
 	ctxt . Throw();
 }
 
@@ -1620,7 +1617,7 @@ void MCInterfaceExecPushRecentCard(MCExecContext& ctxt)
 
 void MCInterfaceExecPushCurrentCard(MCExecContext& ctxt)
 {
-	MCPushedCardsPush(MCdefaultstackptr->getcurcard());
+	MCPushedCardsPush(MCDefaultStackGet()->getcurcard());
 }
 
 void MCInterfaceExecPushCard(MCExecContext& ctxt, MCCard *p_target)
@@ -1632,8 +1629,8 @@ void MCInterfaceExecPushCard(MCExecContext& ctxt, MCCard *p_target)
 
 void MCInterfaceExecClickCmd(MCExecContext& ctxt, uint2 p_button, MCPoint p_location, uint2 p_modifiers)
 {
-	if (!MCdefaultstackptr->getopened()
-	        || !MCdefaultstackptr->haswindow())
+	if (!MCDefaultStackGet()->getopened()
+	        || !MCDefaultStackGet()->haswindow())
 	{
 		ctxt . LegacyThrow(EE_CLICK_STACKNOTOPEN);
 		return;
@@ -1642,8 +1639,9 @@ void MCInterfaceExecClickCmd(MCExecContext& ctxt, uint2 p_button, MCPoint p_loca
     // IM-2013-09-23: [[ FullscreenMode ]] get / set mouseloc & clickloc in view coords
 	MCPoint t_view_clickloc;
     // IM-2014-01-06: [[ Bug 11624 ]] Use MCStack::stacktowindowloc to account for stack scroll
-	t_view_clickloc = MCdefaultstackptr->stacktowindowloc(p_location);
+	t_view_clickloc = MCDefaultStackGet()->stacktowindowloc(p_location);
     
+	MCControlDragByScript t_by_script;
 	uint2 oldmstate = MCInputGetModifiers();
 	uint2 oldbstate = MCInputGetButtons();
     
@@ -1651,7 +1649,7 @@ void MCInterfaceExecClickCmd(MCExecContext& ctxt, uint2 p_button, MCPoint p_loca
 	MCPoint t_old_mouseloc;
     
 	MCscreen->getmouseloc(t_old_mousestack, t_old_mouseloc);
-	MCscreen->setmouseloc(MCdefaultstackptr, t_view_clickloc);
+	MCscreen->setmouseloc(MCDefaultStackGet(), t_view_clickloc);
     
     // AL-2014-01-07 need to lock mods here to ensure these are the modifiers
     MCscreen -> setlockmods(True);
@@ -1659,30 +1657,30 @@ void MCInterfaceExecClickCmd(MCExecContext& ctxt, uint2 p_button, MCPoint p_loca
 	MCInputSetModifiers(p_modifiers);
 	MCInputAddButtons(0x1L << (p_button - 1));
     
-	MCdispatcher->wmfocus_stack(MCdefaultstackptr, t_view_clickloc.x, t_view_clickloc.y);
+	MCdispatcher->wmfocus_stack(MCDefaultStackGet(), t_view_clickloc.x, t_view_clickloc.y);
 	MCInputSetModifiers(p_modifiers);
 	MCInputAddButtons(0x1L << (p_button - 1));
-	MCdispatcher->wmdown_stack(MCdefaultstackptr, p_button);
+	MCdispatcher->wmdown_stack(MCDefaultStackGet(), p_button);
 
 	if (MCInputGetMouseStack() != nil)
 		MCscreen->sync(MCInputGetMouseStack()->getw());
     
 	Boolean abort = MCscreen->wait(CLICK_INTERVAL, False, False);
     
-	MCscreen->setclickloc(MCdefaultstackptr, t_view_clickloc);
+	MCscreen->setclickloc(MCDefaultStackGet(), t_view_clickloc);
     
 	MCInputSetModifiers(p_modifiers);
 	MCInputRemoveButtons(0x1L << (p_button - 1));
-	MCdispatcher->wmup_stack(MCdefaultstackptr, p_button);
+	MCdispatcher->wmup_stack(MCDefaultStackGet(), p_button);
 	MCInputSetModifiers(oldmstate);
 	MCInputSetButtons(oldbstate);
-	MCControl *mfocused = MCdefaultstackptr->getcard()->getmfocused();
+	MCControl *mfocused = MCDefaultStackGet()->getcard()->getmfocused();
 	if (mfocused != NULL
 	    && ((mfocused->gettype() == CT_GRAPHIC
 	         && mfocused->getstate(CS_CREATE_POINTS))
 	        || (mfocused->gettype() == CT_IMAGE && mfocused->getstate(CS_DRAW)
-	            && MCdefaultstackptr->gettool(mfocused) == T_POLYGON)))
-		mfocused->doubleup(1); // cancel polygon create
+	            && MCDefaultStackGet()->gettool(mfocused) == T_POLYGON)))
+		MCKeptControl(mfocused)->doubleup(1); // cancel polygon create
 	if (t_old_mousestack == NULL || t_old_mousestack->getmode() != 0)
 	{
 		MCscreen->setmouseloc(t_old_mousestack, t_old_mouseloc);
@@ -1765,10 +1763,10 @@ void MCInterfaceExecUngroupObject(MCExecContext& ctxt, MCObject *p_group)
 
 void MCInterfaceExecUngroupSelection(MCExecContext& ctxt)
 {
-	if (MCtopstackptr)
+	if (MCTopStackGet() != nil)
 	{
 		MCObject *t_group;
-		t_group = MCselected->getfirst();
+		t_group = MCSelectedObjectsGetFirst();
 		if (t_group == NULL || t_group->gettype() != CT_GROUP)
 		{
 			ctxt . LegacyThrow(EE_UNGROUP_NOTAGROUP);
@@ -1782,7 +1780,7 @@ void MCInterfaceExecUngroupSelection(MCExecContext& ctxt)
 
 void MCInterfaceExecUndo(MCExecContext& ctxt)
 {
-	MCundos->undo();
+	MCUndoPerform();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1823,12 +1821,14 @@ static void MCInterfaceRevertStack(MCExecContext& ctxt, MCStack *p_stack)
 
 void MCInterfaceExecRevert(MCExecContext& ctxt)
 {
-    MCInterfaceRevertStack(ctxt, MCtopstackptr);
+    MCInterfaceRevertStack(ctxt, MCTopStackGet());
 }
 
 void MCInterfaceExecRevertStack(MCExecContext& ctxt, MCObject *p_stack)
 {
-    if (p_stack == nil || p_stack->gettype() != CT_STACK)
+    // OXT-Beyond: (the templateStack has no file, and is no stack's substack: the
+    // engine crashed on the stack that it looked for)
+    if (p_stack == nil || p_stack->gettype() != CT_STACK || p_stack == MCTemplatesGetStack())
     {
         ctxt . LegacyThrow(EE_REVERT_NOSTACK);
         return;
@@ -1909,7 +1909,7 @@ void MCInterfaceExecGroupControls(MCExecContext& ctxt, MCObjectPtr *p_controls, 
 void MCInterfaceExecGroupSelection(MCExecContext& ctxt)
 {
 	MCGroup *t_group = nil;
-	if (MCselected->group(ctxt.GetLine(), ctxt.GetPos(), t_group) != ES_NORMAL)
+	if (MCSelectedObjectsGroup(ctxt.GetLine(), ctxt.GetPos(), t_group) != ES_NORMAL)
 	{
 		ctxt.Throw();
 		return;
@@ -1929,6 +1929,18 @@ void MCInterfaceExecGroupSelection(MCExecContext& ctxt)
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// OXT-Beyond: a handler of the message about a clip that is cut may have deleted it, or
+// the stack that it is to go to: then the clip goes, too.
+static bool MCInterfaceClipIsToMove(MCObject *p_clip, MCObject *p_destination)
+{
+	if (!p_clip -> isdeleted() && p_destination -> isdeleted())
+	{
+		p_clip -> removereferences();
+		p_clip -> scheduledelete();
+	}
+	return !p_clip -> isdeleted();
+}
+
 void MCInterfaceProcessToContainer(MCExecContext& ctxt, MCObjectPtr *p_objects, uindex_t p_object_count, MCObjectPtr p_dst, bool p_cut)
 {
 	// Check destination compatibility
@@ -1946,25 +1958,53 @@ void MCInterfaceProcessToContainer(MCExecContext& ctxt, MCObjectPtr *p_objects, 
 			return;
 		}
 	}
+
+	// OXT-Beyond: a handler of the messages about one of them may delete the others, or
+	// what they are on
+	MCObjectKeeper t_keeper(p_dst . object, MCObjectKeeper::kIsFreed);
+	for(uindex_t i = 0; i < p_object_count; ++i)
+		t_keeper . keep(p_objects[i] . object, MCObjectKeeper::kIsFreed);
+
+	// Where the controls among them go: the first finds which card a stack is at
+	MCObject *t_place = nil;
+
 	MCObject *t_new_object = NULL;
 	for(uindex_t i = 0; i < p_object_count; ++i)
 	{
 		MCObject *t_object;
 		t_object = p_objects[i] . object;
+		if (t_object -> isdeleted())
+		{
+			ctxt . LegacyThrow(EE_CLIPBOARD_BADOBJ);
+			return;
+		}
+		if (p_dst . object -> isdeleted())
+		{
+			ctxt . LegacyThrow(EE_CLIPBOARD_BADDEST);
+			return;
+		}
 		if (!t_object -> getstack() -> iskeyed())
 		{
 			ctxt . SetTheResultToStaticCString("can't cut object (stack is password protected)");
 			continue;
 		}
+
+		// OXT-Beyond: a copy of a template clip goes. (It went itself, and stayed the
+		// template: so it was deleted twice when the engine ended)
+		bool t_moves;
+		t_moves = p_cut && t_object -> getparent() != nil;
+
 		switch(t_object -> gettype())
 		{
 		case CT_AUDIO_CLIP:
 		{
 			MCAudioClip *t_aclip;
-			if (p_cut)
+			if (t_moves)
 			{
 				t_aclip = static_cast<MCAudioClip *>(t_object);
 				t_object -> getstack() -> removeaclip(t_aclip);
+				if (!MCInterfaceClipIsToMove(t_aclip, p_dst . object))
+					break;
 			}
 			else
 				t_aclip = new (nothrow) MCAudioClip(*static_cast<MCAudioClip *>(t_object));
@@ -1977,10 +2017,12 @@ void MCInterfaceProcessToContainer(MCExecContext& ctxt, MCObjectPtr *p_objects, 
 		case CT_VIDEO_CLIP:
 		{
 			MCVideoClip *t_aclip;
-			if (p_cut)
+			if (t_moves)
 			{
 				t_aclip = static_cast<MCVideoClip *>(t_object);
 				t_object -> getstack() -> removevclip(t_aclip);
+				if (!MCInterfaceClipIsToMove(t_aclip, p_dst . object))
+					break;
 			}
 			else
 				t_aclip = new (nothrow) MCVideoClip(*static_cast<MCVideoClip *>(t_object));
@@ -1994,18 +2036,27 @@ void MCInterfaceProcessToContainer(MCExecContext& ctxt, MCObjectPtr *p_objects, 
 		{
 			if (!p_cut)
 			{
-                MCStackHandle t_old_defaultstack = MCdefaultstackptr;
-                MCdefaultstackptr = static_cast<MCStack *>(p_dst . object);
-				MCdefaultstackptr -> stopedit();
+                MCDefaultStackBefore t_default_before;
+                MCDefaultStackSet(static_cast<MCStack *>(p_dst . object));
 
-				MCCard *t_card;
-				t_card = static_cast<MCCard *>(t_object);
+				// (The one that is there only while a group is edited goes when that ends, and
+				// is copied all the same)
+				bool t_is_for_editing;
+				t_is_for_editing = t_object -> getstack() -> iscardofediting(t_object);
+				MCDefaultStackGet() -> leaveedit();
 
-				t_new_object = t_card -> clone(True, True);
+				// (A handler of what that sends may delete the card or the stack, too)
+				if (p_dst . object -> isdeleted())
+					ctxt . LegacyThrow(EE_CLIPBOARD_BADDEST);
+				else if (t_object -> isdeleted() && !t_is_for_editing)
+					ctxt . LegacyThrow(EE_CLIPBOARD_BADOBJ);
+				else
+					t_new_object = static_cast<MCCard *>(t_object) -> clone(True, True);
 
-                if (t_old_defaultstack.IsValid())
-                    MCdefaultstackptr = t_old_defaultstack;
+                t_default_before.giveback();
 
+				if (ctxt . HasError())
+					return;
 			}
 		}
 		break;
@@ -2021,11 +2072,18 @@ void MCInterfaceProcessToContainer(MCExecContext& ctxt, MCObjectPtr *p_objects, 
 		case CT_FIELD:
         case CT_WIDGET:
 		{
-			if (p_dst . object -> gettype() == CT_STACK)
-				p_dst . object = static_cast<MCStack *>(p_dst . object) -> getcurcard();
+			// OXT-Beyond: (this was the destination of the others, too: a card that came
+			// after a control ended the engine)
+			if (t_place == nil)
+			{
+				t_place = p_dst . object;
+				if (t_place -> gettype() == CT_STACK)
+					t_place = static_cast<MCStack *>(t_place) -> getcurcard();
+				t_keeper . keep(t_place, MCObjectKeeper::kIsFreed);
+			}
 
 			// The templateStack can be without a card
-			if (p_dst . object == nil)
+			if (t_place == nil || t_place -> isdeleted())
 			{
 				ctxt . LegacyThrow(EE_CLIPBOARD_BADDEST);
 				return;
@@ -2034,40 +2092,47 @@ void MCInterfaceProcessToContainer(MCExecContext& ctxt, MCObjectPtr *p_objects, 
 			if (!p_cut)
 			{
 				// A group cannot hold itself
-				for (MCObject *t_holder = p_dst . object; t_holder != nil; t_holder = t_holder -> getparent())
+				for (MCObject *t_holder = t_place; t_holder != nil; t_holder = t_holder -> getparent())
 					if (t_holder == t_object)
 					{
 						ctxt . LegacyThrow(EE_CLIPBOARD_BADDEST);
 						return;
 					}
 
-				MCObject *t_old_parent;
-				t_old_parent = t_object -> getparent();
-				t_object -> setparent(p_dst . object);
-
 				MCControl *t_control;
 				t_control = static_cast<MCControl *>(t_object);
+
+				// (A template object is on none; then this is the default stack)
+				MCStackHandle t_old_stack;
+				t_old_stack = t_object -> getstack();
+				bool t_changes_stack;
+				t_changes_stack = t_object -> getparent() == NULL || t_old_stack != t_place -> getstack();
 
 				// MW-2011-08-18: [[ Redraw ]] Move to use redraw lock/unlock.
 				MCRedrawLockScreen();
 				
-				t_new_object = t_control -> clone(True, OP_NONE, false);
-
-                // SN-2014-12-08: [[ Bug 12726 ]] Avoid to dereference a nil pointer (and fall back
-                //  to the default stack pointer if needed).
+				// OXT-Beyond: the control itself stays where it is. (While the messages
+				// about the copy were sent, it was on the destination, too: a handler
+				// that deleted it got an error, or damaged its card)
 				MCControl *t_new_control;
-				t_new_control = static_cast<MCControl *>(t_new_object);
-				if (t_old_parent == NULL)
-                    t_new_control -> resetfontindex(MCdefaultstackptr);
-                else if (p_dst . object -> getstack() != t_old_parent -> getstack())
-					t_new_control -> resetfontindex(t_old_parent -> getstack());
+				t_new_control = t_control -> clone(False, OP_NONE, false);
+				t_new_object = t_new_control;
+				t_new_control -> setparent(t_place);
+				if (t_new_control -> gettype() == CT_GROUP)
+					static_cast<MCGroup *>(t_new_control) -> attachnew(OP_NONE, false);
+				else
+					t_new_control -> attach(OP_NONE, false);
 
-				// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
-				t_new_control -> layer_redrawall();
+				if (!t_new_control -> isdeleted())
+				{
+					if (t_changes_stack)
+						t_new_control -> resetfontindex(t_old_stack . IsValid() ? t_old_stack . Get() : MCDefaultStackGet());
+
+					// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
+					t_new_control -> layer_redrawall();
+				}
 
 				MCRedrawUnlockScreen();
-
-				t_object -> setparent(t_old_parent);
 			}
 		}
 		break;
@@ -2107,12 +2172,17 @@ void MCInterfaceExecDelete(MCExecContext& ctxt)
 		t_field->deleteselection(False);
 	else if (MCImage *t_image = MCImage::getactive())
 		t_image->delimage();
-	else if (!MCselected->del() && !MCeerror->isempty())
+	else if (!MCSelectedObjectsDelete() && !MCeerror->isempty())
         ctxt . Throw();
 }
 
 void MCInterfaceExecDeleteObjects(MCExecContext& ctxt, MCObjectPtr *p_objects, uindex_t p_object_count)
 {
+	// OXT-Beyond: the messages about one of them can take the others away
+	MCObjectKeeper t_keeper(nullptr);
+	for(uindex_t i = 0; i < p_object_count; i++)
+		t_keeper . keep(p_objects[i] . object, MCObjectKeeper::kIsFreed);
+
 	for(uindex_t i = 0; i < p_object_count; i++)
 	{
 		bool t_was_there;
@@ -2125,14 +2195,14 @@ void MCInterfaceExecDeleteObjects(MCExecContext& ctxt, MCObjectPtr *p_objects, u
 			ctxt . LegacyThrow(EE_CHUNK_CANTDELETEOBJECT);
 			return;
 		}
-        if (p_objects[i] . object -> gettype() == CT_STACK)
-            MCtodestroy -> remove((MCStack *)p_objects[i] . object);
 		p_objects[i] . object -> scheduledelete();
 	}
 }
 
 void MCInterfaceExecDeleteObjectChunks(MCExecContext& ctxt, MCObjectChunkPtr *p_chunks, uindex_t p_chunk_count)
 {
+	MCScrollMessagesWait t_wait;
+
 	for(uindex_t i = 0; i < p_chunk_count; i++)
 	{
 		if (p_chunks[i] . object -> gettype() == CT_BUTTON)
@@ -2168,37 +2238,45 @@ static void MCInterfaceExecChangeChunkOfButton(MCExecContext& ctxt, MCObjectChun
 	int4 start;
 	start = p_target . mark . start;
 
+	// OXT-Beyond: (an item may be empty, and one that is not there is behind the
+	// last: there is no char to look at)
+	auto t_is = [&t_value](int4 p_index, char p_char)
+	{
+		return uindex_t(p_index) < MCStringGetLength(t_value)
+			&& MCStringGetNativeCharAtIndex(t_value, p_index) == char_t(p_char);
+	};
+
 	bool t_changed;
 	t_changed = false;
 	if (p_prop == P_DISABLED)
 		if (p_value)
 		{
-			if (MCStringGetNativeCharAtIndex(t_value, start) != '(')
+			if (!t_is(start, '('))
 		        /* UNCHECKED */ MCStringInsert(t_value, start, MCSTR("(")), t_changed = true;
 		}
 		else
 		{
-			 if (MCStringGetNativeCharAtIndex(t_value, start) == '(')
+			 if (t_is(start, '('))
 		        /* UNCHECKED */ MCStringRemove(t_value, MCRangeMake(start, 1)), t_changed = true;
 		}
 	else
 	{
-		if (MCStringGetNativeCharAtIndex(t_value, start) == '(')
+		if (t_is(start, '('))
 			start++;
 		if (p_value)
 		{
-			if (MCStringGetNativeCharAtIndex(t_value, start + 1) == 'n')
+			if (t_is(start + 1, 'n'))
 		        /* UNCHECKED */ MCStringReplace(t_value, MCRangeMake(start + 1, 1), MCSTR("c")), t_changed = true;
 			else
-				if (MCStringGetNativeCharAtIndex(t_value, start + 1) == 'u')
+				if (t_is(start + 1, 'u'))
 					/* UNCHECKED */ MCStringReplace(t_value, MCRangeMake(start + 1, 1), MCSTR("r")), t_changed = true;
 		}
 		else
 		{
-			if (MCStringGetNativeCharAtIndex(t_value, start + 1) == 'c')
+			if (t_is(start + 1, 'c'))
 		        /* UNCHECKED */ MCStringReplace(t_value, MCRangeMake(start + 1, 1), MCSTR("n")), t_changed = true;
 			else
-				if (MCStringGetNativeCharAtIndex(t_value, start + 1) == 'r')
+				if (t_is(start + 1, 'r'))
 					/* UNCHECKED */ MCStringReplace(t_value, MCRangeMake(start + 1, 1), MCSTR("u")), t_changed = true;
 		}
 	}
@@ -2254,7 +2332,7 @@ void MCInterfaceExecUnhiliteChunkOfButton(MCExecContext& ctxt, MCObjectChunkPtr 
 
 void MCInterfaceExecSelectEmpty(MCExecContext& ctxt)
 {
-	MCselected->clear(True);
+	MCSelectedObjectsClear(true);
 	if (MCField *t_field = MCField::getactive())
 	{
 		t_field->unselect(False, True);
@@ -2375,15 +2453,22 @@ static void MCInterfaceExecSelectObject(MCExecContext& ctxt, MCObjectPtr p_objec
 	}
 
 	if (p_first)
-		MCselected -> clear(False);
-
-	MCselected -> add(p_object . object);
+		MCSelectedObjectsReplace(p_object . object);
+	else
+		MCSelectedObjectsAdd(p_object . object);
 }
 
 void MCInterfaceExecSelectObjects(MCExecContext& ctxt, MCObjectPtr *p_objects, uindex_t p_object_count)
 {
+	// OXT-Beyond: a handler of selectedObjectChanged can delete those that come
+	// after the one that it is about. A deleted object is not open.
+	std::vector<MCObjectHandle> t_there;
 	for(uindex_t i = 0; i < p_object_count; i++)
-		MCInterfaceExecSelectObject(ctxt, p_objects[i], i == 0);
+		t_there . emplace_back(p_objects[i] . object);
+
+	for(uindex_t i = 0; i < p_object_count; i++)
+		if (ctxt . EnsureObjectIsThere(t_there[i], EE_CHUNK_NOTOPEN))
+			MCInterfaceExecSelectObject(ctxt, p_objects[i], i == 0);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -2400,7 +2485,7 @@ void MCInterfaceExecStartEditingGroup(MCExecContext& ctxt, MCGroup *p_target)
 
 void MCInterfaceExecStopEditingDefaultStack(MCExecContext& ctxt)
 {
-	MCdefaultstackptr->stopedit();
+	MCDefaultStackGet()->stopedit();
 }
 
 void MCInterfaceExecStopEditingGroup(MCExecContext& ctxt, MCGroup *p_target)
@@ -2422,7 +2507,7 @@ void MCInterfaceExecCloseStack(MCExecContext& ctxt, MCStack *p_target)
 
 void MCInterfaceExecCloseDefaultStack(MCExecContext& ctxt)
 {
-	MCInterfaceExecCloseStack(ctxt, MCdefaultstackptr);
+	MCInterfaceExecCloseStack(ctxt, MCDefaultStackGet());
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -2573,12 +2658,16 @@ void MCInterfaceExecHideObjectWithEffect(MCExecContext& ctxt, MCObjectPtr p_targ
 		MCInterfaceExecHideObject(ctxt, p_target);
 	else
 	{
+        // OXT-Beyond: (a function that says which effect can delete the object)
+        MCObjectHandle t_there(p_target . object);
         p_effect->exec_ctxt(ctxt);
 		if (ctxt . GetExecStat() != ES_NORMAL)
 		{
 			ctxt . LegacyThrow(EE_HIDE_BADEFFECT);
 			return;
 		}
+		if (!ctxt . EnsureObjectIsThere(t_there, EE_HIDE_NOOBJ))
+			return;
 		// MW-2010-04-26: [[ Bug 8661 ]] Make sure we use the effective rect for
 		//   effectarea computation.
 		MCRectangle t_rect;
@@ -2636,22 +2725,22 @@ void MCInterfaceExecShowGroups(MCExecContext& ctxt)
 void MCInterfaceExecShowAllCards(MCExecContext& ctxt)
 {
 	uint2 t_count;
-	MCdefaultstackptr->count(CT_CARD, CT_UNDEFINED, NULL, t_count);
-	MCdefaultstackptr->flip(t_count);
+	MCDefaultStackGet()->count(CT_CARD, CT_UNDEFINED, NULL, t_count);
+	MCDefaultStackGet()->flip(t_count);
 }
 
 void MCInterfaceExecShowMarkedCards(MCExecContext& ctxt)
 {
 	uint2 t_count;
-	MCdefaultstackptr->setmark();
-	MCdefaultstackptr->count(CT_CARD, CT_UNDEFINED, NULL, t_count);
-	MCdefaultstackptr->flip(t_count);
-	MCdefaultstackptr->clearmark();
+	MCDefaultStackGet()->setmark();
+	MCDefaultStackGet()->count(CT_CARD, CT_UNDEFINED, NULL, t_count);
+	MCDefaultStackGet()->flip(t_count);
+	MCDefaultStackGet()->clearmark();
 }
 
 void MCInterfaceExecShowCards(MCExecContext& ctxt, uint2 p_count)
 {
-	MCdefaultstackptr->flip(p_count);
+	MCDefaultStackGet()->flip(p_count);
 }
 
 void MCInterfaceExecShowObject(MCExecContext& ctxt, MCObjectPtr p_target, MCPoint *p_at)
@@ -2683,12 +2772,15 @@ void MCInterfaceExecShowObjectWithEffect(MCExecContext& ctxt, MCObjectPtr p_targ
 	if (ctxt.HasError())
 		return;
 
+    MCObjectHandle t_there(p_target . object);
     p_effect->exec_ctxt(ctxt);
 	if (ctxt . GetExecStat() != ES_NORMAL)
 	{
 		ctxt . LegacyThrow(EE_SHOW_BADEFFECT);
 		return;
 	}
+	if (!ctxt . EnsureObjectIsThere(t_there, EE_SHOW_NOOBJ))
+		return;
 
 	// MW-2010-04-26: [[ Bug 8661 ]] Make sure we use the effective rect for
 	//   effectarea computation.
@@ -2739,13 +2831,13 @@ void MCInterfaceExecPopupWidget(MCExecContext &ctxt, MCNameRef p_kind, MCPoint *
 	MCPoint t_at;
 	if (p_at != nil)
     {
-        if (!MCtargetptr)
+        if (!MCMessagePathGetTarget())
         {
             ctxt . LegacyThrow(EE_SUBWINDOW_NOSTACK);
             return;
         }
         
-		t_at = MCtargetptr->getstack()->stacktogloballoc(*p_at);
+		t_at = MCMessagePathGetTarget()->getstack()->stacktogloballoc(*p_at);
     }
 	else
     {
@@ -2810,6 +2902,8 @@ void MCInterfaceExecPopupButton(MCExecContext& ctxt, MCButton *p_target, MCPoint
 		MCInputSetMouseLoc(p_at -> x, p_at -> y);
 	}
 
+	// (A handler of mouseRelease may delete the button)
+	MCObjectKeeper t_keeper(p_target);
 	p_target->setmenumode(WM_POPUP);
 	if (p_target->findmenu())
 	{
@@ -2822,8 +2916,8 @@ void MCInterfaceExecPopupButton(MCExecContext& ctxt, MCButton *p_target, MCPoint
 		
 		while (t_state)
 		{
-			if ((t_state & 0x1) && MCtargetptr)
-				MCtargetptr -> mup(t_which, true);
+			if ((t_state & 0x1) && MCMessagePathGetTarget())
+				MCMessagePathGetTarget() -> mup(t_which, true);
 			t_state >>= 1;
 			t_which += 1;
 		}
@@ -2839,18 +2933,12 @@ void MCInterfaceExecSubwindow(MCExecContext& ctxt, MCStack *p_target, MCStack *p
         
 	// MW-2007-05-01: Reverting this as it causes problems :o(
 	//stackptr -> setflag(True, F_VISIBLE);
-    MCStackHandle t_old_defaultstack = MCdefaultstackptr;
-    Boolean oldtrace = MCtrace;
-	MCtrace = False;
+    MCDefaultStackBefore t_default_before;
+	MCDebuggerPause t_pause;
 	if (p_mode >= WM_MODELESS)
 		MCRedrawForceUnlockScreen();
     
-	Boolean added = False;
-	if (MCnexecutioncontexts < MAX_CONTEXTS)
-	{
-		MCexecutioncontexts[MCnexecutioncontexts++] = &ctxt;
-		added = True;
-	}
+	MCScriptContextsEntry t_entry(ctxt);
     
 	if (p_target->openrect(p_rect, (Window_mode)p_mode, p_parent, (Window_position)p_at, (Object_pos)p_aligned) != ES_NORMAL)
     {
@@ -2865,13 +2953,10 @@ void MCInterfaceExecSubwindow(MCExecContext& ctxt, MCStack *p_target, MCStack *p
 			MCInputGetMouseStack()->resetcursor(True);
 	}
     
-	if (added)
-		MCnexecutioncontexts--;
+	t_pause.End();
     
-	MCtrace = oldtrace;
-    
-	if (p_mode > WM_TOP_LEVEL && t_old_defaultstack.IsValid())
-		MCdefaultstackptr = t_old_defaultstack;
+	if (p_mode > WM_TOP_LEVEL)
+		t_default_before.giveback();
 }
 
 void MCInterfaceExecDrawerOrSheetStack(MCExecContext& ctxt, MCStack *p_target, MCNameRef p_parent_name, bool p_parent_is_thisstack, int p_at, int p_aligned, int p_mode)
@@ -2889,7 +2974,7 @@ void MCInterfaceExecDrawerOrSheetStack(MCExecContext& ctxt, MCStack *p_target, M
         }
     }
 	if (p_parent_is_thisstack)
-		parentptr = MCdefaultstackptr;
+		parentptr = MCDefaultStackGet();
 	if (parentptr == p_target)
 		parentptr = nil;
 
@@ -2904,10 +2989,10 @@ void MCInterfaceExecDrawerOrSheetStack(MCExecContext& ctxt, MCStack *p_target, M
             // AL-2014-11-24: [[ Bug 14076 ]] Don't override window mode with WM_DRAWER
 			MCInterfaceExecSubwindow(ctxt, p_target, parentptr, parentptr->getrect(), p_at, p_aligned, p_mode);
 	}
-	else if (MCdefaultstackptr->getopened() || !MCtopstackptr)
-		MCInterfaceExecSubwindow(ctxt, p_target, MCdefaultstackptr, MCdefaultstackptr->getrect(), p_at, p_aligned, p_mode);
+	else if (MCDefaultStackGet()->getopened() || MCTopStackGet() == nil)
+		MCInterfaceExecSubwindow(ctxt, p_target, MCDefaultStackGet(), MCDefaultStackGet()->getrect(), p_at, p_aligned, p_mode);
 	else
-		MCInterfaceExecSubwindow(ctxt, p_target, MCtopstackptr, MCtopstackptr->getrect(), p_at, p_aligned, p_mode);
+		MCInterfaceExecSubwindow(ctxt, p_target, MCTopStackGet(), MCTopStackGet()->getrect(), p_at, p_aligned, p_mode);
 }
 
 void MCInterfaceExecDrawerOrSheetStackByName(MCExecContext& ctxt, MCNameRef p_name, MCNameRef p_parent_name, bool p_parent_is_thisstack, int p_at, int p_aligned, int p_mode)
@@ -2917,7 +3002,7 @@ void MCInterfaceExecDrawerOrSheetStackByName(MCExecContext& ctxt, MCNameRef p_na
 
 	if (sptr == nil)
 	{
-		if (MCresult -> isclear())
+		if (MCScriptResultIsClear())
 			ctxt. SetTheResultToStaticCString("can't find stack");
 		return;
 	}
@@ -2957,10 +3042,10 @@ void MCInterfaceExecSheetStackByName(MCExecContext& ctxt, MCNameRef p_name, MCNa
 
 static MCStack* open_stack_relative_to(MCStack *p_target)
 {
-    if (MCdefaultstackptr->getopened() && MCdefaultstackptr->isvisible())
-        return MCdefaultstackptr;
-    else if (MCtopstackptr && MCtopstackptr->isvisible())
-        return MCtopstackptr;
+    if (MCDefaultStackGet()->getopened() && MCDefaultStackGet()->isvisible())
+        return MCDefaultStackGet();
+    else if (MCTopStackGet() != nil && MCTopStackGet()->isvisible())
+        return MCTopStackGet();
     else
         return p_target;
 }
@@ -2978,7 +3063,7 @@ void MCInterfaceExecOpenStackByName(MCExecContext& ctxt, MCNameRef p_name, int p
 
 	if (sptr == nil)
 	{
-		if (MCresult->isclear())
+		if (MCScriptResultIsClear())
 			ctxt. SetTheResultToStaticCString("can't find stack");
 		return;
 	}
@@ -2988,32 +3073,32 @@ void MCInterfaceExecOpenStackByName(MCExecContext& ctxt, MCNameRef p_name, int p
 
 void MCInterfaceExecPopupStack(MCExecContext& ctxt, MCStack *p_target, MCPoint *p_at, int p_mode)
 {
-    if (!MCtargetptr)
+    if (!MCMessagePathGetTarget())
     {
         ctxt . LegacyThrow(EE_NOTARGET);
         return;
     }
 
 	// MW-2007-04-10: [[ Bug 4260 ]] We shouldn't attempt to attach a menu to a control that is descendent of itself
-	if (MCtargetptr -> getstack() == p_target)
+	if (MCMessagePathGetTarget() -> getstack() == p_target)
 	{
 		ctxt . LegacyThrow(EE_SUBWINDOW_BADEXP);
 		return;
 	}
 
-	if (MCtargetptr -> attachmenu(p_target))
+	if (MCMessagePathGetTarget() -> attachmenu(p_target))
 	{
 		if (p_mode == WM_POPUP && p_at != nil)
 		{
 			// OXT-Beyond: with the mouse over none of the program's stacks
 			// the point is one of the stack whose object opens the menu, as
 			// it is for "popup button". The menu came at the mouse
-			if (MCInputGetMouseStack() == nil && MCtargetptr -> getstack() -> getw() != nil)
-				MCInputSetMouseStack(MCtargetptr -> getstack());
+			if (MCInputGetMouseStack() == nil && MCMessagePathGetTarget() -> getstack() -> getw() != nil)
+				MCInputSetMouseStack(MCMessagePathGetTarget() -> getstack());
 			MCInputSetMouseLoc(p_at -> x, p_at -> y);
 		}
 		MCRectangle t_rect;
-		t_rect = MCU_recttoroot(MCtargetptr -> getstack(), MCtargetptr -> getrect());
+		t_rect = MCU_recttoroot(MCMessagePathGetTarget() -> getstack(), MCMessagePathGetTarget() -> getrect());
 		MCInterfaceExecSubwindow(ctxt, p_target, nil, t_rect, WP_DEFAULT, OP_NONE, p_mode);
 		if (!MCEngineAreScriptsAborted())
 			return;
@@ -3029,7 +3114,7 @@ void MCInterfaceExecPopupStackByName(MCExecContext& ctxt, MCNameRef p_name, MCPo
 
 	if (sptr == nil)
 	{
-		if (MCresult->isclear())
+		if (MCScriptResultIsClear())
 			ctxt. SetTheResultToStaticCString("can't find stack");
 		return;
 	}
@@ -3041,7 +3126,7 @@ void MCInterfaceExecPopupStackByName(MCExecContext& ctxt, MCNameRef p_name, MCPo
 
 void MCInterfaceExecCreateStack(MCExecContext& ctxt, MCObject *p_object, MCStringRef p_new_name, bool p_force_invisible, bool p_with_group)
 {
-	MCStackHandle t_old_defaultstack = MCdefaultstackptr;
+	MCDefaultStackBefore t_default_before;
 	Boolean wasvisible = MCTemplatesGetStack()->isvisible();
 
 	/* Check that a specified parent stack has a usable name before
@@ -3059,14 +3144,22 @@ void MCInterfaceExecCreateStack(MCExecContext& ctxt, MCObject *p_object, MCStrin
 	if (p_force_invisible)
 		MCTemplatesGetStack()->setflag(!p_force_invisible, F_VISIBLE);
 
+	// A handler of newStack, or of what comes when it opens, may delete the group
+	MCObjectKeeper t_keeper(p_object, MCObjectKeeper::kIsFreed);
+
 	MCStack *t_stack = MCTemplatesGetStack()->clone();
 	if (!t_stack->isdeleted())
-		MCdefaultstackptr = t_stack;
+		MCDefaultStackSet(t_stack);
 	t_stack->open();
 
-	// (A handler of newStack, or of what comes when it opens, may delete it)
+	bool t_has_what_it_needs;
+	t_has_what_it_needs = true;
+
+	// (The stack may be deleted by then, too)
 	if (t_stack->isdeleted())
 		p_new_name = nil;
+	else if (p_with_group && p_object->isdeleted())
+		t_has_what_it_needs = false;
 	else if (p_with_group)
 	{
 		MCGroup *t_group = (MCGroup *)p_object;
@@ -3079,20 +3172,31 @@ void MCInterfaceExecCreateStack(MCExecContext& ctxt, MCObject *p_object, MCStrin
 	else if (p_object != nil)
 	{
 		t_stack->setvariantprop(ctxt, 0, P_MAIN_STACK, False, *t_object_name);
-		if (ctxt . HasError())
+		t_has_what_it_needs = !ctxt . HasError();
+	}
+
+	if (!t_has_what_it_needs)
+	{
+		MCTemplatesGetStack()->setflag(wasvisible, F_VISIBLE);
+		t_default_before.giveback();
+
+		// (A handler of what comes when it closes may delete it)
+		t_stack->close();
+		if (!t_stack->isdeleted())
 		{
-			MCTemplatesGetStack()->setflag(wasvisible, F_VISIBLE);
-			delete t_stack;
-			ctxt . LegacyThrow(EE_CREATE_BADBGORCARD);
-			return;
+			MCMessagesLocked t_locked;
+			if (t_stack->del(false))
+				t_stack->scheduledelete();
 		}
+
+		ctxt . LegacyThrow(EE_CREATE_BADBGORCARD);
+		return;
 	}
 
 	MCTemplatesGetStack()->setflag(wasvisible, F_VISIBLE);
 	MCObject *t_object = t_stack;
     
-    if (t_old_defaultstack.IsValid())
-        MCdefaultstackptr = t_old_defaultstack;
+    t_default_before.giveback();
 	
 	if (p_new_name != nil)
 		t_object->setstringprop(ctxt, 0, P_NAME, False, p_new_name);
@@ -3143,7 +3247,7 @@ void MCInterfaceExecCreateCard(MCExecContext& ctxt, MCStringRef p_new_name, MCSt
 {
     if (p_parent == nullptr)
     {
-        p_parent = MCdefaultstackptr;
+        p_parent = MCDefaultStackGet();
     }
     
     if (p_parent->islocked())
@@ -3152,7 +3256,7 @@ void MCInterfaceExecCreateCard(MCExecContext& ctxt, MCStringRef p_new_name, MCSt
     		return;
     }
     
-    p_parent->stopedit();
+    p_parent->leaveedit();
     MCObject *t_object = MCTemplatesGetCard()->clone(True, False,p_parent);
     
     if (p_new_name != nil)
@@ -3197,7 +3301,7 @@ MCControl* MCInterfaceExecCreateControlGetObject(MCExecContext& ctxt, int p_type
 void MCInterfaceExecCreateControl(MCExecContext& ctxt, MCStringRef p_new_name, int p_type, MCObject *p_container, bool p_force_invisible)
 {
     
-    MCStack *t_current_stack = p_container == nullptr ? MCdefaultstackptr : p_container->getstack();
+    MCStack *t_current_stack = p_container == nullptr ? MCDefaultStackGet() : p_container->getstack();
     
     if (t_current_stack->islocked())
 	{
@@ -3247,7 +3351,7 @@ void MCInterfaceExecCreateControl(MCExecContext& ctxt, MCStringRef p_new_name, i
 void MCInterfaceExecCreateWidget(MCExecContext& ctxt, MCStringRef p_new_name, MCNameRef p_kind, MCObject* p_container, bool p_force_invisible)
 {
     
-    MCStack *t_current_stack = p_container == nullptr ? MCdefaultstackptr : p_container->getstack();
+    MCStack *t_current_stack = p_container == nullptr ? MCDefaultStackGet() : p_container->getstack();
     
     if (t_current_stack->islocked())
     {
@@ -3264,7 +3368,7 @@ void MCInterfaceExecCreateWidget(MCExecContext& ctxt, MCStringRef p_new_name, MC
     
     // AL-2015-05-21: [[ Bug 15405 ]] Honour specified parent container when creating widget
     if (p_container == nil)
-        t_widget->setparent(MCdefaultstackptr->getcard());
+        t_widget->setparent(MCDefaultStackGet()->getcard());
     else
         t_widget -> setparent(p_container);
     
@@ -3286,10 +3390,11 @@ void MCInterfaceExecCreateWidget(MCExecContext& ctxt, MCStringRef p_new_name, MC
 void MCInterfaceExecClone(MCExecContext& ctxt, MCObject *p_target, MCStringRef p_new_name, bool p_force_invisible)
 {
 	// OXT-Beyond: it is asked for its name after the message newStack, whose handler may
-	// have deleted it (or reset the templateStack)
+	// have deleted it (or reset the templateStack). And the card that is there only while a
+	// group is edited goes when that ends, and is copied all the same
 	MCObjectKeeper t_keeper(p_target);
 
-    MCStackHandle t_old_defaultstack = MCdefaultstackptr;
+    MCDefaultStackBefore t_default_before;
     
 	MCObject *t_object = nil;
 	switch (p_target->gettype())
@@ -3312,7 +3417,7 @@ void MCInterfaceExecClone(MCExecContext& ctxt, MCObject *p_target, MCStringRef p
 				MCStringPrependNativeChars(*t_new_name, (const char_t *)MCcopystring, strlen(MCcopystring));
 				t_object->setstringprop(ctxt, 0, P_NAME, False, *t_new_name);
 			}
-			MCdefaultstackptr = (MCStack *)t_object;
+			MCDefaultStackSet((MCStack *)t_object);
 
 			// OK-2008-06-23: [[Bug 6590]]
 			if (p_force_invisible)
@@ -3323,14 +3428,14 @@ void MCInterfaceExecClone(MCExecContext& ctxt, MCObject *p_target, MCStringRef p
 		break;
 	case CT_CARD:
 		// MW-2005-03-10: Fix issue with card cloning which meant it wasn't working...
-		if ((p_target -> getstack() -> islocked() && MCdefaultstackptr == p_target -> getstack()) ||
-		        (MCdefaultstackptr != p_target -> getstack() && MCdefaultstackptr -> islocked()))
+		if ((p_target -> getstack() -> islocked() && MCDefaultStackGet() == p_target -> getstack()) ||
+		        (MCDefaultStackGet() != p_target -> getstack() && MCDefaultStackGet() -> islocked()))
 		{
 			ctxt . LegacyThrow(EE_CLONE_LOCKED);
 			return;
 		}
-		else if (MCdefaultstackptr != p_target -> getstack() &&
-		         (!p_target -> getstack() -> iskeyed() || !MCdefaultstackptr -> iskeyed()))
+		else if (MCDefaultStackGet() != p_target -> getstack() &&
+		         (!p_target -> getstack() -> iskeyed() || !MCDefaultStackGet() -> iskeyed()))
 		{
 			ctxt . LegacyThrow(EE_CLONE_CANTCLONE);
 			return;
@@ -3338,7 +3443,7 @@ void MCInterfaceExecClone(MCExecContext& ctxt, MCObject *p_target, MCStringRef p
 		else
 		{
 			MCCard *t_card = (MCCard *)p_target;
-			t_card->getstack()->stopedit();
+			t_card->getstack()->leaveedit();
 			t_object = t_card->clone(True, True);
 		}
 		break;
@@ -3389,8 +3494,7 @@ void MCInterfaceExecClone(MCExecContext& ctxt, MCObject *p_target, MCStringRef p
 	t_object->names(P_LONG_ID, &t_id);
 	ctxt . SetItToValue(*t_id);
 
-    if (t_old_defaultstack.IsValid())
-        MCdefaultstackptr = t_old_defaultstack;
+    t_default_before.giveback();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -3417,7 +3521,7 @@ void MCInterfaceExecPutIntoField(MCExecContext& ctxt, MCStringRef p_string, int 
         MCAutoStringRef t_string;
         // SN-2015-05-05: [[ Bug 15315 ]] Changing the whole text of a field
         //  will delete all the settings of the field, so we only append the
-        //  chars which were added (similar to MCExecResolveCharsOfField).
+        //  chars which were added (similar to MCExecResolveCharsOfObject).
         if (!MCStringCopySubstring((MCStringRef)p_chunk . mark . text,
                                    MCRangeMake(t_added_start, p_chunk.mark.changed),
                                    &t_string))
@@ -3576,12 +3680,12 @@ void MCInterfaceExecLockScreenForEffect(MCExecContext& ctxt, MCRectangle *p_regi
 	{
 		// MW-2011-09-24: [[ Effects ]] Process the 'rect' clause (if any).
 		if (p_region == nil)
-			MCEffectsSetRect(MCdefaultstackptr -> getcurcard() -> getrect());
+			MCEffectsSetRect(MCDefaultStackGet() -> getcurcard() -> getrect());
 		else
             // AL-2014-03-27: [[ Bug 12038 ]] Actually set the effect rect.
 			MCEffectsSetRect(*p_region);
 		
-		MCdefaultstackptr -> snapshotwindow(MCEffectsGetRect());
+		MCDefaultStackGet() -> snapshotwindow(MCEffectsGetRect());
 	}
 	
 	// OXT-Beyond: as for lock screen
@@ -3592,7 +3696,7 @@ void MCInterfaceExecLockScreenForEffect(MCExecContext& ctxt, MCRectangle *p_regi
 void MCInterfaceExecUnlockCursor(MCExecContext& ctxt)
 {
 	MCCursorsSetLocked(false);
-	MCdefaultstackptr->resetcursor(False);
+	MCDefaultStackGet()->resetcursor(False);
 }
 
 void MCInterfaceExecUnlockMenus(MCExecContext& ctxt)
@@ -3631,12 +3735,32 @@ void MCInterfaceExecUnlockScreenWithEffect(MCExecContext& ctxt, MCVisualEffect *
 
 ////////////////////////////////////////////////////////////////////////////////
 
+static const char kMCScreenNotAllowed[] = "screen not allowed";
+static const char kMCScreenNotAvailable[] = "screen not available";
+
+// Has the result say what is missing in a picture of the screen. When nothing is, it stays what
+// it was, as it always has, unless it says so of an earlier picture
+static void MCInterfaceTellOfSnapshot(MCExecContext& ctxt, MCSnapshotOutcome p_outcome)
+{
+	if (p_outcome == kMCSnapshotOutcomeComplete)
+	{
+		MCAutoValueRef t_result;
+		if (MCScriptResultCopy(&t_result) && MCValueGetTypeCode(*t_result) == kMCValueTypeCodeString &&
+			(MCStringIsEqualToCString((MCStringRef)*t_result, kMCScreenNotAllowed, kMCStringOptionCompareExact) ||
+			 MCStringIsEqualToCString((MCStringRef)*t_result, kMCScreenNotAvailable, kMCStringOptionCompareExact)))
+			ctxt . SetTheResultToEmpty();
+		return;
+	}
+
+	ctxt . SetTheResultToStaticCString(p_outcome == kMCSnapshotOutcomeNotAllowed ? kMCScreenNotAllowed : kMCScreenNotAvailable);
+}
+
 void MCInterfaceExecImportSnapshot(MCExecContext& ctxt, MCStringRef p_display, MCRectangle *p_region, uint4 p_window, MCPoint *p_size)
 {
 	if (!ctxt . EnsurePrivacyIsAllowed())
 		return;
 
-	if (MCdefaultstackptr->islocked())
+	if (MCDefaultStackGet()->islocked())
 	{
 		ctxt . LegacyThrow(EE_IMPORT_LOCKED);
 		return;
@@ -3652,7 +3776,8 @@ void MCInterfaceExecImportSnapshot(MCExecContext& ctxt, MCStringRef p_display, M
 		t_rect = *p_region;
     
 	MCImageBitmap *t_bitmap = nil;
-	t_bitmap = MCscreen->snapshot(t_rect, p_window, p_display, p_size);
+	MCSnapshotOutcome t_outcome;
+	t_bitmap = MCscreen->snapshotforscript(t_rect, p_window, p_display, p_size, t_outcome);
 	
 	if (t_bitmap != nil)
 	{
@@ -3670,6 +3795,9 @@ void MCInterfaceExecImportSnapshot(MCExecContext& ctxt, MCStringRef p_display, M
         }
         
         MCImageFreeBitmap(t_bitmap);
+
+		// (Not before: the messages of the new image can change the result)
+		MCInterfaceTellOfSnapshot(ctxt, t_outcome);
     }
     else
     {
@@ -3692,7 +3820,7 @@ void MCInterfaceExecImportSnapshotOfStack(MCExecContext& ctxt, MCStringRef p_sta
 }
 void MCInterfaceExecImportSnapshotOfObject(MCExecContext& ctxt, MCObject *p_target, MCRectangle *p_region, bool p_with_effects, MCPoint *p_at_size)
 {
-	if (MCdefaultstackptr->islocked())
+	if (MCDefaultStackGet()->islocked())
 	{	
 		ctxt . LegacyThrow(EE_IMPORT_LOCKED);
 		return;
@@ -3736,7 +3864,7 @@ void MCInterfaceExecImportGetStream(MCExecContext& ctxt, MCStringRef p_filename,
 	if (!ctxt . EnsureDiskAccessIsAllowed())
 		return;
 
-	if (MCdefaultstackptr->islocked())
+	if (MCDefaultStackGet()->islocked())
 	{
 		ctxt . LegacyThrow(EE_IMPORT_LOCKED);
 		return;
@@ -3761,7 +3889,7 @@ void MCInterfaceExecImportAudioClip(MCExecContext& ctxt, MCStringRef p_filename)
 			delete aptr;
 		}
 		else
-			MCdefaultstackptr->appendaclip(aptr);
+			MCDefaultStackGet()->appendaclip(aptr);
 		MCS_close(t_stream);
 	}
 	else
@@ -3787,7 +3915,7 @@ void MCInterfaceExecImportVideoClip(MCExecContext& ctxt, MCStringRef p_filename)
 			delete vptr;
 		}
 		else
-			MCdefaultstackptr->appendvclip(vptr);
+			MCDefaultStackGet()->appendvclip(vptr);
 		MCS_close(t_stream);
 	}
 	else
@@ -3845,7 +3973,7 @@ void MCInterfaceExecImportImage(MCExecContext& ctxt, MCStringRef p_filename, MCS
 
 void MCInterfaceExecImportObjectFromArray(MCExecContext& ctxt, MCArrayRef p_array, MCObject *p_container)
 {
-    if ((p_container == nil && MCdefaultstackptr->islocked()) ||
+    if ((p_container == nil && MCDefaultStackGet()->islocked()) ||
         (p_container != nil && p_container -> getstack() -> islocked()))
     {
         ctxt . LegacyThrow(EE_CREATE_LOCKED);
@@ -3893,7 +4021,7 @@ void MCInterfaceExecImportObjectFromArray(MCExecContext& ctxt, MCArrayRef p_arra
     t_widget -> bind(*t_kind, *t_state);
     
     if (p_container == nil)
-        t_widget -> setparent(MCdefaultstackptr -> getcard());
+        t_widget -> setparent(MCDefaultStackGet() -> getcard());
     else
         t_widget -> setparent(p_container);
     
@@ -4045,12 +4173,14 @@ MCImageBitmap* MCInterfaceGetSnapshotBitmap(MCExecContext &ctxt, MCStringRef p_d
 	
 	MCImageBitmap *t_bitmap = nil;
 
-	t_bitmap = MCscreen->snapshot(t_rect, p_window, p_display, p_size);
+	MCSnapshotOutcome t_outcome;
+	t_bitmap = MCscreen->snapshotforscript(t_rect, p_window, p_display, p_size, t_outcome);
 	if (t_bitmap == nil)
 	{
 		ctxt . LegacyThrow(EE_EXPORT_NOSELECTED);
         return nil;
 	}
+	MCInterfaceTellOfSnapshot(ctxt, t_outcome);
     
     MCImageBitmapCheckTransparency(t_bitmap);
 	return t_bitmap;
@@ -4147,10 +4277,10 @@ void MCInterfaceExecExportSnapshotOfObjectToFile(MCExecContext& ctxt, MCObject *
 
 MCImage* MCInterfaceExecExportSelectImage(MCExecContext& ctxt)
 {
-	MCObject *optr = MCselected->getfirst();
+	MCObject *optr = MCSelectedObjectsGetFirst();
 	if (optr == nil)
 	{
-		MCCard *cardptr = MCdefaultstackptr->getchild(CT_THIS, kMCEmptyString, CT_CARD);
+		MCCard *cardptr = MCDefaultStackGet()->getchild(CT_THIS, kMCEmptyString, CT_CARD);
 		optr = cardptr->getchild(CT_LAST, kMCEmptyString, CT_IMAGE, CT_UNDEFINED);
 	}
 	if (optr == nil || !optr->getopened())
@@ -4320,7 +4450,7 @@ bool MCInterfaceExecSortContainer(MCExecContext &ctxt, MCStringRef p_data, int p
 void MCInterfaceExecSortCardsOfStack(MCExecContext &ctxt, MCStack *p_target, bool p_ascending, int p_format, MCExpression *p_by, bool p_only_marked)
 {
 	if (p_target == nil)
-		p_target = MCdefaultstackptr;
+		p_target = MCDefaultStackGet();
 
 	if (!p_target->sort(ctxt, p_ascending ? ST_ASCENDING : ST_DESCENDING, (Sort_type)p_format, p_by, p_only_marked))
 		ctxt . LegacyThrow(EE_SORT_CANTSORT);
@@ -4429,7 +4559,7 @@ void MCInterfaceExecFind(MCExecContext& ctxt, int p_mode, MCStringRef p_needle, 
 		ctxt .SetTheResultToCString(MCnotfoundstring);
 		return;
 	}
-	MCdefaultstackptr->find(ctxt, (Find_mode)p_mode, p_needle, p_target);
+	MCDefaultStackGet()->find(ctxt, (Find_mode)p_mode, p_needle, p_target);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -4446,7 +4576,7 @@ void MCInterfaceExecGo(MCExecContext& ctxt, MCCard *p_card, MCStringRef p_window
 	
 	if (p_card == nil)
     {
-        if (MCresult -> isclear())
+        if (MCScriptResultIsClear())
             ctxt . SetTheResultToStaticCString("No such card");
 		return;
     }
@@ -4500,7 +4630,7 @@ void MCInterfaceExecGo(MCExecContext& ctxt, MCCard *p_card, MCStringRef p_window
 		Window w = NULL;
 		if (p_this_stack)
 		{
-			oldstack = MCdefaultstackptr;
+			oldstack = MCDefaultStackGet();
 			w = oldstack->getwindow();
 		}
 		else
@@ -4569,8 +4699,7 @@ void MCInterfaceExecGo(MCExecContext& ctxt, MCCard *p_card, MCStringRef p_window
         return;
     }
 
-	Boolean oldtrace = MCtrace;
-	MCtrace = False;
+	MCDebuggerPause t_pause;
 
 	// MW-2007-02-11: [[ Bug 4029 ]] - 'go invisible' fails to close stack window if window already open
 	if (p_visibility_type != kMCInterfaceExecGoVisibilityImplicit)
@@ -4588,20 +4717,15 @@ void MCInterfaceExecGo(MCExecContext& ctxt, MCCard *p_card, MCStringRef p_window
 		parentptr = nil;
 
 	Exec_stat stat = ES_NORMAL;
-	Boolean added = False;
-	if (MCnexecutioncontexts < MAX_CONTEXTS)
-	{
-		MCexecutioncontexts[MCnexecutioncontexts++] = &ctxt;
-		added = True;
-	}
+	MCScriptContextsEntry t_entry(ctxt);
 
 #ifdef _MOBILE
 	// MW-2011-01-30: [[ Effects ]] On Mobile, we must twiddle with snapshots to
 	//   ensure go stack with visual effect works.
-	if (oldstack == nil && MCEffectsAreWaiting() && MCdefaultstackptr != t_stack)
+	if (oldstack == nil && MCEffectsAreWaiting() && MCDefaultStackGet() != t_stack)
 	{
-		MCdefaultstackptr -> snapshotwindow(MCdefaultstackptr -> getcurcard() -> getrect());
-		t_stack -> takewindowsnapshot(MCdefaultstackptr);
+		MCDefaultStackGet() -> snapshotwindow(MCDefaultStackGet() -> getcurcard() -> getrect());
+		t_stack -> takewindowsnapshot(MCDefaultStackGet());
 		MCRedrawLockScreen();
 	}
 #endif	
@@ -4609,7 +4733,7 @@ void MCInterfaceExecGo(MCExecContext& ctxt, MCCard *p_card, MCStringRef p_window
 	if (t_stack->setcard(p_card, True, True) == ES_ERROR
 	        || t_stack->openrect(rel, wm, parentptr, WP_DEFAULT, OP_NONE) == ES_ERROR)
 	{
-		MCtrace = oldtrace;
+		t_pause.End();
 		stat = ES_ERROR;
 	}
 	
@@ -4626,16 +4750,16 @@ void MCInterfaceExecGo(MCExecContext& ctxt, MCCard *p_card, MCStringRef p_window
 			t_stack -> effectrect(t_stack -> getcurcard() -> getrect(), t_abort);
 		}
 		
-		Boolean oldlock = MClockmessages;
-		MClockmessages = True;
-		oldstack->close();
-		MClockmessages = oldlock;
+		{
+			MCMessagesLocked t_locked;
+			oldstack->close();
+		}
 		t_stack->kfocus();
 	}
 	
 #ifdef _MOBILE
 	// MW-2011-01-30: [[ Effects ]] Apply any stack level visual efect.
-	if (oldstack == nil && MCEffectsAreWaiting() && MCdefaultstackptr != t_stack)
+	if (oldstack == nil && MCEffectsAreWaiting() && MCDefaultStackGet() != t_stack)
 	{
 		MCRedrawUnlockScreen();
 		
@@ -4651,14 +4775,11 @@ void MCInterfaceExecGo(MCExecContext& ctxt, MCCard *p_card, MCStringRef p_window
 		}
 	}
 #endif	
-
-	if (added)
-		MCnexecutioncontexts--;
 	
-	MCtrace = oldtrace;
+	t_pause.End();
 	if (!t_stack->isdeleted() &&
 	        (t_stack->getmode() == WM_TOP_LEVEL || t_stack->getmode() == WM_TOP_LEVEL_LOCKED))
-		MCdefaultstackptr = t_stack;
+		MCDefaultStackSet(t_stack);
 	if (MCInputGetMouseStack() != nil)
 		MCInputGetMouseStack()->resetcursor(True);
 	if (MCEngineAreScriptsAborted())
@@ -4696,7 +4817,7 @@ void MCInterfaceExecGoCardEnd(MCExecContext& ctxt, bool p_is_start)
 void MCInterfaceExecGoHome(MCExecContext& ctxt, MCCard *p_card)
 {
 	MCObjectKeeper t_keeper(p_card);
-	MCStack *t_stack = MCdefaultstackptr;
+	MCStack *t_stack = MCDefaultStackGet();
 	if (p_card -> getstack() != t_stack)
 	{
 		t_stack->close();

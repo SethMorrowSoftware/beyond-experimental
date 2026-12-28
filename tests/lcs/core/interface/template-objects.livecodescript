@@ -107,6 +107,47 @@ on TestTheirPropertiesAreCopied
    TestAssertIs "the copy's style", the style of button "b", "menu"
 end TestTheirPropertiesAreCopied
 
+-- To compare pixels, a template is drawn. It is on no card, and what is drawn asks
+-- its owner for what it has not got itself: the engine crashed for a group, a
+-- field, a scrollbar and all with a border in 3D (in LiveCode 9.6.3 too)
+on TestTheirPixelsAreCompared
+   local tTemplate, tWidth, tWhat, tHit
+   set the defaultStack to "TemplateObjectsTest"
+   create graphic "Square"
+   set the style of graphic "Square" to "rectangle"
+   set the filled of graphic "Square" to true
+   set the rect of graphic "Square" to 0,0,100,100
+   -- (a group with a border of 2 has the frame of the system's look, where it has one)
+   repeat for each item tWidth in "2,3"
+      repeat for each item tTemplate in "Button,Field,Group,Graphic,Scrollbar,Image,EPS,Player"
+         put tTemplate && "with a border of" && tWidth into tWhat
+         do "set the threeD of the template" & tTemplate && "to true"
+         do "set the borderWidth of the template" & tTemplate && "to" && tWidth
+         do "set the showBorder of the template" & tTemplate && "to true"
+         do "set the rect of the template" & tTemplate && "to 20,20,80,80"
+         do "put intersect(the template" & tTemplate & ", graphic" && quote & "Square" & quote & ", 1) into tHit"
+         if __HasPixels(tTemplate, tWidth) then TestAssertIs tWhat && "over the square", tHit, true
+         do "put intersect(graphic" && quote & "Square" & quote & ", the template" & tTemplate & ", 1) into tHit"
+         if __HasPixels(tTemplate, tWidth) then TestAssertIs "the square over the" && tWhat, tHit, true
+         do "set the rect of the template" & tTemplate && "to 200,20,280,80"
+         do "put intersect(the template" & tTemplate & ", graphic" && quote & "Square" & quote & ", 1) into tHit"
+         -- (on Android a player stays where it is, whatever its rect is set to)
+         if tTemplate is not "Player" or the platform is not "android" then
+            TestAssertIs tWhat && "beside the square", tHit, false
+         end if
+         do "put the owner of the template" & tTemplate && "into tHit"
+         TestAssertIs tWhat && "is on no card afterwards", tHit, empty
+      end repeat
+   end repeat
+   TestAssertIs "what the card has", the number of controls of stack "TemplateObjectsTest", 1
+end TestTheirPixelsAreCompared
+
+-- Whether the template can be seen. A Mac's look has no frame for an empty group when
+-- the engine runs without windows.
+private function __HasPixels pTemplate, pWidth
+   return pTemplate is not "Group" or pWidth is not 2 or the platform is not "MacOS"
+end __HasPixels
+
 on TestMenusAreCopiesOfTheTemplateButton
    set the defaultStack to "TemplateObjectsTest"
    __Mark "Button", "a menu"
@@ -259,11 +300,16 @@ end TestResetWhileOneIsMade
 
 on TestResetWithAMessageOnItsWay
    global gTemplateBack
+   local tEnd
    set the defaultStack to "TemplateObjectsTest"
    put empty into gTemplateBack
    __Mark "Button", "sent"
    send "global gTemplateBack;put the uMark of me into gTemplateBack" to the templateButton in 5 milliseconds
-   wait 20 milliseconds with messages
+   -- (a slow phone takes its time)
+   put the milliseconds + 5000 into tEnd
+   repeat until gTemplateBack is not empty or the milliseconds > tEnd
+      wait 10 milliseconds with messages
+   end repeat
    TestAssertIs "it gets a message", gTemplateBack, "sent"
 
    put empty into gTemplateBack
@@ -414,3 +460,22 @@ on TestTheTemplateClips
    reset the templateAudioClip
    TestAssertIs "playLoudness after the reset", the playLoudness of the templateAudioClip, 100
 end TestTheTemplateClips
+
+-- A copy of the template goes into the stack. (The template itself went, and stayed the
+-- template: so it was deleted twice, and that ended the engine)
+on TestCutTheTemplateClips
+   local tType
+   create invisible stack "TemplateObjectsMore"
+   repeat for each item tType in "AudioClip,VideoClip"
+      __Mark tType, "before"
+      do "cut the template" & tType && "to stack" && quote & "TemplateObjectsMore" & quote
+      TestAssertIs tType && "in the stack", the uMark of it, "before"
+      set the uMark of it to "changed"
+      TestAssertIs tType && "of the engine", __MarkOf(tType), "before"
+      do "reset the template" & tType
+      TestAssertIs tType && "after the reset", the uMark of it, "changed"
+   end repeat
+   delete stack "TemplateObjectsMore"
+   do "copy the templateAudioClip to stack" && quote & "TemplateObjectsTest" & quote
+   TestAssertIs "the next copy has no mark", the uMark of it, empty
+end TestCutTheTemplateClips

@@ -31,31 +31,20 @@
 #include "mcerror.h"
 
 #include "util.h"
+#include "urlencoding.h"
 #include "object.h"
 #include "socket.h"
 #include "osspec.h"
 
-#include "globals.h"
 #include "startup.h"
-#include "engine-settings.h"
+#include "engine-stop.h"
 #include "text.h"
-#include "stacksecurity.h"
-#include "securemode.h"
 #include "securemode.h"
 
 #include "system.h"
 
 #include "foundation.h"
 #include "foundation-system.h"
-
-#if defined(_ANDROID_MOBILE)
-#include "mblcontrol.h"
-#endif
-
-#include <signal.h>
-#ifdef _WIN32
-#include <float.h> // _isnan()
-#endif 
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -68,248 +57,23 @@ extern uint32_t MCSystemPerformTextConversion(const char *string, uint32_t strin
 
 MCSystemInterface *MCsystem;
 
-////////////////////////////////////////////////////////////////////////////////
-
-extern MCSystemInterface *MCDesktopCreateMacSystem(void);
-extern MCSystemInterface *MCDesktopCreateWindowsSystem(void);
-extern MCSystemInterface *MCDesktopCreateLinuxSystem(void);
-extern MCSystemInterface *MCMobileCreateIPhoneSystem(void);
-extern MCSystemInterface *MCMobileCreateAndroidSystem(void);
-extern MCSystemInterface *MCDesktopCreateEmscriptenSystem(void);
+IO_handle IO_stdin;
+IO_handle IO_stdout;
+IO_handle IO_stderr;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#ifdef _SERVER
-extern "C" char *__cxa_demangle(const char *, char *, size_t *, int*);
-
-char *strndup(const char *s, size_t n)
-{
-	char *r;
-	r = (char *)malloc(n + 1);
-	strncpy(r, s, n);
-	r[n] = '\0';
-	return r;
-}
-
-#ifdef _LINUX_SERVER
-#include <execinfo.h>
-#include <dlfcn.h>
-
-#define dl_info Dl_info
-
-static void handle_backtrace()
-{
-	void *t_callstack[16];
-	int t_frame_count;
-	t_frame_count = backtrace(t_callstack, 16);
-	
-	for(int i = 1; i < t_frame_count; i++)
-	{
-		dl_info t_info;
-		if (dladdr(t_callstack[i], &t_info) != 0 && t_info . dli_sname != NULL)
-		{
-			bool t_handled;
-			t_handled = false;
-			
-			if (t_info . dli_sname[0] == '_' && t_info . dli_sname[1] == 'Z')
-			{
-				int t_status;
-				char *t_symbol;
-				t_symbol = __cxa_demangle(t_info . dli_sname, NULL, NULL, &t_status);
-				if (t_status == 0)
-				{
-					fprintf(stderr, "  in %s @ %u\n", t_symbol, (char *)t_callstack[i] - (char *)t_info . dli_saddr);
-					t_handled = true;
-				}
-			}
-			
-			if (!t_handled)
-				fprintf(stderr, "  in %s @ %u\n", t_info . dli_sname, (char *)t_callstack[i] - (char *)t_info . dli_saddr);
-		}
-		else
-			fprintf(stderr, "  in <unknown> @ %p\n", t_callstack[i]);
-	}
-}
-#else
-void handle_backtrace(void)
-{
-}
-#endif
-
-#ifdef _WINDOWS_SERVER
-static void handle_signal(int p_signal)
-{
-	switch(p_signal)
-	{
-		case SIGTERM:
-			fprintf(stderr, "livecode-server exited by request\n");
-			MCEngineQuit();
-			MCexitall = True;
-			break;
-		case SIGILL:
-		case SIGSEGV:
-		case SIGABRT:
-			fprintf(stderr, "livecode-server exited due to fatal signal %d\n", p_signal);
-			handle_backtrace();
-			exit(-1);
-			break;
-		case SIGINT:
-			// We received an interrupt so let the debugger (if present) handle it.
-			extern void MCServerDebugInterrupt();
-			MCServerDebugInterrupt();
-			break;
-		case SIGFPE:
-			errno = EDOM;
-			break;
-		default:
-			break;
-	}
-}
-#else
-static void handle_signal(int p_signal)
-{
-	switch(p_signal)
-	{
-		case SIGUSR1:
-			MCsiguser1++;
-			break;
-		case SIGUSR2:
-			MCsiguser2++;
-			break;
-		case SIGTERM:
-			fprintf(stderr, "livecode-server exited by request\n");
-			MCEngineQuit();
-			MCexitall = True;
-			break;
-		case SIGILL:
-		case SIGSEGV:
-		case SIGABRT:
-			fprintf(stderr, "livecode-server exited due to fatal signal %d\n", p_signal);
-			handle_backtrace();
-			exit(-1);
-			break;
-		case SIGINT:
-			// We received an interrupt so let the debugger (if present) handle it.
-			extern void MCServerDebugInterrupt();
-			MCServerDebugInterrupt();
-			break;
-		case SIGHUP:
-		case SIGQUIT:
-			fprintf(stderr, "livecode-server exited due to termination signal %d\n", p_signal);
-			exit(1);
-			break;
-		case SIGFPE:
-			MCS_seterrno(EDOM);
-			break;
-		case SIGCHLD:
-			break;
-		case SIGALRM:
-			break;
-		case SIGPIPE:
-			break;
-		default:
-			break;
-	}
-}
-#endif
-#endif
-
-#if defined(_ANDROID_MOBILE)
-extern bool MCIsPlatformMessage(MCNameRef name);
-extern bool MCHandlePlatformMessage(MCNameRef name, MCParameter *parameters, Exec_stat& r_result);
-static MCHookGlobalHandlersDescriptor s_global_handlers_desc =
-{
-    MCIsPlatformMessage,
-    MCHandlePlatformMessage,
-};
-
-extern bool MCNativeControlCreate(MCNativeControlType type, MCNativeControl*& r_control);
-static MCHookNativeControlsDescriptor s_native_control_desc =
-{
-    (bool(*)(MCStringRef,intenum_t&))MCNativeControl::LookupType,
-    (bool(*)(MCStringRef,intenum_t&))MCNativeControl::LookupProperty,
-    (bool(*)(MCStringRef,intenum_t&))MCNativeControl::LookupAction,
-    (bool(*)(intenum_t,void*&))MCNativeControlCreate,
-    nil,
-};
-#endif
-
-void MCS_common_init(void)
-{
-	MCsystem -> Initialize();    
-    MCsystem -> SetErrno(errno);
-    
-#if defined(_ANDROID_MOBILE)
-    MCHookRegister(kMCHookGlobalHandlers, &s_global_handlers_desc);
-    MCHookRegister(kMCHookNativeControls, &s_native_control_desc);
-#endif
-    
-	MCStackSecurityInit();
-}
-
-void MCS_preinit()
-{
-#if defined(_WINDOWS_SERVER)
-	MCsystem = MCDesktopCreateWindowsSystem();
-#elif defined(_MAC_SERVER)
-	MCsystem = MCDesktopCreateMacSystem();
-#elif defined(_LINUX_SERVER) /*|| defined(_DARWIN_SERVER)*/
-	MCsystem = MCDesktopCreateLinuxSystem();
-#elif defined(_MAC_DESKTOP)
-    MCsystem = MCDesktopCreateMacSystem();
-#elif defined(_WINDOWS_DESKTOP)
-    MCsystem = MCDesktopCreateWindowsSystem();
-#elif defined(_LINUX_DESKTOP)
-    MCsystem = MCDesktopCreateLinuxSystem();
-#elif defined (_ANDROID_MOBILE)
-    MCsystem = MCMobileCreateAndroidSystem();
-#elif defined (__EMSCRIPTEN__)
-    MCsystem = MCDesktopCreateEmscriptenSystem();
-#else
-#error Unknown server platform.
-#endif
-}
-
-void MCS_init()
-{
-    // Do the pre-init if not already complete
-    if (MCsystem == nil)
-        MCS_preinit();
-    
-#ifdef _SERVER
-#ifndef _WINDOWS_SERVER
-	signal(SIGUSR1, handle_signal);
-	signal(SIGUSR2, handle_signal);
-	signal(SIGBUS, handle_signal);
-	signal(SIGHUP, handle_signal);
-	signal(SIGQUIT, handle_signal);
-	signal(SIGCHLD, handle_signal);
-	signal(SIGALRM, handle_signal);
-	signal(SIGPIPE, handle_signal);
-#endif
-	
-	signal(SIGTERM, handle_signal);
-	signal(SIGILL, handle_signal);
-	signal(SIGSEGV, handle_signal);
-	signal(SIGINT, handle_signal);
-	signal(SIGABRT, handle_signal);
-	signal(SIGFPE, handle_signal);
-    
-#endif // _SERVER
-
-	MCS_common_init();
-}
-
-void MCS_shutdown(void)
-{
-	MCsystem -> Finalize();
-}
-
-////////////////////////////////////////////////////////////////////////////////
+static real8 s_last_time;
 
 real8 MCS_time(void)
 {
-	return MCsystem -> GetCurrentTime();
+	s_last_time = MCsystem -> GetCurrentTime();
+	return s_last_time;
+}
+
+real8 MCS_lasttime(void)
+{
+	return s_last_time;
 }
 
 void MCS_setenv(MCStringRef p_name_string, MCStringRef p_value_string)
@@ -350,44 +114,6 @@ Boolean MCS_getspecialfolder(MCNameRef p_type, MCStringRef& r_path)
         return False;
     
     return MCS_pathfromnative(*t_path, r_path);
-}
-
-// SN-2015-01-16: [[ Bug 14295 ]] Will return an error on Server
-void MCS_getresourcesfolder(bool p_standalone, MCStringRef &r_resources_folder)
-{
-#ifdef _SERVER
-    r_resources_folder = MCValueRetain(kMCEmptyString);
-#else
-    // Add a check, in case MCS_getspecialfolder failed.
-    if (p_standalone)
-    {
-        if (!MCS_getspecialfolder(MCN_resources, r_resources_folder))
-            r_resources_folder = MCValueRetain(kMCEmptyString);
-    }
-    else
-    {
-        // If we are not in a standalone, we return the folder in which sits 'this stack'
-        uindex_t t_slash_index;
-        MCStringRef t_stack_filename;
-        t_stack_filename = MCdefaultstackptr -> getfilename();
-		
-		// PM-2015-12-10: [[ Bug 16577 ]] If we are on a substack, use the parent stack filename
-		if (MCStringIsEmpty(t_stack_filename))
-		{
-			MCStack *t_parent_stack;
-			t_parent_stack = static_cast<MCStack *>(MCdefaultstackptr -> getparent());
-			if (t_parent_stack != NULL)
-				t_stack_filename = t_parent_stack -> getfilename();
-		}
-
-        if (!MCStringLastIndexOfChar(t_stack_filename, '/', UINDEX_MAX, kMCStringOptionCompareExact, t_slash_index))
-            t_slash_index = MCStringGetLength(t_stack_filename);
-
-        // If we can't copy the name, then we assign an empty string.
-        if (!MCStringCopySubstring(t_stack_filename, MCRangeMake(0, t_slash_index), r_resources_folder))
-            r_resources_folder = MCValueRetain(kMCEmptyString);
-    }
-#endif
 }
 
 void MCS_doalternatelanguage(MCStringRef p_script, MCStringRef p_language)
@@ -548,7 +274,7 @@ void MCS_reset_time(void)
 		t_service -> ResetTime();
 	}
 
-//	MCresult -> sets("not supported");
+//	MCScriptResultSet("not supported");
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -850,7 +576,7 @@ void MCS_copyresourcefork(MCStringRef p_source, MCStringRef p_dst)
 		return;
     }
     
-//    MCresult -> sets("not supported");
+//    MCScriptResultSet("not supported");
 }
 
 bool MCS_deleteresource(MCStringRef p_source, MCStringRef p_type, MCStringRef p_name, MCStringRef& r_error)
@@ -885,46 +611,6 @@ bool MCS_getresources(MCStringRef p_source, MCStringRef p_type, MCListRef& r_lis
     }
     
 	return MCStringCreateWithCString("not supported", r_error);
-}
-
-void MCS_loadresfile(MCStringRef p_filename, MCStringRef& r_data)
-{
-    MCMacSystemServiceInterface *t_service;
-    t_service = (MCMacSystemServiceInterface *)MCsystem -> QueryService(kMCServiceTypeMacSystem);
-    if (t_service != nil)
-    {
-        MCAutoStringRef t_resolved_path;
-        MCAutoStringRef t_native_path;
-        
-        if (!MCS_resolvepath(p_filename, &t_resolved_path) || !MCS_pathtonative(*t_resolved_path, &t_native_path))
-            return;
-        
-        t_service -> LoadResFile(*t_native_path, r_data);
-		
-		return;
-    }
-    
-    MCresult -> sets("not supported");
-}
-
-void MCS_saveresfile(MCStringRef p_path, MCDataRef p_data)
-{
-    MCMacSystemServiceInterface *t_service;
-    t_service = (MCMacSystemServiceInterface *)MCsystem -> QueryService(kMCServiceTypeMacSystem);
-    if (t_service != nil)
-    {
-        MCAutoStringRef t_resolved_path;
-        MCAutoStringRef t_native_path;
-        
-        if (!MCS_resolvepath(p_path, &t_resolved_path) || !MCS_pathtonative(*t_resolved_path, &t_native_path))
-            return;
-        
-        t_service -> SaveResFile(*t_native_path, p_data);
-		
-		return;
-    }
-    
-    MCresult -> sets("not supported");
 }
 
 bool MCS_longfilepath(MCStringRef p_path, MCStringRef& r_long_path)
@@ -992,8 +678,6 @@ struct MCS_getentries_state
 	MCListRef list;
 };
 
-bool MCFiltersUrlEncode(MCStringRef p_source, bool p_use_utf8, MCStringRef& r_result);
-
 static bool MCS_getentries_callback(void *p_context, const MCSystemFolderEntry *p_entry)
 {
 	MCS_getentries_state *t_state;
@@ -1024,7 +708,7 @@ static bool MCS_getentries_callback(void *p_context, const MCSystemFolderEntry *
         // SN-2015-01-22: [[ Bug 14412 ]] the detailed files should return
         //   URL-encoded filenames
         MCAutoStringRef t_url_encoded;
-        if (!MCU_urlencode(*t_normalized, t_state -> utf8, &t_url_encoded))
+        if (!MCFiltersUrlEncode(*t_normalized, t_state -> utf8, &t_url_encoded))
 			return false;
         
 		// The times are 64-bit (Year 2038): format them as unsigned long long,
@@ -1426,6 +1110,36 @@ MCFileEncodingType MCS_resolve_BOM(IO_handle &x_stream, uint32_t &r_size)
     return t_encoding;
 }
 
+MCStringEncoding MCS_file_to_string_encoding(MCFileEncodingType p_encoding)
+{
+    switch(p_encoding)
+    {
+    case kMCFileEncodingUTF8:
+        return kMCStringEncodingUTF8;
+
+    case kMCFileEncodingUTF16:
+        return kMCStringEncodingUTF16;
+
+    case kMCFileEncodingUTF16LE:
+        return kMCStringEncodingUTF16LE;
+
+    case kMCFileEncodingUTF16BE:
+        return kMCStringEncodingUTF16BE;
+            
+    case kMCFileEncodingUTF32:
+        return kMCStringEncodingUTF32;
+            
+    case kMCFileEncodingUTF32BE:
+        return kMCStringEncodingUTF32BE;
+            
+    case kMCFileEncodingUTF32LE:
+        return kMCStringEncodingUTF32LE;
+
+    default:
+        return kMCStringEncodingNative;
+    }
+}
+
 IO_stat MCS_putback(char p_char, IO_handle p_stream)
 {
 	if (!p_stream -> PutBack(p_char))
@@ -1466,28 +1180,31 @@ static uint32_t MCS_sizetoload(IO_handle p_file, bool& r_is_part)
 	return (uint32_t)t_size;
 }
 
-bool MCS_loadtextfile(MCStringRef p_filename, MCStringRef& r_text)
+// Opens a file that is read or written as a whole
+static MCSWholeFileOutcome MCS_openwholefile(MCStringRef p_filename, intenum_t p_mode, IO_handle& r_file)
 {
 	if (!MCSecureModeCanAccessDisk())
-	{
-		MCresult->sets("can't open file");
-		return false;
-	}
-    
+		return kMCSWholeFileNotOpened;
+	
 	MCAutoStringRef t_resolved_path;
     MCAutoStringRef t_native_path;
 	
 	if (!(MCS_resolvepath(p_filename, &t_resolved_path) && MCS_pathtonative(*t_resolved_path, &t_native_path)))
-        return false;
+        return kMCSWholeFileNoPath;
 	
+    // MW-2014-10-24: [[ Bug 13797 ]] Don't create executable file.
+    r_file = MCsystem -> OpenFile(*t_native_path, p_mode, false);
+	
+	return r_file != NULL ? kMCSWholeFileDone : kMCSWholeFileNotOpened;
+}
+
+MCSWholeFileOutcome MCS_readtextfile(MCStringRef p_filename, MCStringRef& r_text)
+{
 	IO_handle t_file;
-    t_file = MCsystem -> OpenFile(*t_native_path, (intenum_t)kMCOpenFileModeRead, false);
-	
-	if (t_file == NULL)
-	{
-		MCresult -> sets("can't open file");
-		return false;
-	}
+	MCSWholeFileOutcome t_outcome;
+	t_outcome = MCS_openwholefile(p_filename, kMCOpenFileModeRead, t_file);
+	if (t_outcome != kMCSWholeFileDone)
+		return t_outcome;
 	
     bool t_success;
 	uint32_t t_size;
@@ -1520,46 +1237,23 @@ bool MCS_loadtextfile(MCStringRef p_filename, MCStringRef& r_text)
                                                      kMCStringLineEndingOptionNormalizeLSToVT, 
                                                      r_text, 
                                                      nullptr);
-        
-        MCresult -> clear();
     }
 
 	t_file -> Close();
     
 	if (!t_success)
-	{
-		MCresult -> sets("error reading file");
-        return false;
-	}
-
-	if (t_is_part)
-		MCresult -> sets("error reading file");
-    
-    return true;
+		return kMCSWholeFileNotRead;
+	
+	return t_is_part ? kMCSWholeFilePartRead : kMCSWholeFileDone;
 }
 
-bool MCS_loadbinaryfile(MCStringRef p_filename, MCDataRef& r_data)
+MCSWholeFileOutcome MCS_readbinaryfile(MCStringRef p_filename, MCDataRef& r_data)
 {
-	if (!MCSecureModeCanAccessDisk())
-	{
-		MCresult->sets("can't open file");
-		return false;
-	}
-    
-	MCAutoStringRef t_resolved_path;
-    MCAutoStringRef t_native_path;
-	
-	if (!(MCS_resolvepath(p_filename, &t_resolved_path) && MCS_pathtonative(*t_resolved_path, &t_native_path)))
-        return false;
-	
 	IO_handle t_file;
-    t_file = MCsystem -> OpenFile(*t_native_path, (intenum_t)kMCOpenFileModeRead, false);
-	
-	if (t_file == NULL)
-	{
-		MCresult -> sets("can't open file");
-		return false;
-	}
+	MCSWholeFileOutcome t_outcome;
+	t_outcome = MCS_openwholefile(p_filename, kMCOpenFileModeRead, t_file);
+	if (t_outcome != kMCSWholeFileDone)
+		return t_outcome;
 	
     bool t_success;
 	uint32_t t_size;
@@ -1578,49 +1272,21 @@ bool MCS_loadbinaryfile(MCStringRef p_filename, MCDataRef& r_data)
         t_success = t_buffer.CreateData(r_data);
     }
     
-    if (t_success)
-    {
-        MCresult -> clear();
-    }
-    
 	t_file -> Close();
     
 	if (!t_success)
-	{
-		MCresult -> sets("error reading file");
-        return false;
-	}
-
-	if (t_is_part)
-		MCresult -> sets("error reading file");
-    
-    return true;	
+		return kMCSWholeFileNotRead;
+	
+	return t_is_part ? kMCSWholeFilePartRead : kMCSWholeFileDone;
 }
 
-bool MCS_savetextfile(MCStringRef p_filename, MCStringRef p_string)
+MCSWholeFileOutcome MCS_writetextfile(MCStringRef p_filename, MCStringRef p_string, MCStringLineEndingStyle p_line_endings)
 {
-    // AL-2014-10-29: Reinstate secure mode check when trying to save file
-    if (!MCSecureModeCanAccessDisk())
-	{
-		MCresult->sets("can't open file");
-		return false;
-	}
-    
-	MCAutoStringRef t_resolved_path;
-    MCAutoStringRef t_native_path;
-	
-	if (!(MCS_resolvepath(p_filename, &t_resolved_path) && MCS_pathtonative(*t_resolved_path, &t_native_path)))
-        return false;
-	
-    // MW-2014-10-24: [[ Bug 13797 ]] Don't create executable file.
 	IO_handle t_file;
-    t_file = MCsystem -> OpenFile(*t_native_path, (intenum_t)kMCOpenFileModeWrite, false);
-	
-	if (t_file == NULL)
-	{
-		MCresult -> sets("can't open file");
-		return false;
-	}
+	MCSWholeFileOutcome t_outcome;
+	t_outcome = MCS_openwholefile(p_filename, kMCOpenFileModeWrite, t_file);
+	if (t_outcome != kMCSWholeFileDone)
+		return t_outcome;
     
     bool t_success;
     t_success = true;
@@ -1629,7 +1295,7 @@ bool MCS_savetextfile(MCStringRef p_filename, MCStringRef p_string)
     MCAutoStringRef t_converted;
     if (t_success)
         t_success = MCStringNormalizeLineEndings(p_string, 
-                                                 MCFilesTextLineEndingStyle(), 
+                                                 p_line_endings, 
                                                  false, 
                                                  &t_converted, 
                                                  nullptr);
@@ -1640,52 +1306,28 @@ bool MCS_savetextfile(MCStringRef p_filename, MCStringRef p_string)
     
 	if (!t_file -> Write(MCDataGetBytePtr(*t_data), MCDataGetLength(*t_data)) ||
 			MCS_endwriting(t_file) != IO_NORMAL)
-		MCresult -> sets("error writing file");
+		t_outcome = kMCSWholeFileNotWritten;
 	
 	t_file -> Close();
     
-    if (!MCresult -> isclear())
-        return false;
-    
-    return true;
+    return t_outcome;
 }
 
-bool MCS_savebinaryfile(MCStringRef p_filename, MCDataRef p_data)
+MCSWholeFileOutcome MCS_writebinaryfile(MCStringRef p_filename, MCDataRef p_data)
 {
-    // AL-2014-10-29: Reinstate secure mode check when trying to save file
-    if (!MCSecureModeCanAccessDisk())
-	{
-		MCresult->sets("can't open file");
-		return false;
-	}
-    
-	MCAutoStringRef t_resolved_path;
-    MCAutoStringRef t_native_path;
-	bool t_success = true;
-	
-	if (!(MCS_resolvepath(p_filename, &t_resolved_path) && MCS_pathtonative(*t_resolved_path, &t_native_path)))
-        return false;
-	
-    // MW-2014-10-24: [[ Bug 13797 ]] Don't create executable file.
 	IO_handle t_file;
-    t_file = MCsystem -> OpenFile(*t_native_path, (intenum_t)kMCOpenFileModeWrite, false);
-	
-	if (t_file == NULL)
-	{
-		MCresult -> sets("can't open file");
-		return false;
-	}
+	MCSWholeFileOutcome t_outcome;
+	t_outcome = MCS_openwholefile(p_filename, kMCOpenFileModeWrite, t_file);
+	if (t_outcome != kMCSWholeFileDone)
+		return t_outcome;
     
 	if (!t_file -> Write(MCDataGetBytePtr(p_data), MCDataGetLength(p_data)) ||
 			MCS_endwriting(t_file) != IO_NORMAL)
-	{
-		MCresult -> sets("error writing file");
-		t_success = false;
-	}
+		t_outcome = kMCSWholeFileNotWritten;
 	
 	t_file -> Close();
 	
-    return t_success;
+    return t_outcome;
 }
 
 int64_t MCS_fsize(IO_handle p_stream)
@@ -1793,75 +1435,14 @@ Boolean MCS_eof(IO_handle p_stream)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCS_send(MCStringRef p_message, MCStringRef p_program, MCStringRef p_eventtype, Boolean reply)
-{
-    MCMacSystemServiceInterface *t_service;
-    t_service = (MCMacSystemServiceInterface *)MCsystem -> QueryService(kMCServiceTypeMacSystem);
-    
-    if (t_service != nil)
-    {
-	    t_service -> Send(p_message, p_program, p_eventtype, reply);
-		return;
-	}
-    
-	MCresult->sets("not supported");
-}
-
-void MCS_reply(MCStringRef p_message, MCStringRef p_keyword, Boolean p_error)
-{
-    MCMacSystemServiceInterface *t_service;
-    t_service = (MCMacSystemServiceInterface *)MCsystem -> QueryService(kMCServiceTypeMacSystem);
-    
-    if (t_service != nil)
-	{
-        t_service -> Reply(p_message, p_keyword, p_error);
-		return;
-	}
-    
-	MCresult->sets("not supported");
-}
-
-void MCS_request_ae(MCStringRef p_message, uint2 p_ae, MCStringRef& r_value)
-{
-    MCMacSystemServiceInterface *t_service;
-    t_service = (MCMacSystemServiceInterface *)MCsystem -> QueryService(kMCServiceTypeMacSystem);
-    
-    if (t_service != nil)
-    {
-	    t_service -> RequestAE(p_message, p_ae, r_value);
-		return;
-	}
-    
-	MCresult->sets("not supported");
-}
-
-bool MCS_request_program(MCStringRef p_message, MCStringRef p_program, MCStringRef& r_result)
-{
-    MCMacSystemServiceInterface *t_service;
-    t_service = (MCMacSystemServiceInterface *)MCsystem -> QueryService(kMCServiceTypeMacSystem);
-    
-    if (t_service != nil)
-        return t_service -> RequestProgram(p_message, p_program, r_result);
-    
-	MCresult->sets("not supported");
-	return true;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-IO_stat MCS_runcmd(MCStringRef p_command, MCStringRef& r_output)
+bool MCS_shell(MCStringRef p_command, MCStringRef& r_output, int& r_exit_code)
 {
     // TODO Change to MCDataRef or change Shell to MCStringRef
     MCAutoDataRef t_data;
     
-    int t_retcode = 0;
-    if (!MCsystem -> Shell(p_command, &t_data, t_retcode))
-        return IO_ERROR;
-
-    if (t_retcode)
-        MCresult -> setnvalue(t_retcode);
-    else
-        MCresult -> clear();
+    r_exit_code = 0;
+    if (!MCsystem -> Shell(p_command, &t_data, r_exit_code))
+        return false;
     
     MCAutoStringRef t_data_string;
     // MW-2013-08-07: [[ Bug 11089 ]] The MCSystem::Shell() call returns binary data,
@@ -1887,7 +1468,7 @@ IO_stat MCS_runcmd(MCStringRef p_command, MCStringRef& r_output)
 #endif
     }
     
-    return IO_NORMAL;
+    return true;
 }
 
 void MCS_startprocess(MCNameRef p_app, MCStringRef p_doc, intenum_t p_mode, Boolean p_elevated)
@@ -1939,16 +1520,6 @@ Boolean MCS_poll(real8 p_delay, int p_fd)
 bool MCS_isinteractiveconsole(int p_fd)
 {
     return MCsystem -> IsInteractiveConsole(p_fd);
-}
-
-bool MCS_isnan(double p_number)
-{
-    return isnan(p_number);
-}
-
-bool MCS_isfinite(double p_number)
-{
-    return isfinite(p_number);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -2008,32 +1579,6 @@ MCLocaleRef MCS_getsystemlocale()
     return t_locale;
 }
 #endif
-
-////////////////////////////////////////////////////////////////////////////////
-
-bool MCS_changeprocesstype(bool p_to_foreground)
-{
-    MCMacSystemServiceInterface *t_service;
-    t_service = (MCMacSystemServiceInterface*) MCsystem -> QueryService(kMCServiceTypeMacSystem);
-    
-    if (t_service != nil)
-        return t_service -> ChangeProcessType(p_to_foreground);
-    
-    MCresult -> sets("not supported");
-    return true;
-}
-
-bool MCS_processtypeisforeground(void)
-{
-    MCMacSystemServiceInterface *t_service;
-    t_service = (MCMacSystemServiceInterface*) MCsystem -> QueryService(kMCServiceTypeMacSystem);
-    
-    if (t_service != nil)
-        return t_service -> ProcessTypeIsForeground();
-    
-    MCresult -> sets("not supported");
-    return true;
-}
 
 ////////////////////////////////////////////////////////////////////////////////
 

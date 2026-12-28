@@ -103,8 +103,15 @@ on redrawMainGroup
       put the label of button myBtnName into myTextCalc
       put the number of chars in myTextCalc into myTextCalc
       put 9 * myTextCalc into myCalcWidth
-      if myCalcWidth > myMaxWidth then put myMaxWidth into myCalcWidth
-      set the width of button myBtnName to myCalcWidth
+      -- OXT-Beyond: as wide as the name asks for, and a name wider than its
+      -- picture ends in three dots: both ends of it were cut off
+      put min(max(myCalcWidth, the formattedWidth of button myBtnName), myMaxWidth) into myCalcWidth
+      put myShortFileName into myTextCalc
+      repeat while the formattedWidth of button myBtnName > myCalcWidth and myTextCalc is not empty
+         delete the last char of myTextCalc
+         set the label of button myBtnName to myTextCalc & numToCodepoint(8230)
+      end repeat
+      set the width of button myBtnName to round(myCalcWidth)
       
       -- position caption
       set the bottom of button myBtnName to the bottom of image myImageName

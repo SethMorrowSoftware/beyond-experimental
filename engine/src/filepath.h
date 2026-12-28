@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __FILEPATH_H__
 #define __FILEPATH_H__
 
@@ -22,5 +26,8 @@
 extern bool MCPathIsRemoteURL(MCStringRef p_path);
 extern bool MCPathIsAbsolute(MCStringRef p_path);
 extern bool MCPathAppend(MCStringRef p_base, MCStringRef p_path, MCStringRef &r_new);
+
+// Takes "..", "." and what is between two slashes that have nothing between them out of a path
+extern void MCU_fix_path(MCStringRef in, MCStringRef& r_out);
 
 #endif//__FILEPATH_H__

@@ -64,16 +64,23 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "visual.h"
 #include "font.h"
 
+#include "uncaughterror.h"
+#include "scriptflow.h"
 #include "globals.h"
+#include "scriptresult.h"
+#include "currentstacks.h"
+#include "lockmessages.h"
 #include "engine-settings.h"
 #include "startup.h"
 #include "templateobjects.h"
 #include "cursors.h"
 #include "dragdrop.h"
 #include "inputstate.h"
+#include "menukeys.h"
 #include "menustate.h"
 #include "toolstate.h"
 #include "messagepath.h"
+#include "closedstacks.h"
 #include "callstack.h"
 #include "processtable.h"
 #include "license.h"
@@ -117,63 +124,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-
-uint2 MCsiguser1;
-uint2 MCsiguser2;
-int4 MCshellfd = -1;
-
-Boolean MCswapbytes;
-
-MCUndolist *MCundos;
-MCSellist *MCselected;
-MCStacklist *MCstacks;
-MCStacklist *MCtodestroy;
-MCDispatch *MCdispatcher;
-MCStackHandle MCtopstackptr;
-MCStackHandle MCdefaultstackptr;
-MCStackHandle MCstaticdefaultstackptr;
-MCStackHandle MCfocusedstackptr;
-MCCardHandle MCdynamiccard;
-Boolean MCdynamicpath;
-MCObjectHandle MCerrorptr;
-MCObjectHandle MCerrorlockptr;
-MCObjectPartHandle MCtargetptr;
-
-MCTooltipHandle MCtooltip;
-
-MCUIDC *MCscreen;
-
-Boolean MCalarm;
-
-MCError *MCperror;
-MCError *MCeerror;
-MCVariable *MCglobals;
-MCVariable *MCmb;
-MCVariable *MCeach;
-
-MCVariable *MCresult;
-MCExecResultMode MCresultmode;
-Boolean MCexitall;
-#ifdef FEATURE_PLATFORM_RECORDER
-MCPlatformSoundRecorderRef MCrecorder;
-#endif
-
-MCSemaphore MCtrylock;
-MCSemaphore MCerrorlock;
-Boolean MClockerrors;
-bool MCfastpaths = true;
-Boolean MClockmessages;
-MCString MCtruemcstring;
-MCString MCfalsemcstring;
-MCString MCnullmcstring;
-
-IO_handle IO_stdin;
-IO_handle IO_stdout;
-IO_handle IO_stderr;
-
-MCLocaleRef kMCBasicLocale = nil;
-MCLocaleRef kMCSystemLocale = nil;
-
 static MCArrayRef MCenvironmentvariables;
 
 static MCHook *MChooks = nil;
@@ -185,7 +135,6 @@ static bool s_closing = false;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern MCUIDC *MCCreateScreenDC(void);
 extern void MCU_finalize_names();
 
 
@@ -202,62 +151,29 @@ void X_clear_globals(void)
 {
 	MCStartupInitialize();
 	MCSecureModeInitialize();
-	MCsiguser1 = 0;
-	MCsiguser2 = 0;
-	MCshellfd = -1;
 	MCPatternsClear();
-	MCswapbytes = False;
 	IO_set_charset(CHARSET);
 	MCprocesses.Clear();
 	MCsockets.Clear();
 	s_closing = false;
 	MCCallStackInitialize();
-	MCundos = nil;
-	MCselected = nil;
-	MCstacks = nil;
-    MCtodestroy = nil;
-	MCdispatcher = nil;
-	MCtopstackptr = nil;
-	MCdefaultstackptr = nil;
-	MCstaticdefaultstackptr = nil;
-	MCfocusedstackptr = nil;
-	MCdynamiccard = nil;
-	MCdynamicpath = False;
-	MCerrorptr = nil;
-	MCerrorlockptr = nil;
-	MCtargetptr = nullptr;
+	MCUndoInitialize();
+	MCSelectedObjectsInitialize();
+	MCOpenStacksInitialize();
+	MCClosedStacksInitialize();
+	MCMenuKeysInitialize();
+	MCDispatcherInitialize();
+	MCCurrentStacksForgetAll();
+	MCErrorDialogsSetReceiver(nil);
 	MCTemplatesInitialize();
-	MCtooltip = nil;
-	MCscreen = nil;
-	MCalarm = False;
-	MCperror = nil;
-	MCeerror = nil;
-	MCglobals = nil;
-	MCmb = nil;
-	MCeach = nil;
+	MCScreenInitialize();
 	
-	MCresult = nil;
-	MCexitall = False;
-#ifdef FEATURE_PLATFORM_RECORDER
-    MCrecorder = nil;
-#endif
-    
-
-    MCtrylock = MCSemaphore("try");
-    MCerrorlock = MCSemaphore("error");
-	MClockerrors = False;
-	// OXT-Beyond: the compile step's fast paths (globals.h), read once, as
-	// the engine starts, so that every script of a run is compiled alike.
-	{
-		const char *t_fast_paths = getenv("OXT_FAST_PATHS");
-		MCfastpaths = t_fast_paths == nullptr || strcmp(t_fast_paths, "0") != 0;
-	}
-	MClockmessages = False;
+	MCExitToTop::SetAsked(false);
+	MCErrorDialogsSetLocked(false);
+	MCFastPathsInitialize();
+	MCFrameInitialize();
+	MCMessagesSetLocked(false);
 	MCThemeClear();
-
-	MCtruemcstring = MCtruestring;
-	MCfalsemcstring = MCfalsestring;
-	MCnullmcstring = NULL;
 
 	// MW-2013-03-11: [[ Bug 10713 ]] Make sure we reset the regex cache globals to nil.
 	// JS-2013-07-01: [[ EnhancedFilter ]] Refactored regex caching mechanism.
@@ -288,6 +204,8 @@ void X_clear_globals(void)
 	
 	MCDateTimeInitialize();
 	MCDateTimeInitializeSettings();
+	MCDebugger::Initialize();
+	MCDebuggingInitialize();
 	
 	MCAudioClip::initializeplaying();
 	MCClipboard::InitializeSystemClipboards();
@@ -298,6 +216,7 @@ void X_clear_globals(void)
 	MCEffectsInitialize();
 	MCEngineInitializeSettings();
 	MCFilesInitialize();
+	MCGlobalVariablesInitialize();
 	MCGroup::initializeungrouped();
 	MCHyperCardInitialize();
 	MCImage::initializeinuse();
@@ -314,8 +233,6 @@ void X_clear_globals(void)
 	MCRedrawInitialize();
 	MCSecurityInitialize();
 	MCToolsInitialize();
-    
-    MClogmessage = MCNAME("log");
 }
 
 /* ---------------------------------------------------------------- */
@@ -488,10 +405,8 @@ X_open_environment_variables(MCStringRef envp[])
 
 bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 {
-	MCperror = new (nothrow) MCError();
-	MCeerror = new (nothrow) MCError();
-	/* UNCHECKED */ MCVariable::createwithname(MCNAME("MCresult"), MCresult);
-    MCresultmode = kMCExecResultModeReturn;
+	/* UNCHECKED */ MCErrorsInitialize();
+	/* UNCHECKED */ MCScriptResultInitialize();
 
 	MCUrlResultInitialize();
 	
@@ -520,10 +435,7 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
     
 	MCPatternsInitialize();
 
-	/* UNCHECKED */ MCVariable::ensureglobal(MCN_msg, MCmb);
-	MCmb -> setmsg();
-
-	/* UNCHECKED */ MCVariable::ensureglobal(MCN_each, MCeach);
+	/* UNCHECKED */ MCGlobalVariablesOpen();
 
 	/* Environment variables */
 	if (!X_open_environment_variables(envp))
@@ -551,33 +463,19 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 
 	MCTemplatesOpen();
 	
-	MCtooltip = new (nothrow) MCTooltip;
-
     MCClipboard::OpenSystemClipboards();
 	
-	MCundos = new (nothrow) MCUndolist;
-	MCselected = new (nothrow) MCSellist;
-	MCstacks = new (nothrow) MCStacklist(true);
-	// IM-2016-11-22: [[ Bug 18852 ]] Changes to MCtodestroy shouldn't affect MCtopstack
-    MCtodestroy = new (nothrow) MCStacklist(false);
 
-	MCdispatcher = new (nothrow) MCDispatch;
-    MCdispatcher -> add_transient_stack(MCtooltip);
+	MCDispatcherOpen();
+	MCTooltipInitialize();
 
 	// IM-2014-08-14: [[ Bug 12372 ]] Pixel scale setup needs to happen before the
 	// creation of MCscreen to ensure screen rects are scaled/unscaled as appropriate.
 	// IM-2014-01-27: [[ HiDPI ]] Initialize pixel scale settings
 	MCResInitPixelScaling();
 	
-	if (!MCStartupHasUI())
-		MCscreen = new (nothrow) MCUIDC;
-	else
-	{
-		MCscreen = MCCreateScreenDC();
-				
-		if (!MCscreen->open())
-			return false;
-	}
+	if (!MCScreenOpen(MCStartupHasUI()))
+		return false;
 
     MCExecContext ctxt(nil, nil, nil);
 	MCInterfaceInitialize(ctxt);
@@ -592,7 +490,7 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 
 	MCThemeOpen();
 
-    MCwidgeteventmanager = new (nothrow) MCWidgetEventManager;
+    MCWidgetEventsInitialize();
     
     /* Now that the script engine state has been initialized, we can load all
      * builtin extensions. */
@@ -603,7 +501,7 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
     
 	// MW-2009-07-02: Clear the result as a startup failure will be indicated
 	//   there.
-	MCresult -> clear();
+	MCScriptResultClear();
 	if (MCdispatcher->startup() != IO_NORMAL)
 		return false;
 
@@ -628,30 +526,20 @@ int X_close(void)
 	//   get crashiness on Windows due to hiding the backdrop calling WindowProc which
 	//   attempts to access stacks that have been deleted...
 	if (MCStartupHasUI())
-	{
-		MCscreen -> disablebackdrop(false);
-		MCscreen -> disablebackdrop(true);
-	}
+		MCscreen -> disablebackdrop();
 
-	MCstacks->closeall();
+	MCOpenStacksCloseAll();
     
     MCscreen->DoRunloopActions();
     
     /* Finalize all builtin extensions */
     MCExtensionFinalize();
 
-	MCselected->clear(False);
-    MCundos->freestate();
+	MCSelectedObjectsClear(false);
+    MCUndoForget();
     
 	MCU_play_stop();
-#ifdef FEATURE_PLATFORM_RECORDER
-    if (MCrecorder != nil)
-    {
-        MCPlatformSoundRecorderStop(MCrecorder);
-        MCPlatformSoundRecorderRelease(MCrecorder);
-    }
-#endif
-	MClockmessages = True;
+	MCMessagesSetLocked(true);
 
 	// OXT-Beyond: the background jobs (async.cpp) stop here: before the
 	// engine's own processes are killed, which ignores the ends of all
@@ -665,9 +553,7 @@ int X_close(void)
     // Flush all engine clipboards to the system clipboards
     MCClipboard::FlushSystemClipboards();
 
-    MCdispatcher -> remove_transient_stack(MCtooltip);
-	delete MCtooltip;
-	MCtooltip = nil;
+	MCTooltipFinalize();
 
 	// OXT-Beyond: after the stacks have closed, whose closeStack handlers may
 	// use the iconMenu and the rest of what this frees
@@ -680,22 +566,24 @@ int X_close(void)
 
 	MCGroup::deleteungrouped();
 
-	// MW-2012-02-14: [[ FontRefs ]] Close the dispatcher before deleting it.
-	MCdispatcher -> close();
-	delete MCdispatcher;
+	MCDispatcherClose();
 
 	MCTemplatesClose();
 
 	MCImage::shutdown();
 
 #ifndef _LINUX_DESKTOP
-	MCscreen->close(True);
+	MCScreenClose();
 #endif
 
-    delete MCtodestroy;
+	MCClosedStacksFinalize();
     
     MCModeFinalize();
     
+    // OXT-Beyond: the menus of the buttons that were deleted take themselves out of the
+    // dispatcher's list, so it goes after them, and before the pool that it counts in
+    MCDeletedObjectsDrainAll();
+    MCDispatcherDelete();
     MCDeletedObjectsTeardown();
     
     // This must be done *after* draining the deleted objects pool, as it is
@@ -703,35 +591,28 @@ int X_close(void)
     MCRecentCardsFinalize();
     // So must these: what was selected takes itself out of the one, and the items
     // of a menu their shortcuts out of the other
-    delete MCselected;
-    delete MCstacks;
-    MCstacks = nil;
+    MCSelectedObjectsFinalize();
+    MCOpenStacksFinalize();
+	MCMenuKeysFinalize();
     
 	// Temporary workaround for a crash
     //MCS_close(IO_stdin);
 	//MCS_close(IO_stdout);
 	//MCS_close(IO_stderr);
 
+	MCScriptResultFinalize();
 	MCPatternsFinalize();
-	delete MCresult;
 	MCUrlResultFinalize();
 	MCHyperCardFinalize();
 
 	MCMessagePathFinalize();
-	MCB_clearwatches();
-	MCB_clearbreaks(nil);
-	while (MCglobals != NULL)
-	{
-		MCVariable *tvar = MCglobals;
-		MCglobals = MCglobals->getnext();
-		delete tvar;
-	}
+	MCDebugger::Finalize();
+	MCGlobalVariablesFinalize();
 
 	// JS-2013-06-21: [[ EnhancedFilter ]] refactored regex caching mechanism
     MCR_clearcache();
 
-	delete MCperror;
-	delete MCeerror;
+	MCErrorsFinalize();
 
     MCClipboard::CloseSystemClipboards();
 
@@ -742,7 +623,7 @@ int X_close(void)
 	
 	MCPrintingFinalize();
 	
-    delete MCwidgeteventmanager;
+    MCWidgetEventsFinalize();
     
 #if defined(MCSSL) && !defined(_MOBILE)
 	ShutdownSSL();
@@ -757,7 +638,7 @@ int X_close(void)
 #endif
 
 	MCS_shutdown();
-	delete MCundos;
+	MCUndoFinalize();
 	MCEffectsFinalize();
 
 	MCThemeClose();
@@ -769,15 +650,14 @@ int X_close(void)
     MCEngineCloseCommandLine();
 
 	// Cleanup the cursors - *before* we close the screen!!
-	if (MCModeMakeLocalWindows())
-		MCCursorsFinalize();
+	MCCursorsFinalize();
 
 #ifdef _LINUX_DESKTOP
 	// VALGRIND: Still causing a single invalid memory
-	MCscreen->close(True);
+	MCScreenClose();
 #endif
 
-	delete MCscreen;
+	MCScreenDelete();
 
 	MCExternal::Cleanup();
 
@@ -814,14 +694,11 @@ int X_close(void)
 	
 	MCU_finalize_names();
 	
-    if (kMCSystemLocale != nil)
-        MCLocaleRelease(kMCSystemLocale);
-    if (kMCBasicLocale != nil)
-        MCLocaleRelease(kMCBasicLocale);
+    MCStringsFinalize();
     
     MCStartupFinalize();
     
-    MCValueRelease(MClogmessage);
+    MCDebuggingFinalize();
     
 	return MCEngineGetExitStatus();
 }
@@ -1098,74 +975,5 @@ bool MCPerformNativeControlAction(intenum_t p_action, void *p_control, MCValueRe
     ctxt . argument_count = p_argument_count;
     return MCHookForEach(kMCHookNativeControls, __MCPerformNativeControlActionCallback, &ctxt);
 }
-
-////////////////////////////////////////////////////////////////////////////////
-
-// MW-2013-10-08: [[ Bug 11259 ]] Make sure the Linux specific case tables are
-//   in a global place so it works for server and desktop.
-#if defined(_LINUX_DESKTOP) || defined(_LINUX_SERVER) || defined(__EMSCRIPTEN__)
-// MW-2013-10-01: [[ Bug 11160 ]] Use our own lowercasing table (ISO8859-1)
-uint1 MClowercasingtable[] =
-{
-	0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f, 
-	0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f, 
-	0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2a, 0x2b, 0x2c, 0x2d, 0x2e, 0x2f, 
-	0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f, 
-	0x40, 0x61, 0x62, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68, 0x69, 0x6a, 0x6b, 0x6c, 0x6d, 0x6e, 0x6f, 
-	0x70, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78, 0x79, 0x7a, 0x5b, 0x5c, 0x5d, 0x5e, 0x5f, 
-	0x60, 0x61, 0x62, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68, 0x69, 0x6a, 0x6b, 0x6c, 0x6d, 0x6e, 0x6f, 
-	0x70, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78, 0x79, 0x7a, 0x7b, 0x7c, 0x7d, 0x7e, 0x7f, 
-	0x80, 0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88, 0x89, 0x8a, 0x8b, 0x8c, 0x8d, 0x8e, 0x8f, 
-	0x90, 0x91, 0x92, 0x93, 0x94, 0x95, 0x96, 0x97, 0x98, 0x99, 0x9a, 0x9b, 0x9c, 0x9d, 0x9e, 0x9f, 
-	0xa0, 0xa1, 0xa2, 0xa3, 0xa4, 0xa5, 0xa6, 0xa7, 0xa8, 0xa9, 0xaa, 0xab, 0xac, 0xad, 0xae, 0xaf, 
-	0xb0, 0xb1, 0xb2, 0xb3, 0xb4, 0xb5, 0xb6, 0xb7, 0xb8, 0xb9, 0xba, 0xbb, 0xbc, 0xbd, 0xbe, 0xbf, 
-	0xe0, 0xe1, 0xe2, 0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0xe8, 0xe9, 0xea, 0xeb, 0xec, 0xed, 0xee, 0xef, 
-	0xf0, 0xf1, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xd7, 0xf8, 0xf9, 0xfa, 0xfb, 0xfc, 0xfd, 0xfe, 0xdf, 
-	0xe0, 0xe1, 0xe2, 0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0xe8, 0xe9, 0xea, 0xeb, 0xec, 0xed, 0xee, 0xef, 
-	0xf0, 0xf1, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7, 0xf8, 0xf9, 0xfa, 0xfb, 0xfc, 0xfd, 0xfe, 0xff, 
-};
-
-// MW-2013-10-01: [[ Bug 11160 ]] Use our own uppercasing table (ISO8859-1)
-uint1 MCuppercasingtable[] =
-{
-	0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f, 
-	0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f, 
-	0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2a, 0x2b, 0x2c, 0x2d, 0x2e, 0x2f, 
-	0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f, 
-	0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4a, 0x4b, 0x4c, 0x4d, 0x4e, 0x4f, 
-	0x50, 0x51, 0x52, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58, 0x59, 0x5a, 0x5b, 0x5c, 0x5d, 0x5e, 0x5f, 
-	0x60, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4a, 0x4b, 0x4c, 0x4d, 0x4e, 0x4f, 
-	0x50, 0x51, 0x52, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58, 0x59, 0x5a, 0x7b, 0x7c, 0x7d, 0x7e, 0x7f, 
-	0x80, 0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88, 0x89, 0x8a, 0x8b, 0x8c, 0x8d, 0x8e, 0x8f, 
-	0x90, 0x91, 0x92, 0x93, 0x94, 0x95, 0x96, 0x97, 0x98, 0x99, 0x9a, 0x9b, 0x9c, 0x9d, 0x9e, 0x9f, 
-	0xa0, 0xa1, 0xa2, 0xa3, 0xa4, 0xa5, 0xa6, 0xa7, 0xa8, 0xa9, 0xaa, 0xab, 0xac, 0xad, 0xae, 0xaf, 
-	0xb0, 0xb1, 0xb2, 0xb3, 0xb4, 0xb5, 0xb6, 0xb7, 0xb8, 0xb9, 0xba, 0xbb, 0xbc, 0xbd, 0xbe, 0xbf, 
-	0xc0, 0xc1, 0xc2, 0xc3, 0xc4, 0xc5, 0xc6, 0xc7, 0xc8, 0xc9, 0xca, 0xcb, 0xcc, 0xcd, 0xce, 0xcf, 
-	0xd0, 0xd1, 0xd2, 0xd3, 0xd4, 0xd5, 0xd6, 0xd7, 0xd8, 0xd9, 0xda, 0xdb, 0xdc, 0xdd, 0xde, 0xdf, 
-	0xc0, 0xc1, 0xc2, 0xc3, 0xc4, 0xc5, 0xc6, 0xc7, 0xc8, 0xc9, 0xca, 0xcb, 0xcc, 0xcd, 0xce, 0xcf, 
-	0xd0, 0xd1, 0xd2, 0xd3, 0xd4, 0xd5, 0xd6, 0xf7, 0xd8, 0xd9, 0xda, 0xdb, 0xdc, 0xdd, 0xde, 0xff, 
-};
-
-// MW-2013-10-01: [[ Bug 11160 ]] Use our own ctype table (ISO8859-1)
-uint2 MCctypetable[] =
-{
-	0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0410, 0x0410, 0x0410, 0x0410, 0x0410, 0x0400, 0x0400, 
-	0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 
-	0x0110, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 
-	0x03a8, 0x03a8, 0x03a8, 0x03a8, 0x03a8, 0x03a8, 0x03a8, 0x03a8, 0x03a8, 0x03a8, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 
-	0x0340, 0x03a3, 0x03a3, 0x03a3, 0x03a3, 0x03a3, 0x03a3, 0x0383, 0x0383, 0x0383, 0x0383, 0x0383, 0x0383, 0x0383, 0x0383, 0x0383, 
-	0x0383, 0x0383, 0x0383, 0x0383, 0x0383, 0x0383, 0x0383, 0x0383, 0x0383, 0x0383, 0x0383, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 
-	0x0340, 0x03a5, 0x03a5, 0x03a5, 0x03a5, 0x03a5, 0x03a5, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 
-	0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0340, 0x0340, 0x0340, 0x0340, 0x0400, 
-	0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 
-	0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 
-	0x0110, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 
-	0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 0x0340, 
-	0x0383, 0x0383, 0x0383, 0x0383, 0x0383, 0x0383, 0x0383, 0x0383, 0x0383, 0x0383, 0x0383, 0x0383, 0x0383, 0x0383, 0x0383, 0x0383, 
-	0x0383, 0x0383, 0x0383, 0x0383, 0x0383, 0x0383, 0x0383, 0x0340, 0x0383, 0x0383, 0x0383, 0x0383, 0x0383, 0x0383, 0x0383, 0x0385, 
-	0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 
-	0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0340, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 0x0385, 
-};
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////

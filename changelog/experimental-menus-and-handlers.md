@@ -1,0 +1,3 @@
+- A handler can close its stack, go to another card or delete the stack that is the menu while a menu is open. The engine crashed, or the program took no more clicks (oxt-beyond/beyond-experimental-dev#39)
+- A menu goes on when a handler or a timer deletes some other stack while it is open. It stayed on the screen, and what was chosen in it was lost (oxt-beyond/beyond-experimental-dev#39)
+- When a script deletes the stack that `popup stack`, `pulldown stack` or `option stack` has opened, `the menuObject` is empty again. It was the button still, whose stack could not be deleted then, and on Windows and macOS `popup stack` could open nothing any more until the program was started again (oxt-beyond/beyond-experimental-dev#39)

@@ -24,21 +24,17 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globdefs.h"
 #include "parsedef.h"
 #include "filedefs.h"
-#include "mcio.h"
 
-#include "uidc.h"
 #include "scriptpt.h"
 
-#include "chunk.h"
 #include "operator.h"
-#include "mcerror.h"
-#include "util.h"
-#include "date.h"
-#include "securemode.h"
-#include "osspec.h"
 
-#include "globals.h"
-#include "exec.h"
+#include "clipboard-keys.h"
+#include "exec-array.h"
+#include "exec-datetime.h"
+#include "exec-logic.h"
+#include "exec-math.h"
+#include "exec-strings.h"
 
 // OXT-Beyond: for the compiled tier (operator.h)
 #include "handler.h"
@@ -177,7 +173,7 @@ Parse_stat MCBeginsEndsWith::parse(MCScriptPoint& sp, Boolean the)
 
     if (sp . skip_token(SP_REPEAT, TT_UNDEFINED, RF_WITH) != PS_NORMAL)
     {
-        MCperror -> add(PE_BEGINSENDS_NOWITH, sp);
+        sp.adderror(PE_BEGINSENDS_NOWITH);
         return PS_ERROR;
     }
 
@@ -234,7 +230,7 @@ Parse_stat MCMatches::parse(MCScriptPoint& sp, Boolean the)
     else
     {
         // (MCScriptPoint::parseexp has seen one: MCMatches::isahead)
-        MCperror -> add(PE_EXPRESSION_NOTFACT, sp);
+        sp.adderror(PE_EXPRESSION_NOTFACT);
         return PS_ERROR;
     }
 
@@ -326,7 +322,7 @@ Parse_stat MCAsType::parse(MCScriptPoint& sp, Boolean the)
     if (!MCAsTypeReadKind(sp, m_kind))
     {
         // (MCScriptPoint::parseexp has seen one: MCAsType::isahead)
-        MCperror -> add(PE_EXPRESSION_NOTFACT, sp);
+        sp.adderror(PE_EXPRESSION_NOTFACT);
         return PS_ERROR;
     }
 
@@ -542,6 +538,15 @@ void MCMinus::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
     MCExecTypeRelease(t_right);
 }
 
+void MCPow::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
+{
+    // OXT-Beyond: 2^2^2^... is 2^(2^(2^...
+    if (MCExecIsTooDeep(ctxt))
+        return;
+    
+    MCBinaryOperatorCtxt::eval_ctxt(ctxt, r_value);
+}
+
 ///////////////////////////////////////////////////////////////////////////////
 //
 //  Miscellaneous operators
@@ -549,6 +554,10 @@ void MCMinus::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 
 void MCGrouping::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 {
+    // OXT-Beyond: 1+(1+(1+...
+    if (MCExecIsTooDeep(ctxt))
+        return;
+    
     if (right != NULL)
     {
         if (!ctxt . EvaluateExpression(right, EE_GROUPING_BADRIGHT, r_value))
@@ -613,7 +622,7 @@ Parse_stat MCIs::parse(MCScriptPoint &sp, Boolean the)
         {
             if (sp.skip_token(SP_VALIDATION, TT_UNDEFINED, TT_UNDEFINED) != PS_NORMAL)
             {
-	            MCperror -> add(PE_ISSTRICTLY_NOAN, sp);
+	            sp.adderror(PE_ISSTRICTLY_NOAN);
                 return PS_ERROR;
             }
             
@@ -624,7 +633,7 @@ Parse_stat MCIs::parse(MCScriptPoint &sp, Boolean the)
             {
                 if (sp.skip_token(SP_SUGAR, TT_UNDEFINED, SG_STRING) != PS_NORMAL)
                 {
-                    MCperror -> add(PE_ISSTRICTLY_NOSTRING, sp);
+                    sp.adderror(PE_ISSTRICTLY_NOSTRING);
                     return PS_ERROR;
                 }
                 
@@ -644,7 +653,7 @@ Parse_stat MCIs::parse(MCScriptPoint &sp, Boolean the)
                 valid = IV_REAL;
             else
             {
-                MCperror -> add(PE_ISSTRICTLY_NOTYPE, sp);
+                sp.adderror(PE_ISSTRICTLY_NOTYPE);
                 return PS_ERROR;
             }
         }
@@ -658,7 +667,7 @@ Parse_stat MCIs::parse(MCScriptPoint &sp, Boolean the)
     }
 	if (sp.next(type) != PS_NORMAL)
 	{
-		MCperror->add(PE_IS_NORIGHT, sp);
+		sp.adderror(PE_IS_NORIGHT);
 		return PS_ERROR;
 	}
 	if (type != ST_ID || sp.lookup(SP_FACTOR, te) != PS_NORMAL)
@@ -679,12 +688,12 @@ Parse_stat MCIs::parse(MCScriptPoint &sp, Boolean the)
 
 			if (sp.next(type) != PS_NORMAL)
 			{
-				MCperror->add(PE_IS_NOVALIDTYPE, sp);
+				sp.adderror(PE_IS_NOVALIDTYPE);
 				return PS_ERROR;
 			}
 			if (type != ST_ID || sp.lookup(SP_VALIDATION, te) != PS_NORMAL)
 			{
-				MCperror->add(PE_IS_BADVALIDTYPE, sp);
+				sp.adderror(PE_IS_BADVALIDTYPE);
 				return PS_ERROR;
 			}
             
@@ -695,7 +704,7 @@ Parse_stat MCIs::parse(MCScriptPoint &sp, Boolean the)
             {
 				if (sp.skip_token(SP_SUGAR, TT_UNDEFINED, SG_STRING) != PS_NORMAL)
                 {
-                	MCperror->add(PE_IS_BADVALIDTYPE, sp);
+                	sp.adderror(PE_IS_BADVALIDTYPE);
                     return PS_ERROR;
                 }
             }
@@ -708,7 +717,7 @@ Parse_stat MCIs::parse(MCScriptPoint &sp, Boolean the)
 				sp.skip_token(SP_FACTOR, TT_THE);
 				if (sp.next(type) != PS_NORMAL)
 				{
-					MCperror->add(PE_IS_NOVALIDTYPE, sp);
+					sp.adderror(PE_IS_NOVALIDTYPE);
 					return PS_ERROR;
 				}
 				if (sp.lookup(SP_FACTOR, te) != PS_NORMAL
@@ -716,7 +725,7 @@ Parse_stat MCIs::parse(MCScriptPoint &sp, Boolean the)
                     || (te->type != TT_CLASS
                         && (te->type != TT_FUNCTION || te->which != F_KEYS)))
 				{
-					MCperror->add(PE_IS_BADAMONGTYPE, sp);
+					sp.adderror(PE_IS_BADAMONGTYPE);
 					return PS_ERROR;
 				}
 				
@@ -810,7 +819,7 @@ Parse_stat MCIs::parse(MCScriptPoint &sp, Boolean the)
 			}
 			else
 			{
-				MCperror->add(PE_IS_NOVALIDTYPE, sp);
+				sp.adderror(PE_IS_NOVALIDTYPE);
 				return PS_ERROR;
 			}
 		return PS_NORMAL;
@@ -1221,101 +1230,6 @@ void MCIs::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
         MCExecValueTraits<bool>::set(r_value, t_result);
 }
 
-MCThere::~MCThere()
-{
-	delete object;
-}
-
-Parse_stat MCThere::parse(MCScriptPoint &sp, Boolean the)
-{
-	Symbol_type type;
-	const LT *te;
-
-	initpoint(sp);
-	if (sp.skip_token(SP_FACTOR, TT_BINOP, O_IS) != PS_NORMAL)
-	{
-		MCperror->add(PE_THERE_NOIS, sp);
-		return PS_ERROR;
-	}
-	if (sp.skip_token(SP_FACTOR, TT_UNOP, O_NOT) == PS_NORMAL)
-		form = IT_NOT;
-	sp.skip_token(SP_VALIDATION, TT_UNDEFINED, IV_UNDEFINED);
-	if (sp.next(type) != PS_NORMAL)
-	{
-		MCperror->add(PE_THERE_NOOBJECT, sp);
-		return PS_ERROR;
-	}
-	if (sp.lookup(SP_THERE, te) != PS_NORMAL)
-	{
-		sp.backup();
-		object = new (nothrow) MCChunk(False);
-		if (object->parse(sp, False) != PS_NORMAL)
-		{
-			MCperror->add(PE_THERE_NOOBJECT, sp);
-			return PS_ERROR;
-		}
-		right = new (nothrow) MCExpression(); // satisfy check in scriptpt.parse
-	}
-	else
-	{
-		mode = (There_mode)te->which;
-		if (sp.parseexp(True, False, &right) != PS_NORMAL)
-		{
-			MCperror->add(PE_THERE_BADFILE, sp);
-			return PS_ERROR;
-		}
-	}
-	return PS_BREAK;
-}
-
-void MCThere::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
-{
-	bool t_result;
-
-	if (object == NULL)
-	{
-        MCAutoStringRef t_string;
-
-        if (!ctxt . EvalExprAsStringRef(right, EE_THERE_BADSOURCE, &t_string))
-            return;
-
-		switch (mode)
-		{
-		case TM_PROCESS:
-			if (form == IT_NORMAL)
-				MCFilesEvalThereIsAProcess(ctxt, *t_string, t_result);
-			else
-				MCFilesEvalThereIsNotAProcess(ctxt, *t_string, t_result);
-			break;
-		case TM_FILE:
-			if (form == IT_NORMAL)
-				MCFilesEvalThereIsAFile(ctxt, *t_string, t_result);
-			else
-				MCFilesEvalThereIsNotAFile(ctxt, *t_string, t_result);
-			break;
-        // AL-2014-10-02: [[ Bug 13579 ]] Default behavior is to check if there is a folder.
-        // In particular, this is the codepath for 'there is a url' for some reason.
-		case TM_DIRECTORY:
-        default:
-			if (form == IT_NORMAL)
-				MCFilesEvalThereIsAFolder(ctxt, *t_string, t_result);
-			else
-				MCFilesEvalThereIsNotAFolder(ctxt, *t_string, t_result);
-			break;
-		}
-	}
-	else
-	{
-		if (form == IT_NORMAL)
-			MCInterfaceEvalThereIsAnObject(ctxt, object, t_result);
-		else
-			MCInterfaceEvalThereIsNotAnObject(ctxt, object, t_result);
-	}
-
-    if (!ctxt.HasError())
-        MCExecValueTraits<bool>::set(r_value, t_result);
-}
-
 ///////////////////////////////////////////////////////////////////////////////
 //
 //  OXT-Beyond: the compiled tier (operator.h)
@@ -1433,7 +1347,7 @@ bool MCExpressionCompiler::add(MCCompiledOperation p_operation, uindex_t p_needs
     return true;
 }
 
-bool MCExpressionCompiler::variable(MCHandler *p_handler, uint2 p_index, bool p_parameter, bool p_truth)
+bool MCExpressionCompiler::variable(MCHandler *p_handler, uindex_t p_index, bool p_parameter, bool p_truth)
 {
     MCCompiledOperation t_operation;
     if (p_parameter)
@@ -1782,7 +1696,7 @@ static inline bool MCCompiledExpressionRun(MCExecContext& ctxt, const MCCompiled
 bool MCcompiledexpressions = false;
 
 // The environment is read once, as the engine starts, so that every script of
-// a run is compiled alike, as the fast paths are (globals.cpp)
+// a run is compiled alike, as the fast paths are (variable.cpp)
 void MCCompiledExpressionsInitialize(void)
 {
     const char *t_compile = getenv("OXT_COMPILE");

@@ -28,6 +28,8 @@
 #include "mcio.h"
 
 #include "globals.h"
+#include "messagepath.h"
+#include "scriptresult.h"
 #include "stack.h"
 #include "image.h"
 #include "param.h"
@@ -1300,7 +1302,7 @@ Exec_stat MCHandleHeadingCalibrationTimeout(void *p_context, MCParameter *p_para
     
     int t_timeout;
     MCSensorGetLocationCalibrationTimeout(ctxt, t_timeout);
-    MCresult->setnvalue(t_timeout);
+    MCScriptResultSetNumber(t_timeout);
 
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -3822,13 +3824,13 @@ Exec_stat MCHandlePick(void *context, MCParameter *p_parameters)
 
 	// call the Exec method to process the pick wheel
     // The function sets the result itself.
-	if (t_success && !MCtargetptr)
+	if (t_success && !MCMessagePathGetTarget())
 	{
 		ctxt.LegacyThrow(EE_NOTARGET);
 		t_success = false;
 	}
 	if (t_success)
-		MCPickExecPickOptionByIndex(ctxt, kMCChunkTypeLine, t_option_lists . Ptr(), t_option_lists . Size(), t_indices . Ptr(), t_indices . Size(), t_use_hilite, t_use_picker, t_use_cancel, t_use_done, MCtargetptr -> getrect());
+		MCPickExecPickOptionByIndex(ctxt, kMCChunkTypeLine, t_option_lists . Ptr(), t_option_lists . Size(), t_indices . Ptr(), t_indices . Size(), t_use_hilite, t_use_picker, t_use_cancel, t_use_done, MCMessagePathGetTarget() -> getrect());
     
     // Free memory
     for (uindex_t i = 0; i < t_option_lists . Size(); i++)
@@ -3907,7 +3909,7 @@ Exec_stat MCHandlePickDate(void *context, MCParameter *p_parameters)
         }
         MCCStringFree(t_button);
     }
-    if (t_success && !MCtargetptr)
+    if (t_success && !MCMessagePathGetTarget())
     {
         ctxt.LegacyThrow(EE_NOTARGET);
         t_success = false;
@@ -3916,13 +3918,13 @@ Exec_stat MCHandlePickDate(void *context, MCParameter *p_parameters)
     {
         // MM-2012-03-15: [[ Bug ]] Make sure we handle no type being passed.
         if (t_type == nil)
-            MCPickExecPickDate(ctxt, *t_current, *t_start, *t_end, (intenum_t)t_button_type, MCtargetptr -> getrect());
+            MCPickExecPickDate(ctxt, *t_current, *t_start, *t_end, (intenum_t)t_button_type, MCMessagePathGetTarget() -> getrect());
         else if (MCCStringEqualCaseless("time", t_type))
-            MCPickExecPickTime(ctxt, *t_current, *t_start, *t_end, t_step_ptr, (intenum_t)t_button_type, MCtargetptr -> getrect());
+            MCPickExecPickTime(ctxt, *t_current, *t_start, *t_end, t_step_ptr, (intenum_t)t_button_type, MCMessagePathGetTarget() -> getrect());
         else if (MCCStringEqualCaseless("datetime", t_type))
-            MCPickExecPickDateAndTime(ctxt, *t_current, *t_start, *t_end, t_step_ptr, (intenum_t)t_button_type, MCtargetptr -> getrect());
+            MCPickExecPickDateAndTime(ctxt, *t_current, *t_start, *t_end, t_step_ptr, (intenum_t)t_button_type, MCMessagePathGetTarget() -> getrect());
         else
-            MCPickExecPickDate(ctxt, *t_current, *t_start, *t_end, (intenum_t)t_button_type, MCtargetptr -> getrect());
+            MCPickExecPickDate(ctxt, *t_current, *t_start, *t_end, (intenum_t)t_button_type, MCMessagePathGetTarget() -> getrect());
     }
     
     MCCStringFree(t_type);
@@ -4000,14 +4002,14 @@ Exec_stat MCHandlePickTime(void *context, MCParameter *p_parameters)
 
     ctxt.SetTheResultToEmpty();
 
-    if (!MCtargetptr)
+    if (!MCMessagePathGetTarget())
     {
         ctxt.LegacyThrow(EE_NOTARGET);
         t_success = false;
     }
 
 	if (t_success)
-		MCPickExecPickTime(ctxt, *t_current, *t_start, *t_end, t_step_ptr, (intenum_t)t_button_type, MCtargetptr -> getrect());
+		MCPickExecPickTime(ctxt, *t_current, *t_start, *t_end, t_step_ptr, (intenum_t)t_button_type, MCMessagePathGetTarget() -> getrect());
     
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -4083,13 +4085,13 @@ Exec_stat MCHandlePickDateAndTime(void *context, MCParameter *p_parameters)
     
     ctxt.SetTheResultToEmpty();
 
-    if (!MCtargetptr)
+    if (!MCMessagePathGetTarget())
     {
         ctxt.LegacyThrow(EE_NOTARGET);
         t_success = false;
     }
 	if (t_success)
-		MCPickExecPickDateAndTime(ctxt, *t_current, *t_start, *t_end, t_step_ptr, (intenum_t)t_button_type, MCtargetptr -> getrect());
+		MCPickExecPickDateAndTime(ctxt, *t_current, *t_start, *t_end, t_step_ptr, (intenum_t)t_button_type, MCMessagePathGetTarget() -> getrect());
     
 	if (!ctxt . HasError())
 		return ES_NORMAL;
@@ -4233,7 +4235,7 @@ Exec_stat MCHandlePickPhoto(void *p_context, MCParameter *p_parameters)
 		t_photo_source = kMCPhotoSourceTypeFrontCamera;
 	else
 	{
-		MCresult -> sets("unknown source");
+		MCScriptResultSet("unknown source");
 		return ES_NORMAL;
 	}
 	

@@ -61,7 +61,7 @@ protected:
 	{
 		ASSERT_TRUE(MCInitialize());
 		m_screen = new TestScreen;
-		MCscreen = m_screen;
+		MCScreenReplace(m_screen);
 		MCCursorsInitialize();
 	}
 
@@ -69,7 +69,7 @@ protected:
 	{
 		MCCursorsInitialize();
 		delete m_screen;
-		MCscreen = nil;
+		MCScreenReplace(nil);
 		MCFinalize();
 	}
 

@@ -17,7 +17,8 @@ script "oxt_field_keys_check"
 
 -- The stack of tools/ci/field_keys_check.py: a field in which keys are pressed on
 -- the system's keyboard (xdotool), between edits that a script makes. After each
--- the window must show what it shows when all of it is drawn again.
+-- the window must show what it shows when all of it is drawn again. And a scrollbar,
+-- which the keys must take where they say.
 --
 -- Environment: OXT_FIELD_KEYS_LOG (the file the lines go to: PASS or FAIL and the
 -- name of a check, with what was done to the field when it failed, and END).
@@ -44,6 +45,7 @@ on startup
       wait 300 milliseconds with messages
 
       checkCaret
+      checkScrollbar
       checkHilitedLine
       checkHiddenLine
       repeat with tField = 1 to kFields
@@ -71,6 +73,38 @@ command checkCaret
       logLine "FAIL the keys move the caret and extend the selection:" && tChunk
    end if
 end checkCaret
+
+-- The keys of a scrollbar that has the keyboard. Home is where it begins. It was 0,
+-- also when that is its middle or its end
+command checkScrollbar
+   local tRange, tBar, tKey, tWay, tValues, tExpected
+   repeat for each line tRange in "0,1000" & return & "-100,100" & return & "100,0"
+      put empty into sDone
+      create scrollbar "Bar"
+      put the long id of scrollbar "Bar" into tBar
+      set the rect of tBar to 10,230,210,250
+      set the style of tBar to "scale"
+      set the startValue of tBar to item 1 of tRange
+      set the endValue of tBar to item 2 of tRange
+      set the lineIncrement of tBar to 10
+      set the pageIncrement of tBar to 20
+      set the traversalOn of tBar to true
+      doStep "set the thumbPosition of scrollbar" && quote & "Bar" & quote && "to 50"
+      focus on tBar
+      put empty into tValues
+      repeat for each item tKey in "End,Home,Next,Down,Up,Prior"
+         pressKey tKey
+         put the thumbPosition of tBar & comma after tValues
+      end repeat
+      if item 2 of tRange > item 1 of tRange then put 1 into tWay
+      else put -1 into tWay
+      put item 2 of tRange, item 1 of tRange, item 1 of tRange + 20 * tWay, item 1 of tRange + 30 * tWay, \
+            item 1 of tRange + 20 * tWay, item 1 of tRange into tExpected
+      put "scrollbar from" && item 1 of tRange && "to" && item 2 of tRange & ":" && tValues & return after sDone
+      reportCheck "the keys of a scrollbar from" && item 1 of tRange && "to" && item 2 of tRange, tValues is tExpected & comma
+      delete tBar
+   end repeat
+end checkScrollbar
 
 -- a line of a list that still has its hilite when an edit took the selection from the
 -- list (one that has the keyboard, but would not get it again)

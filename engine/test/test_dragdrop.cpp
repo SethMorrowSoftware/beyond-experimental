@@ -55,10 +55,9 @@ protected:
 		// (what an object that goes away asks for)
 		if (MCsystem == nil)
 			MCS_preinit();
-		m_undos = MCundos;
-		MCundos = new MCUndolist;
+		MCUndoInitialize();
 		m_screen = MCscreen;
-		MCscreen = new MCUIDC;
+		MCScreenReplace(new MCUIDC);
 		MCDeletedObjectsSetup();
 		MCDragDropInitialize();
 		m_one = new Thing;
@@ -72,9 +71,8 @@ protected:
 		MCDragDropInitialize();
 		MCDeletedObjectsTeardown();
 		delete MCscreen;
-		MCscreen = m_screen;
-		delete MCundos;
-		MCundos = m_undos;
+		MCScreenReplace(m_screen);
+		MCUndoFinalize();
 		MCFinalize();
 	}
 
@@ -90,7 +88,6 @@ protected:
 	Thing *m_two = nullptr;
 
 private:
-	MCUndolist *m_undos;
 	MCUIDC *m_screen;
 };
 

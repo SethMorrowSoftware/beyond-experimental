@@ -1078,14 +1078,21 @@ class Codes(unittest.TestCase):
         self.assertIn('ebDuelSum(tText) is not ebDuelNumber(byte -8 to -5 of pData)', unpack)
         self.assertLessEqual(int(constant('kDuelMost')), 100000)
 
-    def test_the_engine_still_takes_the_length_from_the_data(self):
-        # (were it to read the data first, the reason given in the script
-        # would be the past)
+    def test_the_engine_makes_no_more_room_than_the_data_can_fill(self):
+        # (up to 0.2.10 it made room for whatever length the last four bytes
+        # said, the reason given in the script, which runs in those engines
+        # too; now it is held to what so many bytes can be at the most)
         engine = read('libfoundation', 'src', 'foundation-filters.cpp')
         body = engine[engine.index('bool MCFiltersDecompress('):]
         body = body[:body.index('\n}\n')]
-        self.assertLess(body.index('memcpy(&size, &sptr[t_src_len - 4], 4);'), body.index('t_buffer.New(size)'))
-        self.assertLess(body.index('t_buffer.New(size)'), body.index('inflate('))
+        self.assertLess(body.index('uint64_t t_most = MCMin(uint64_t(t_length) * 1032 + 1'), body.index('t_claimed <= t_most ? t_claimed'))
+        self.assertLess(body.index('t_claimed <= t_most ? t_claimed'), body.index('MCMemoryAllocate(size_t(t_capacity)'))
+        self.assertLess(body.index('MCMemoryAllocate(size_t(t_capacity)'), body.index('inflate('))
+        # A code that says a small length and holds a large one is unpacked
+        # before the game sees that: how long a code may be holds it to
+        # what a phone has room for
+        most = int(re.search(r'the length of pCode > (\d+) or', game_script()).group(1))
+        self.assertLess(most * 3 // 4 * 1032, 20000000)
 
     def test_the_sum_is_a_crc_32(self):
         # the game's table and sum, worked here as the script works them,

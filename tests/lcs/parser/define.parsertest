@@ -1,0 +1,45 @@
+%% Copyright (C) 2026 OXT-Beyond contributors.
+%%
+%% This file is part of OXT-Beyond.
+%%
+%% OXT-Beyond is free software; you can redistribute it and/or modify it
+%% under the terms of the GNU General Public License v3 as published by the
+%% Free Software Foundation.
+%%
+%% OXT-Beyond is distributed in the hope that it will be useful, but WITHOUT
+%% ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+%% FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+%% for more details.
+%%
+%% You should have received a copy of the GNU General Public License
+%% along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
+
+%% "define <name> of <object>" and "undefine <name> of <object>", which old
+%% stacks have: they compile, and do nothing. Which error a "define" with
+%% nothing after it gave was left to chance.
+
+%TEST DefineANameOfAnObject
+on parse_test
+   define uFred of me
+   define uFred of card 1 of this stack
+   undefine uFred of me
+end parse_test
+%EXPECT PASS
+%SUCCESS
+%ENDTEST
+
+%TEST DefineWithNoName
+on parse_test
+   define%{AFTER_DEFINE}
+end parse_test
+%EXPECT PASS
+%ERROR PE_DEFINE_INVALIDNAME AT AFTER_DEFINE
+%ENDTEST
+
+%TEST DefineWithNoObject
+on parse_test
+   define uFred%{AFTER_NAME}
+end parse_test
+%EXPECT PASS
+%ERROR PE_CHUNK_NOCHUNK AT AFTER_NAME
+%ENDTEST

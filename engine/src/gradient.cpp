@@ -31,7 +31,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stack.h"
 #include "util.h"
 #include "mcerror.h"
-#include "globals.h"
+#include "exec-interface-types.h"
 #include "objectstream.h"
 #include "variable.h"
 
@@ -246,27 +246,26 @@ bool MCGradientFillGetProperties(MCExecContext& ctxt, MCGradientFill* p_gradient
     if (!MCArrayCreateMutable(&v))
         return false;
     
-    MCerrorlock++;
-    
     bool t_success;
     t_success = true;
     
-    while (t_success && tablesize--)
     {
-        MCValueRef t_prop_value;
-        
-        MCExecValue t_value;
-        t_success = MCGradientFillFetchProperty(ctxt, p_gradient, gradientprops[tablesize].value, t_value);
-        if (t_success)
+        MCErrorsLocked t_locked;
+        while (t_success && tablesize--)
         {
-            MCExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value , kMCExecValueTypeValueRef, &t_prop_value);
-            t_success = !ctxt . HasError();
+            MCValueRef t_prop_value;
+
+            MCExecValue t_value;
+            t_success = MCGradientFillFetchProperty(ctxt, p_gradient, gradientprops[tablesize].value, t_value);
+            if (t_success)
+            {
+                MCExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value , kMCExecValueTypeValueRef, &t_prop_value);
+                t_success = !ctxt . HasError();
+            }
+            if (t_success)
+                t_success = MCArrayStoreValue(*v, false, MCNAME(gradientprops[tablesize].token), t_prop_value);
         }
-        if (t_success)
-            t_success = MCArrayStoreValue(*v, false, MCNAME(gradientprops[tablesize].token), t_prop_value);
     }
-    
-    MCerrorlock--;
     
     if (t_success)
     {
@@ -537,7 +536,7 @@ bool MCGradientFillSetProperties(MCExecContext& ctxt, MCGradientFill*& x_gradien
         }
         else
         {
-            MCerrorlock++;
+            MCErrorsLocked t_locked;
             while (tablesize--)
             {
                 MCValueRef t_prop_value;
@@ -551,7 +550,6 @@ bool MCGradientFillSetProperties(MCExecContext& ctxt, MCGradientFill*& x_gradien
                     ctxt . IgnoreLastError();
                 }
             }
-            MCerrorlock--;
         }
     }
     

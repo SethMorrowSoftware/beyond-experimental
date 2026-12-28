@@ -1,0 +1,1 @@
+- Web pages: three quick clicks in a field select the line, as on the desktop. They only put the cursor there (oxt-beyond/beyond-experimental-dev#39)

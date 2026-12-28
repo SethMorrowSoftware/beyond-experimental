@@ -1,0 +1,60 @@
+/* Copyright (C) 2003-2015 LiveCode Ltd.
+
+This file is part of LiveCode.
+
+LiveCode is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License v3 as published by the Free
+Software Foundation.
+
+LiveCode is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
+
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
+// What a card draws, on a printer of the Mac: the marks of a drawing (metacontext.h),
+// drawn with Quartz. What Quartz isn't asked to do, it gets as a picture.
+
+#ifndef __MC_OSXPRINTER_DRAWING__
+#define __MC_OSXPRINTER_DRAWING__
+
+#include "metacontext.h"
+#include "printer.h"
+
+class MCQuartzMetaContext: public MCMetaContext
+{
+public:
+	MCQuartzMetaContext(const MCRectangle& p_rect, int p_width, int p_height);
+	~MCQuartzMetaContext(void);
+	
+	void render(PMPrintSession p_session, const MCPrinterRectangle& p_src_rect, const MCPrinterRectangle& p_dst_rect, bool p_color);
+
+	// The page can be any that Quartz draws on, whose first point is at the bottom left
+	void render(CGContextRef p_context, const MCPrinterRectangle& p_src_rect, const MCPrinterRectangle& p_dst_rect, bool p_color);
+
+protected:
+	void domark(MCMark *p_mark);
+	bool candomark(MCMark *p_mark);
+	
+	bool begincomposite(const MCRectangle &p_region, MCGContextRef &r_context);
+	void endcomposite(void);
+	bool cancompositeclear(void);
+
+private:
+	bool m_color;
+	
+	int m_page_width, m_page_height;
+	
+	CGContextRef m_context;
+
+	MCGContextRef m_composite_context;
+	MCRectangle m_composite_rect;
+};
+
+#endif

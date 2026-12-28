@@ -28,21 +28,18 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "scriptpt.h"
 
-#include "exec.h"
-#include "debug.h"
+#include "exec-keywords.h"
 #include "hndlrlst.h"
 #include "handler.h"
 #include "keywords.h"
 #include "mcerror.h"
+#include "mcstring.h"
 #include "util.h"
 #include "newobj.h"
-#include "cmds.h"
-#include "redraw.h"
 #include "variable.h"
-#include "object.h"
 #include "param.h"
 
-#include "globals.h"
+#include "scriptresult.h"
 #include "engine-settings.h"
 
 Parse_stat MCGlobal::parse(MCScriptPoint &sp)
@@ -61,8 +58,7 @@ Parse_stat MCGlobal::parse(MCScriptPoint &sp)
 		        || sp.lookupconstant(&newfact) == PS_NORMAL)
 		{
 			delete newfact;
-			MCperror->add
-			(PE_GLOBAL_BADNAME, sp);
+			sp.adderror(PE_GLOBAL_BADNAME);
 			return PS_ERROR;
 		}
 
@@ -96,7 +92,7 @@ Parse_stat MCGlobal::parse(MCScriptPoint &sp)
         // In case we are shadowing a local variable, then we raise an error
         if (t_shadowing)
         {
-            MCperror -> add(PE_GLOBAL_SHADOW, sp);
+            sp.adderror(PE_GLOBAL_SHADOW);
             return PS_ERROR;
         }
 
@@ -105,8 +101,7 @@ Parse_stat MCGlobal::parse(MCScriptPoint &sp)
 		case PS_NORMAL:
 			if (type != ST_SEP)
 			{
-				MCperror->add
-				(PE_STATEMENT_NOTSEP, sp);
+				sp.adderror(PE_STATEMENT_NOTSEP);
 				return PS_ERROR;
 			}
 			break;
@@ -114,8 +109,7 @@ Parse_stat MCGlobal::parse(MCScriptPoint &sp)
 		case PS_EOF:
 			return PS_NORMAL;
 		default:
-			MCperror->add
-			(PE_STATEMENT_NOTSEP, sp);
+			sp.adderror(PE_STATEMENT_NOTSEP);
 			return PS_ERROR;
 		}
 	}
@@ -256,9 +250,9 @@ static Parse_stat MCConstantReadExpression(MCScriptPoint &sp, MCValueRef &r_valu
 		uint2 t_line, t_pos;
 		t_part -> getpoint(t_line, t_pos);
 		if (t_line == 0)
-			MCperror -> add(PE_CONSTANT_NOTSTATIC, t_start);
+			t_start.adderror(PE_CONSTANT_NOTSTATIC);
 		else
-			MCperror -> add(PE_CONSTANT_NOTSTATIC, t_line, t_pos);
+			sp.adderror(PE_CONSTANT_NOTSTATIC, t_line, t_pos);
 		delete t_exp;
 		return PS_ERROR;
 	}
@@ -280,7 +274,7 @@ static Parse_stat MCConstantReadExpression(MCScriptPoint &sp, MCValueRef &r_valu
 	MCAutoValueRef t_immutable;
 	if (!t_worked || !MCValueCopy(*t_value, &t_immutable))
 	{
-		MCperror -> add(PE_CONSTANT_BADEXP, t_start);
+		t_start.adderror(PE_CONSTANT_BADEXP);
 		return PS_ERROR;
 	}
 
@@ -304,7 +298,7 @@ Parse_stat MCLocaltoken::parse(MCScriptPoint &sp)
 		        || sp.lookupconstant(&newfact) == PS_NORMAL)
 		{
 			delete newfact;
-			MCperror->add(PE_LOCAL_BADNAME, sp);
+			sp.adderror(PE_LOCAL_BADNAME);
 			return PS_ERROR;
 		}
 
@@ -329,7 +323,7 @@ Parse_stat MCLocaltoken::parse(MCScriptPoint &sp)
 					sp.gethandler()->findvar(*t_token_name, &v);
 			if (e != NULL || v != NULL)
 			{
-				MCperror->add(PE_LOCAL_SHADOW, sp);
+				sp.adderror(PE_LOCAL_SHADOW);
 				delete v;
 				delete e;
 				return PS_ERROR;
@@ -361,9 +355,9 @@ Parse_stat MCLocaltoken::parse(MCScriptPoint &sp)
 			if (sp.next(type) != PS_NORMAL)
 			{
 				if (constant)
-					MCperror->add(PE_CONSTANT_BADINIT, sp);
+					sp.adderror(PE_CONSTANT_BADINIT);
 				else
-					MCperror->add(PE_LOCAL_BADINIT, sp);
+					sp.adderror(PE_LOCAL_BADINIT);
 				return PS_ERROR;
 			}
             
@@ -376,9 +370,9 @@ Parse_stat MCLocaltoken::parse(MCScriptPoint &sp)
 				if (sp.next(type) != PS_NORMAL || type != ST_NUM)
 				{
 					if (constant)
-						MCperror->add(PE_CONSTANT_BADINIT, sp);
+						sp.adderror(PE_CONSTANT_BADINIT);
 					else
-						MCperror->add(PE_LOCAL_BADINIT, sp);
+						sp.adderror(PE_LOCAL_BADINIT);
 					return PS_ERROR;
 				}
                 // PM-2015-01-30: [[ Bug 14439 ]] Make sure minus sign is not ignored when assigning value to var at declaration
@@ -409,9 +403,9 @@ Parse_stat MCLocaltoken::parse(MCScriptPoint &sp)
                 if (MCEngineScriptSettings() . explicit_variables && type != ST_LIT && type != ST_NUM)
                 {
 					if (constant)
-						MCperror->add(PE_CONSTANT_BADINIT, sp);
+						sp.adderror(PE_CONSTANT_BADINIT);
 					else
-						MCperror->add(PE_LOCAL_BADINIT, sp);
+						sp.adderror(PE_LOCAL_BADINIT);
 					return PS_ERROR;
                 }
                 
@@ -424,7 +418,7 @@ Parse_stat MCLocaltoken::parse(MCScriptPoint &sp)
 		}
 		else if (constant)
 			{
-				MCperror->add(PE_CONSTANT_NOINIT, sp);
+				sp.adderror(PE_CONSTANT_NOINIT);
 				return PS_ERROR;
 			}
 
@@ -440,7 +434,7 @@ Parse_stat MCLocaltoken::parse(MCScriptPoint &sp)
 				sp.gethlist()->newconstant(*t_token_name, *t_init_value);
 			else if (sp.gethlist()->newvar(*t_token_name, *t_init_value, &tvar, initialised) != PS_NORMAL)
 				{
-					MCperror->add(PE_LOCAL_BADNAME, sp);
+					sp.adderror(PE_LOCAL_BADNAME);
 					return PS_ERROR;
 				}
 
@@ -449,7 +443,7 @@ Parse_stat MCLocaltoken::parse(MCScriptPoint &sp)
 			sp.gethandler()->newconstant(*t_token_name, *t_init_value);
 		else if (sp.gethandler()->newvar(*t_token_name, *t_init_value, &tvar) != PS_NORMAL)
 				{
-					MCperror->add(PE_LOCAL_BADNAME, sp);
+					sp.adderror(PE_LOCAL_BADNAME);
 					return PS_ERROR;
 				}
 
@@ -460,7 +454,7 @@ Parse_stat MCLocaltoken::parse(MCScriptPoint &sp)
 		case PS_NORMAL:
 			if (type != ST_SEP)
 			{
-				MCperror->add(PE_STATEMENT_NOTSEP, sp);
+				sp.adderror(PE_STATEMENT_NOTSEP);
 				return PS_ERROR;
 			}
 			break;
@@ -468,7 +462,7 @@ Parse_stat MCLocaltoken::parse(MCScriptPoint &sp)
 		case PS_EOF:
 			return PS_NORMAL;
 		default:
-			MCperror->add(PE_STATEMENT_NOTSEP, sp);
+			sp.adderror(PE_STATEMENT_NOTSEP);
 			return PS_ERROR;
 		}
 	}
@@ -487,8 +481,7 @@ Parse_stat MCIf::parse(MCScriptPoint &sp)
 	initpoint(sp);
 	if (sp.parseexp(False, True, &cond) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_IF_BADCONDITION, sp);
+		sp.adderror(PE_IF_BADCONDITION);
 		return PS_ERROR;
 	}
 
@@ -512,10 +505,10 @@ Parse_stat MCIf::parse(MCScriptPoint &sp)
 					if (type == ST_ID)
 						newstatement = new (nothrow) MCComref(sp.gettoken_nameref());
 					else if (type == ST_DATA)
-						newstatement = new (nothrow) MCEcho;
+						newstatement = MCN_new_statement(S_ECHO);
 					else
 					{
-						MCperror->add(PE_IF_NOTCOMMAND, sp);
+						sp.adderror(PE_IF_NOTCOMMAND);
 						return PS_ERROR;
 					}
 				}
@@ -523,7 +516,7 @@ Parse_stat MCIf::parse(MCScriptPoint &sp)
 				{
 					if (state == IS_UNDEFINED)
 					{
-						MCperror->add(PE_IF_NOTHEN, sp);
+						sp.adderror(PE_IF_NOTHEN);
 						return PS_ERROR;
 					}
 					sp.backup();
@@ -536,12 +529,16 @@ Parse_stat MCIf::parse(MCScriptPoint &sp)
 				{
 				case TT_STATEMENT:
 					if (needstatement)
+					{
 						newstatement = MCN_new_statement(te->which);
+						if (te->which == S_IF)
+							m_has_if = true;
+					}
 					else
 					{
 						if (state == IS_UNDEFINED)
 						{
-							MCperror->add(PE_IF_NOTHEN, sp);
+							sp.adderror(PE_IF_NOTHEN);
 							return PS_ERROR;
 						}
 						sp.backup();
@@ -561,7 +558,7 @@ Parse_stat MCIf::parse(MCScriptPoint &sp)
 					{
 						if (sp.skip_token(SP_COMMAND, TT_STATEMENT, S_IF) != PS_NORMAL)
 						{
-							MCperror->add(PE_IF_WANTEDENDIF, sp);
+							sp.adderror(PE_IF_WANTEDENDIF);
 							return PS_ERROR;
 						}
 					}
@@ -571,7 +568,7 @@ Parse_stat MCIf::parse(MCScriptPoint &sp)
 				default: /* token type */
 					if (needstatement)
 					{
-						MCperror->add(PE_IF_WANTEDENDIF, sp);
+						sp.adderror(PE_IF_WANTEDENDIF);
 						return PS_ERROR;
 					}
 					sp.backup();
@@ -609,19 +606,19 @@ Parse_stat MCIf::parse(MCScriptPoint &sp)
 			}
 			if (sp.skip_eol() != PS_NORMAL)
 			{
-				MCperror->add(PE_IF_BADEOL, sp);
+				sp.adderror(PE_IF_BADEOL);
 				return PS_ERROR;
 			}
 			continue;
 		case PS_EOF:
 			return PS_NORMAL;
 		default:
-			MCperror->add(PE_IF_BADTYPE, sp);
+			sp.adderror(PE_IF_BADTYPE);
 			return PS_ERROR;
 		}
 		if (newstatement->parse(sp) != PS_NORMAL)
 		{
-			MCperror->add(PE_IF_BADSTATEMENT, sp);
+			sp.adderror(PE_IF_BADSTATEMENT);
 			delete newstatement;
 			return PS_ERROR;
 		}
@@ -662,7 +659,7 @@ Parse_stat MCIf::parse(MCScriptPoint &sp)
 				return PS_NORMAL;
 			break;
 		case IS_UNDEFINED:
-			MCperror->add(PE_IF_NOTHEN, sp);
+			sp.adderror(PE_IF_NOTHEN);
 			delete newstatement;
 			return PS_ERROR;
 		}
@@ -672,6 +669,11 @@ Parse_stat MCIf::parse(MCScriptPoint &sp)
 
 void MCIf::exec_ctxt(MCExecContext &ctxt)
 {
+    // OXT-Beyond: (Only where there is an "if" in it: to ask takes a tenth of the time of a
+    //   short one.)
+    if (m_has_if && MCExecIsTooDeep(ctxt))
+        return;
+    
     MCKeywordsExecIf(ctxt, cond, thenstatements, elsestatements, line, pos);
 }
 
@@ -707,21 +709,21 @@ Parse_stat MCRepeat::parse(MCScriptPoint &sp)
 	const LT *te;
 
 	initpoint(sp);
+	if (sp.istoodeep())
+		return PS_ERROR;
 	if ((stat = sp.next(type)) != PS_NORMAL)
 	{
 		if (stat == PS_EOL)
 		{
 			if (sp.skip_eol() != PS_NORMAL)
 			{
-				MCperror->add
-				(PE_REPEAT_BADCONDEOL, sp);
+				sp.adderror(PE_REPEAT_BADCONDEOL);
 				return PS_ERROR;
 			}
 		}
 		else
 		{
-			MCperror->add
-			(PE_REPEAT_BADCONDTYPE, sp);
+			sp.adderror(PE_REPEAT_BADCONDTYPE);
 			return PS_ERROR;
 		}
 	}
@@ -735,8 +737,7 @@ Parse_stat MCRepeat::parse(MCScriptPoint &sp)
 				form = RF_FOR;
 				if (sp.parseexp(False, True, &endcond) != PS_NORMAL)
 				{
-					MCperror->add
-					(PE_REPEAT_BADCOND, sp);
+					sp.adderror(PE_REPEAT_BADCOND);
 					return PS_ERROR;
 				}
 			}
@@ -764,7 +765,7 @@ Parse_stat MCRepeat::parse(MCScriptPoint &sp)
 						        || sp.lookup(SP_UNIT, te) != PS_NORMAL
 						        || sp.next(type) != PS_NORMAL)
 						{
-							MCperror->add(PE_REPEAT_BADCOND, sp);
+							sp.adderror(PE_REPEAT_BADCOND);
 							return PS_ERROR;
 						}
 						each = (File_unit)te->which;
@@ -772,12 +773,12 @@ Parse_stat MCRepeat::parse(MCScriptPoint &sp)
 						        || sp . findnewvar(sp.gettoken_nameref(), kMCEmptyName, &loopvar) != PS_NORMAL)
 						{
 							delete newfact;
-							MCperror->add(PE_REPEAT_BADWITHVAR, sp);
+							sp.adderror(PE_REPEAT_BADWITHVAR);
 							return PS_ERROR;
 						}
 						if (sp.skip_token(SP_FACTOR, TT_IN) != PS_NORMAL)
 						{
-							MCperror->add(PE_REPEAT_NOOF, sp);
+							sp.adderror(PE_REPEAT_NOOF);
 							return PS_ERROR;
                         }
                         
@@ -788,8 +789,7 @@ Parse_stat MCRepeat::parse(MCScriptPoint &sp)
                     //  'repeat for <expr> times' need an expression
                     if (sp.parseexp(False, True, &endcond) != PS_NORMAL)
                     {
-                        MCperror->add
-                        (PE_REPEAT_BADCOND, sp);
+                        sp.adderror(PE_REPEAT_BADCOND);
                         return PS_ERROR;
                     }
                     
@@ -805,8 +805,7 @@ Parse_stat MCRepeat::parse(MCScriptPoint &sp)
                                  && te -> which == RF_TIMES
                                  && sp.next(type) == PS_EOL))
                     {
-                        MCperror->add
-                        (PE_REPEAT_BADCOND, sp);
+                        sp.adderror(PE_REPEAT_BADCOND);
                         return PS_ERROR;
                     }
                 }
@@ -820,100 +819,87 @@ Parse_stat MCRepeat::parse(MCScriptPoint &sp)
                     if (sp.parseexp(False, True, &endcond) != PS_NORMAL
                             || sp.next(type) != PS_EOL)
                     {
-                        MCperror->add
-                        (PE_REPEAT_BADCOND, sp);
+                        sp.adderror(PE_REPEAT_BADCOND);
                         return PS_ERROR;
                     }
 					break;
 				case RF_WITH:
 					if ((stat = sp.next(type)) != PS_NORMAL)
 					{
-						MCperror->add
-						(PE_REPEAT_NOWITHVAR, sp);
+						sp.adderror(PE_REPEAT_NOWITHVAR);
 						return PS_ERROR;
 					}
 					if (sp.lookupconstant(&newfact) == PS_NORMAL
 					        || sp.findnewvar(sp.gettoken_nameref(), kMCEmptyName, &loopvar) != PS_NORMAL)
 					{
 						delete newfact;
-						MCperror->add
-						(PE_REPEAT_BADWITHVAR, sp);
+						sp.adderror(PE_REPEAT_BADWITHVAR);
 						return PS_ERROR;
 					}
-					// OXT-Beyond: the compile step (globals.h, MCfastpaths): a
+					// OXT-Beyond: the compile step (variable.h, MCfastpaths): a
 					// counter that is a whole local of the handler is read and
 					// written directly while the loop runs
 					// (MCKeywordsExecRepeatWith).
 					m_fast_counter = MCfastpaths && loopvar -> islocal();
 					if ((stat = sp.next(type)) != PS_NORMAL)
 					{
-						MCperror->add
-						(PE_REPEAT_NOEQUALS, sp);
+						sp.adderror(PE_REPEAT_NOEQUALS);
 						return PS_ERROR;
 					}
 					if (sp.lookup(SP_FACTOR, te) != PS_NORMAL
 					        || te->type != TT_BINOP || te->which != O_EQ)
 					{
-						MCperror->add
-						(PE_REPEAT_NOTEQUALS, sp);
+						sp.adderror(PE_REPEAT_NOTEQUALS);
 						return PS_ERROR;
 					}
 					if (sp.parseexp(False, True, &startcond) != PS_NORMAL)
 					{
-						MCperror->add
-						(PE_REPEAT_BADWITHSTARTEXP, sp);
+						sp.adderror(PE_REPEAT_BADWITHSTARTEXP);
 						return PS_ERROR;
 					}
 					if ((stat = sp.next(type)) != PS_NORMAL)
 					{
-						MCperror->add
-						(PE_REPEAT_NOWITHTO, sp);
+						sp.adderror(PE_REPEAT_NOWITHTO);
 						return PS_ERROR;
 					}
 					if (sp.lookup(SP_FACTOR, te) != PS_NORMAL)
 					{
 						if (!sp.token_is_cstring("down"))
 						{
-							MCperror->add
-							(PE_REPEAT_NOWITHTO, sp);
+							sp.adderror(PE_REPEAT_NOWITHTO);
 							return PS_ERROR;
 						}
 						stepval = -1.0;
 						if (sp.skip_token(SP_FACTOR, TT_TO) != PS_NORMAL)
 						{
-							MCperror->add
-							(PE_REPEAT_NODOWNTO, sp);
+							sp.adderror(PE_REPEAT_NODOWNTO);
 							return PS_ERROR;
 						}
 					}
 					else
 						if (te->type != TT_TO)
 						{
-							MCperror->add
-							(PE_REPEAT_NOTWITHTO, sp);
+							sp.adderror(PE_REPEAT_NOTWITHTO);
 							return PS_ERROR;
 						}
 						else
 							stepval = 1.0;
 					if (sp.parseexp(False, True, &endcond) != PS_NORMAL)
 					{
-						MCperror->add
-						(PE_REPEAT_BADWITHENDEXP, sp);
+						sp.adderror(PE_REPEAT_BADWITHENDEXP);
 						return PS_ERROR;
 					}
 					if (sp.skip_token(SP_REPEAT, TT_UNDEFINED, RF_STEP) == PS_NORMAL)
                     {
                         if (sp.parseexp(False, True, &step) != PS_NORMAL)
                         {
-                            MCperror->add
-                            (PE_REPEAT_BADWITHSTARTEXP, sp);
+                            sp.adderror(PE_REPEAT_BADWITHSTARTEXP);
                             return PS_ERROR;
                         }
                     }
                     else if (sp.next(type) != PS_EOL)
                     {
-                        MCperror -> add
-                        (PE_REPEAT_BADCOND, sp);
+                        sp.adderror(PE_REPEAT_BADCOND);
                         return PS_ERROR;
                     }
 					break;
@@ -924,16 +910,14 @@ Parse_stat MCRepeat::parse(MCScriptPoint &sp)
 			}
 			if (sp.skip_eol() != PS_NORMAL)
 			{
-				MCperror->add
-				(PE_REPEAT_BADFORMEOL, sp);
+				sp.adderror(PE_REPEAT_BADFORMEOL);
 				return PS_ERROR;
 			}
 			break;
 		case PS_EOL:
 			break;
 		default: /* token type */
-			MCperror->add
-			(PE_REPEAT_BADFORMTYPE, sp);
+			sp.adderror(PE_REPEAT_BADFORMTYPE);
 			return PS_ERROR;
 		}
 
@@ -945,15 +929,14 @@ Parse_stat MCRepeat::parse(MCScriptPoint &sp)
 		{
 		case PS_NORMAL:
 			if (type == ST_DATA)
-				newstatement = new (nothrow) MCEcho;
+				newstatement = MCN_new_statement(S_ECHO);
 			else if (sp.lookup(SP_COMMAND, te) != PS_NORMAL)
 			{
 				if (type == ST_ID)
 					newstatement = new (nothrow) MCComref(sp.gettoken_nameref());
 				else
 				{
-					MCperror->add
-					(PE_REPEAT_NOTCOMMAND, sp);
+					sp.adderror(PE_REPEAT_NOTCOMMAND);
 					return PS_ERROR;
 				}
 			}
@@ -967,14 +950,12 @@ Parse_stat MCRepeat::parse(MCScriptPoint &sp)
 				case TT_END:
 					if (sp.skip_token(SP_COMMAND, TT_STATEMENT, S_REPEAT) != PS_NORMAL)
 					{
-						MCperror->add
-						(PE_REPEAT_WANTEDENDREPEAT, sp);
+						sp.adderror(PE_REPEAT_WANTEDENDREPEAT);
 						return PS_ERROR;
 					}
 					return PS_NORMAL;
 				default:
-					MCperror->add
-					(PE_REPEAT_BADSTATEMENT, sp);
+					sp.adderror(PE_REPEAT_BADSTATEMENT);
 					return PS_ERROR;
 				}
 			}
@@ -982,20 +963,17 @@ Parse_stat MCRepeat::parse(MCScriptPoint &sp)
 		case PS_EOL:
 			if (sp.skip_eol() != PS_NORMAL)
 			{
-				MCperror->add
-				(PE_REPEAT_WANTEDENDREPEAT, sp);
+				sp.adderror(PE_REPEAT_WANTEDENDREPEAT);
 				return PS_ERROR;
 			}
 			continue;
 		default:
-			MCperror->add
-			(PE_REPEAT_BADTOKEN, sp);
+			sp.adderror(PE_REPEAT_BADTOKEN);
 			return PS_ERROR;
 		}
 		if (newstatement->parse(sp) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_REPEAT_BADCOMMAND, sp);
+			sp.adderror(PE_REPEAT_BADCOMMAND);
 			delete newstatement;
 			return PS_ERROR;
 		}
@@ -1012,6 +990,9 @@ Parse_stat MCRepeat::parse(MCScriptPoint &sp)
 
 void MCRepeat::exec_ctxt(MCExecContext& ctxt)
 {
+    if (MCExecIsTooDeep(ctxt))
+        return;
+    
     switch (form)
 	{
         case RF_FOR:
@@ -1054,7 +1035,7 @@ Parse_stat MCExit::parse(MCScriptPoint &sp)
         // PM-2014-04-14: [[Bug 12107]] Do this check to avoid a crash in LC server
 		if (sp.gethandler() == nil || !sp.gethandler()->hasname(sp.gettoken_nameref()))
 		{
-			MCperror->add(PE_EXIT_BADDEST, sp);
+			sp.adderror(PE_EXIT_BADDEST);
 			return PS_ERROR;
 		}
 		exit = ES_EXIT_HANDLER;
@@ -1074,14 +1055,12 @@ Parse_stat MCExit::parse(MCScriptPoint &sp)
 		case ET_TO:
 			if (sp.next(type) != PS_NORMAL)
 			{
-				MCperror->add
-				(PE_EXIT_NODEST, sp);
+				sp.adderror(PE_EXIT_NODEST);
 				return PS_ERROR;
 			}
 			if (sp.lookup(SP_EXIT, te) != PS_NORMAL || te->which != ET_ALL)
 			{
-				MCperror->add
-				(PE_EXIT_BADDEST, sp);
+				sp.adderror(PE_EXIT_BADDEST);
 				return PS_ERROR;
 			}
 			exit = ES_EXIT_ALL;
@@ -1108,14 +1087,12 @@ Parse_stat MCNext::parse(MCScriptPoint &sp)
 	initpoint(sp);
 	if (sp.next(type) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_NEXT_NOREPEAT, sp);
+		sp.adderror(PE_NEXT_NOREPEAT);
 		return PS_ERROR;
 	}
 	if (sp.lookup(SP_EXIT, te) != PS_NORMAL || te->which != ET_REPEAT)
 	{
-		MCperror->add
-		(PE_NEXT_NOTREPEAT, sp);
+		sp.adderror(PE_NEXT_NOTREPEAT);
 		return PS_ERROR;
 	}
 	return PS_NORMAL;
@@ -1140,21 +1117,21 @@ Parse_stat MCPass::parse(MCScriptPoint &sp)
 	if (sp.next(type) != PS_NORMAL ||
 		!sp.gethandler()->hasname(sp.gettoken_nameref()))
 	{
-		MCperror->add(PE_PASS_NOMESSAGE, sp);
+		sp.adderror(PE_PASS_NOMESSAGE);
 		return PS_ERROR;
 	}
 	if (sp.skip_token(SP_FACTOR, TT_TO) == PS_NORMAL)
 	{
 		if (sp.next(type) != PS_NORMAL)
 		{
-			MCperror->add(PE_PASS_NOMESSAGE, sp);
+			sp.adderror(PE_PASS_NOMESSAGE);
 			return PS_ERROR;
 		}
 		all = True;
 	}
 	if (sp.gethandler() -> isprivate())
 	{
-		MCperror -> add(PE_PRIVATE_BADPASS, sp);
+		sp.adderror(PE_PRIVATE_BADPASS);
 		return PS_ERROR;
 	}
 	return PS_NORMAL;
@@ -1187,10 +1164,9 @@ MCSwitch::~MCSwitch()
 {
 	delete cond;
 	while (ncases--)
-		delete cases[ncases];
-	delete[] cases; /* Allocated with new[] */
+		delete cases[ncases].value;
+	MCMemoryDeleteArray(cases);
 	deletestatements(statements);
-	delete[] caseoffsets; /* Allocated with new[] */
 }
 
 Parse_stat MCSwitch::parse(MCScriptPoint &sp)
@@ -1204,19 +1180,17 @@ Parse_stat MCSwitch::parse(MCScriptPoint &sp)
 		sp.backup();
 		if (sp.parseexp(False, True, &cond) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_SWITCH_BADCONDITION, sp);
+			sp.adderror(PE_SWITCH_BADCONDITION);
 			return PS_ERROR;
 		}
 	}
 	else
 		if (sp.skip_eol() != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_SWITCH_WANTEDENDSWITCH, sp);
+			sp.adderror(PE_SWITCH_WANTEDENDSWITCH);
 			return PS_ERROR;
 		}
-	uint2 snum = 0;
+	index_t snum = 0;
 	MCStatement *curstatement = NULL;
 	MCStatement *newstatement = NULL;
 	while (True)
@@ -1225,15 +1199,14 @@ Parse_stat MCSwitch::parse(MCScriptPoint &sp)
 		{
 		case PS_NORMAL:
 			if (type == ST_DATA)
-				newstatement = new (nothrow) MCEcho;
+				newstatement = MCN_new_statement(S_ECHO);
 			else if (sp.lookup(SP_COMMAND, te) != PS_NORMAL)
 			{
 				if (type == ST_ID)
 					newstatement = new (nothrow) MCComref(sp.gettoken_nameref());
 				else
 				{
-					MCperror->add
-					(PE_SWITCH_NOTCOMMAND, sp);
+					sp.adderror(PE_SWITCH_NOTCOMMAND);
 					return PS_ERROR;
 				}
 			}
@@ -1245,22 +1218,23 @@ Parse_stat MCSwitch::parse(MCScriptPoint &sp)
 					newstatement = MCN_new_statement(te->which);
 					break;
 				case TT_CASE:
-					MCU_realloc((char **)&cases, ncases, ncases + 1,
-					            sizeof(MCExpression *));
+					// OXT-Beyond: (a switch can have more than 65,535 of them)
+					if (!MCMemoryExtendArray(ncases + 1, cases, ncases, m_case_room))
+					{
+						sp.adderror(PE_OUTOFMEMORY);
+						return PS_ERROR;
+					}
+					cases[ncases - 1].offset = uindex_t(snum);
                     // SN-2015-06-16: [[ Bug 15509 ]] We should reach the end
                     //  of the line after having parsed the <case> expression.
                     //  That mimics the behaviour of MCIf::parse, where a <then>
                     //  is compulsary after the expression parsed (here, an EOL)
-                    if (sp.parseexp(False, True, &cases[ncases]) != PS_NORMAL
+                    if (sp.parseexp(False, True, &cases[ncases - 1].value) != PS_NORMAL
                             || sp.next(type) != PS_EOL)
 					{
-						MCperror->add
-						(PE_SWITCH_BADCASECONDITION, sp);
+						sp.adderror(PE_SWITCH_BADCASECONDITION);
 						return PS_ERROR;
 					}
-					MCU_realloc((char **)&caseoffsets, ncases, ncases + 1,
-					            sizeof(uint2));
-					caseoffsets[ncases++] = snum;
 					continue;
 				case TT_DEFAULT:
 					defaultcase = snum;
@@ -1268,14 +1242,12 @@ Parse_stat MCSwitch::parse(MCScriptPoint &sp)
 				case TT_END:
 					if (sp.skip_token(SP_COMMAND, TT_STATEMENT, S_SWITCH) != PS_NORMAL)
 					{
-						MCperror->add
-						(PE_SWITCH_WANTEDENDSWITCH, sp);
+						sp.adderror(PE_SWITCH_WANTEDENDSWITCH);
 						return PS_ERROR;
 					}
 					return PS_NORMAL;
 				default: /* token type */
-					MCperror->add
-					(PE_SWITCH_BADCASECONDITION, sp);
+					sp.adderror(PE_SWITCH_BADCASECONDITION);
 					return PS_ERROR;
 				}
 			}
@@ -1283,22 +1255,19 @@ Parse_stat MCSwitch::parse(MCScriptPoint &sp)
 		case PS_EOL:
 			if (sp.skip_eol() != PS_NORMAL)
 			{
-				MCperror->add
-				(PE_SWITCH_WANTEDENDSWITCH, sp);
+				sp.adderror(PE_SWITCH_WANTEDENDSWITCH);
 				return PS_ERROR;
 			}
 			continue;
 		case PS_EOF:
 			return PS_NORMAL;
 		default:
-			MCperror->add
-			(PE_SWITCH_BADTYPE, sp);
+			sp.adderror(PE_SWITCH_BADTYPE);
 			return PS_ERROR;
 		}
 		if (newstatement->parse(sp) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_SWITCH_BADSTATEMENT, sp);
+			sp.adderror(PE_SWITCH_BADSTATEMENT);
 			delete newstatement;
 			return PS_ERROR;
 		}
@@ -1316,7 +1285,10 @@ Parse_stat MCSwitch::parse(MCScriptPoint &sp)
 
 void MCSwitch::exec_ctxt(MCExecContext& ctxt)
 {
-    MCKeywordsExecSwitch(ctxt, cond, cases, ncases, defaultcase, caseoffsets, statements, getline(), getpos());
+    if (MCExecIsTooDeep(ctxt))
+        return;
+    
+    MCKeywordsExecSwitch(ctxt, cond, cases, ncases, defaultcase, statements, getline(), getpos());
 }
 
 uint4 MCSwitch::linecount()
@@ -1334,8 +1306,7 @@ Parse_stat MCThrowKeyword::parse(MCScriptPoint &sp)
 	initpoint(sp);
 	if (sp.parseexp(False, True, &error) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_THROW_BADERROR, sp);
+		sp.adderror(PE_THROW_BADERROR);
 		return PS_ERROR;
 	}
 	return PS_NORMAL;
@@ -1366,11 +1337,12 @@ MCTry::~MCTry()
 Parse_stat MCTry::parse(MCScriptPoint &sp)
 {
 	initpoint(sp);
+	if (sp.istoodeep())
+		return PS_ERROR;
 	Try_state state = TS_TRY;
 	if (sp.skip_eol() != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_TRY_WANTEDENDTRY, sp);
+		sp.adderror(PE_TRY_WANTEDENDTRY);
 		return PS_ERROR;
 	}
 	MCStatement *curstatement = NULL;
@@ -1383,15 +1355,14 @@ Parse_stat MCTry::parse(MCScriptPoint &sp)
 		{
 		case PS_NORMAL:
 			if (type == ST_DATA)
-				newstatement = new (nothrow) MCEcho;
+				newstatement = MCN_new_statement(S_ECHO);
 			else if (sp.lookup(SP_COMMAND, te) != PS_NORMAL)
 			{
 				if (type == ST_ID)
 					newstatement = new (nothrow) MCComref(sp.gettoken_nameref());
 				else
 				{
-					MCperror->add
-					(PE_TRY_NOTCOMMAND, sp);
+					sp.adderror(PE_TRY_NOTCOMMAND);
 					return PS_ERROR;
 				}
 			}
@@ -1414,7 +1385,7 @@ Parse_stat MCTry::parse(MCScriptPoint &sp)
 					        || sp . findnewvar(sp.gettoken_nameref(), kMCEmptyName, &errorvar) != PS_NORMAL)
 					{
 						delete newfact;
-						MCperror->add(PE_LOCAL_BADNAME, sp);
+						sp.adderror(PE_LOCAL_BADNAME);
 						return PS_ERROR;
 					}
 					continue;
@@ -1425,14 +1396,12 @@ Parse_stat MCTry::parse(MCScriptPoint &sp)
 				case TT_END:
 					if (sp.skip_token(SP_COMMAND, TT_STATEMENT, S_TRY) != PS_NORMAL)
 					{
-						MCperror->add
-						(PE_TRY_WANTEDENDTRY, sp);
+						sp.adderror(PE_TRY_WANTEDENDTRY);
 						return PS_ERROR;
 					}
 					return PS_NORMAL;
 				default: /* token type */
-					MCperror->add
-					(PE_TRY_BADSTATEMENT, sp);
+					sp.adderror(PE_TRY_BADSTATEMENT);
 					return PS_ERROR;
 				}
 			}
@@ -1440,22 +1409,19 @@ Parse_stat MCTry::parse(MCScriptPoint &sp)
 		case PS_EOL:
 			if (sp.skip_eol() != PS_NORMAL)
 			{
-				MCperror->add
-				(PE_TRY_WANTEDENDTRY, sp);
+				sp.adderror(PE_TRY_WANTEDENDTRY);
 				return PS_ERROR;
 			}
 			continue;
 		case PS_EOF:
 			return PS_NORMAL;
 		default:
-			MCperror->add
-			(PE_TRY_BADTYPE, sp);
+			sp.adderror(PE_TRY_BADTYPE);
 			return PS_ERROR;
 		}
 		if (newstatement->parse(sp) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_TRY_BADSTATEMENT, sp);
+			sp.adderror(PE_TRY_BADSTATEMENT);
 			delete newstatement;
 			return PS_ERROR;
 		}
@@ -1483,6 +1449,9 @@ Parse_stat MCTry::parse(MCScriptPoint &sp)
 
 void MCTry::exec_ctxt(MCExecContext& ctxt)
 {
+    if (MCExecIsTooDeep(ctxt))
+        return;
+    
     MCKeywordsExecTry(ctxt, trystatements, catchstatements, finallystatements, errorvar, line, pos);
 }
 
@@ -1587,7 +1556,7 @@ Parse_stat MCComref::parse(MCScriptPoint &sp)
     initpoint(sp);
     if (getparams(sp, command.getparams()) != PS_NORMAL)
     {
-        MCperror->add(PE_STATEMENT_BADPARAMS, sp);
+        sp.adderror(PE_STATEMENT_BADPARAMS);
         return PS_ERROR;
     }
     
@@ -1600,6 +1569,8 @@ void MCComref::exec_ctxt(MCExecContext& ctxt)
 {
     /* Execute the command */
     
+    // OXT-Beyond: a part of this function, as one takes less of the stack than two
+    MC_PART_OF_CALLS
     command.exec(ctxt, line, pos, false);
     
     /* If an error occurred, then we are done */
@@ -1609,32 +1580,7 @@ void MCComref::exec_ctxt(MCExecContext& ctxt)
         return;
     }
     
-    /* Process the result according to the result mode */
-    
-    if (MCresultmode == kMCExecResultModeReturn)
-    {
-        // Do nothing!
-    }
-    else if (MCresultmode == kMCExecResultModeReturnValue)
-    {
-        // Set 'it' to the result and clear the result
-        MCAutoValueRef t_value;
-        if (!MCresult->eval(ctxt, &t_value))
-        {
-            ctxt.Throw();
-            return;
-        }
-        
-        ctxt.SetItToValue(*t_value);
-        ctxt.SetTheResultToEmpty();
-    }
-    else if (MCresultmode == kMCExecResultModeReturnError)
-    {
-        // Set 'it' to empty
-        ctxt.SetItToEmpty();
-        // Leave the result as is but make sure we reset the 'return mode' to default.
-        MCresultmode = kMCExecResultModeReturn;
-    }
+    MCScriptResultFinishCommand(ctxt);
 }
 
 MCFuncref::MCFuncref(MCNameRef n)
@@ -1651,7 +1597,7 @@ Parse_stat MCFuncref::parse(MCScriptPoint &sp, Boolean the)
     initpoint(sp);
     if (getparams(sp, function.getparams()) != PS_NORMAL)
     {
-        MCperror->add(PE_FUNCTION_BADPARAMS, sp);
+        sp.adderror(PE_FUNCTION_BADPARAMS);
         return PS_ERROR;
     }
     
@@ -1662,8 +1608,14 @@ Parse_stat MCFuncref::parse(MCScriptPoint &sp, Boolean the)
 
 void MCFuncref::eval_ctxt(MCExecContext& ctxt, MCExecValue& r_value)
 {
+    // OXT-Beyond: f(f(f(...
+    if (MCExecIsTooDeepInAPage(ctxt))
+        return;
+    
     /* Execute the function */
     
+    // OXT-Beyond: a part of this function (MCComref::exec_ctxt)
+    MC_PART_OF_CALLS
     function.exec(ctxt, line, pos, true);
     
     /* If an error occurred, then we are done */
@@ -1673,50 +1625,7 @@ void MCFuncref::eval_ctxt(MCExecContext& ctxt, MCExecValue& r_value)
         return;
     }
     
-    /* Process the result according to the result mode */
-    
-    if (MCresultmode == kMCExecResultModeReturn)
-    {
-        // OXT-Beyond: the compile step's call protocol (OXT_FAST_PATHS). A
-        //   result that holds a number (see MCReturn::exec_ctxt) is the
-        //   function's value as it is, where eval made a number value of it
-        //   (MCNumberCreateWithReal), which is what the caller makes of it
-        //   when it needs a value. Every other result goes through eval.
-        double t_number;
-        if (MCfastpaths && MCresult -> fetchdouble(t_number))
-        {
-            r_value . double_value = t_number;
-            r_value . type = kMCExecValueTypeDouble;
-            return;
-        }
-
-        if (MCresult->eval(ctxt, r_value . valueref_value))
-        {
-            r_value . type = kMCExecValueTypeValueRef;
-            return;
-        }
-    }
-    else if (MCresultmode == kMCExecResultModeReturnValue)
-    {
-        // Our return value is MCresult, and 'the result' gets set to empty.
-        if (MCresult->eval(ctxt, r_value . valueref_value))
-        {
-            r_value . type = kMCExecValueTypeValueRef;
-            ctxt.SetTheResultToEmpty();
-            return;
-        }
-    }
-    else if (MCresultmode == kMCExecResultModeReturnError)
-    {
-        // Our return value is empty, and 'the result' remains as it is.
-        MCExecTypeSetValueRef(r_value, MCValueRetain(kMCEmptyString));
-        
-        // Make sure we reset the 'return mode' to default.
-        MCresultmode = kMCExecResultModeReturn;
-        return;
-    }
-    
-    ctxt . Throw();
+    MCScriptResultFinishFunction(ctxt, r_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

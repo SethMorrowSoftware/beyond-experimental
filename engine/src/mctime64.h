@@ -24,8 +24,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // 1901 to 19 January 2038, and from 2038 time() and gettimeofday() overflow.
 // These functions give the 64-bit builds' answers there:
 //
-// - universal time is pure arithmetic (Howard Hinnant's days_from_civil and
-//   civil_from_days, the proleptic Gregorian calendar, as glibc's own), so
+// - universal time is pure arithmetic (calendardays.h, as glibc's own), so
 //   it holds for every year an int holds;
 // - local time inside the native range is the C library's, byte for byte as
 //   before. After it, the zone's rule is read off the last whole year the C
@@ -42,7 +41,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //
 // The functions compile on every Linux, so that engine/test/test_time64.cpp
 // can hold them to the host's 64-bit C library; only an engine whose time_t
-// has 32 bits (sysunxdate.cpp, dsklnx.cpp) uses them.
+// has 32 bits (sysunxdate.cpp, dsklnx.cpp) uses them all. MkTime is every
+// Linux engine's.
 
 #include <stdint.h>
 #include <time.h>
@@ -50,50 +50,15 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include <stdlib.h>
 #include <string.h>
 
+#include "calendardays.h"
+
 namespace MCTime64
 {
-	// The days from 1 January 1970 to y-m-d (m from 1 to 12).
-	inline int64_t DaysFromCivil(int64_t y, int64_t m, int64_t d)
-	{
-		y -= m <= 2 ? 1 : 0;
-		int64_t era = (y >= 0 ? y : y - 399) / 400;
-		int64_t yoe = y - era * 400;
-		int64_t doy = (153 * (m > 2 ? m - 3 : m + 9) + 2) / 5 + d - 1;
-		int64_t doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-		return era * 146097 + doe - 719468;
-	}
-
-	inline void CivilFromDays(int64_t z, int64_t& r_y, int& r_m, int& r_d)
-	{
-		z += 719468;
-		int64_t era = (z >= 0 ? z : z - 146096) / 146097;
-		int64_t doe = z - era * 146097;
-		int64_t yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
-		int64_t doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-		int64_t mp = (5 * doy + 2) / 153;
-		r_d = (int)(doy - (153 * mp + 2) / 5 + 1);
-		r_m = (int)(mp < 10 ? mp + 3 : mp - 9);
-		r_y = yoe + era * 400 + (r_m <= 2 ? 1 : 0);
-	}
-
-	inline int64_t FloorDiv(int64_t a, int64_t b)
-	{
-		int64_t q = a / b;
-		if ((a % b != 0) && ((a < 0) != (b < 0)))
-			q -= 1;
-		return q;
-	}
-
-	inline bool IsLeap(int64_t y)
-	{
-		return (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
-	}
-
-	// 0 = Sunday, as tm_wday
-	inline int WeekdayFromDays(int64_t z)
-	{
-		return (int)(z >= -4 ? (z + 4) % 7 : (z + 5) % 7 + 6);
-	}
+	using MCCalendar::CivilFromDays;
+	using MCCalendar::DaysFromCivil;
+	using MCCalendar::DaysInMonth;
+	using MCCalendar::FloorDiv;
+	using MCCalendar::WeekdayFromDays;
 
 	// gmtime: the universal time of t, into r_tm (tm_gmtoff 0, tm_isdst 0,
 	// tm_zone "GMT", as glibc's). False where the year does not fit an int.
@@ -185,12 +150,6 @@ namespace MCTime64
 		Regime fixed;
 		Change change[2];
 	};
-
-	inline int DaysInMonth(int64_t y, int m)
-	{
-		static const int kDays[] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
-		return m == 2 && IsLeap(y) ? 29 : kDays[m - 1];
-	}
 
 	// The first second of the regime after p_change in the year p_year
 	inline int64_t ChangeInYear(const Change& p_change, int64_t p_year)
@@ -428,16 +387,13 @@ namespace MCTime64
 		return true;
 	}
 
-	// mktime: the seconds of the local time x_tm holds (fields may be out of
-	// range, tm_isdst -1 to let the zone decide), with x_tm normalised, as
-	// mktime does. A time whose wall clock is well inside the native range
-	// goes to the C library's mktime unchanged, so it gives what it always
-	// gave, failure included. Outside it, the wall clock is read in each
-	// regime the zone has there, and the reading that the zone agrees with
-	// is taken: where two do (the hour a clock is put back through), the one
-	// tm_isdst names, else the earlier (glibc's own choice there depends on
-	// the calls made before it); where none does (the hour a clock skips),
-	// the one tm_isdst names, else the regime before the skip, as glibc.
+	// mktime for a tm_isdst of -1: the seconds of the local time x_tm holds
+	// (fields may be out of range), with x_tm normalised. Not by the C
+	// library's mktime: when the clocks are put back an hour comes twice, and
+	// when they are put forward one does not come, and what glibc gives then
+	// depends on the calls made before. Here both are read as if the clocks
+	// had not been changed yet: the first of the two hours, and 2:30 that
+	// does not come is 3:30.
 	inline bool MkTime(struct tm& x_tm, int64_t& r_t, int64_t p_min, int64_t p_max)
 	{
 		struct tm t_wall = x_tm;
@@ -445,83 +401,35 @@ namespace MCTime64
 		if (!TimeGm(t_wall, t_wall_seconds))
 			return false;
 
-		if (t_wall_seconds >= p_min + 2 * 86400 && t_wall_seconds <= p_max - 2 * 86400)
-		{
-			x_tm.tm_wday = -1;
-			time_t t_native = mktime(&x_tm);
-			if (t_native == (time_t)-1 && x_tm.tm_wday == -1)
-				return false;
-			r_t = (int64_t)t_native;
-			return true;
-		}
+		// (localtime_r need not notice that TZ was changed; mktime does)
+		tzset();
 
-		Regime t_regimes[2];
-		int t_count = 1;
-		if (t_wall_seconds < p_min + 2 * 86400)
-		{
-			if (!NativeRegime(p_min, t_regimes[0]))
-				return false;
-		}
-		else
-		{
-			Rule t_rule;
-			if (!FutureRule(p_min, p_max, t_rule))
-				return false;
-			if (t_rule.count == 0)
-				t_regimes[0] = t_rule.fixed;
-			else
-			{
-				t_regimes[0] = t_rule.change[0].before;
-				t_regimes[1] = t_rule.change[0].after;
-				t_count = 2;
-			}
-		}
+		// The regime before a change that is near. A wall clock is less than
+		// 16 hours from universal time, and is put back a whole day at most
+		// (by a zone that changes sides of the date line).
+		Regime t_before;
+		if (!RegimeAt(t_wall_seconds - 40 * 3600, p_min, p_max, t_before))
+			return false;
 
-		int64_t t_valid[2];
-		Regime t_valid_regime[2];
-		int t_valid_count = 0;
-		for (int i = 0; i < t_count; i++)
-		{
-			int64_t t = t_wall_seconds - t_regimes[i].offset;
-			Regime t_at;
-			if (!RegimeAt(t, p_min, p_max, t_at))
-				return false;
-			if (SameRegime(t_at, t_regimes[i]))
-			{
-				t_valid[t_valid_count] = t;
-				t_valid_regime[t_valid_count++] = t_regimes[i];
-			}
-		}
-
-		int64_t t;
-		if (t_valid_count == 1)
-			t = t_valid[0];
-		else if (t_valid_count == 2)
-		{
-			if (x_tm.tm_isdst >= 0 && (t_valid_regime[1].isdst != 0) == (x_tm.tm_isdst != 0) &&
-				(t_valid_regime[0].isdst != 0) != (x_tm.tm_isdst != 0))
-				t = t_valid[1];
-			else if (x_tm.tm_isdst >= 0 && (t_valid_regime[0].isdst != 0) == (x_tm.tm_isdst != 0))
-				t = t_valid[0];
-			else
-				t = t_valid[0] < t_valid[1] ? t_valid[0] : t_valid[1];
-		}
-		else if (t_count == 1)
-			t = t_wall_seconds - t_regimes[0].offset;
-		else
-		{
-			// the skipped hour: read in the regime tm_isdst names, else in
-			// the one before a clock goes forward, which has the smaller
-			// offset
-			int t_pick = t_regimes[0].offset < t_regimes[1].offset ? 0 : 1;
-			if (x_tm.tm_isdst >= 0 && (t_regimes[0].isdst != 0) != (t_regimes[1].isdst != 0))
-				t_pick = (t_regimes[0].isdst != 0) == (x_tm.tm_isdst != 0) ? 0 : 1;
-			t = t_wall_seconds - t_regimes[t_pick].offset;
-		}
-
+		int64_t t = t_wall_seconds - t_before.offset;
 		struct tm t_result;
 		if (!LocalTime(t, t_result, p_min, p_max))
 			return false;
+		if (t_result.tm_gmtoff != t_before.offset)
+		{
+			// After the change. Where the new offset does not give this wall
+			// clock either, it is in the hour that does not come.
+			int64_t t_later = t_wall_seconds - t_result.tm_gmtoff;
+			struct tm t_later_result;
+			if (!LocalTime(t_later, t_later_result, p_min, p_max))
+				return false;
+			if (t_later_result.tm_gmtoff == t_result.tm_gmtoff)
+			{
+				t = t_later;
+				t_result = t_later_result;
+			}
+		}
+
 		x_tm = t_result;
 		r_t = t;
 		return true;

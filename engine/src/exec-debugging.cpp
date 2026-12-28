@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -23,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "debug.h"
 #include "handler.h"
 
@@ -36,25 +41,42 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "chunk.h"
 #include "scriptpt.h"
+#include "scriptcontexts.h"
+#include "messagepath.h"
 #include "osspec.h"
+
+////////////////////////////////////////////////////////////////////////////////
+
+// "the traceDelay": how long the debugger is to wait from one statement to the next, in
+// milliseconds. The engine only keeps it
+static uint2 s_trace_delay;
+
+// "the logMessage": the command that "log" stands for
+static MCNewAutoNameRef s_log_message;
+
+void MCDebuggingInitialize(void)
+{
+	s_trace_delay = 500;
+	s_log_message.Reset(MCNAME("log"));
+}
+
+void MCDebuggingFinalize(void)
+{
+	s_log_message.Reset();
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void MCDebuggingExecDebugDo(MCExecContext& ctxt, MCStringRef p_script, uinteger_t p_line, uinteger_t p_pos)
 {
-	Boolean added = False;
-	if (MCnexecutioncontexts < MAX_CONTEXTS)
-	{
-		ctxt.SetLineAndPos(p_line, p_pos);
-		MCexecutioncontexts[MCnexecutioncontexts++] = &ctxt;
-		added = True;
-	}
+	MCScriptContextsEntry t_entry(ctxt, p_line, p_pos);
 
-	if (MCdebugcontext >= MCnexecutioncontexts)
-		MCdebugcontext = MCnexecutioncontexts - 1;
+	// (This handler itself, if the debugger looks at none)
+	if (MCScriptContexts::GetDebugged() == nil)
+		MCScriptContexts::SetDebugged(MCScriptContexts::GetCount() - 1);
 
 	MCExecContext *t_ctxt_ptr;
-	t_ctxt_ptr = MCexecutioncontexts[MCdebugcontext];
+	t_ctxt_ptr = MCScriptContexts::GetDebugged();
 
     // Do not permit script to be executed in an inaccessible context
     if (t_ctxt_ptr->GetObject()->getstack()->iskeyed())
@@ -64,9 +86,6 @@ void MCDebuggingExecDebugDo(MCExecContext& ctxt, MCStringRef p_script, uinteger_
     
     // AL-2014-03-21: [[ Bug 11940 ]] Ensure the debug context is not permanently in a state of error.
     t_ctxt_ptr -> IgnoreLastError();
-    
-	if (added)
-		MCnexecutioncontexts--;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -82,44 +101,45 @@ void MCDebuggingExecBreakpoint(MCExecContext& ctxt, uinteger_t p_line, uinteger_
 
 void MCDebuggingGetTraceAbort(MCExecContext& ctxtm, bool& r_value)
 {
-	r_value = MCtraceabort == True;
+	r_value = MCDebugger::GetTraceAbort();
 }
 
 void MCDebuggingSetTraceAbort(MCExecContext& ctxtm, bool p_value)
 {
-	MCtraceabort = p_value ? True : False;
+	MCDebugger::SetTraceAbort(p_value);
 }
 
 void MCDebuggingGetTraceDelay(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCtracedelay;
+	r_value = s_trace_delay;
 }
 
 void MCDebuggingSetTraceDelay(MCExecContext& ctxt, uinteger_t p_value)
 {
-	MCtracedelay = p_value;
+	s_trace_delay = p_value;
 }
 
 void MCDebuggingGetTraceReturn(MCExecContext& ctxtm, bool& r_value)
 {
-	r_value = MCtracereturn == True;
+	r_value = MCDebugger::GetTraceReturn();
 }
 
 void MCDebuggingSetTraceReturn(MCExecContext& ctxtm, bool p_value)
 {
-	MCtracereturn = p_value ? True : False;
+	MCDebugger::SetTraceReturn(p_value);
 }
 
 void MCDebuggingGetTraceStack(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	if (!MCtracestackptr)
+	MCStack *t_stack = MCDebugger::GetTraceStack();
+	if (t_stack == nil)
 	{
 		r_value = (MCStringRef)MCValueRetain(kMCEmptyString);
 		return;
 	}
 
 	MCAutoValueRef t_value;
-	if (MCtracestackptr -> names(P_NAME, &t_value))
+	if (t_stack -> names(P_NAME, &t_value))
 		if (ctxt.ConvertToString(*t_value, r_value))
 		return;
 
@@ -130,12 +150,12 @@ void MCDebuggingSetTraceStack(MCExecContext& ctxt, MCStringRef p_value)
 {
 	if (MCStringGetLength(p_value) == 0)
 	{
-		MCtracestackptr = nil;
+		MCDebugger::SetTraceStack(nil);
 		return;
 	}
 
 	MCStack *sptr;
-	sptr = MCdefaultstackptr->findstackname_string(p_value);
+	sptr = MCDefaultStackGet()->findstackname_string(p_value);
 	
 	if (sptr == nil)
 	{
@@ -143,32 +163,32 @@ void MCDebuggingSetTraceStack(MCExecContext& ctxt, MCStringRef p_value)
 		return;
 	}
 
-	MCtracestackptr = sptr;
+	MCDebugger::SetTraceStack(sptr);
 }
 
 void MCDebuggingGetTraceUntil(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCtraceuntil;
+	r_value = MCDebugger::GetTraceUntil();
 }
 
 void MCDebuggingSetTraceUntil(MCExecContext& ctxt, uinteger_t p_value)
 {
-	MCtraceuntil = p_value;
+	MCDebugger::SetTraceUntil(p_value);
 }
 
 void MCDebuggingGetMessageMessages(MCExecContext& ctxtm, bool& r_value)
 {
-	r_value = MCmessagemessages == True;
+	r_value = MCMessageWatcher::IsTold();
 }
 
 void MCDebuggingSetMessageMessages(MCExecContext& ctxtm, bool p_value)
 {
-	MCmessagemessages = p_value ? True : False;
+	MCMessageWatcher::SetIsTold(p_value);
 }
 
 void MCDebuggingGetBreakpoints(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	if (MCB_unparsebreaks(r_value))
+	if (MCDebugger::CopyBreakpoints(r_value))
 		return;
 
 	r_value = MCValueRetain(kMCEmptyString);
@@ -176,12 +196,16 @@ void MCDebuggingGetBreakpoints(MCExecContext& ctxt, MCStringRef& r_value)
 
 void MCDebuggingSetBreakpoints(MCExecContext& ctxt, MCStringRef p_value)
 {
-	MCB_parsebreaks(ctxt, p_value);
+	MCDebugger::SetBreakpoints(ctxt, p_value);
 }
 
 void MCDebuggingGetDebugContext(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	if (MCdebugcontext == MAXUINT2)
+	// (After a debugDo it can be this handler, which is noted only while it waits)
+	MCScriptContextsEntry t_entry(ctxt);
+
+	MCExecContext *t_debugged = MCScriptContexts::GetDebugged();
+	if (t_debugged == nil)
 	{
 		r_value = MCValueRetain(kMCEmptyString);
 		return;
@@ -198,18 +222,19 @@ void MCDebuggingGetDebugContext(MCExecContext& ctxt, MCStringRef& r_value)
 	if (t_success)
 	{
 		MCAutoValueRef t_context_id;
-		t_success = MCexecutioncontexts[MCdebugcontext]->GetObject()->names(P_LONG_ID, &t_context_id) &&
+		t_success = t_debugged->GetObject()->names(P_LONG_ID, &t_context_id) &&
 					MCListAppend(*t_list, *t_context_id);
 	}
 	
     // Don't display the handler name if the stack script is not available
-    if (MCexecutioncontexts[MCdebugcontext]->GetObject()->getstack()->iskeyed())
+    if (t_debugged->GetObject()->getstack()->iskeyed())
     {
-        if (t_success)
-            t_success = MCListAppend(*t_list, MCexecutioncontexts[MCdebugcontext]->GetHandler()->getname());
+        // (A page of the server's has no handler)
+        if (t_success && t_debugged->GetHandler() != nil)
+            t_success = MCListAppend(*t_list, t_debugged->GetHandler()->getname());
 
         if (t_success)
-            t_success = MCListAppendInteger(*t_list, MCexecutioncontexts[MCdebugcontext] -> GetLine());
+            t_success = MCListAppendInteger(*t_list, t_debugged -> GetLine());
     }
     else
     {
@@ -249,12 +274,13 @@ void MCDebuggingSetDebugContext(MCExecContext& ctxt, MCStringRef p_value)
                 return;
             }
             
-            for (uint2 i = 0; i < MCnexecutioncontexts; i++)
+			for (uindex_t i = 0; i < MCScriptContexts::GetCount(); i++)
 			{
-				if (MCexecutioncontexts[i] -> GetObject() == t_object . object && 
-                    MCexecutioncontexts[i] -> GetLine() == t_line)
+				MCExecContext *t_context = MCScriptContexts::Get(i);
+				if (t_context -> GetObject() == t_object . object &&
+					t_context -> GetLine() == t_line)
 				{
-					MCdebugcontext = i;
+					MCScriptContexts::SetDebugged(i);
 					break;
 				}
 			}
@@ -264,10 +290,10 @@ void MCDebuggingSetDebugContext(MCExecContext& ctxt, MCStringRef p_value)
 	else
 	{
 		int4 i;
-		if (MCU_strtol(p_value, i) && i <= MCnexecutioncontexts)
-			MCdebugcontext = i - 1;
+		if (MCU_strtol(p_value, i) && i >= 1 && uindex_t(i) <= MCScriptContexts::GetCount())
+			MCScriptContexts::SetDebugged(i - 1);
 		else
-			MCdebugcontext = MAXUINT2;
+			MCScriptContexts::SetNoneDebugged();
 		return;
 	}
 
@@ -276,13 +302,7 @@ void MCDebuggingSetDebugContext(MCExecContext& ctxt, MCStringRef p_value)
 
 void MCDebuggingGetExecutionContexts(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	int i;
-	bool added = false;
-	if (MCnexecutioncontexts < MAX_CONTEXTS)
-	{
-		MCexecutioncontexts[MCnexecutioncontexts++] = &ctxt;
-		added = true;
-	}
+	MCScriptContextsEntry t_entry(ctxt);
 
 	bool t_success;
 	t_success = true;
@@ -293,36 +313,37 @@ void MCDebuggingGetExecutionContexts(MCExecContext& ctxt, MCStringRef& r_value)
 
 	if (t_success)
 	{
-		for (i = 0 ; i < MCnexecutioncontexts ; i++)
+		for (uindex_t i = 0; i < MCScriptContexts::GetCount(); i++)
 		{
+			MCExecContext *t_waiting = MCScriptContexts::Get(i);
 			MCAutoListRef t_context;
 			t_success = MCListCreateMutable(',', &t_context);
 			
             // Don't display context information when not available
-            if (MCexecutioncontexts[i]->GetObject()->getstack()->iskeyed())
+            if (t_waiting->GetObject()->getstack()->iskeyed())
             {
                 if (t_success)
                 {
                     MCAutoValueRef t_context_id;
-                    t_success = MCexecutioncontexts[i]->GetObject()->names(P_LONG_ID, &t_context_id) &&
+                    t_success = t_waiting->GetObject()->names(P_LONG_ID, &t_context_id) &&
                                 MCListAppend(*t_context, *t_context_id);
                 }
                 
                 // PM-2014-04-14: [[Bug 12125]] Do this check to avoid a crash in LC server
-                if (t_success && MCexecutioncontexts[i]->GetHandler() != NULL)
-                    t_success = MCListAppend(*t_context, MCexecutioncontexts[i]->GetHandler()->getname());
+                if (t_success && t_waiting->GetHandler() != NULL)
+                    t_success = MCListAppend(*t_context, t_waiting->GetHandler()->getname());
                 
                 if (t_success)
                 {
                     MCAutoStringRef t_line;
-                    t_success = MCStringFormat(&t_line, "%d", MCexecutioncontexts[i] -> GetLine()) &&
+                    t_success = MCStringFormat(&t_line, "%d", t_waiting -> GetLine()) &&
                                 MCListAppend(*t_context, *t_line);
                 }
                 
-                if (t_success && MCexecutioncontexts[i] -> GetParentScript() != NULL)
+                if (t_success && t_waiting -> GetParentScript() != NULL)
                 {
                     MCAutoValueRef t_parent;
-                    t_success = MCexecutioncontexts[i] -> GetParentScript() -> GetParent() -> GetObject() -> names(P_LONG_ID, &t_parent) &&
+                    t_success = t_waiting -> GetParentScriptObject() -> names(P_LONG_ID, &t_parent) &&
                                 MCListAppend(*t_context, *t_parent);
                 }
             }
@@ -331,7 +352,7 @@ void MCDebuggingGetExecutionContexts(MCExecContext& ctxt, MCStringRef& r_value)
                 if (t_success)
                 {
                     MCAutoValueRef t_context_id;
-                    t_success = MCexecutioncontexts[i]->GetObject()->names(P_LONG_ID, &t_context_id)
+                    t_success = t_waiting->GetObject()->names(P_LONG_ID, &t_context_id)
                                 && MCListAppend(*t_context, *t_context_id)
                                 && MCListAppend(*t_context, MCNAME("<protected>"))
                                 && MCListAppendInteger(*t_context, 0);
@@ -343,8 +364,6 @@ void MCDebuggingGetExecutionContexts(MCExecContext& ctxt, MCStringRef& r_value)
 				t_success = MCListAppend(*t_context_list, *t_context);
 		}
 	}
-	if (added)
-		MCnexecutioncontexts--;
 	
 	if (t_success)
 		t_success = MCListCopyAsString(*t_context_list, r_value);
@@ -356,7 +375,7 @@ void MCDebuggingGetExecutionContexts(MCExecContext& ctxt, MCStringRef& r_value)
 
 void MCDebuggingGetWatchedVariables(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	if (MCB_unparsewatches(r_value))
+	if (MCDebugger::CopyWatchedVariables(r_value))
 		return;
 
 	r_value = MCValueRetain(kMCEmptyString);
@@ -364,14 +383,14 @@ void MCDebuggingGetWatchedVariables(MCExecContext& ctxt, MCStringRef& r_value)
 
 void MCDebuggingSetWatchedVariables(MCExecContext& ctxt, MCStringRef p_value)
 {
-	MCB_parsewatches(ctxt, p_value);
+	MCDebugger::SetWatchedVariables(ctxt, p_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void MCDebuggingGetLogMessage(MCExecContext& ctxt, MCStringRef& r_value)
 {
-    r_value = MCValueRetain(MCNameGetString(MClogmessage));
+    r_value = MCValueRetain(MCNameGetString(*s_log_message));
 }
 
 void MCDebuggingSetLogMessage(MCExecContext& ctxt, MCStringRef p_value)
@@ -383,7 +402,12 @@ void MCDebuggingSetLogMessage(MCExecContext& ctxt, MCStringRef p_value)
         return;
     }
     
-    MCValueAssign(MClogmessage, *t_logmessage);
+    s_log_message.Reset(*t_logmessage);
+}
+
+MCNameRef MCDebuggingGetLogMessageName(void)
+{
+	return *s_log_message;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

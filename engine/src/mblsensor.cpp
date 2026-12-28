@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -23,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "stack.h"
 #include "image.h"
 #include "param.h"
@@ -235,7 +240,7 @@ public:
 		MCStringRef t_sensor;
         t_sensor = MCSensorTypeToStringRef(m_sensor);   
         
-        MCdefaultstackptr->getcurcard()->message_with_valueref_args(MCM_tracking_error, t_sensor, m_error);
+        MCDefaultStackGet()->getcurcard()->message_with_valueref_args(MCM_tracking_error, t_sensor, m_error);
 	}
 	
 private:
@@ -308,7 +313,7 @@ public:
                     p2.setnext(&p3);
                     p3.setn_argument(t_reading.altitude);
                     
-                    MCdefaultstackptr->getcurcard()->message(MCM_location_changed, &p1);
+                    MCDefaultStackGet()->getcurcard()->message(MCM_location_changed, &p1);
 				}
                 break;
             }                
@@ -323,7 +328,7 @@ public:
                         MCParameter p1;
                         p1.setn_argument(t_reading.heading);
 					
-                        MCdefaultstackptr->getcurcard()->message(MCM_heading_changed, &p1);
+                        MCDefaultStackGet()->getcurcard()->message(MCM_heading_changed, &p1);
 
                         if (s_last_heading_reading == nil)
                             /* UNCHECKED */ MCMemoryNew(s_last_heading_reading);
@@ -348,7 +353,7 @@ public:
                         p2.setnext(&p3);
                         p3.setn_argument(t_reading.z);
 					
-                        MCdefaultstackptr->getcurcard()->message(MCM_acceleration_changed, &p1);
+                        MCDefaultStackGet()->getcurcard()->message(MCM_acceleration_changed, &p1);
 
                         if (s_last_acceleration_reading == nil)
                         /* UNCHECKED */ MCMemoryNew(s_last_acceleration_reading);
@@ -373,7 +378,7 @@ public:
                         p2.setnext(&p3);
                         p3.setn_argument(t_reading.z);
 					
-                        MCdefaultstackptr->getcurcard()->message(MCM_rotation_rate_changed, &p1);
+                        MCDefaultStackGet()->getcurcard()->message(MCM_rotation_rate_changed, &p1);
                         
                         if (s_last_rotation_rate_reading == nil)
                         /* UNCHECKED */ MCMemoryNew(s_last_rotation_rate_reading);

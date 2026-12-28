@@ -44,6 +44,23 @@ on TestRevAvailableHandlers
 	TestAssert "lists private handlers only in object script", the revAvailableHandlers of button "TestButton" contains " myPrivateHandler "
 end TestRevAvailableHandlers
 
+-- The line of an object's first handler ends with the object's long id, by which
+-- the script editor finds it
+on TestRevAvailableHandlersNameTheObject
+	set the script of button "TestButton" to "function second; end second; command first; end first"
+	set the behavior of button "TestButton" to the long id of button "IsolatedBehavior"
+
+	TestAssertIs "names the object once", the revAvailableHandlers of button "TestButton", \
+		"M first 1 1" && the long id of button "TestButton" & return & "F second 1 1"
+
+	local tHandlers
+	put the effective revAvailableHandlers of button "TestButton" into tHandlers
+	TestAssert "names the object first", tHandlers begins with \
+		("M first 1 1" && the long id of button "TestButton" & return & "F second 1 1" & return)
+	TestAssert "names the behavior too", \
+		("M myBehaviorHandler 1 1" && the long id of button "IsolatedBehavior") is among the lines of tHandlers
+end TestRevAvailableHandlersNameTheObject
+
 on TestRevEffectiveAvailableHandlersBehavior
 	set the behavior of button "TestButton" to the long id of button "IsolatedBehavior"
 	TestAssert "lists object's handlers", the effective revAvailableHandlers of button "TestButton" contains " myHandler "

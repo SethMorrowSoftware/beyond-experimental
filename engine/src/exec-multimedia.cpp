@@ -27,6 +27,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "scriptresult.h"
+#include "scriptcontexts.h"
+#include "currentstacks.h"
 #include "templateobjects.h"
 #include "player.h"
 #include "osspec.h"
@@ -56,6 +59,10 @@ struct MCMultimediaSettings
 	// Each names a codec or a device of QuickTime's, by four characters
 	char record_compression[5] = "raw ";
 	char record_input[5] = "dflt";
+	// 8 or 16 bits, 1 or 2 channels, and thousands of samples a second
+	uint2 sample_size = 8;
+	uint2 channels = 1;
+	real8 rate = 22.050;
 
 	bool dont_use_effects = true;
 	uint4 idle_rate = 50;
@@ -64,13 +71,7 @@ struct MCMultimediaSettings
 static MCMultimediaSettings s_settings;
 
 // And what the rest of the engine reads (multimedia-settings.h)
-static MCRecordSettings s_recording;
 static bool s_dont_use_qt = true;
-
-const MCRecordSettings& MCMultimediaRecordSettings(void)
-{
-	return s_recording;
-}
 
 bool MCMultimediaDontUseQT(void)
 {
@@ -80,7 +81,6 @@ bool MCMultimediaDontUseQT(void)
 void MCMultimediaInitialize(void)
 {
 	s_settings = MCMultimediaSettings();
-	s_recording = MCRecordSettings();
 	s_dont_use_qt = true;
 }
 
@@ -91,81 +91,16 @@ struct MCMultimediaRecordFormat
     intenum_t format;
 };
 
-struct MCMultimediaRecordFormatDataState
-{
-    intenum_t format;
-    MCStringRef label;
-};
-
-static bool get_record_format_id(void *context, intenum_t p_id, MCStringRef p_label)
-{
-    auto *t_state = static_cast<MCMultimediaRecordFormatDataState *>(context);
-    
-    if (MCStringIsEqualTo(t_state -> label, p_label, kMCCompareCaseless))
-    {
-        t_state -> format = p_id;
-    }
-    
-    return true;
-}
-
-static bool get_record_format_label(void *context, intenum_t p_id, MCStringRef p_label)
-{
-    auto *t_state = static_cast<MCMultimediaRecordFormatDataState *>(context);
-    
-    if (t_state -> format == p_id)
-    {
-        t_state -> label = p_label;
-    }
-    
-    return true;
-}
-
-
 static void MCMultimediaRecordFormatParse(MCExecContext& ctxt, MCStringRef p_input, MCMultimediaRecordFormat& r_format)
 {
-    intenum_t t_format = 0;
-#ifdef FEATURE_PLATFORM_RECORDER
-    extern MCPlatformSoundRecorderRef MCrecorder;
-    
-    if (MCrecorder == nil)
-        MCPlatformSoundRecorderCreate(MCrecorder);
-    
-    if (MCrecorder != nil)
-    {
-        MCMultimediaRecordFormatDataState t_state = { 0, p_input };
-        MCPlatformSoundRecorderListFormats(MCrecorder, get_record_format_id, &t_state);
-        t_format = t_state.format;
-    }
-#else
     extern intenum_t MCQTGetRecordFormatId(MCStringRef);
-    t_format = MCQTGetRecordFormatId(p_input);
-#endif
-    
-    r_format.format = t_format;
+    r_format.format = MCQTGetRecordFormatId(p_input);
 }
 
 static void MCMultimediaRecordFormatFormat(MCExecContext& ctxt, const MCMultimediaRecordFormat& p_format, MCStringRef& r_output)
 {
-    MCStringRef t_label = kMCEmptyString;
-#ifdef FEATURE_PLATFORM_RECORDER
-    extern MCPlatformSoundRecorderRef MCrecorder;
-    
-    if (MCrecorder == nil)
-        MCPlatformSoundRecorderCreate(MCrecorder);
-    
-    if (MCrecorder != nil)
-    {
-        MCMultimediaRecordFormatDataState t_state = { p_format.format, nil };
-        MCPlatformSoundRecorderListFormats(MCrecorder, get_record_format_label, &t_state);
-        t_label = t_state.label;
-    }
-#else
     extern MCStringRef MCQTGetRecordFormatLabel(intenum_t);
-    t_label = MCQTGetRecordFormatLabel(p_format.format);
-#endif
-    
-    r_output = MCValueRetain(t_label);
+    r_output = MCValueRetain(MCQTGetRecordFormatLabel(p_format.format));
 }
 
 static void MCMultimediaRecordFormatInit(MCExecContext& ctxt, MCMultimediaRecordFormat& r_format)
@@ -214,108 +149,26 @@ void MCMultimediaEvalQTEffects(MCExecContext& ctxt, MCStringRef& r_result)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#ifdef FEATURE_PLATFORM_RECORDER
-static bool list_compressors_callback(void *context, unsigned int id, const char *label)
-{
-    MCListRef *t_state = static_cast<MCListRef *>(context);
-    
-    uint32_t t_id;
-    t_id = MCSwapInt32NetworkToHost(id);
-    
-    char t_code[] = "????";
-    memcpy(t_code, (char *)&t_id, 4);
-    
-    MCAutoStringRef t_compressor_info;
-    MCStringFormat(&t_compressor_info, "%s,%s", label, t_code);
-    
-    MCListAppend(*t_state, *t_compressor_info);
-    return true;
-}
-
-static bool list_formats_callback(void *context, intenum_t id, MCStringRef label)
-{
-    MCListRef *t_state = static_cast<MCListRef *>(context);
-    return MCListAppend(*t_state, label);
-}
-#endif /* FEATURE_PLATFORM_RECORDER */
-
 // SN-2014-06-25: [[ PlatformPlayer ]] Now calling the function from quicktime.cpp
 void MCMultimediaEvalRecordCompressionTypes(MCExecContext& ctxt, MCStringRef& r_string)
 {
-#ifdef FEATURE_PLATFORM_RECORDER
-    extern MCPlatformSoundRecorderRef MCrecorder;
-    
-    if (MCrecorder == nil)
-        MCPlatformSoundRecorderCreate(MCrecorder);
-    
-    if (MCrecorder != nil)
-    {
-        MCListRef t_state;
-        MCListCreateMutable('\n', t_state);
-        
-        MCPlatformSoundRecorderListCompressors(MCrecorder, list_compressors_callback, &t_state);
-        
-        MCListCopyAsString(t_state, r_string);
-        MCValueRelease(t_state);
-    }
-	else
-		// PM-2015-10-28: [[ Bug 16292 ]] Prevent crash and return empty if QT is not used
-		r_string = MCValueRetain(kMCEmptyString);
-#else
     extern void MCQTGetRecordCompressionList(MCStringRef &r_string);
     MCQTGetRecordCompressionList(r_string);
-#endif
 }
 
 void MCMultimediaEvalRecordFormats(MCExecContext& ctxt, MCStringRef& r_string)
 {
-#ifdef FEATURE_PLATFORM_RECORDER
-    extern MCPlatformSoundRecorderRef MCrecorder;
-    
-    if (MCrecorder == nullptr)
-        MCPlatformSoundRecorderCreate(MCrecorder);
-    
-    if (MCrecorder == nullptr)
-    {
-        r_string = MCValueRetain(kMCEmptyString);
-        return;
-    }
-    
-    MCListRef t_state = nullptr;
-    if (MCListCreateMutable('\n', t_state) &&
-        MCPlatformSoundRecorderListFormats(MCrecorder,
-                                           list_formats_callback,
-                                           &t_state) &&
-        MCListCopyAsStringAndRelease(t_state, r_string))
-        return;
-    
-    MCValueRelease(t_state);
-#else
     extern bool MCQTGetRecordFormatList(MCStringRef &r_string);
     if (MCQTGetRecordFormatList(r_string))
         return;
-#endif
     ctxt . Throw();
 }
 
 // SN-2014-06-25: [[ PlatformPlayer ]] Now calling the function from quicktime.cpp
 void MCMultimediaEvalRecordLoudness(MCExecContext& ctxt, integer_t& r_loudness)
 {
-#ifdef FEATURE_PLATFORM_RECORDER
-    extern MCPlatformSoundRecorderRef MCrecorder;
-    
-    double t_loudness;
-    t_loudness = 0;
-    
-    if (MCrecorder != nil)
-        t_loudness = MCPlatformSoundRecorderGetLoudness(MCrecorder);
-    
-    r_loudness = floor(t_loudness);
-    
-#else
 	extern void MCQTGetRecordLoudness(integer_t &r_loudness);
     MCQTGetRecordLoudness(r_loudness);
-#endif
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -404,14 +257,11 @@ void MCMultimediaEvalSound(MCExecContext& ctxt, MCStringRef& r_sound)
 	r_sound = t_sound;
 	return;
 #else
-    //SN-2014-12-11: [[ Merge-6.7.1-rc-4 ]]
-    // Keep old behaviour if FEATURE_PLATFORM_AUDIO is not defined
-#ifndef FEATURE_PLATFORM_AUDIO
-    MCU_play();
-#endif
+	// (One that has ended is stopped then)
+	MCU_play();
     MCAudioClip *t_playing;
     t_playing = MCAudioClip::getplaying();
-    if (t_playing != nil && t_playing -> isPlaying())
+    if (t_playing != nil)
 	{
 		t_playing -> getstringprop(ctxt, 0, P_NAME, False, r_sound);
 		return;
@@ -455,14 +305,8 @@ void MCMultimediaExecStopPlayingObject(MCExecContext& ctxt, MCObject *p_object)
 // SN-2014-06-25 [[ PlatformPlayer ]] Now calling the function from quicktime.cpp
 void MCMultimediaExecStopRecording(MCExecContext& ctxt)
 {
-#ifdef FEATURE_PLATFORM_RECORDER
-    extern MCPlatformSoundRecorderRef MCrecorder;
-    if (MCrecorder != nil)
-        MCPlatformSoundRecorderStop(MCrecorder);
-#else
     extern void MCQTStopRecording(void);
     MCQTStopRecording();
-#endif
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -476,42 +320,20 @@ void MCMultimediaExecRecord(MCExecContext& ctxt, MCStringRef p_filename)
 	MCAutoStringRef soundfile;
     MCS_resolvepath(p_filename, &soundfile);
     
-#ifdef FEATURE_PLATFORM_RECORDER
-    extern MCPlatformSoundRecorderRef MCrecorder;
-    
-    if (MCrecorder == nil)
-        MCPlatformSoundRecorderCreate(MCrecorder);
-    
-    if (MCrecorder != nil)
-        MCPlatformSoundRecorderStart(MCrecorder, *soundfile);
-#else
 	extern void MCQTRecordSound(MCStringRef soundfile);
 	MCQTRecordSound(*soundfile);
-#endif
 }
 
 void MCMultimediaExecRecordPause(MCExecContext& ctxt)
 {
-#ifdef FEATURE_PLATFORM_RECORDER
-    extern MCPlatformSoundRecorderRef MCrecorder;
-    if (MCrecorder != nil)
-        MCPlatformSoundRecorderPause(MCrecorder);
-#else
     extern void MCQTRecordPause(void);
     MCQTRecordPause();
-#endif
 }
 
 void MCMultimediaExecRecordResume(MCExecContext& ctxt)
 {
-#ifdef FEATURE_PLATFORM_RECORDER
-    extern MCPlatformSoundRecorderRef MCrecorder;
-    if (MCrecorder != nil)
-        MCPlatformSoundRecorderResume(MCrecorder);
-#else
     extern void MCQTRecordResume(void);
     MCQTRecordResume();
-#endif
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -519,7 +341,7 @@ void MCMultimediaExecRecordResume(MCExecContext& ctxt)
 // SN-2014-06-25: [[ PlatformPlayer ]] Now calling the function from quicktime.cpp
 void MCMultimediaExecAnswerEffect(MCExecContext &ctxt)
 {
-    MCresult -> clear(False);
+    MCScriptResultClear();
     extern Boolean MCQTEffectsDialog(MCStringRef &r_data);
     
     MCAutoStringRef t_value;    
@@ -530,36 +352,10 @@ void MCMultimediaExecAnswerEffect(MCExecContext &ctxt)
 // SN-2014-06-25: [[ PlatformPlayer ]] Now calling the function from quicktime.cpp
 void MCMultimediaExecAnswerRecord(MCExecContext &ctxt)
 {
-    MCresult -> clear(False);
+    MCScriptResultClear();
 
-#ifdef FEATURE_PLATFORM_RECORDER
-    
-    extern MCPlatformSoundRecorderRef MCrecorder;
-    if (MCrecorder == nil)
-        MCPlatformSoundRecorderCreate(MCrecorder);
-    
-    if (MCrecorder != nil)
-    {
-        MCPlatformSoundRecorderBeginConfigurationDialog(MCrecorder);
-        
-        MCPlatformDialogResult t_result;
-        
-        for (;;)
-        {
-            t_result = MCPlatformSoundRecorderEndConfigurationDialog(MCrecorder);
-            if (t_result != kMCPlatformDialogResultContinue)
-                break;
-            
-            MCscreen -> wait(REFRESH_INTERVAL, True, True);
-        }
-
-        if (t_result == kMCPlatformDialogResultCancel)
-            MCresult->sets(MCcancelstring);
-    }
-#else
     extern void MCQTRecordDialog();
     MCQTRecordDialog();
-#endif
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -604,7 +400,7 @@ void MCMultimediaExecLoadVideoClip(MCExecContext& ctxt, MCStack *p_target, int p
 	Boolean dontrefresh;
 	MCStack *sptr;
 
-	sptr = p_target != nil ? p_target : MCdefaultstackptr;
+	sptr = p_target != nil ? p_target : MCDefaultStackGet();
 
 	MCNewAutoNameRef t_filename;
 	/* UNCHECKED */ MCNameCreate(p_filename, &t_filename);
@@ -720,7 +516,7 @@ void MCMultimediaExecPlayAudioClip(MCExecContext& ctxt, MCStack *p_target, int p
     
 	MCStack *sptr;
 	if (p_target == nil)
-		sptr = MCdefaultstackptr;
+		sptr = MCDefaultStackGet();
 	else
 		sptr = t_target . IsValid() ? t_target . Get() : nil;
 
@@ -729,7 +525,7 @@ void MCMultimediaExecPlayAudioClip(MCExecContext& ctxt, MCStack *p_target, int p
 #ifdef _MOBILE
 		extern bool MCSystemPlaySound(MCStringRef p_string, bool p_looping);
 		if (!MCSystemPlaySound(p_clip, p_looping))
-		MCresult->sets("no sound support");
+		MCScriptResultSet("no sound support");
 #endif
 		return;
 	}
@@ -747,12 +543,13 @@ void MCMultimediaExecPlayAudioClip(MCExecContext& ctxt, MCStack *p_target, int p
 	if (t_clip == nil)
 	{
 		IO_handle stream;
+		// (What comes from a URL is read where it is, so it stays until then)
+		MCAutoDataRef t_data;
 		
 		if (!MCS_exists(p_clip, True)
 		        || (stream = MCS_open(p_clip, kMCOpenFileModeRead, True, False, 0)) == NULL)
 		{
 			MCAutoValueRef t_url;
-            MCAutoDataRef t_data;
 			MCU_geturl(ctxt, p_clip, &t_url);
 			if (MCValueIsEmpty(*t_url))
 			{
@@ -768,7 +565,7 @@ void MCMultimediaExecPlayAudioClip(MCExecContext& ctxt, MCStack *p_target, int p
 		if (!t_clip->import(p_clip, stream))
 		{
 			MCS_close(stream);
-			MCresult->sets("error reading audioClip");
+			MCScriptResultSet("error reading audioClip");
 			// (which stops it)
 			delete t_clip;
 			ctxt . Throw();
@@ -807,7 +604,7 @@ void MCMultimediaExecPlayAudioClip(MCExecContext& ctxt, MCStack *p_target, int p
 	MCU_play();
 	// (It has gone already if there is nothing to play it on)
 	if (MCAudioClip::getplaying() != nil)
-		MCscreen->addtimer(MCAudioClip::getplaying(), MCM_internal, p_looping ? LOOP_RATE : PLAY_RATE);
+		MCscreen->addtimer(MCAudioClip::getplaying(), MCM_internal, PLAY_RATE);
 }
 
 void MCMultimediaExecPlayStopAudio(MCExecContext& ctxt)
@@ -854,18 +651,11 @@ void MCMultimediaExecPlayVideoClip(MCExecContext& ctxt, MCStack *p_target, int p
 {
 #ifdef _MOBILE
 	// PM-2015-09-22: [[ Bug 15969 ]] Playing a video on iOS crashes when touching the screen
-	extern MCExecContext *MCECptr;
-	
-	// Add a new entry in the execution contexts
-	MCExecContext *oldctxt = MCECptr;
-	MCECptr = &ctxt;
+	MCScriptCaller t_caller(ctxt);
 	
 	extern bool MCSystemPlayVideo(MCStringRef p_video);
 	if (!MCSystemPlayVideo(p_clip))
-		MCresult->sets("no video support");
-	
-	// Remove our entry from the contexts list
-	MCECptr = oldctxt;
+		MCScriptResultSet("no video support");
 	
 	return;
 #endif
@@ -884,7 +674,7 @@ void MCMultimediaExecPlayVideoClip(MCExecContext& ctxt, MCStack *p_target, int p
 void MCMultimediaExecPlayPlayerOperation(MCExecContext& ctxt, MCStack *p_target, int p_chunk_type, MCStringRef p_player, int p_player_chunk_type, int p_operation)
 {
 	IO_cleanprocesses();
-	MCStack *t_stack = p_target == nil ? MCdefaultstackptr : p_target;
+	MCStack *t_stack = p_target == nil ? MCDefaultStackGet() : p_target;
 	MCPlayer *tptr = (MCPlayer *)t_stack->getcard()->getchild((Chunk_term)p_chunk_type, p_player, CT_PLAYER, (Chunk_term)p_player_chunk_type);
 	MCMultimediaExecPlayOperation(ctxt, tptr, p_operation);
 }
@@ -894,7 +684,7 @@ void MCMultimediaExecPlayVideoOperation(MCExecContext& ctxt, MCStack *p_target, 
 #ifdef _MOBILE
 		extern bool MCSystemStopVideo();
 		if (!MCSystemStopVideo())
-			MCresult->sets("no video support");
+			MCScriptResultSet("no video support");
 		return;
 #endif
 	MCPlayer *tptr = MCMultimediaExecGetClip(ctxt, p_clip, p_chunk_type);
@@ -960,54 +750,54 @@ void MCMultimediaSetRecordInput(MCExecContext& ctxt, MCStringRef p_value)
 
 void MCMultimediaGetRecordSampleSize(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = s_recording . sample_size;
+	r_value = s_settings . sample_size;
 }
 
 void MCMultimediaSetRecordSampleSize(MCExecContext& ctxt, uinteger_t p_value)
 {
-	s_recording . sample_size = (p_value <= 8) ? 8 : 16;
+	s_settings . sample_size = (p_value <= 8) ? 8 : 16;
 }
 
 void MCMultimediaGetRecordChannels(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = s_recording . channels;
+	r_value = s_settings . channels;
 }
 
 void MCMultimediaSetRecordChannels(MCExecContext& ctxt, uinteger_t p_value)
 {
-	s_recording . channels = (p_value <= 1) ? 1 : 2;
+	s_settings . channels = (p_value <= 1) ? 1 : 2;
 }
 
 void MCMultimediaGetRecordRate(MCExecContext& ctxt, double& r_value)
 {
-	r_value = s_recording . rate;
+	r_value = s_settings . rate;
 }
 
 void MCMultimediaSetRecordRate(MCExecContext& ctxt, double p_value)
 {
 	if (p_value <= (8.000 + 11.025) / 2.0)
-		s_recording . rate = 8.000;
+		s_settings . rate = 8.000;
 	else
 		if (p_value <= (11.025 + 11.127) / 2.0)
-			s_recording . rate = 11.025;
+			s_settings . rate = 11.025;
 		else
 			
 			if (p_value <= (11.127 + 22.050) / 2.0)
-				s_recording . rate = 12.000;
+				s_settings . rate = 12.000;
 			else
 				if (p_value <= (22.050 + 22.255) / 2.0)
-					s_recording . rate = 22.050;
+					s_settings . rate = 22.050;
 				else
 					if (p_value <= (22.255 + 32.000) / 2.0)
-						s_recording . rate = 24.000;
+						s_settings . rate = 24.000;
 					else
 						if (p_value <= (32.000 + 44.100) / 2.0)
-							s_recording . rate = 32.000;
+							s_settings . rate = 32.000;
 						else
 							if (p_value <= (44.100 + 48.000) / 2.0)
-								s_recording . rate = 44.100;
+								s_settings . rate = 44.100;
 							else
-								s_recording . rate = 48.000;
+								s_settings . rate = 48.000;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1102,13 +892,7 @@ void MCMultimediaSetRecording(MCExecContext& ctxt, bool p_value)
 {
 	if (!p_value)
     {
-#ifdef FEATURE_PLATFORM_RECORDER
-        extern MCPlatformSoundRecorderRef MCrecorder;
-        if (MCrecorder != nil)
-            MCPlatformSoundRecorderStop(MCrecorder);
-#else
         extern void MCQTStopRecording(void);
         MCQTStopRecording();
-#endif
     }
 }

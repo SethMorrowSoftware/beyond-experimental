@@ -1,0 +1,45 @@
+# What was changed on purpose since the newest release, of what the theme check
+# compares on Windows (tools/ci/theme_check.py --changed; the step "Theme check with
+# the newest release" of build-windows.yml): the picture ("screen/"), the measurement
+# ("measured/") or the PDF of a card each, and why it is another one. The check names
+# the entries that nothing needs any more, which are those that the newest release has:
+# they can go then.
+
+# engine/src/theme-geometry.cpp; engine/test/test_theme_geometry.cpp
+measured/native-across/clicks-*   the thumb of a scrollbar from high to low is as long as it should be
+measured/native-along/clicks-*    the thumb of a scrollbar from high to low is as long as it should be
+screen/native-across              the thumb of a scrollbar from high to low is as long as it should be
+screen/native-across-card         the thumb of a scrollbar from high to low is as long as it should be
+screen/native-along               the thumb of a scrollbar from high to low is as long as it should be
+screen/native-along-card          the thumb of a scrollbar from high to low is as long as it should be
+native-across                     the thumb of a scrollbar from high to low is as long as it should be
+native-along                      the thumb of a scrollbar from high to low is as long as it should be
+
+# engine/src/scrollbar.cpp; tests/lcs/core/interface/scrollbar-hover.livecodescript
+screen/native-across-*-over       the part of a scrollbar below the mouse is the one that is lit
+screen/native-along-*-over        the part of a scrollbar below the mouse is the one that is lit
+screen/native-fields-bar-*        the part of a scrollbar below the mouse is the one that is lit
+screen/native-groups-bar-over     the part of a scrollbar below the mouse is the one that is lit
+
+# engine/src/scrollbardraw.cpp and theme-geometry.cpp; tests/lcs/core/interface/progress-bar.livecodescript
+screen/native-progress            a progress bar is as full as its thumbPosition says, a standing one from the bottom up
+screen/native-progress-card       a progress bar is as full as its thumbPosition says, a standing one from the bottom up
+native-progress                   a progress bar is as full as its thumbPosition says, a standing one from the bottom up
+
+# engine/src/w32-snapshot.cpp; tools/ci/snapshot-check/windows.txt. (The pictures of the
+# windows are the engine's own, and with each one they lost the front for a moment)
+screen/native-menus-*-open-*      a picture of the window leaves an open menu open
+screen/native-fields-list-away    a picture of the window leaves a list that is pressed as it is
+screen/native-groups-card         a picture of the window leaves the keyboard where it is
+native-groups                     a picture of the window leaves the keyboard where it is
+
+# engine/src/w32theme.cpp and theme-pixels.h; tools/ci/print_appearance_check.py measures them
+native-buttons                    check marks, arrows and knobs are as large on a page as on the screen
+native-fields                     check marks, arrows and knobs are as large on a page as on the screen
+native-fixed                      check marks, arrows and knobs are as large on a page as on the screen
+native-menus                      check marks, arrows and knobs are as large on a page as on the screen
+native-scales                     check marks, arrows and knobs are as large on a page as on the screen
+native-sizes                      check marks, arrows and knobs are as large on a page as on the screen
+
+# engine/src/metacontext.cpp; engine/test/test_printed_drawing.cpp
+native-more                       what the screen shows nothing of, a player without a film, is not black on a page

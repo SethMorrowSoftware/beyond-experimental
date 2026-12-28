@@ -29,7 +29,7 @@
 #
 # Then the engine runs (the device job): the IDE's builder of this checkout,
 # in the latest release's IDE with this runtime beside its own (as
-# Runtime/Android/Beyond), builds both probes with that engine (their
+# Runtime/Android/Beyond), builds the probes with that engine (their
 # "android,engine" setting "beyond"), and they run on an Android 13
 # emulator and on the first image with 16 KB pages, with the checks
 # android.yml makes of them with the released engine; the app probe also
@@ -95,7 +95,24 @@ on:
       - '!*.md'
       - '!.github/**'
       - .github/workflows/android-engine.yml
+  # By hand, everything; or, with engine_run, the script tests alone, with
+  # the engine that an earlier run built, and with filter some of them
   workflow_dispatch:
+    inputs:
+      engine_run:
+        description: >-
+          The id of an earlier run of this workflow whose Android engine the
+          script tests take; nothing is built then. Empty: build it
+        type: string
+        required: false
+        default: ''
+      filter:
+        description: >-
+          Only the script tests whose "lcs: <test>" matches this regular
+          expression, and no drawing diff. Empty: all of them
+        type: string
+        required: false
+        default: ''
 
 # (actions: to take an earlier run's engine, when this run builds none)
 permissions:
@@ -114,7 +131,7 @@ jobs:
   # What this change needs: engine (the build and device jobs), tests (the
   # tests job), and engine_run, the earlier run on main whose engine the
   # tests take when engine is false (tools/ci/android_runs.py). A
-  # workflow_dispatch builds and runs everything
+  # workflow_dispatch builds and runs everything, unless it names that run
   gate:
     name: What the change needs
     # Seth's Linux PC takes this short job while the repository variable
@@ -146,10 +163,12 @@ jobs:
           BRANCH: ${{ github.event.pull_request.head.ref }}
           RUN: ${{ github.run_id }}
           ATTEMPT: ${{ github.run_attempt }}
+          ENGINE_RUN: ${{ inputs.engine_run }}
         run: |
           python3 tools/ci/android_runs.py gate --event "$EVENT" --repo "$REPO" --sha "$SHA" \
             --pr "$PR" --before "$BEFORE" --head-repo "$HEAD_REPO" --branch "$BRANCH" \
-            --run "$RUN" --attempt "$ATTEMPT" --output "$GITHUB_OUTPUT" --summary "$GITHUB_STEP_SUMMARY"
+            --run "$RUN" --attempt "$ATTEMPT" --engine-run "$ENGINE_RUN" \
+            --output "$GITHUB_OUTPUT" --summary "$GITHUB_STEP_SUMMARY"
 
   build:
     name: Android engine (${{ matrix.arch }})
@@ -544,9 +563,13 @@ jobs:
           python3 tools/ci/android_check.py ide --install "$IDE" --platform "$PLATFORM" \
             --work "$WORK/java" --sdk "$SDK" --jdk "$JDK" --no-units --builds debug --probe java \
             --android-engine beyond
-          for probe in app java; do
+          python3 tools/ci/android_check.py ide --install "$IDE" --platform "$PLATFORM" \
+            --work "$WORK/size" --sdk "$SDK" --jdk "$JDK" --no-units --builds debug --probe size \
+            --android-engine beyond
+          for probe in app java size; do
             python3 tools/ci/android_check.py verify --work "$WORK/$probe" --sdk "$SDK" --jdk "$JDK" \
-              --builds debug --target 36 --engine "$WORK/engine"
+              --builds debug --target 36 --engine "$WORK/engine" \
+              $([ "$probe" = size ] && echo --fills-large-screens)
           done
 
       - name: Wait for the emulator
@@ -563,7 +586,8 @@ jobs:
       # once in a process: the app probe goes on in its process through a
       # font size change (--font-scale), starts again in a new one for a
       # density change (--density), and once the back key quits its stack
-      # its process ends and it opens again in a new one (--relaunch).
+      # its process ends and it opens again in a new one (--relaunch); and
+      # the size probe's stack takes every size of its window (--sizes).
       # Here only, as 9.6.3's engine hangs there: the density changed while
       # the probe's script waits (--density-in-wait, a tap's mouseUp), where
       # the engine, let go on as the activity is destroyed, yields to
@@ -578,6 +602,9 @@ jobs:
           python3 tools/ci/android_check.py device --apk "$WORK/java/out/debug.apk" --serial emulator-5554 \
             --sdk "$SDK" --out "$WORK/screen-api33-java.png" --log-out "$WORK/logcat-api33-java.txt" \
             --allow android.permission.POST_NOTIFICATIONS --picture oxt-beyond-probe.png --back --within-bars
+          python3 tools/ci/android_check.py device --apk "$WORK/size/out/debug.apk" --serial emulator-5554 \
+            --sdk "$SDK" --out "$WORK/screen-api33-size.png" --log-out "$WORK/logcat-api33-size.txt" \
+            --within-bars --sizes
 
       # As android.yml's 16 KB step (3 GB of memory, --awake and --settle:
       # see there why)
@@ -606,6 +633,9 @@ jobs:
           python3 tools/ci/android_check.py device --apk "$WORK/java/out/debug.apk" --serial emulator-5554 \
             --sdk "$SDK" --out "$WORK/screen-16k-java.png" --log-out "$WORK/logcat-16k-java.txt" \
             --allow android.permission.POST_NOTIFICATIONS --picture oxt-beyond-probe.png --back --within-bars
+          python3 tools/ci/android_check.py device --apk "$WORK/size/out/debug.apk" --serial emulator-5554 \
+            --sdk "$SDK" --out "$WORK/screen-16k-size.png" --log-out "$WORK/logcat-16k-size.txt" \
+            --within-bars --sizes
 
       # The oldest Android a standalone can be built for: 5.0 (API 21), the
       # Android card's first "Minimum Android Version". The Java layer is
@@ -652,18 +682,19 @@ jobs:
   # Android 13 emulator (tools/ci/android_tests.py, whose header says how):
   # the IDE's builder of this checkout, in the latest release's IDE with
   # this runtime beside the release's (as the device job's), builds the
-  # tests' standalone twice, with LiveCode 9.6.3's engine, which a stack
-  # that names none is built with, and with this one (ide --probe tests,
-  # --android-engine beyond); each runs on the emulator against its
-  # baseline, and compare then says which tests one engine passes and the
-  # other fails. A failure not in its engine's baseline fails the job, once
-  # both runs and the comparison are done
+  # tests' standalone with LiveCode 9.6.3's engine, which a stack that
+  # names none is built with, and with this one (ide --probe tests,
+  # --android-engine beyond); each runs against its baseline, in a job and
+  # on an emulator of its own, as the two together take longer than all the
+  # rest of a round. A failure not in its engine's baseline fails its job.
+  # The job after them says which tests one engine passes and the other
+  # fails
   #
   # With the engine built in this run, or, when the change needs none
   # built (the gate's engine false), with the engine of the earlier run on
   # main that the gate names (engine_run)
   tests:
-    name: Script tests on the emulator
+    name: Script tests on the emulator (${{ matrix.engine }})
     needs: [gate, build]
     if: >-
       !cancelled() && needs.gate.outputs.tests == 'true' &&
@@ -671,8 +702,13 @@ jobs:
        (needs.build.result == 'skipped' && needs.gate.outputs.engine_run != ''))
     runs-on: ubuntu-24.04
     timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: ['9.6.3', beyond]
     env:
       PLATFORM: linux-x86_64
+      ENGINE: ${{ matrix.engine }}
     steps:
       - name: Check out
         uses: actions/checkout@v7
@@ -793,22 +829,23 @@ jobs:
             tail -n 40 "$WORK/emulator-api33.log"
           fi
 
-      # The tests and what they read, beside the stack file, for each
-      # build; the IDE's lc-compile compiles the LiveCode Builder modules of
-      # tests/ (android_tests.py prepare). A test that makes an engine write
-      # past its memory and go on is left out of that engine's build
-      # (--engine: the lines marked "- " in its baseline), as the app could
-      # then stop in any test after it
-      - name: Build the tests' standalone with each engine
+      # The tests and what they read, beside the stack file; the IDE's
+      # lc-compile compiles the LiveCode Builder modules of tests/
+      # (android_tests.py prepare). A test that makes an engine write past
+      # its memory and go on is left out of that engine's build (--engine:
+      # the lines marked "- " in its baseline), as the app could then stop
+      # in any test after it
+      - name: Build the tests' standalone
+        env:
+          FILTER: ${{ inputs.filter }}
         run: |
-          for engine in 9.6.3 beyond; do
-            python3 tools/ci/android_tests.py prepare --work "$WORK/tests-$engine" --ide "$IDE" --engine "$engine"
-            flag=()
-            [ "$engine" = beyond ] && flag=(--android-engine beyond)
-            python3 tools/ci/android_check.py ide --install "$IDE" --platform "$PLATFORM" \
-              --work "$WORK/tests-$engine" --sdk "$SDK" --jdk "$JDK" --no-units --builds debug --probe tests \
-              "${flag[@]}"
-          done
+          python3 tools/ci/android_tests.py prepare --work "$WORK/tests-$ENGINE" --ide "$IDE" --engine "$ENGINE" \
+            ${FILTER:+--filter "$FILTER"}
+          flag=()
+          [ "$ENGINE" = beyond ] && flag=(--android-engine beyond)
+          python3 tools/ci/android_check.py ide --install "$IDE" --platform "$PLATFORM" \
+            --work "$WORK/tests-$ENGINE" --sdk "$SDK" --jdk "$JDK" --no-units --builds debug --probe tests \
+            "${flag[@]}"
 
       - name: Wait for the emulator
         timeout-minutes: 20
@@ -816,24 +853,16 @@ jobs:
           python3 tools/ci/android_check.py boot --serial emulator-5554 --sdk "$SDK" \
             --log "$WORK/emulator-api33.log" --minutes 10 --awake --settle
 
-      # Both engines, then the comparison; the job fails after them when
-      # either run had a failure not in its baseline (or could not run).
       # A test whose lines the device's log lost is run again;
       # --again-check runs the first test that passed again when none was
       # (its result kept), so that each run shows that the way back in works
-      - name: Run the tests with each engine
+      - name: Run the tests
         timeout-minutes: 100
         run: |
-          status=0
-          python3 tools/ci/android_tests.py run --work "$WORK/tests-9.6.3" --serial emulator-5554 --sdk "$SDK" \
-            --engine 9.6.3 --timeout 60 --again-check || status=1
-          python3 tools/ci/android_tests.py run --work "$WORK/tests-beyond" --serial emulator-5554 --sdk "$SDK" \
-            --engine beyond --timeout 60 --again-check --check-engine "$WORK/engine" || status=1
-          if [ -f "$WORK/tests-9.6.3/android-tests-9.6.3.json" ] && [ -f "$WORK/tests-beyond/android-tests-beyond.json" ]; then
-            python3 tools/ci/android_tests.py compare --old "$WORK/tests-9.6.3/android-tests-9.6.3.json" \
-              --new "$WORK/tests-beyond/android-tests-beyond.json"
-          fi
-          exit $status
+          flag=()
+          [ "$ENGINE" = beyond ] && flag=(--check-engine "$WORK/engine")
+          python3 tools/ci/android_tests.py run --work "$WORK/tests-$ENGINE" --serial emulator-5554 --sdk "$SDK" \
+            --engine "$ENGINE" --timeout 60 --again-check "${flag[@]}"
 
       # The drawing diff on Android (tools/ci/drawing_diff_android.py): the
       # cases of tools/ci/drawing-diff.livecodescript, the same as on the
@@ -850,7 +879,7 @@ jobs:
       # alone. The steps run when the script tests failed too: one says
       # nothing about the other.
       - name: Unpack the newest release's IDE, for the drawing diff
-        if: ${{ !cancelled() && env.IDE != '' }}
+        if: ${{ !cancelled() && matrix.engine == 'beyond' && !inputs.filter && env.IDE != '' }}
         timeout-minutes: 15
         env:
           GH_TOKEN: ${{ github.token }}
@@ -897,7 +926,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: android-script-tests
+          name: android-script-tests-${{ matrix.engine }}
           path: |
             ${{ env.WORK }}/tests-*/android-check.txt
             ${{ env.WORK }}/tests-*/ide-output.txt
@@ -909,3 +938,33 @@ jobs:
             ${{ env.WORK }}/*.log
           if-no-files-found: warn
           retention-days: 14
+
+  # Which tests one engine passes and the other fails. It decides nothing:
+  # each engine's failures have failed its own job
+  compare:
+    name: Script tests on the emulator, the two engines
+    needs: tests
+    if: ${{ !cancelled() && needs.tests.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Download the results
+        uses: actions/download-artifact@v8
+        with:
+          pattern: android-script-tests-*
+          path: ${{ runner.temp }}/results
+
+      - name: Compare them
+        run: |
+          old=$(find "$RUNNER_TEMP/results" -name android-tests-9.6.3.json)
+          new=$(find "$RUNNER_TEMP/results" -name android-tests-beyond.json)
+          if [ -n "$old" ] && [ -n "$new" ]; then
+            python3 tools/ci/android_tests.py compare --old "$old" --new "$new"
+          else
+            echo "One of the two runs has no results to compare."
+          fi

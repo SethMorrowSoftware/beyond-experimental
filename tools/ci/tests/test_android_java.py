@@ -45,8 +45,11 @@ import android_java as aj  # noqa: E402
 DP1_CLASSES = '21d7e424af1d19470144f84382ba0ec0a2792e49ee513997dfd3f1c1cb306abe'
 # oxt-runtimes-0.2.8-dp.2's: dp.1's code with getDNSServers added
 DP2_CLASSES = '763a89804b090c24e4916f3fb753e36c2b49e2fa1971d47f01a9e233f0f81e54'
-# oxt-runtimes-0.2.9's Runtime/Android/Classes (the runtimes asset pinned now)
+# oxt-runtimes-0.2.9's Runtime/Android/Classes
 RUNTIMES_029_CLASSES = '056eb6c6847ff6116fed65eaeff974fa4fc4f19ad33d717a8b400d6f2e7a6406'
+# oxt-runtimes-0.2.10-experimental.1's, with the file chooser and downloads of
+# a browser control's page and the wait that another thread ends
+RUNTIMES_0210_E1_CLASSES = 'c421ea2e7a5db5c730b5132d78a799841820c20c9fab669736689da6369ed908'
 
 
 def read(*path):
@@ -500,11 +503,19 @@ class Compare(unittest.TestCase):
         # the two methods whose code differs are named, with their reasons,
         # for every released jar, and the source does what the reasons say
         for sha, entries in aj.EXPECTED.items():
+            if sha == RUNTIMES_0210_E1_CLASSES:
+                continue
             for key, reason in aj.FILES_FROM_PAGES.items():
                 self.assertEqual(entries.get(key), reason, sha)
-        # 0.2.9's, the runtimes asset pinned now, differs in nothing else
-        # but a wait that is broken (test_a_broken_wait_is_not_put_off)
-        self.assertEqual(aj.EXPECTED[RUNTIMES_029_CLASSES], dict(aj.FILES_FROM_PAGES, **aj.BREAK_WAIT))
+        # 0.2.9's differs in nothing else but a wait that is broken
+        # (test_a_broken_wait_is_not_put_off) and the sizes of the window
+        # (test_every_size_of_the_window_is_the_stacks), and
+        # 0.2.10-experimental.1's in those sizes alone
+        self.assertEqual(aj.EXPECTED[RUNTIMES_029_CLASSES], dict(
+            aj.FILES_FROM_PAGES, **aj.BREAK_WAIT, **aj.WINDOW_SIZES, **aj.WINDOW_SIZES_KEEP_OUT,
+            **aj.WINDOW_SIZES_EDGE_TO_EDGE))
+        self.assertEqual(aj.EXPECTED[RUNTIMES_0210_E1_CLASSES], dict(
+            aj.WINDOW_SIZES, **aj.WINDOW_SIZES_KEEP_OUT, **aj.WINDOW_SIZES_EDGE_TO_EDGE))
         java = os.path.join(REPO, 'engine', 'src', 'java', 'com', 'runrev', 'android')
         with open(os.path.join(java, 'nativecontrol', 'BrowserControl.java')) as f:
             browser = f.read()
@@ -552,7 +563,8 @@ class Compare(unittest.TestCase):
             'code com/runrev/android/Engine.keyboardIsVisible:()Z',
             'code com/runrev/android/LiveCodeActivity.keepOutOfSystemBars:()V',
             'code com/runrev/android/LiveCodeActivity.drawEdgeToEdge:()V'} | set(aj.FILES_FROM_PAGES)
-            | set(aj.BREAK_WAIT))
+            | set(aj.BREAK_WAIT) | set(aj.WINDOW_SIZES) | set(aj.WINDOW_SIZES_KEEP_OUT)
+            | set(aj.WINDOW_SIZES_EDGE_TO_EDGE))
         for key, reason in aj.PERMISSION_EXISTS.items():
             self.assertEqual(aj.EXPECTED[dp1][key], reason)
         # dp.2's (the runtimes asset pinned now) differs from dp.1's only by
@@ -562,7 +574,7 @@ class Compare(unittest.TestCase):
         # every released jar has the keyboard change named, as each had
         # keyboardIsVisible (0.2.9's has the keyboard change already)
         for sha, entries in aj.EXPECTED.items():
-            if sha == RUNTIMES_029_CLASSES:
+            if sha in (RUNTIMES_029_CLASSES, RUNTIMES_0210_E1_CLASSES):
                 continue
             self.assertIn('code com/runrev/android/Engine.keyboardIsVisible:()Z', entries, sha)
 
@@ -2024,14 +2036,15 @@ class OneSystem(unittest.TestCase):
         self.assertEqual(engine.count('permissionIsKnown('), 2)
         # named, with its reason, against every Classes compare knows
         for sha, entries in aj.EXPECTED.items():
-            if sha == RUNTIMES_029_CLASSES:
+            if sha in (RUNTIMES_029_CLASSES, RUNTIMES_0210_E1_CLASSES):
                 # 0.2.9's has checkPermissionExists already
                 self.assertFalse(set(aj.PERMISSION_EXISTS) & set(entries))
                 continue
             for key in aj.PERMISSION_EXISTS:
                 self.assertEqual(entries[key], aj.PERMISSION_EXISTS[key], (sha, key))
         self.assertEqual(sorted(aj.EXPECTED),
-                         sorted(BEFORE_EDGE_TO_EDGE + (DP1_CLASSES, DP2_CLASSES, RUNTIMES_029_CLASSES)))
+                         sorted(BEFORE_EDGE_TO_EDGE + (DP1_CLASSES, DP2_CLASSES, RUNTIMES_029_CLASSES,
+                                                        RUNTIMES_0210_E1_CLASSES)))
 
     def test_export_to_album_through_media_store(self):
         # Android 10 and newer: the picture goes into the shared Pictures
@@ -2167,9 +2180,12 @@ class OneSystem(unittest.TestCase):
         # and a stack drawn edge to edge (test_edge_to_edge_when_the_app_asks)
         # and the keyboard read from the insets
         # (test_keyboard_from_the_insets_where_the_stack_is_laid_out_by_them)
+        # and every size of the window given to the stack
+        # (test_every_size_of_the_window_is_the_stacks)
         self.assertEqual(aj.EXPECTED['e28f35a674222e798ed824ab2a22b0c6370dc37e86573a34565af0dbd6050360'],
                          dict(aj.RELAUNCH_GUARDS, **aj.FINISH_DRAWING, **aj.EDGE_TO_EDGE, **aj.PERMISSION_EXISTS,
-                              **aj.KEYBOARD_BY_INSETS, **aj.FILES_FROM_PAGES, **{
+                              **aj.KEYBOARD_BY_INSETS, **aj.FILES_FROM_PAGES, **aj.WINDOW_SIZES,
+                              **aj.WINDOW_SIZES_KEEP_OUT, **{
                              'code com/runrev/android/LiveCodeActivity.keepOutOfSystemBars:()V':
                                  aj.KEYBOARD_BY_INSETS_KEEP_OUT,
                              'code com/runrev/android/LiveCodeActivity.onDestroy:()V':
@@ -2254,11 +2270,12 @@ class OneSystem(unittest.TestCase):
                 self.assertEqual(entries[key], aj.FINISH_DRAWING[key], (sha, key))
             self.assertIn(aj.FINISH_DRAWING_ON_DESTROY, entries['code com/runrev/android/LiveCodeActivity.onDestroy:()V'])
         # rc.6.19's differs in nothing else, bar a stack drawn edge to edge
-        # (test_edge_to_edge_when_the_app_asks) and the keyboard read from
-        # the insets (test_keyboard_from_the_insets_where_the_stack_is_laid_out_by_them)
+        # (test_edge_to_edge_when_the_app_asks), the keyboard read from the
+        # insets (test_keyboard_from_the_insets_where_the_stack_is_laid_out_by_them)
+        # and every size of the window (test_every_size_of_the_window_is_the_stacks)
         self.assertEqual(aj.EXPECTED['328a531ae3d1f5845fbaa4174760187f2e7435855a5481541f9f8927880e414d'],
                          dict(aj.FINISH_DRAWING, **aj.EDGE_TO_EDGE, **aj.PERMISSION_EXISTS, **aj.KEYBOARD_BY_INSETS,
-                              **aj.FILES_FROM_PAGES, **{
+                              **aj.FILES_FROM_PAGES, **aj.WINDOW_SIZES, **aj.WINDOW_SIZES_KEEP_OUT, **{
                              'code com/runrev/android/LiveCodeActivity.keepOutOfSystemBars:()V':
                                  aj.KEYBOARD_BY_INSETS_KEEP_OUT,
                              'code com/runrev/android/LiveCodeActivity.onDestroy:()V': aj.FINISH_DRAWING_ON_DESTROY,
@@ -2309,6 +2326,8 @@ class OneSystem(unittest.TestCase):
             'else t_env -> CallVoidMethod(s_android_view, s_schedule_wakeup_method, 0, s_schedule_wakeup_breakable);'))
         # named, with its reason, against every Classes compare knows
         for sha, entries in aj.EXPECTED.items():
+            if sha == RUNTIMES_0210_E1_CLASSES:
+                continue
             self.assertIn(aj.BREAK_WAIT_REASON, entries['code com/runrev/android/Engine.scheduleWakeUp:(IZ)V'], sha)
         # and the script test that asks a server of its own many times over
         test = read('tests', 'lcs', 'core', 'network', 'url-own-server.livecodescript')
@@ -2329,13 +2348,17 @@ class OneSystem(unittest.TestCase):
         self.assertIn('s_main_layout.setOnApplyWindowInsetsListener(new SystemBarsPadding(this));', activity)
         pad = re.search(r'(?s)public WindowInsets onApplyWindowInsets\(View p_view, WindowInsets p_insets\)\n'
                         r'        {\n(.*?)\n        }\n', activity).group(1)
-        self.assertEqual(pad.split(), (
+        self.assertEqual(re.sub(r'//[^\n]*', '', pad).split(), (
             'int t_types = WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout(); '
             'if ((m_activity.getWindow().getAttributes().softInputMode & '
             'WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST) == WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE) '
             't_types |= WindowInsets.Type.ime(); '
             'Insets t_bars = p_insets.getInsets(t_types); '
+            'int t_keyboard_height = t_bars.bottom - p_insets.getInsets(t_types & ~WindowInsets.Type.ime()).bottom; '
+            'boolean t_bars_below = t_keyboard_height != s_keyboard_height && p_view.getPaddingBottom() == t_bars.bottom; '
+            's_keyboard_height = t_keyboard_height; '
             'p_view.setPadding(t_bars.left, t_bars.top, t_bars.right, t_bars.bottom); '
+            'if (t_bars_below && s_main_view != null) s_main_view.barsBelowKeyboardChanged(); '
             'return WindowInsets.CONSUMED;').split())
         # the window resizes for the keyboard unless the stack says "pan"
         self.assertIn('getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);', activity)
@@ -2349,6 +2372,62 @@ class OneSystem(unittest.TestCase):
                                  r'LayoutParams\.MATCH_PARENT,\s*FrameLayout\.LayoutParams\.MATCH_PARENT\)\);')
         self.assertRegex(activity, r's_main_layout \. addView\(s_main_view,\s*new FrameLayout\.LayoutParams\('
                                    r'FrameLayout\.LayoutParams\.MATCH_PARENT,\s*FrameLayout\.LayoutParams\.MATCH_PARENT\)\);')
+
+    def test_every_size_of_the_window_is_the_stacks(self):
+        # the engine's view gave the stack its first size and those of a turn
+        # that the engine had asked for, and no other: a foldable opened,
+        # another app beside it or a window dragged larger left the stack as
+        # it was. Which sizes it is given now is StackSize's to say
+        # (test_android_stack_size.py); here, that the view asks it, and that
+        # the first size and the engine's own turn go the way they went
+        engine = read('engine', 'src', 'java', 'com', 'runrev', 'android', 'Engine.java')
+        activity = read('engine', 'src', 'java', 'com', 'runrev', 'android', 'LiveCodeActivity.java')
+        body = re.search(r'(?s)protected void onSizeChanged\(int w, int h, int oldw, int oldh\)\n\t{\n(.*?)\n\t}\n',
+                         engine).group(1)
+        code = ' '.join(x.strip() for x in body.splitlines() if x.strip() and not x.strip().startswith('//'))
+        self.assertIn('if ((oldw == 0 && oldh == 0) || m_orientation_sizechange) { '
+                      'if (m_stack_size.isOtherWindow(t_window_width, t_window_height)) forgetWorkareas(); '
+                      't_rect = getWorkarea(true, w, h); } else { '
+                      'int t_keyboard_height = t_keyboard ? LiveCodeActivity.keyboardHeight() : 0; '
+                      'boolean t_covered = t_keyboard_height < 0; '
+                      'if (!t_covered) h += t_keyboard_height; '
+                      'if (m_stack_size.changes(w, h, t_window_width, t_window_height, t_covered, t_insets_say)) {',
+                      code)
+        # every window's insets say whether the keyboard shows where they can
+        # (Android 11), whichever way the stack is laid out; before, it is
+        # measured
+        self.assertIn('boolean t_insets_say = Build.VERSION.SDK_INT >= 30; boolean t_keyboard; '
+                      'if (Build.VERSION.SDK_INT >= 30) { '
+                      'WindowInsets t_insets = getRootWindowInsets(); '
+                      't_keyboard = t_insets != null && t_insets.isVisible(WindowInsets.Type.ime()) && '
+                      't_insets.getInsets(WindowInsets.Type.ime()).bottom > 0; } '
+                      'else t_keyboard = keyboardIsVisible();', code)
+        # the window's size, not the view's, which the keyboard changes too
+        self.assertIn('int t_window_width = getRootView().getWidth(); '
+                      'int t_window_height = getRootView().getHeight();', code)
+        # a size that the stack is not given leaves the note as it is
+        self.assertLess(code.index('if (t_rect == null) return;'), code.index('m_stack_size.set('))
+        self.assertLess(code.index('m_stack_size.set('), code.index('doReconfigure('))
+        self.assertEqual(engine.count('m_stack_size.set('), 1)
+        # both layouts by the insets say what the keyboard takes; where
+        # neither is in use nothing does
+        self.assertEqual(activity.count('s_keyboard_height = '), 2)
+        asks = re.search(r'(?s)public static int keyboardHeight\(\)\n    {\n(.*?)\n    }\n', activity).group(1)
+        self.assertEqual(asks.split(), 'return s_lays_out_by_insets ? s_keyboard_height : -1;'.split())
+        edge = activity[activity.index('class EdgeToEdge implements'):]
+        self.assertRegex(edge, r's_keyboard_height = t_bottom;\s+p_view\.setPadding\(0, 0, 0, t_bottom\);')
+        # it is built
+        self.assertIn("'src/java/com/runrev/android/StackSize.java',", read('engine', 'engine-sources.gypi'))
+        # named, with its reason, against every Classes compare knows; the
+        # classes that pad the view only where the old jar has them
+        for sha, entries in aj.EXPECTED.items():
+            for key, reason in aj.WINDOW_SIZES.items():
+                self.assertEqual(entries[key], reason, (sha, key))
+            keeps_out = sha != LC963_CLASSES
+            for key in aj.WINDOW_SIZES_KEEP_OUT:
+                self.assertEqual(key in entries, keeps_out, sha)
+            for key in aj.WINDOW_SIZES_EDGE_TO_EDGE:
+                self.assertEqual(key in entries, sha not in BEFORE_EDGE_TO_EDGE, sha)
 
     def test_keyboard_from_the_insets_where_the_stack_is_laid_out_by_them(self):
         # Android 15 draws an app that targets API 35 or newer under the
@@ -2396,10 +2475,12 @@ class OneSystem(unittest.TestCase):
             'int t_keyboard_height = t_screen_height - (t_app_rect.height() + t_status_bar_height) - '
             'getSoftbuttonsbarHeight(); '
             'return t_keyboard_height > 0;').split())
+        # (onSizeChanged asks the insets of every window,
+        # test_every_size_of_the_window_is_the_stacks)
         self.assertEqual(engine.count('laysOutByInsets()'), 1)
         # named, with its reason, against every released jar before 0.2.9's
         for sha, entries in aj.EXPECTED.items():
-            if sha == RUNTIMES_029_CLASSES:
+            if sha in (RUNTIMES_029_CLASSES, RUNTIMES_0210_E1_CLASSES):
                 continue
             self.assertIn('Engine.keyboardIsVisible:()Z', ' '.join(entries), sha)
 
@@ -2463,6 +2544,7 @@ class OneSystem(unittest.TestCase):
             'int t_bottom = 0; '
             'if ((m_activity.getWindow().getAttributes().softInputMode & WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST) == '
             'WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE) t_bottom = t_keyboard.bottom; '
+            's_keyboard_height = t_bottom; '
             'p_view.setPadding(0, 0, 0, t_bottom); '
             'return WindowInsets.CONSUMED;').split())
         # the part of the engine's view they leave, in the screen's pixels;

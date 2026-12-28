@@ -1,0 +1,16 @@
+# Message Box, the lists of front scripts, back scripts, stacks in use and
+# pending messages: the words at the start of a row stood 2 points lower
+# than the numbers and the pictures of the same row, for their top margin.
+file: Toolset/palettes/message box/revmessagebox.8.rev
+object: field id 10801 of card "templates"
+property: margins
+from: 8
+to: 8,6,8,8
+object: field id 26756 of card "templates"
+property: margins
+from: 8
+to: 8,6,8,8
+object: field id 29634 of card "templates"
+property: margins
+from: 8
+to: 8,6,8,8

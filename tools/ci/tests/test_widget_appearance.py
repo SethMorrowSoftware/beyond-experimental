@@ -232,7 +232,7 @@ class TheIconPicker(unittest.TestCase):
         # the same decision as MCWidgetGetMyPaintForAppearance's, false
         # when there is no widget
         self.assertIn('r_dark = false;', call)
-        self.assertIn('r_dark = MCWidgetIsInDarkAppearance(MCWidgetGetHost(MCcurrentwidget));', call)
+        self.assertIn('r_dark = MCWidgetIsInDarkAppearance(MCWidgetGetHost(MCWidgetGetCurrent()));', call)
         self.assertLess(syntax.index('static bool MCWidgetIsInDarkAppearance('),
                         syntax.index('MCWidgetGetMyAppearanceIsDark('))
         self.assertIn('public foreign handler MCWidgetGetMyAppearanceIsDark(out rDark as CBool) returns nothing '

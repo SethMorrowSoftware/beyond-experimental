@@ -64,6 +64,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "param.h"
 #include "uidc.h"
 #include "exec.h"
+#include "scriptcontexts.h"
 #include "files-settings.h"
 #include "notify.h"
 #include "securemode.h"
@@ -728,12 +729,11 @@ void MCAsyncFinalize(void)
  * script is running ("me" in the handler that called the library) */
 static MCObject *MCAsyncCallerObject(void)
 {
-	extern MCExecContext *MCECptr;
-	if (MCECptr != nullptr && MCECptr->GetObject() != nullptr)
-		return MCECptr->GetObject();
+	if (MCScriptCaller::IsScript() && MCScriptCaller::Get()->GetObject() != nullptr)
+		return MCScriptCaller::Get()->GetObject();
 
-	/* Not from a script (a widget's own code): as LCB's "post" chooses.
-	 * Throws if there is none. */
+	/* Not from a script (a widget's own code, or a message that none has
+	 * sent): as LCB's "post" chooses. Throws if there is none. */
 	return MCEngineCurrentContextObject();
 }
 

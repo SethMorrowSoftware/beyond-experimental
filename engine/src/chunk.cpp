@@ -51,10 +51,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "chunk.h"
 #include "mcerror.h"
 #include "util.h"
-#include "debug.h"
 #include "variable.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "engine-settings.h"
 
 #include "exec.h"
@@ -238,7 +238,7 @@ Parse_stat MCChunk::parse(MCScriptPoint &sp, Boolean doingthe)
 		{
 			if (need_target)
 			{
-				MCperror->add(PE_CHUNK_NOCHUNK, sp);
+				sp.adderror(PE_CHUNK_NOCHUNK);
 				return PS_ERROR;
 			}
 			else
@@ -263,7 +263,7 @@ Parse_stat MCChunk::parse(MCScriptPoint &sp, Boolean doingthe)
 						            || sp.findnewvar(sp.gettoken_nameref(), kMCEmptyName, &destvar) != PS_NORMAL)))
 						{
 							delete newfact;
-							MCperror->add(PE_CHUNK_NOVARIABLE, sp);
+							sp.adderror(PE_CHUNK_NOVARIABLE);
 							return PS_ERROR;
 						}
 						destvar->parsearray(sp);
@@ -277,8 +277,7 @@ Parse_stat MCChunk::parse(MCScriptPoint &sp, Boolean doingthe)
 						sp.backup();
 						if (sp.parseexp(True, False, &source) != PS_NORMAL)
 						{
-							MCperror->add
-							(PE_CHUNK_BADEXP, sp);
+							sp.adderror(PE_CHUNK_BADEXP);
 							return PS_ERROR;
 						}
 						desttype = DT_EXPRESSION;
@@ -300,8 +299,7 @@ Parse_stat MCChunk::parse(MCScriptPoint &sp, Boolean doingthe)
 					sp.backup();
 					if (sp.parseexp(True, False, &source) != PS_NORMAL)
 					{
-						MCperror->add
-						(PE_CHUNK_BADEXP, sp);
+						sp.adderror(PE_CHUNK_BADEXP);
 						return PS_ERROR;
 					}
 					return PS_NORMAL;
@@ -311,8 +309,7 @@ Parse_stat MCChunk::parse(MCScriptPoint &sp, Boolean doingthe)
 			case TT_PREP:
 				if (need_target)
 				{
-					MCperror->add
-					(PE_CHUNK_BADPREP, sp);
+					sp.adderror(PE_CHUNK_BADPREP);
 					return PS_ERROR;
 				}
 				sp.backup();
@@ -322,15 +319,13 @@ Parse_stat MCChunk::parse(MCScriptPoint &sp, Boolean doingthe)
 				{
 					if (curref->etype != CT_EXPRESSION)
 					{
-						MCperror->add
-						(PE_CHUNK_BADRANGE, sp);
+						sp.adderror(PE_CHUNK_BADRANGE);
 						return PS_ERROR;
 					}
 					curref->etype = CT_RANGE;
 					if (sp.parseexp(False, False, &curref->endpos) != PS_NORMAL)
 					{
-						MCperror->add
-						(PE_CHUNK_NOENDEXP, sp);
+						sp.adderror(PE_CHUNK_NOENDEXP);
 						return PS_ERROR;
 					}
 				}
@@ -353,8 +348,7 @@ Parse_stat MCChunk::parse(MCScriptPoint &sp, Boolean doingthe)
 			case TT_CLASS:
 				if (te->which != CT_MARKED)
 				{
-					MCperror->add
-					(PE_CHUNK_NOCHUNK, sp);
+					sp.adderror(PE_CHUNK_NOCHUNK);
 					return PS_ERROR;
 				}
 				marked = True;
@@ -383,7 +377,7 @@ Parse_stat MCChunk::parse(MCScriptPoint &sp, Boolean doingthe)
 					if ((lterm != CT_UNDEFINED && nterm > lterm)
 					    || (nterm == lterm && !MCChunkTermIsNestable(nterm)))
 					{
-						MCperror->add(PE_CHUNK_BADORDER, sp);
+						sp.adderror(PE_CHUNK_BADORDER);
 						return PS_ERROR;
 					}
 					curref = new (nothrow) MCCRef;
@@ -414,7 +408,7 @@ Parse_stat MCChunk::parse(MCScriptPoint &sp, Boolean doingthe)
 						if (sp.parseexp(curref->otype <= CT_LAST_CONTROL, False,
 						                &curref->startpos) != PS_NORMAL)
 						{
-							MCperror->add(PE_CHUNK_NOSTARTEXP, sp);
+							sp.adderror(PE_CHUNK_NOSTARTEXP);
 							delete curref;
 							return PS_ERROR;
 						}
@@ -440,7 +434,7 @@ Parse_stat MCChunk::parse(MCScriptPoint &sp, Boolean doingthe)
 					case CT_STACK:
 						if (oterm > CT_STACK)
 						{
-							MCperror->add(PE_CHUNK_BADSTACKREF, sp);
+							sp.adderror(PE_CHUNK_BADSTACKREF);
 							delete curref;
 							return PS_ERROR;
 						}
@@ -528,7 +522,7 @@ Parse_stat MCChunk::parse(MCScriptPoint &sp, Boolean doingthe)
 					lterm = nterm;
 					break;
 				default: /* chunk class */
-					MCperror->add(PE_CHUNK_BADCHUNK, sp);
+					sp.adderror(PE_CHUNK_BADCHUNK);
 					return PS_ERROR;
 				}
 				doingthe = False;
@@ -570,7 +564,7 @@ Parse_stat MCChunk::parse(MCScriptPoint &sp, Boolean doingthe)
 						sp.backup();
 						if (sp.parseexp(True, False, &source) != PS_NORMAL)
 						{
-							MCperror->add(PE_CHUNK_BADEXP, sp);
+							sp.adderror(PE_CHUNK_BADEXP);
 							return PS_ERROR;
 						}
 						return PS_NORMAL;
@@ -595,13 +589,16 @@ Parse_stat MCChunk::parse(MCScriptPoint &sp, Boolean doingthe)
 					desttype = DT_OWNER;
 					if (sp . skip_token(SP_FACTOR, TT_OF) != PS_NORMAL && !doingthe)
 					{
-						MCperror -> add(PE_PROPERTY_NOTOF, sp);
+						sp.adderror(PE_PROPERTY_NOTOF);
 						return PS_ERROR;
 					}
+					// OXT-Beyond: (no room for one more)
+					if (sp.istoodeep())
+						return PS_ERROR;
 					source = new (nothrow) MCChunk(False);
 					if (static_cast<MCChunk *>(source) -> parse(sp, False) != PS_NORMAL)
 					{
-						MCperror->add(PE_PROPERTY_BADCHUNK, sp);
+						sp.adderror(PE_PROPERTY_BADCHUNK);
 						return PS_ERROR;
 					}
 					return PS_NORMAL;
@@ -639,7 +636,7 @@ Parse_stat MCChunk::parse(MCScriptPoint &sp, Boolean doingthe)
 						sp.backup();
 						if (sp.parseexp(True, False, &source) != PS_NORMAL)
 						{
-							MCperror->add(PE_CHUNK_BADEXP, sp);
+							sp.adderror(PE_CHUNK_BADEXP);
 							return PS_ERROR;
 						}
 						// MW-2013-06-20: [[ Bug 10966 ]] Make sure we mark the chunk as being of
@@ -661,8 +658,7 @@ Parse_stat MCChunk::parse(MCScriptPoint &sp, Boolean doingthe)
 				if (sp.skip_token(SP_FACTOR, TT_LPAREN) == PS_NORMAL)
 					if (sp.skip_token(SP_FACTOR, TT_RPAREN) != PS_NORMAL)
 					{
-						MCperror->add
-						(PE_CHUNK_BADEXP, sp);
+						sp.adderror(PE_CHUNK_BADEXP);
 						return PS_ERROR;
 					}
 				return PS_NORMAL;
@@ -671,14 +667,12 @@ Parse_stat MCChunk::parse(MCScriptPoint &sp, Boolean doingthe)
 				{
 					if (!noobjectchunks())
 					{
-						MCperror->add
-						(PE_CHUNK_NOCHUNK, sp);
+						sp.adderror(PE_CHUNK_NOCHUNK);
 						return PS_ERROR;
 					}
 					if (desttype != DT_UNDEFINED)
 					{
-						MCperror->add
-						(PE_CHUNK_BADDEST, sp);
+						sp.adderror(PE_CHUNK_BADDEST);
 						return PS_ERROR;
 					}
 					if (doingthe)
@@ -686,7 +680,7 @@ Parse_stat MCChunk::parse(MCScriptPoint &sp, Boolean doingthe)
 					sp.backup();
 					if (sp.parseexp(True, False, &source) != PS_NORMAL)
 					{
-						MCperror->add(PE_CHUNK_BADEXP, sp);
+						sp.adderror(PE_CHUNK_BADEXP);
 						return PS_ERROR;
 					}
 				}
@@ -701,18 +695,18 @@ Parse_stat MCChunk::parse(MCScriptPoint &sp, Boolean doingthe)
 			{
 				if (!noobjectchunks())
 				{
-					MCperror->add(PE_CHUNK_NOCHUNK, sp);
+					sp.adderror(PE_CHUNK_NOCHUNK);
 					return PS_ERROR;
 				}
 				if (desttype != DT_UNDEFINED)
 				{
-					MCperror->add(PE_CHUNK_BADDEST, sp);
+					sp.adderror(PE_CHUNK_BADDEST);
 					return PS_ERROR;
 				}
 				sp.backup();
 				if (sp.parseexp(True, True, &source) != PS_NORMAL)
 				{
-					MCperror->add(PE_CHUNK_BADEXP, sp);
+					sp.adderror(PE_CHUNK_BADEXP);
 					return PS_ERROR;
 				}
 
@@ -885,6 +879,11 @@ void MCChunk::getoptionalobj(MCExecContext& ctxt, MCObjectPtr &r_object, Boolean
     t_object . object = nil;
     t_object . part_id = 0;
     
+    // OXT-Beyond: what the next part of the reference is looked for in. A
+    //   function can say which one it is, and delete that place ("button
+    //   nextName() of card 2"): then there is no such object
+    MCObjectHandle t_place;
+
     r_object . object = nil;
     r_object . part_id = 0;
 
@@ -912,13 +911,13 @@ void MCChunk::getoptionalobj(MCExecContext& ctxt, MCObjectPtr &r_object, Boolean
                 // SN-2014-04-08 [[ Bug 12147 ]] create button in group command fails 
                 MCScriptPoint sp(ctxt, *t_value);
                 MCChunk *tchunk = new (nothrow) MCChunk(False);
-                MCerrorlock++;
-                Symbol_type type;
-                if (tchunk->parse(sp, False) == PS_NORMAL
-                        && sp.next(type) == PS_EOF)
-                    t_error = false;
-                
-                MCerrorlock--;
+                {
+                    MCErrorsLocked t_locked;
+                    Symbol_type type;
+                    if (tchunk->parse(sp, False) == PS_NORMAL
+                            && sp.next(type) == PS_EOF)
+                        t_error = false;
+                }
                 
                 if (!t_error)
                 {
@@ -947,7 +946,9 @@ void MCChunk::getoptionalobj(MCExecContext& ctxt, MCObjectPtr &r_object, Boolean
             //   must point to an MCChunk object (as that's how its parsed).
             //   In this case attempt to evaluate it and then step up one in the ownership chain. Note
             //   that we can't step higher than a mainstack, so we set objptr to NULL in this case.
-            if (!static_cast<MCChunk *>(source) -> getobj(ctxt, t_object, True))
+            // OXT-Beyond: (and there can be no room for as many of them as are in each other)
+            if (MCExecIsTooDeep(ctxt) ||
+                !static_cast<MCChunk *>(source) -> getobj(ctxt, t_object, True))
             {
                 ctxt . LegacyThrow(EE_CHUNK_BADOBJECTEXP);
                 return;
@@ -1104,8 +1105,14 @@ void MCChunk::getoptionalobj(MCExecContext& ctxt, MCObjectPtr &r_object, Boolean
             case CT_EXPRESSION:
             {
                 MCNewAutoNameRef t_expression;
+                t_place = t_object . object;
                 if (!ctxt . EvalExprAsNameRef(stack -> startpos, EE_CHUNK_BADSTACKEXP, &t_expression))
                     return;
+
+                // OXT-Beyond: a function that gives the name can delete the
+                //   stack that this one is looked for from
+                if (!t_place . IsValid())
+                    MCInterfaceEvalDefaultStackAsObject(ctxt, t_object);
 
                 MCInterfaceEvalStackOfStackByName(ctxt, t_object, *t_expression, t_object);
 
@@ -1114,8 +1121,12 @@ void MCChunk::getoptionalobj(MCExecContext& ctxt, MCObjectPtr &r_object, Boolean
             case CT_ID:
             {
                 uint4 t_id;
+                t_place = t_object . object;
                 if (!ctxt . EvalExprAsStrictUInt(stack -> startpos, EE_CHUNK_BADSTACKEXP, t_id))
                     return;
+
+                if (!t_place . IsValid())
+                    MCInterfaceEvalDefaultStackAsObject(ctxt, t_object);
 
                 MCInterfaceEvalStackOfStackById(ctxt, t_object, t_id, t_object);
             }
@@ -1134,7 +1145,9 @@ void MCChunk::getoptionalobj(MCExecContext& ctxt, MCObjectPtr &r_object, Boolean
                 case CT_EXPRESSION:
                 {
                     MCNewAutoNameRef t_expression;
-                    if (!ctxt . EvalExprAsNameRef(stack -> next -> startpos, EE_CHUNK_BADSTACKEXP, &t_expression))
+                    t_place = t_object . object;
+                    if (!ctxt . EvalExprAsNameRef(stack -> next -> startpos, EE_CHUNK_BADSTACKEXP, &t_expression) ||
+                        !ctxt . EnsureObjectIsThere(t_place, EE_CHUNK_NOTARGET))
                         return;
 
                     MCInterfaceEvalSubstackOfStackByName(ctxt, t_object, *t_expression, t_object);
@@ -1143,7 +1156,9 @@ void MCChunk::getoptionalobj(MCExecContext& ctxt, MCObjectPtr &r_object, Boolean
                 case CT_ID:
                 {
                     uint4 t_id;
-                    if (!ctxt . EvalExprAsStrictUInt(stack -> next -> startpos, EE_CHUNK_BADSTACKEXP, t_id))
+                    t_place = t_object . object;
+                    if (!ctxt . EvalExprAsStrictUInt(stack -> next -> startpos, EE_CHUNK_BADSTACKEXP, t_id) ||
+                        !ctxt . EnsureObjectIsThere(t_place, EE_CHUNK_NOTARGET))
                         return;
 
                     MCInterfaceEvalSubstackOfStackById(ctxt, t_object, t_id, t_object);
@@ -1172,7 +1187,9 @@ void MCChunk::getoptionalobj(MCExecContext& ctxt, MCObjectPtr &r_object, Boolean
             case CT_ID:
             {
                 uint4 t_id;
-                if (!ctxt . EvalExprAsStrictUInt(object -> startpos, EE_CHUNK_BADOBJECTEXP, t_id))
+                t_place = t_object . object;
+                if (!ctxt . EvalExprAsStrictUInt(object -> startpos, EE_CHUNK_BADOBJECTEXP, t_id) ||
+                    !ctxt . EnsureObjectIsThere(t_place, EE_CHUNK_NOTARGET))
                     return;
 
                 if (object -> otype == CT_AUDIO_CLIP)
@@ -1184,7 +1201,9 @@ void MCChunk::getoptionalobj(MCExecContext& ctxt, MCObjectPtr &r_object, Boolean
             case CT_EXPRESSION:
             {
                 MCNewAutoNameRef t_expression;
-                if (!ctxt . EvalExprAsNameRef(object -> startpos, EE_CHUNK_BADOBJECTEXP, &t_expression))
+                t_place = t_object . object;
+                if (!ctxt . EvalExprAsNameRef(object -> startpos, EE_CHUNK_BADOBJECTEXP, &t_expression) ||
+                    !ctxt . EnsureObjectIsThere(t_place, EE_CHUNK_NOTARGET))
                     return;
 
                 if (object -> otype == CT_AUDIO_CLIP)
@@ -1220,7 +1239,9 @@ void MCChunk::getoptionalobj(MCExecContext& ctxt, MCObjectPtr &r_object, Boolean
             case CT_ID:
             {
                 uint4 t_id;
-                if (!ctxt . EvalExprAsStrictUInt(background -> startpos, EE_CHUNK_BADBACKGROUNDEXP, t_id))
+                t_place = t_object . object;
+                if (!ctxt . EvalExprAsStrictUInt(background -> startpos, EE_CHUNK_BADBACKGROUNDEXP, t_id) ||
+                    !ctxt . EnsureObjectIsThere(t_place, EE_CHUNK_NOTARGET))
                     return;
 
                 if (card == nil)
@@ -1232,7 +1253,9 @@ void MCChunk::getoptionalobj(MCExecContext& ctxt, MCObjectPtr &r_object, Boolean
             case CT_EXPRESSION:
             {
                 MCNewAutoNameRef t_expression;
-                if (!ctxt . EvalExprAsNameRef(background -> startpos, EE_CHUNK_BADBACKGROUNDEXP, &t_expression))
+                t_place = t_object . object;
+                if (!ctxt . EvalExprAsNameRef(background -> startpos, EE_CHUNK_BADBACKGROUNDEXP, &t_expression) ||
+                    !ctxt . EnsureObjectIsThere(t_place, EE_CHUNK_NOTARGET))
                     return;
 
                 if (card == nil)
@@ -1257,14 +1280,16 @@ void MCChunk::getoptionalobj(MCExecContext& ctxt, MCObjectPtr &r_object, Boolean
 
     if (card != nil)
     {
-        MCInterfaceEvalStackWithOptionalBackground(ctxt, t_object, t_object);
+        // OXT-Beyond: the stack, and in its part_id the background that the card is of
+        if (background == nil)
+            MCInterfaceEvalStackWithOptionalBackground(ctxt, t_object, t_object);
         switch (ct_class(card->etype))
         {
             case CT_DIRECT:
                 // recent
                 break;
             case CT_ORDINAL:
-                if (background != nil)
+                if (t_object . part_id != 0)
                     MCInterfaceEvalCardOfBackgroundByOrdinal(ctxt, t_object, marked, card -> etype, t_object);
                 else
                     MCInterfaceEvalCardOfStackByOrdinal(ctxt, t_object, marked, card -> etype, t_object);
@@ -1272,10 +1297,12 @@ void MCChunk::getoptionalobj(MCExecContext& ctxt, MCObjectPtr &r_object, Boolean
             case CT_ID:
             {
                 uint4 t_id;
-                if (!ctxt . EvalExprAsStrictUInt(card -> startpos, EE_CHUNK_BADCARDEXP, t_id))
+                t_place = t_object . object;
+                if (!ctxt . EvalExprAsStrictUInt(card -> startpos, EE_CHUNK_BADCARDEXP, t_id) ||
+                    !ctxt . EnsureObjectIsThere(t_place, EE_CHUNK_NOTARGET))
                     return;
 
-                if (background != nil)
+                if (t_object . part_id != 0)
                     MCInterfaceEvalCardOfBackgroundById(ctxt, t_object, marked, t_id, t_object);
                 else
                     MCInterfaceEvalCardOfStackById(ctxt, t_object, marked, t_id, t_object);
@@ -1284,10 +1311,12 @@ void MCChunk::getoptionalobj(MCExecContext& ctxt, MCObjectPtr &r_object, Boolean
             case CT_EXPRESSION:
             {
                 MCNewAutoNameRef t_expression;
-                if (!ctxt . EvalExprAsNameRef(card -> startpos, EE_CHUNK_BADCARDEXP, &t_expression))
+                t_place = t_object . object;
+                if (!ctxt . EvalExprAsNameRef(card -> startpos, EE_CHUNK_BADCARDEXP, &t_expression) ||
+                    !ctxt . EnsureObjectIsThere(t_place, EE_CHUNK_NOTARGET))
                     return;
 
-                if (background != nil)
+                if (t_object . part_id != 0)
                     MCInterfaceEvalCardOfBackgroundByName(ctxt, t_object, marked, *t_expression, t_object);
                 else
                     MCInterfaceEvalCardOfStackByName(ctxt, t_object, marked, *t_expression, t_object);
@@ -1331,7 +1360,9 @@ void MCChunk::getoptionalobj(MCExecContext& ctxt, MCObjectPtr &r_object, Boolean
             case CT_ID:
             {
                 uint4 t_id;
-                if (!ctxt . EvalExprAsStrictUInt(tgptr -> startpos, EE_CHUNK_BADBACKGROUNDEXP, t_id))
+                t_place = t_object . object;
+                if (!ctxt . EvalExprAsStrictUInt(tgptr -> startpos, EE_CHUNK_BADBACKGROUNDEXP, t_id) ||
+                    !ctxt . EnsureObjectIsThere(t_place, EE_CHUNK_NOTARGET))
                     return;
 
                 // MW-2011-08-09: [[ Groups ]] If there was an explicit stack reference,
@@ -1356,7 +1387,9 @@ void MCChunk::getoptionalobj(MCExecContext& ctxt, MCObjectPtr &r_object, Boolean
             case CT_EXPRESSION:
             {
                 MCNewAutoNameRef t_expression;
-                if (!ctxt . EvalExprAsNameRef(tgptr -> startpos, EE_CHUNK_BADBACKGROUNDEXP, &t_expression))
+                t_place = t_object . object;
+                if (!ctxt . EvalExprAsNameRef(tgptr -> startpos, EE_CHUNK_BADBACKGROUNDEXP, &t_expression) ||
+                    !ctxt . EnsureObjectIsThere(t_place, EE_CHUNK_NOTARGET))
                     return;
 
                 if (t_object . object -> gettype() == CT_CARD)
@@ -1405,7 +1438,9 @@ void MCChunk::getoptionalobj(MCExecContext& ctxt, MCObjectPtr &r_object, Boolean
                 case CT_ID:
                 {
                     uint4 t_id;
-                    if (!ctxt . EvalExprAsStrictUInt(toptr -> startpos, EE_CHUNK_BADOBJECTEXP, t_id))
+                    t_place = t_object . object;
+                    if (!ctxt . EvalExprAsStrictUInt(toptr -> startpos, EE_CHUNK_BADOBJECTEXP, t_id) ||
+                        !ctxt . EnsureObjectIsThere(t_place, EE_CHUNK_NOTARGET))
                         return;
                     
                     // If we are in stack override mode, then search the stack *after*
@@ -1433,7 +1468,9 @@ void MCChunk::getoptionalobj(MCExecContext& ctxt, MCObjectPtr &r_object, Boolean
                 case CT_EXPRESSION:
                 {
                     MCNewAutoNameRef t_expression;
-                    if (!ctxt . EvalExprAsNameRef(toptr -> startpos, EE_CHUNK_BADOBJECTEXP, &t_expression))
+                    t_place = t_object . object;
+                    if (!ctxt . EvalExprAsNameRef(toptr -> startpos, EE_CHUNK_BADOBJECTEXP, &t_expression) ||
+                        !ctxt . EnsureObjectIsThere(t_place, EE_CHUNK_NOTARGET))
                         return;
                     
                     if (t_object . object -> gettype() == CT_CARD)
@@ -2381,7 +2418,7 @@ void MCChunk::count(MCExecContext &ctxt, Chunk_term tocount, Chunk_term ptype, u
                 ctxt . Throw();
                 return;
             }
-            optr = MCdefaultstackptr;
+            optr = MCDefaultStackGet();
         }
         if (tocount == CT_MARKED)
         {
@@ -2641,7 +2678,10 @@ bool MCChunk::getsetcustomprop(MCExecContext &ctxt, MCNameRef p_prop_name, MCNam
     
     MCAutoProperListRef t_path;
     if (t_success && iselementchunk())
-        t_success = evalelementchunk(ctxt, &t_path);
+        t_success = evalelementchunk(ctxt, t_object, &t_path);
+    
+    // OXT-Beyond: (a setProp handler can delete the object)
+    MCObjectHandle t_there(t_success ? t_object : nil);
     
     // MW-2011-09-02: Moved handling of customprop != nil case into resolveprop,
     //   so t_prop_name is always non-nil if t_prop == P_CUSTOM.
@@ -2672,7 +2712,7 @@ bool MCChunk::getsetcustomprop(MCExecContext &ctxt, MCNameRef p_prop_name, MCNam
         }
     }
     
-    if (t_success && !p_is_get_operation)
+    if (t_success && !p_is_get_operation && t_there . IsValid())
     {
         // MM-2012-09-05: [[ Property Listener ]] Make sure setting a custom property sends propertyChanged message to listeners.
         t_object -> signallisteners(P_CUSTOM);
@@ -2762,7 +2802,7 @@ static MC_NOT_DURING_CALLS bool MCChunkGetSetMarkdownTextOfChunk(MCExecContext& 
     int32_t t_start, t_finish;
     t_start = 0;
     t_finish = INT32_MAX;
-    MCExecResolveCharsOfField(ctxt, t_field, t_chunk . part_id, t_chunk . mark, t_start, t_finish);
+    MCExecResolveCharsOfObject(ctxt, t_field, t_chunk . part_id, t_chunk . mark, t_start, t_finish);
     MCValueRelease(t_chunk . mark . text);
 
     if (p_is_get_operation)
@@ -2823,13 +2863,15 @@ bool MCChunk::getsetmarkdowntext(MCExecContext& ctxt, MCNameRef p_prop_name, boo
         MCNameRef t_set_name;
         t_set_name = t_object -> getdefaultpropsetname();
 
+        // (a setProp handler can delete the object)
+        MCObjectHandle t_there(t_object);
         bool t_success;
         if (p_is_get_operation)
             t_success = t_object -> getcustomprop(ctxt, t_set_name, p_prop_name, nil, x_value);
         else
             t_success = t_object -> setcustomprop(ctxt, t_set_name, p_prop_name, nil, x_value);
 
-        if (t_success && !p_is_get_operation)
+        if (t_success && !p_is_get_operation && t_there . IsValid())
             t_object -> signallisteners(P_CUSTOM);
 
         return t_success;
@@ -2852,7 +2894,7 @@ bool MCChunk::getsetmarkdowntext(MCExecContext& ctxt, MCNameRef p_prop_name, boo
             x_value . type = kMCExecValueTypeValueRef;
             return true;
         }
-        if (t_stat != ES_NOT_HANDLED && t_stat != ES_PASS)
+        if (t_stat != ES_NOT_HANDLED && t_stat != ES_PASS && t_stat != ES_NOT_FOUND)
             return false;
 
         return MCChunkGetMarkdownTextOfField(ctxt, t_handle . IsValid() ? t_field : nil, t_target . part_id, x_value);
@@ -2870,10 +2912,10 @@ bool MCChunk::getsetmarkdowntext(MCExecContext& ctxt, MCNameRef p_prop_name, boo
             t_object -> signallisteners(P_CUSTOM);
         return true;
     }
+    if (t_stat == ES_NOT_FOUND)
+        return true;
     if (t_stat != ES_NOT_HANDLED && t_stat != ES_PASS)
         return false;
-    if (!t_handle . IsValid())
-        return true;
 
     return MCChunkSetMarkdownTextOfField(ctxt, t_field, t_target . part_id, *t_value);
 }
@@ -2937,7 +2979,7 @@ bool MCChunk::getformattedbaseline(MCExecContext& ctxt, MCNameRef p_prop_name, M
             r_value . type = kMCExecValueTypeValueRef;
             return true;
         }
-        if (t_stat != ES_NOT_HANDLED && t_stat != ES_PASS)
+        if (t_stat != ES_NOT_HANDLED && t_stat != ES_PASS && t_stat != ES_NOT_FOUND)
             return false;
 
         if (t_handle . IsValid())
@@ -2952,7 +2994,7 @@ bool MCChunk::getformattedbaseline(MCExecContext& ctxt, MCNameRef p_prop_name, M
         int32_t t_start, t_finish;
         t_start = 0;
         t_finish = INT32_MAX;
-        MCExecResolveCharsOfField(ctxt, t_field, t_chunk . part_id, t_chunk . mark, t_start, t_finish);
+        MCExecResolveCharsOfObject(ctxt, t_field, t_chunk . part_id, t_chunk . mark, t_start, t_finish);
         MCValueRelease(t_chunk . mark . text);
 
         t_field -> GetFormattedBaselineOfCharChunk(ctxt, t_chunk . part_id, t_start, t_finish, t_baseline);
@@ -3003,6 +3045,23 @@ Chunk_term MCChunk::getlastchunktype(void)
 	return CT_UNDEFINED;
 }
 
+// OXT-Beyond: works out the first number of a part of a variable that cannot
+//   be read (evalvarchunk), which adds to the list of errors what it always has
+MC_NOT_DURING_CALLS void MCChunk::evalfirstnumber(MCExecContext& ctxt)
+{
+    MCCRef *t_parts[] = {cline, paragraph, sentence, item, word, trueword,
+                         token, character, codepoint, codeunit};
+    for (MCCRef *t_part : t_parts)
+    {
+        if (t_part != nil && (t_part -> etype == CT_RANGE || t_part -> etype == CT_EXPRESSION))
+        {
+            integer_t t_number;
+            ctxt . EvalExprAsInt(t_part -> startpos, EE_CHUNK_BADRANGESTART, t_number);
+            break;
+        }
+    }
+}
+
 bool MCChunk::evalvarchunk(MCExecContext& ctxt, bool p_whole_chunk, bool p_force, MCVariableChunkPtr& r_chunk)
 {
     // OXT-Beyond: a byte chunk marks the variable's value as data (its
@@ -3029,31 +3088,14 @@ bool MCChunk::evalvarchunk(MCExecContext& ctxt, bool p_whole_chunk, bool p_force
     else if (isstringchunk())
         MCEngineMarkVariable(ctxt, destvar, false, r_chunk . mark);
 
-    // OXT-Beyond: a byte of a chunk of text ("put x into byte 1 of word 2
-    // of tVar") marks the variable as data, its bytes, and then finds the
-    // line, item or word in them. Those steps read the text they are given
-    // as a string, and data is not one: 32-bit engines crashed on it
-    // (signal 11), and "last word" or "word -1" counted bytes, not words.
-    // The bytes become a native string of the same length, one character
-    // to a byte, so every offset is the same byte offset as before, and the
-    // byte step makes it data again (MCStringsMarkBytesOfTextByRange/
-    // ByOrdinal). A byte of the variable alone is left as data.
-    if (isdatachunk() && isstringchunk() && !ctxt . HasError() &&
-        r_chunk . mark . text != nil &&
-        MCValueGetTypeCode(r_chunk . mark . text) == kMCValueTypeCodeData)
+    // OXT-Beyond: a variable that cannot be read, as with a mistake in the key
+    //   ("last line of tArray[1 / 0]"), leaves no text here. The part was looked
+    //   for all the same, in whatever the memory held, and the engine crashed.
+    if (ctxt . HasError())
     {
-        MCStringRef t_native;
-        uindex_t t_byte_count = MCDataGetLength((MCDataRef)r_chunk . mark . text);
-        if (t_byte_count == 0)
-            t_native = MCValueRetain(kMCEmptyString);
-        else if (!MCStringCreateWithNativeChars((const char_t *)MCDataGetBytePtr((MCDataRef)r_chunk . mark . text),
-                                                t_byte_count, t_native))
-        {
-            ctxt . Throw();
-            return false;
-        }
-        MCValueRelease(r_chunk . mark . text);
-        r_chunk . mark . text = t_native;
+        evalfirstnumber(ctxt);
+        ctxt . LegacyThrow(EE_CHUNK_CANTMARK);
+        return false;
     }
 
     // OXT-Beyond: a byte of a chunk of text ("put x into byte 1 of word 2
@@ -3065,7 +3107,7 @@ bool MCChunk::evalvarchunk(MCExecContext& ctxt, bool p_whole_chunk, bool p_force
     // to a byte, so every offset is the same byte offset as before, and the
     // byte step makes it data again (MCStringsMarkBytesOfTextByRange/
     // ByOrdinal). A byte of the variable alone is left as data.
-    if (isdatachunk() && isstringchunk() && !ctxt . HasError() &&
+    if (isdatachunk() && isstringchunk() &&
         r_chunk . mark . text != nil &&
         MCValueGetTypeCode(r_chunk . mark . text) == kMCValueTypeCodeData)
     {
@@ -3199,9 +3241,12 @@ bool MCChunk::evalobjectchunkof(MCExecContext &ctxt, MCObjectPtr t_object, bool 
     else
         MCInterfaceMarkContainer(ctxt, t_object, p_whole_chunk, r_chunk . mark);
 
+    // OXT-Beyond: (a function that says which word, or how many, can delete the
+    //   object that has the text)
+    MCObjectHandle t_there(t_object . object);
     mark(ctxt, p_force, p_whole_chunk, r_chunk . mark);
 
-    if (ctxt . HasError())
+    if (ctxt . HasError() || !ctxt . EnsureObjectIsThere(t_there, EE_CHUNK_CANTFINDOBJECT))
     {
         MCValueRelease(r_chunk . mark . text);
         ctxt . LegacyThrow(EE_CHUNK_CANTMARK);
@@ -3215,8 +3260,11 @@ bool MCChunk::evalobjectchunkof(MCExecContext &ctxt, MCObjectPtr t_object, bool 
     return true;
 }
 
-bool MCChunk::evalelementchunk(MCExecContext& ctxt, MCProperListRef& r_elements)
+MC_NOT_DURING_CALLS bool MCChunk::evalelementchunk(MCExecContext& ctxt, MCObject *p_object, MCProperListRef& r_elements)
 {
+    // OXT-Beyond: (a function that says which element can delete the object)
+    MCObjectHandle t_there(p_object);
+
     MCAutoProperListRef t_elements;
     if (!MCProperListCreateMutable(&t_elements))
         return false;
@@ -3225,36 +3273,32 @@ bool MCChunk::evalelementchunk(MCExecContext& ctxt, MCProperListRef& r_elements)
 
     for (t_chunk = element; t_chunk != nil; t_chunk = t_chunk -> next)
     {
-        MCValueRef t_evaluated;
-        if (!ctxt . EvalExprAsValueRef(t_chunk -> startpos, EE_CHUNK_BADEXPRESSION, t_evaluated))
+        // OXT-Beyond: (the list has values of its own, so this one is let go)
+        MCAutoValueRef t_evaluated;
+        if (!ctxt . EvalExprAsValueRef(t_chunk -> startpos, EE_CHUNK_BADEXPRESSION, &t_evaluated))
             return false;
     
-        if (MCValueIsArray(t_evaluated))
+        if (MCValueIsArray(*t_evaluated))
         {
-            if (!MCExtensionConvertFromScriptType(ctxt, kMCProperListTypeInfo, t_evaluated))
-            {
-                MCValueRelease(t_evaluated);
+            if (!MCExtensionConvertFromScriptType(ctxt, kMCProperListTypeInfo, InOut(t_evaluated)))
                 return false;
-            }
             
-            if (!MCProperListAppendList(*t_elements, (MCProperListRef)t_evaluated))
+            if (!MCProperListAppendList(*t_elements, (MCProperListRef)*t_evaluated))
                 return false;
         }
         else
         {
-            if (!MCExtensionConvertFromScriptType(ctxt, kMCStringTypeInfo, t_evaluated))
-            {
-                MCValueRelease(t_evaluated);
+            if (!MCExtensionConvertFromScriptType(ctxt, kMCStringTypeInfo, InOut(t_evaluated)))
                 return false;
-            }
             
-            if (!MCProperListPushElementOntoBack(*t_elements, t_evaluated))
+            if (!MCProperListPushElementOntoBack(*t_elements, *t_evaluated))
                 return false;
         }
         
     }
         
-    return MCProperListCopy(*t_elements, r_elements);
+    return ctxt . EnsureObjectIsThere(t_there, EE_CHUNK_CANTFINDOBJECT) &&
+        MCProperListCopy(*t_elements, r_elements);
 }
 
 // This method returns true if the chunk represents a text chunk. A text chunk
@@ -3343,37 +3387,4 @@ bool MCChunk::isstringchunk(void) const
 		return true;
     
     return false;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-MCChunkType MCChunkTypeFromChunkTerm(Chunk_term p_chunk_term)
-{
-    switch (p_chunk_term)
-    {
-        case CT_LINE:
-            return kMCChunkTypeLine;
-        case CT_PARAGRAPH:
-            return kMCChunkTypeParagraph;
-        case CT_SENTENCE:
-            return kMCChunkTypeSentence;
-        case CT_ITEM:
-            return kMCChunkTypeItem;
-        case CT_TRUEWORD:
-            return kMCChunkTypeTrueWord;
-        case CT_WORD:
-            return kMCChunkTypeWord;
-        case CT_TOKEN:
-            return kMCChunkTypeToken;
-        case CT_CHARACTER:
-            return kMCChunkTypeCharacter;
-        case CT_CODEPOINT:
-            return kMCChunkTypeCodepoint;
-        case CT_CODEUNIT:
-            return kMCChunkTypeCodeunit;
-        case CT_BYTE:
-            return kMCChunkTypeByte;
-        default:
-            MCUnreachableReturn(kMCChunkTypeLine);
-    }
 }

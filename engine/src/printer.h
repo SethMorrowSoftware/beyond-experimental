@@ -41,6 +41,12 @@ struct MCPrinterRectangle
 	float64_t bottom;
 };
 
+/// Whether there is nothing in a rectangle.
+inline bool MCPrinterRectangleIsEmpty(const MCPrinterRectangle& p_rect)
+{
+	return !(p_rect . right > p_rect . left && p_rect . bottom > p_rect . top);
+}
+
 enum MCPrinterResult
 {
 	PRINTER_RESULT_SUCCESS, ///< The operation succeeded

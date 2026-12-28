@@ -1,0 +1,151 @@
+script "SigningAWindowsApp"
+/*
+Copyright (C) 2026 OXT-Beyond contributors.
+
+This file is part of OXT-Beyond, a fork of LiveCode Community.
+
+LiveCode is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License v3 as published by the Free
+Software Foundation.
+
+LiveCode is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
+
+-- OXT-Beyond: "_internal sign windows" signs a Windows app with a certificate
+-- and the key that belongs to it. The key is in a file of the kind that
+-- Microsoft's tools make (PVK): as it is, or encrypted with a password, in a
+-- strong way or in the weak one that was once the law. A wrong password, or a
+-- file that is no such key, is an error, which the engine did not survive.
+
+-- (made for this test, and good for nothing else. The password is "secret")
+constant kCertificate = "MIIBrgYJKoZIhvcNAQcCoIIBnzCCAZsCAQExADALBgkqhkiG9w0BBwGgggGDMIIBfzCCASmgAwIBAgIUbNh9gg/pFbzxYc0jA9HNBUNkN2wwDQYJKoZIhvcNAQELBQAwEzERMA8GA1UEAwwIT1hUIHRlc3QwIBcNMjYxMjI3MjIzMzA5WhgPMjEyNjEyMDMyMjMzMDlaMBMxETAPBgNVBAMMCE9YVCB0ZXN0MFwwDQYJKoZIhvcNAQEBBQADSwAwSAJBAMK5+plAnHLCpR5GqZPM7jnBYwbaWntym4VBblFc7M6M9ZmyvFwW5O0vQUm80HgUm2LvkPp6lgpxPY6be8fFA5sCAwEAAaNTMFEwHQYDVR0OBBYEFEP3X7ONKV/QNoJkEJraknDuBiwmMB8GA1UdIwQYMBaAFEP3X7ONKV/QNoJkEJraknDuBiwmMA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQELBQADQQB5ZBPfoQ78bGYti+5iHVOPoG/pFZHojTMV/NQBUnIPdjbhNiquW9vg2tf+6wgVtKw7B7xqelODsa4cbaT9+BwUMQA="
+constant kKey = "HvG1sAAAAAABAAAAAAAAAAAAAAA0AQAABwIAAACkAABSU0EyAAIAAAEAAQCbA8XHe5uOPXEKlnr6kO9imxR40LxJQS/t5BZcvLKZ9YzO7FxRbkGFm3J7WtoGY8E57syTqUYepcJynECZ+rnCo31u6fLhQfev1ztJzkA9Km+GZ82oza2eTmMivu/ql/Kp0dbxA5agWQIhOtXSozjkejKT1Fr9WDmsFiHBet18zUPEymNtF+pcaj4W1jej+Cxf6ti0MfyGwRfDzY/WjCpdwar9+OL1zaZleRY5DzKOqhqRoumpjCBZIgqlTM52mrwbg0xLywcKWAm5fpx3AauiuYDhBW4MZ/qJHKMrr9tRJJERrmdQwYLNIIi6fScS7AMmUmjHLgk/+Qhrwo3mMvHPvF813JJvGnRsES/C2gPOYHvHCZFFErgACDz73z0lhA0="
+constant kStrongKey = "HvG1sAAAAAABAAAAAQAAABAAAAA0AQAAOj7Rd5cMWIqdv15C+0sqUwcCAAAApAAAu5B77O1Is9XPF/y0nBUD1nlGiszhFWe/flzjFYoudukkUxRUhSuKRBXjinN3+saU0a91u3NltUyhh0LPEEQynzGLbKpl/qEOncIuMxzwoh2JpZWUSD7g3frx67H//UkKZxUKrS6UNes/YJLH3W29eufdIOg6p4RIzXK0iDOsB/Qfny2eLLrwd+srdYwwGJzlhMUGhVSzr8JzTUxuJm8BMH+0zPxTbcnlIo/orfy8sykt/yCC0SkqNxa8ZWezMbICwrp4iKpgfdVTgibNnB00/94ku2PtS0+31m5JsgNAfzlgOT4j7lX7MRzl03YyrC5WEBm2sGheRU8D9vghwJGFRECw4BJVGKr4fm4eMz6RolgptaXaUgYLlWhJMMuFOiHlVupmZMVte7VjEGXK"
+constant kWeakKey = "HvG1sAAAAAABAAAAAQAAABAAAAA0AQAADsj0JyR53sr0IXjENO6VQwcCAAAApAAA42q44Ajku9Mle6JHVwaOT98N8lCnYvuhgc0X27CR0ffvwNXm22UKWX3ZqpYzpRLzVGmw9BiOdOLdUpamlQsYhqdeLv6nnNriZHbLGQP0LpJYKd8GFESNcsqvyZDNEBErmP+wnbgplo80XL84S6SbXVtZe+hG92DD7wYeDxHhB5gNX33QZYnvLXYvNu7hQYW4uU8KRWs6U7BN/1tcbiFzVnY5H12h7/7RWdtfqVH2qHlsAj7C7zts/QppUzFL85BlBeHGbsbVP+Fs2EbKthBisunnTaj6pzwlvBIagoKs7leTt46BhSfcdNx5yvwTF/ZcRrdr/4+qRWA6uGGeO2mSlDl6/RkWua4QFCYFwkzgGH61Cw/mzZVUWFU2SirP1kyzCVQ+PyPfOYtzzERB"
+
+constant kPublicKey = "MFwwDQYJKoZIhvcNAQEBBQADSwAwSAJBAMK5+plAnHLCpR5GqZPM7jnBYwbaWntym4VBblFc7M6M9ZmyvFwW5O0vQUm80HgUm2LvkPp6lgpxPY6be8fFA5sCAwEAAQ=="
+
+-- The digest of what is signed, up to the time of the signature, as
+-- OpenXTalk Beyond 0.2.10 made it
+constant kUpToTheTime = "7177174f1876ae0bbf2e35502c7a5cf1"
+constant kTimeAt = 1194
+
+local sFolder
+
+on TestSetup
+   put the tempname into sFolder
+   create folder sFolder
+   _Write "certificate.spc", base64Decode(kCertificate)
+   _Write "plain.pvk", base64Decode(kKey)
+   _Write "strong.pvk", base64Decode(kStrongKey)
+   _Write "weak.pvk", base64Decode(kWeakKey)
+   _Write "app.exe", _App()
+end TestSetup
+
+on TestTeardown
+   local tFile
+   repeat for each line tFile in files(sFolder)
+      delete file sFolder & "/" & tFile
+   end repeat
+   delete folder sFolder
+end TestTeardown
+
+private command _Write pFile, pBytes
+   put pBytes into url ("binfile:" & sFolder & "/" & pFile)
+end _Write
+
+private function _Zeros pHowMany
+   local tZeros
+   repeat pHowMany times
+      put numToByte(0) after tZeros
+   end repeat
+   return tZeros
+end _Zeros
+
+-- The least that can be signed: the header for DOS, which says where that of
+-- Windows is (at 64), that one's marks for an app of 32 bits, and some bytes
+private function _App
+   return "MZ" & _Zeros(58) & numToByte(64) & _Zeros(3) \
+         & "PE" & _Zeros(2) & numToByte(76) & numToByte(1) & _Zeros(18) & numToByte(11) & numToByte(1) \
+         & _Zeros(400) & "What the app does"
+end _App
+
+-- What signing the app gives: the error, or nothing
+private function _Sign pKeyFile, pPassword, pApp, pCertificate
+   local tParameters
+   if there is a file (sFolder & "/signed.exe") then
+      delete file sFolder & "/signed.exe"
+   end if
+   put sFolder & "/" & pKeyFile into tParameters["privatekey"]
+   if pPassword is not empty then
+      put pPassword into tParameters["passphrase"]
+   end if
+   if pApp is empty then
+      put "app.exe" into pApp
+   end if
+   put sFolder & "/" & pApp into tParameters["input"]
+   if pCertificate is empty then
+      put "certificate.spc" into pCertificate
+   end if
+   put sFolder & "/" & pCertificate into tParameters["certificate"]
+   put sFolder & "/signed.exe" into tParameters["output"]
+   _internal sign windows tParameters
+   return the result
+end _Sign
+
+-- What is before the time of the signature is the same each time
+private function _UpToTheTime
+   local tHex
+   get binaryDecode("H*", md5Digest(byte 1 to kTimeAt - 1 of url ("binfile:" & sFolder & "/signed.exe")), tHex)
+   return tHex
+end _UpToTheTime
+
+-- Whether the signature was made with the key that belongs to the
+-- certificate: with the public one it is a digest again (SHA-1's, as DER has
+-- it). It is the last thing in the PKCS#7 message, whose length is in its
+-- bytes 3 and 4, behind the app and 8 bytes about it
+private function _IsSignedWithTheKey
+   local tFrom, tMessage, tKey
+   put (the number of bytes of _App() + 7) div 8 * 8 + 9 into tFrom
+   put byte tFrom to -1 of url ("binfile:" & sFolder & "/signed.exe") into tMessage
+   put byte 1 to byteToNum(byte 3 of tMessage) * 256 + byteToNum(byte 4 of tMessage) + 4 of tMessage into tMessage
+   put "-----BEGIN PUBLIC KEY-----" & return & kPublicKey & return & "-----END PUBLIC KEY-----" & return into tKey
+   decrypt (byte -64 to -1 of tMessage) using rsa with public key tKey
+   return the result is empty and the number of bytes of it is 35 \
+         and byte 1 to 15 of it is base64Decode("MCEwCQYFKw4DAhoFAAQU")
+end _IsSignedWithTheKey
+
+private command _TestSigned pWhat, pKeyFile, pPassword
+   TestAssertIs pWhat, _Sign(pKeyFile, pPassword), empty
+   TestAssertIs "   the app is signed", _UpToTheTime(), kUpToTheTime
+   TestAssert "   with the key", _IsSignedWithTheKey()
+end _TestSigned
+
+on TestAnAppIsSigned
+   _TestSigned "with a key as it is", "plain.pvk"
+   _TestSigned "with an encrypted key and its password", "strong.pvk", "secret"
+   _TestSigned "with one that is encrypted in the weak way", "weak.pvk", "secret"
+end TestAnAppIsSigned
+
+on TestWhatCannotBeSignedWithIsAnError
+   TestAssertIs "a wrong password", _Sign("strong.pvk", "Secret"), "bad password specified"
+   TestAssertIs "   for one in the weak way", _Sign("weak.pvk", "Secret"), "bad password specified"
+   TestAssertIs "no password", _Sign("strong.pvk"), "bad password specified"
+   TestAssertIs "a key that is not there", _Sign("none.pvk"), "could not load private key"
+   TestAssertIs "a file that is no key", _Sign("certificate.spc"), "could not decode private key"
+   _Write "short.pvk", byte 1 to 200 of base64Decode(kKey)
+   TestAssertIs "a key that is cut off", _Sign("short.pvk"), "could not decode private key"
+   _Write "short.pvk", byte 1 to 20 of base64Decode(kKey)
+   TestAssertIs "   in its header", _Sign("short.pvk"), "could not decode private key"
+end TestWhatCannotBeSignedWithIsAnError
+
+on TestWhatCannotBeSignedIsAnError
+   TestAssertIs "a file that is no app", _Sign("plain.pvk", empty, "plain.pvk"), "invalid windows standalone engine file"
+   TestAssertIs "a certificate that is not there", _Sign("plain.pvk", empty, "app.exe", "none.spc"), "could not load certificate"
+   TestAssertIs "a file that is no certificate", _Sign("plain.pvk", empty, "app.exe", "plain.pvk"), "could not decode certificate"
+end TestWhatCannotBeSignedIsAnError

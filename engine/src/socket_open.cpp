@@ -26,22 +26,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
-#include "mcio.h"
 
+#include "command-host.h"
 #include "object.h"
-#include "stack.h"
-#include "card.h"
-#include "mcerror.h"
-#include "exec.h"
 #include "network-settings.h"
 
-#include "util.h"
-#include "variable.h"
-#include "globals.h"
-#include "startup.h"
 #include "osspec.h"
 
 #include "socket.h"
+#include "socket_list.h"
 #include "socket_system.h"
 
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
@@ -73,7 +66,7 @@ static bool create_socket(Boolean p_datagram, MCSocketHandle& r_socket)
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
 		MCS_seterrno(WSAGetLastError());
 #endif
-		MCresult->sets("can't create socket");
+		MCsockets.GetScriptHost()->SetResult("can't create socket");
 		return false;
 	}
 
@@ -253,8 +246,8 @@ MCSocket *MCS_open_socket(MCNameRef name, MCNameRef from, Boolean datagram, MCOb
 	{
 		if (!MCS_name_to_sockaddr(MCNameGetString(name), t_addr))
 		{
-			if (MCresult->isclear())
-				MCresult->sets("can't resolve hostname");
+			if (MCsockets.GetScriptHost()->IsResultClear())
+				MCsockets.GetScriptHost()->SetResult("can't resolve hostname");
 			return NULL;
 		}
 	}
@@ -294,9 +287,9 @@ MCSocket *MCS_open_socket(MCNameRef name, MCNameRef from, Boolean datagram, MCOb
 			if (!MCS_connect_socket(s, &t_addr))
 			{
 				if (s->error != NULL)
-					MCresult->copysvalue(MCString(s->error));
+					MCsockets.GetScriptHost()->SetResult(s->error);
 				else
-					MCresult->sets("can't connect to host");
+					MCsockets.GetScriptHost()->SetResult("can't connect to host");
 				delete s;
 				s = NULL;
 			}
@@ -313,8 +306,8 @@ MCSocket *MCS_open_socket(MCNameRef name, MCNameRef from, Boolean datagram, MCOb
 				delete s;
 				s = nil;
 
-				if (MCresult->isclear())
-					MCresult->sets("can't resolve hostname");
+				if (MCsockets.GetScriptHost()->IsResultClear())
+					MCsockets.GetScriptHost()->SetResult("can't resolve hostname");
 			}
 		}
 	}
@@ -343,7 +336,7 @@ static void set_result_to_last_error(void)
 	MCS_seterrno(t_error);
 	char buffer[17 + I4L];
 	sprintf(buffer, "Error %d on socket", t_error);
-	MCresult->copysvalue(buffer);
+	MCsockets.GetScriptHost()->SetResult(buffer);
 }
 #endif
 
@@ -369,7 +362,7 @@ MCSocket *MCS_accept(uint2 port, MCObject *object, MCNameRef message, Boolean da
 				// option not supported by OS, ignore error
 				break;
 			default:
-				MCresult->sets("can't reuse port");
+				MCsockets.GetScriptHost()->SetResult("can't reuse port");
 				MCS_destroy_socket(sock);
 				return NULL;
 		}
@@ -387,7 +380,7 @@ MCSocket *MCS_accept(uint2 port, MCObject *object, MCNameRef message, Boolean da
 		if (!MCStringCreateWithCString(MCNetworkConnectionSettings() . default_interface, &t_interface) ||
 			!MCS_name_to_sockaddr(*t_interface, addr))
 		{
-			MCresult->sets("can't resolve network interface");
+			MCsockets.GetScriptHost()->SetResult("can't resolve network interface");
 			MCS_destroy_socket(sock);
 			return NULL;
 		}
@@ -409,7 +402,7 @@ MCSocket *MCS_accept(uint2 port, MCObject *object, MCNameRef message, Boolean da
 #else
 	if (bind(sock, (struct sockaddr *)&addr, sizeof(addr)) < 0)
 	{
-		MCresult->sets("Error binding socket");
+		MCsockets.GetScriptHost()->SetResult("Error binding socket");
 		MCS_destroy_socket(sock);
 		return NULL;
 	}
@@ -422,7 +415,7 @@ MCSocket *MCS_accept(uint2 port, MCObject *object, MCNameRef message, Boolean da
         socklen_t addrsize = sizeof(addr);
         if (getsockname(sock, (sockaddr *)&addr, &addrsize) < 0)
         {
-            MCresult->sets("can't get bound port");
+            MCsockets.GetScriptHost()->SetResult("can't get bound port");
             MCS_destroy_socket(sock);
             return NULL;
         }

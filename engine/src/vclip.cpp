@@ -37,26 +37,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "exec.h"
-
-////////////////////////////////////////////////////////////////////////////////
-
-MCPropertyInfo MCVideoClip::kProperties[] =
-{
-	DEFINE_RW_OBJ_PROPERTY(P_DONT_REFRESH, Bool, MCVideoClip, DontRefresh)
-	DEFINE_RW_OBJ_PROPERTY(P_FRAME_RATE, OptionalInt16, MCVideoClip, FrameRate)
-	DEFINE_RW_OBJ_PROPERTY(P_SCALE, Double, MCVideoClip, Scale)
-	DEFINE_RO_OBJ_PROPERTY(P_SIZE, Int16, MCVideoClip, Size)
-	DEFINE_RW_OBJ_PROPERTY(P_TEXT, String, MCVideoClip, Text)
-};
-
-MCObjectPropertyTable MCVideoClip::kPropertyTable =
-{
-	&MCObject::kPropertyTable,
-	sizeof(kProperties) / sizeof(kProperties[0]),
-	&kProperties[0],
-	nil,
-};
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -108,7 +90,16 @@ Boolean MCVideoClip::del(bool p_check_flag)
     if (!isdeletable(p_check_flag))
         return False;
     
+    // OXT-Beyond: a handler of the message about it may delete it, or its stack
+    MCObjectKeeper t_keeper(this);
+    MCObjectDeletion t_deletion(this);
+    
     getstack()->removevclip(this);
+    if (isdeleted())
+        return False;
+    
+    // OXT-Beyond: nothing may lead to it any more (MCAudioClip::del)
+    removereferences();
     
     // MCObject now does things on del(), so we must make sure we finish by
     // calling its implementation.
@@ -117,7 +108,7 @@ Boolean MCVideoClip::del(bool p_check_flag)
 
 void MCVideoClip::paste(void)
 {
-	MCdefaultstackptr -> appendvclip(this);
+	MCDefaultStackGet() -> appendvclip(this);
 }
 
 MCVideoClip *MCVideoClip::clone()
@@ -166,62 +157,4 @@ Boolean MCVideoClip::import(MCStringRef fname, IO_handle fstream)
 	if (MCS_readfixed(frames, size, fstream) != IO_NORMAL)
 		return False;
 	return True;
-}
-
-IO_stat MCVideoClip::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
-{
-	return defaultextendedsave(p_stream, p_part, p_version);
-}
-
-IO_stat MCVideoClip::extendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_length)
-{
-	return defaultextendedload(p_stream, p_version, p_length);
-}
-
-IO_stat MCVideoClip::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
-{
-	IO_stat stat;
-
-	if ((stat = IO_write_uint1(OT_VIDEO_CLIP, stream)) != IO_NORMAL)
-		return stat;
-	if ((stat = MCObject::save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
-		return stat;
-	if ((stat = IO_write_uint4(size, stream)) != IO_NORMAL)
-		return stat;
-	if ((stat = IO_write(frames, sizeof(uint1), size, stream)) != IO_NORMAL)
-		return stat;
-	if (flags & F_FRAME_RATE)
-		if ((stat = IO_write_uint2(framerate, stream)) != IO_NORMAL)
-			return stat;
-	if (flags & F_SCALE_FACTOR)
-		if ((stat = IO_write_int4(MCU_r8toi4(scale), stream)) != IO_NORMAL)
-			return stat;
-	return savepropsets(stream, p_version);
-}
-
-IO_stat MCVideoClip::load(IO_handle stream, uint32_t version)
-{
-	IO_stat stat;
-
-	if ((stat = MCObject::load(stream, version)) != IO_NORMAL)
-		return checkloadstat(stat);
-	if ((stat = IO_read_uint4(&size, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	if (size != 0)
-	{
-		frames = new (nothrow) uint1[size];
-		if ((stat = IO_read(frames, size, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-	}
-	if (flags & F_FRAME_RATE)
-		if ((stat = IO_read_uint2(&framerate, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-	if (flags & F_SCALE_FACTOR)
-	{
-		int4 i;
-		if ((stat = IO_read_int4(&i, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		scale = MCU_i4tor8(i);
-	}
-	return loadpropsets(stream, version);
 }

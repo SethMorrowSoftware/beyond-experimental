@@ -28,12 +28,12 @@
 class MCScreenDC: public MCUIDC
 {
 private:
-	uint2 beeppitch;
-    
-	uint2 beepduration;
 	Boolean menubarhidden;
 	
+	// Whether a script has asked for the backdrop, and whether it is away nonetheless, while
+	// another program is in front (the hideBackdrop)
 	bool backdrop_enabled;
+	bool m_backdrop_away = false;
 	MCColor backdrop_colour;
 	MCPatternRef backdrop_pattern;
 	MCPlatformWindowRef backdrop_window;
@@ -82,10 +82,14 @@ public:
 	
 	virtual void *GetNativeWindowHandle(Window p_window);
 	
-	virtual void enablebackdrop(bool p_hard);
-	virtual void disablebackdrop(bool p_hard);
-	virtual void configurebackdrop(const MCColor& p_colour, MCPatternRef p_pattern, MCImage *p_badge);
+	virtual void enablebackdrop(void);
+	virtual void disablebackdrop(void);
+	virtual void configurebackdrop(const MCColor& p_colour, MCPatternRef p_pattern);
 	virtual void assignbackdrop(Window_mode p_mode, Window p_window);
+	virtual void hidebackdrop(bool p_hide);
+	virtual void placebackdrop(void);
+
+	virtual void bringprogramtofront(void);
 	
 	virtual void hidemenu();
 	virtual void showmenu();
@@ -104,7 +108,6 @@ public:
 	virtual void platform_setmouse(int16_t p_x, int16_t p_y);
 	virtual void grabpointer(Window w);
 	virtual void ungrabpointer();
-	virtual Boolean istripleclick();
 	virtual Boolean abortkey();
 	virtual uint2 querymods();
 	virtual bool getkeysdown(MCListRef& r_list);
@@ -114,7 +117,6 @@ public:
 	virtual void flushevents(uint2 e);
 	
 	virtual void clearIME(Window w);
-	virtual void openIME();
 	virtual void activateIME(Boolean activate);
 	virtual void closeIME();
 	
@@ -132,6 +134,7 @@ public:
     // SN-2014-07-23: [[ Bug 12907 ]] File > Import as control > Snapshot from screen
     //  Mismatching types - thus the 'unimplemented' MCUICDC::snapshot was called instead of the MCScreenDC one
 	virtual MCImageBitmap *snapshot(MCRectangle &r, uint4 window, MCStringRef displayname, MCPoint *size);
+	virtual MCImageBitmap *snapshotforscript(MCRectangle &r, uint4 window, MCStringRef displayname, MCPoint *size, MCSnapshotOutcome& r_outcome);
 	
 	virtual MCDragAction dodragdrop(Window w, MCDragActionSet p_allowed_actions, MCImage *p_image, const MCPoint* p_image_offset);
     // SN-2014-07-23: [[ Bug 12907 ]] File > Import as control > Snapshot from screen
@@ -159,6 +162,7 @@ public:
 	
 	//////////
 	
+	void showbackdrop(void);
 	bool isbackdrop(MCPlatformWindowRef window);
 	void redrawbackdrop(MCPlatformSurfaceRef p_surface, MCGRegionRef p_region);
 	void mousedowninbackdrop(uint32_t button, uint32_t count);

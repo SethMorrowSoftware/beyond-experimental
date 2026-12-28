@@ -3440,7 +3440,7 @@ end TestIdeInfoLeavesOutWhatIsNotKnown
 -- menu, which the bridge honours where a call is dispatched
 
 constant kTestChangingTools = "make_changes,edit_script,run_code,save_stack,undo_changes,stop_paused_script,answer_dialog,import_hypercard,set_asking,close_stack,set_script_from_file,set_quiet,restart_ide"
-constant kTestReadingTools = "xtalk_guide,list_stacks,ide_context,ide_info,read_stack,read_script,search_scripts,look_at_card,lookup_dictionary,check_code,list_changes,debug_state,wait_until"
+constant kTestReadingTools = "xtalk_guide,list_stacks,ide_context,ide_info,read_stack,read_script,search_scripts,look_at_card,lookup_dictionary,check_code,list_changes,debug_state,wait_until,open_stack,show_in_ide"
 
 -- The IDE's preferences, for the plugin's own stack: a stack in use that
 -- keeps them in memory. Stopped and deleted by TestPrefsGone.
@@ -5489,3 +5489,795 @@ on TestAStackRunSaysTheChangeOfTheOtherStack
    TestAssert "the other stack goes back by its number", not TestIsError(tReply) and the cMark of stack "mcbTestSecond" is empty and the cMark of stack kUserStack is 1
    delete stack "mcbTestSecond"
 end TestAStackRunSaysTheChangeOfTheOtherStack
+
+--------------------------------------------------------------------------------
+-- Opening a stack, and showing one (open_stack and show_in_ide)
+
+-- The handlers of the stacks below that ran, in order
+global gMcbTestMarks
+
+-- The file of a stack named pName, which is not in memory: the card "Main"
+-- with the button "Go" and the field "Notes", and the card "Other" with the
+-- button "Far". Its handlers for each message that opens or closes it, or
+-- goes to a card, leave a mark. With pSubstack it has a substack of that
+-- name.
+private function TestFileWithMarks pName, pFolder, pSubstack
+   local tStack, tCard, tMessage, tScript, tOldDefault, tFile
+   put the defaultStack into tOldDefault
+   lock messages
+   create invisible stack pName
+   put the long id of stack pName into tStack
+   set the rect of tStack to "300,300,700,600"
+   put the long id of card 1 of tStack into tCard
+   set the name of tCard to "Main"
+   create button "Go" in tCard
+   set the script of it to "on mouseUp" & return & "   put 1 into tOne" & return & "end mouseUp"
+   create field "Notes" in tCard
+   set the defaultStack to pName
+   create card "Other"
+   put the long id of card "Other" of tStack into tCard
+   create button "Far" in tCard
+   put the long id of card "Main" of tStack into tCard
+   go tCard
+   repeat for each item tMessage in "preOpenStack,openStack,preOpenCard,openCard,closeCard,closeStack,closeStackRequest"
+      put "on" && tMessage & return & "global gMcbTestMarks" & return & \
+            "put" && quote & tMessage & space & quote && "after gMcbTestMarks" & return & "end" && tMessage & return after tScript
+   end repeat
+   set the script of tStack to tScript
+   set the visible of tStack to true
+   if pSubstack is not empty then
+      create invisible stack pSubstack
+      set the mainStack of stack pSubstack to pName
+   end if
+   set the defaultStack to tOldDefault
+   put pFolder & "/" & pName & ".livecode" into tFile
+   save tStack as tFile
+   delete stack pName
+   unlock messages
+   put empty into gMcbTestMarks
+   return tFile
+end TestFileWithMarks
+
+-- What a call that is refused leaves as it was: the stacks in memory and
+-- their windows, the card each shows, what is selected, the defaultStack
+-- and lockMessages
+private function TestShownNow
+   local tState, tName, tList
+   put "defaultStack" && the short name of the defaultStack & return & "lockMessages" && the lockMessages & return into tState
+   put the selectedObjects into tList
+   replace return with "; " in tList
+   put "selected" && tList & return after tState
+   put the openStacks into tList
+   replace return with "; " in tList
+   put "open" && tList & return after tState
+   repeat for each line tName in the mainStacks
+      put tName && the mode of stack tName && the short id of this card of stack tName & return after tState
+   end repeat
+   return tState
+end TestShownNow
+
+-- What the user was asked since they were asked pBefore
+private function TestAskedSince pBefore
+   return char (the number of chars of pBefore + 1) to -1 of mcbTestAsked()
+end TestAskedSince
+
+private command TestTakeAway pName
+   if pName is among the lines of the mainStacks then
+      lock messages
+      -- (LiveCode 9.6.3 crashes when the defaultStack is deleted)
+      set the defaultStack to "mcbTestIDE"
+      delete stack pName
+      unlock messages
+   end if
+end TestTakeAway
+
+-- open_stack opens a stack file after the user said yes to it, once for
+-- each file, with none of its handlers run; and then it is the stack that
+-- the tools work on when none is named, until the user turns to another
+on TestOpenStackOpensAFileWithNoneOfItsHandlers
+   global gMcbTestEditorStack
+   local tReply, tFolder, tFile, tAsked, tBefore, tText, tStack
+   TestStart
+   put TestIDEFolders() into tFolder
+   put TestFileWithMarks("mcbTestProject", tFolder & "/Documents") into tFile
+   put TestUserStack() into tStack
+   -- (a script of the user's own stack is open in the Script Editor)
+   put kUserStack into gMcbTestEditorStack
+   put TestShownNow() into tBefore
+
+   -- No
+   dispatch "mcbTestSetAnswer" to stack "mcbTestIDE" with false
+   put TestCall("open_stack", "{`path`:`" & tFile & "`}") into tReply
+   TestDiagnostic TestText(tReply)
+   TestDiagnostic mcbTestAskedDetails()
+   TestAssert "the user is asked, and shown the path", mcbTestAsked() is ("Claude asks to open a stack file." & return) and mcbTestAskedDetails() contains tFile \
+         and mcbTestAskedDetails() contains "Its opening handlers (preOpenStack, openStack, openCard) do not run. Once it is open its other handlers can" \
+         and mcbTestAskedDetails() contains "say yes only if you know where the stack is from"
+   TestAssert "a no is told to Claude", TestIsError(tReply) and TestText(tReply) contains "was not opened" and TestText(tReply) contains tFile
+   TestAssert "and nothing is loaded or changed", TestShownNow() is tBefore and gMcbTestMarks is empty
+
+   -- Yes
+   dispatch "mcbTestSetAnswer" to stack "mcbTestIDE" with true
+   put TestCall("open_stack", "{`path`:`" & tFile & "`}") into tReply
+   put TestText(tReply) into tText
+   TestDiagnostic tText
+   wait 150 milliseconds with messages
+   TestAssert "a yes opens it, to be edited", not TestIsError(tReply) and "mcbTestProject" is among the lines of the openStacks and the mode of stack "mcbTestProject" is 1
+   TestAssert "with none of its handlers run" && gMcbTestMarks, gMcbTestMarks is empty and the lockMessages is false
+   TestAssert "the answer says so, and what it is", tText begins with ("Opened the stack" && quote & "mcbTestProject" & quote && "(" & tFile & ")") \
+         and tText contains "Messages were locked as it opened, so its opening handlers (preOpenStack, openStack, openCard) did not run." and tText contains "2 cards" and tText contains "read_stack gives its outline"
+   TestAssert "the defaultStack is the user's", the short name of the defaultStack is kUserStack
+
+   -- The stack the other tools work on, though a script of another one is
+   -- open in the Script Editor
+   put TestText(TestCall("read_stack")) into tText
+   TestAssert "read_stack reads it when none is named", tText contains "mcbTestProject" and tText contains "Notes"
+   put TestText(TestCall("list_stacks")) into tText
+   TestDiagnostic tText
+   TestAssert "and list_stacks says so", tText contains "mcbTestProject"
+   put TestText(TestCall("ide_context")) into tText
+   TestAssert "ide_context too", tText contains ("working on the stack" && quote & "mcbTestProject" & quote)
+
+   -- Again, and by its path in another tool: no question
+   dispatch "mcbTestSetAnswer" to stack "mcbTestIDE" with false
+   put mcbTestAsked() into tAsked
+   put TestCall("open_stack", "{`path`:`" & tFile & "`}") into tReply
+   TestDiagnostic TestText(tReply)
+   TestAssert "opened twice, it is said to be open", not TestIsError(tReply) and TestText(tReply) contains "was open already" and TestText(tReply) contains "2 cards"
+   put TestCall("open_stack", "{`path`:`mcbTestProject`,`run_handlers`:true}") into tReply
+   TestAssert "nor do its handlers run then", not TestIsError(tReply) and TestText(tReply) contains "none of its handlers ran" and gMcbTestMarks is empty
+   TestTakeAway "mcbTestProject"
+   put TestCall("read_stack", "{`stack`:`" & tFile & "`}") into tReply
+   TestAssert "a file the user said yes to is asked about once", not TestIsError(tReply) and mcbTestAsked() is tAsked
+
+   -- It is in memory now, with no window: its name opens it
+   TestAssert "read_stack opens no window", the mode of stack "mcbTestProject" is 0
+   put TestCall("open_stack", "{`path`:`mcbTestProject`}") into tReply
+   TestDiagnostic TestText(tReply)
+   TestAssert "one in memory opens by its name, with no question", not TestIsError(tReply) and the mode of stack "mcbTestProject" is 1 \
+         and mcbTestAsked() is tAsked and gMcbTestMarks is empty
+
+   -- The user turns to another stack
+   put TestText(TestCall("read_stack")) into tText
+   TestAssert "it is worked on again", tText contains "mcbTestProject"
+   go stack kUserStack
+   put TestText(TestCall("read_stack")) into tText
+   TestAssert "until the user turns to another", tText contains kUserStack and not (tText contains "mcbTestProject")
+   put empty into gMcbTestEditorStack
+   lock messages
+   go stack "mcbTestProject"
+   unlock messages
+   put TestText(TestCall("read_stack")) into tText
+   TestAssert "and then it is the one in front, as before", tText contains "mcbTestProject"
+   TestTakeAway "mcbTestProject"
+   xtaBuildTestOnlyIDEFolders empty
+   TestDeleteFolder tFolder
+end TestOpenStackOpensAFileWithNoneOfItsHandlers
+
+-- With run_handlers the code of the file runs, so the user is asked each
+-- time, in words that say so, and it is refused where run_code is
+on TestOpenStackRunsHandlersAsRunCodeDoes
+   local tReply, tFolder, tFile, tAsked, tMark, tBefore, tText, tPath, tCase
+   TestStart
+   put TestIDEFolders() into tFolder
+   put TestFileWithMarks("mcbTestProject", tFolder & "/Documents") into tFile
+   put "{`path`:`" & tFile & "`,`run_handlers`:true}" into tPath
+   dispatch "mcbTestSetAnswer" to stack "mcbTestIDE" with true
+   put TestCall("open_stack", tPath) into tReply
+   TestDiagnostic TestText(tReply)
+   TestDiagnostic mcbTestAskedDetails()
+   TestAssert "the question says that its handlers run, and shows the path", mcbTestAsked() is ("Claude asks to open and run a stack." & return) \
+         and mcbTestAskedDetails() contains tFile and mcbTestAskedDetails() contains "preOpenStack, openStack, openCard" and mcbTestAskedDetails() contains "can do anything"
+   repeat for each item tMark in "preOpenStack,openStack,preOpenCard,openCard"
+      TestAssert tMark && "ran", tMark is among the words of gMcbTestMarks
+   end repeat
+   TestAssert "and the answer says so", not TestIsError(tReply) and TestText(tReply) contains "let its own handlers (preOpenStack, openStack, openCard) run" \
+         and the mode of stack "mcbTestProject" is 1
+   -- Each time
+   TestTakeAway "mcbTestProject"
+   put empty into gMcbTestMarks
+   put mcbTestAsked() into tAsked
+   dispatch "mcbTestSetAnswer" to stack "mcbTestIDE" with false
+   put TestShownNow() into tBefore
+   put TestCall("open_stack", tPath) into tReply
+   TestDiagnostic TestText(tReply)
+   TestAssert "it is asked about again, and a no opens nothing", TestAskedSince(tAsked) is ("Claude asks to open and run a stack." & return) \
+         and TestIsError(tReply) and TestText(tReply) begins with "Nothing was opened:" and TestShownNow() is tBefore and gMcbTestMarks is empty
+
+   -- One in memory with no window: only its handlers are asked about
+   put TestCall("read_stack", "{`stack`:`" & tFile & "`}") into tReply
+   put mcbTestAskedDetails() into tText
+   put TestCall("open_stack", "{`path`:`mcbTestProject`,`run_handlers`:true}") into tReply
+   put char (the number of chars of tText + 1) to -1 of mcbTestAskedDetails() into tText
+   TestDiagnostic tText
+   TestAssert "one in memory is asked about as such", TestIsError(tReply) and tText contains "is in memory, with no window" and tText contains tFile \
+         and the mode of stack "mcbTestProject" is 0 and gMcbTestMarks is empty
+   TestTakeAway "mcbTestProject"
+
+   -- Read Only, and run_code turned off: refused with no question. Without
+   -- its handlers the stack opens all the same.
+   dispatch "mcbTestSetAnswer" to stack "mcbTestIDE" with true
+   repeat for each item tCase in "Read Only,run_code"
+      if tCase is "Read Only" then
+         mcbSetReadOnly true
+      else
+         mcbSetToolsOff "run_code"
+      end if
+      put mcbTestAsked() into tAsked
+      put TestCall("open_stack", tPath) into tReply
+      TestDiagnostic TestText(tReply)
+      TestAssert tCase & ": refused, with the reason and what works", TestIsError(tReply) and TestText(tReply) contains tCase and TestText(tReply) contains "Without it, open_stack opens the stack"
+      TestAssert tCase & ": nobody is asked, and nothing is opened", mcbTestAsked() is tAsked and TestShownNow() is tBefore and gMcbTestMarks is empty
+      put TestCall("open_stack", "{`path`:`" & tFile & "`}") into tReply
+      TestAssert tCase & ": it opens without them", not TestIsError(tReply) and the mode of stack "mcbTestProject" is 1 and gMcbTestMarks is empty
+      TestTakeAway "mcbTestProject"
+      mcbSetReadOnly false
+      mcbSetToolsOff empty
+   end repeat
+   mcbSetToolsOff "open_stack"
+   put TestCall("open_stack", "{`path`:`" & tFile & "`}") into tReply
+   TestAssert "turned off itself, it opens nothing", TestIsError(tReply) and TestText(tReply) contains "open_stack off" and TestShownNow() is tBefore
+   mcbSetToolsOff empty
+
+   -- Stop Asking covers it, as it covers a run, and the log has it
+   mcbSetUnasked true
+   put mcbTestAsked() into tAsked
+   put TestCall("open_stack", tPath) into tReply
+   TestAssert "with asking off it goes ahead", not TestIsError(tReply) and mcbTestAsked() is tAsked and "openStack" is among the words of gMcbTestMarks
+   put textDecode(url ("binfile:" & mcbUnaskedLogPath()), "UTF-8") into tText
+   TestAssert "and is noted in the log", tText contains "Claude asks to open and run a stack." and tText contains tFile
+   mcbSetUnasked false
+   TestTakeAway "mcbTestProject"
+   xtaBuildTestOnlyIDEFolders empty
+   TestDeleteFolder tFolder
+end TestOpenStackRunsHandlersAsRunCodeDoes
+
+-- What open_stack cannot open is told in words. Where it is known before
+-- the file is read, nobody is asked.
+on TestOpenStackSaysWhatItCannotOpen
+   local tReply, tFolder, tFile, tAsked, tBefore, tStack, tPath, tCase, tExpect
+   TestStart
+   put TestIDEFolders() into tFolder
+   put TestUserStack() into tStack
+   create folder (tFolder & "/Documents/other")
+   put TestStackFileNotInMemory(kUserStack & "2", tFolder & "/Documents/other") into tFile
+   put "not a stack" into url ("file:" & tFolder & "/Documents/notes.txt")
+   put numToByte(0) & numToByte(0) & numToByte(8) & numToByte(0) & "STAK" & "xxxxxxxxxxxxxxxx" into url ("binfile:" & tFolder & "/Documents/Old Stack")
+   get TestStackFileNotInMemory("mcbTestPalette", tFolder & "/Toolset/palettes")
+   dispatch "mcbTestSetAnswer" to stack "mcbTestIDE" with true
+   put TestShownNow() into tBefore
+
+   put mcbTestAsked() into tAsked
+   repeat for each item tCase in "none,file,folder,IDE,name"
+      switch tCase
+         case "none"
+            put "{}" into tPath
+            put "Give the full path of a stack file" into tExpect
+            break
+         case "file"
+            put "{`path`:`" & tFolder & "/Documents/nowhere.livecode`}" into tPath
+            put "There is no file" into tExpect
+            break
+         case "folder"
+            put "{`path`:`" & tFolder & "/Documents`}" into tPath
+            put "is a folder" into tExpect
+            break
+         case "IDE"
+            put "{`path`:`" & tFolder & "/Toolset/palettes/mcbTestPalette.livecode`}" into tPath
+            put "one of the IDE's" into tExpect
+            break
+         case "name"
+            put "{`path`:`No Such Stack`}" into tPath
+            put "There is no stack named" into tExpect
+      end switch
+      put TestCall("open_stack", tPath) into tReply
+      TestDiagnostic tCase & ":" && TestText(tReply)
+      TestAssert tCase & ": refused, with the reason", TestIsError(tReply) and TestText(tReply) begins with "Nothing was opened:" and TestText(tReply) contains tExpect
+      TestAssert tCase & ": with no question, and nothing changed", mcbTestAsked() is tAsked and TestShownNow() is tBefore
+   end repeat
+   -- (a call that names the stack as the other tools do, which the MCP
+   -- server reads as path, is not asked about for nothing)
+   put TestCall("open_stack", "{`stack`:`" & tFile & "`}") into tReply
+   TestAssert "a call without a path asks nothing", TestIsError(tReply) and TestText(tReply) contains "Give the full path" and mcbTestAsked() is tAsked
+
+   put TestCall("open_stack", "{`path`:`" & tFolder & "/Documents/Old Stack`}") into tReply
+   TestDiagnostic TestText(tReply)
+   TestAssert "a HyperCard stack is for import_hypercard", TestIsError(tReply) and TestText(tReply) contains "HyperCard" and TestText(tReply) contains "import_hypercard" \
+         and TestShownNow() is tBefore
+   put TestCall("open_stack", "{`path`:`" & tFolder & "/Documents/notes.txt`}") into tReply
+   TestDiagnostic TestText(tReply)
+   TestAssert "a file that is no stack", TestIsError(tReply) and TestText(tReply) begins with "Nothing was opened:" and TestShownNow() is tBefore
+   -- A stack of that name is in memory already, from another file
+   save tStack as (tFolder & "/Documents/" & kUserStack & ".livecode")
+   lock messages
+   put the long id of stack kUserStack into tStack
+   set the name of tStack to (kUserStack & "2")
+   unlock messages
+   put TestShownNow() into tBefore
+   put TestCall("open_stack", "{`path`:`" & tFile & "`}") into tReply
+   TestDiagnostic TestText(tReply)
+   TestAssert "a name that is taken in memory", TestIsError(tReply) and TestText(tReply) contains (kUserStack & "2") and TestShownNow() is tBefore
+   TestAssert "the user's stack is as it was", there is a button "Go" of card 1 of stack (kUserStack & "2")
+   TestTakeAway kUserStack & "2"
+   xtaBuildTestOnlyIDEFolders empty
+   TestDeleteFolder tFolder
+end TestOpenStackSaysWhatItCannotOpen
+
+-- The Script Editor's part for close_stack: one window of it, whose
+-- cUnapplied names the objects with changes not applied, and cTyped the one
+-- whose changed script does not compile (which its own list leaves out)
+private command TestStartEditorStandIn
+   local tDefault
+   create invisible stack "revMcbTestEditor"
+   set the script of stack "revMcbTestEditor" to "command revSEGetModifiedObjects" & return & "return the cUnapplied of me" & return & "end revSEGetModifiedObjects"
+   put the short name of the defaultStack into tDefault
+   set the defaultStack to "revMcbTestEditor"
+   create group "Script Tabs"
+   set the script of group "Script Tabs" to "command listTabs" & return & "return the cTyped of the owner of the owner of me" & return & "end listTabs"
+   create group "Editor"
+   set the script of group "Editor" to "command getDirty pObject" & return & "return (pObject is the cTyped of the owner of the owner of me)" & return & "end getDirty"
+   set the defaultStack to tDefault
+   create invisible stack "mcbTestEditors"
+   set the script of stack "mcbTestEditors" to "function revListScriptEditors" & return & \
+         "return the long id of stack" && quote & "revMcbTestEditor" & quote & return & "end revListScriptEditors"
+   set the _ideoverride of stack "revMcbTestEditor" to true
+   set the _ideoverride of stack "mcbTestEditors" to true
+   start using stack "mcbTestEditors"
+end TestStartEditorStandIn
+
+-- close_stack asks before it closes a stack of the user's. One that
+-- open_stack brought in, and that is still just as its file has it, loses
+-- nothing when it closes, so it closes with no question; whatever was
+-- changed in it since, it is the user's.
+on TestCloseStackClosesWhatOpenStackOpened
+   global gMcbTestEdited
+   local tReply, tFolder, tFile, tAsked, tDetails, tCase, tStack, tKept, tCard
+   TestStart
+   TestStartEditorStandIn
+   put TestIDEFolders() into tFolder
+   put TestFileWithMarks("mcbTestProject", tFolder & "/Documents", "mcbTestProjectLibrary") into tFile
+   put url ("binfile:" & tFile) into tKept
+   put "nothing edited" into gMcbTestEdited
+   repeat for each item tCase in "as it was,scrolled away,resized,typed,edited,unapplied,being written,library,a substack as a library,in the back,in the front," & \
+         "changed by Claude,no IDE,its handlers,in memory"
+      dispatch "mcbTestSetAnswer" to stack "mcbTestIDE" with true
+      if tCase is "in memory" then
+         put TestCall("read_stack", "{`stack`:`" & tFile & "`}") into tReply
+      end if
+      put TestCall("open_stack", "{`path`:`" & tFile & "`,`run_handlers`:" & (tCase is "its handlers") & "}") into tReply
+      TestAssert tCase & ": it is open", not TestIsError(tReply) and the mode of stack "mcbTestProject" is 1
+      put the long id of stack "mcbTestProject" into tStack
+      switch tCase
+         case "scrolled away"
+            -- (what the user looks at is no change of the stack)
+            put the long id of card "Other" of tStack into tCard
+            lock messages
+            go tCard
+            set the loc of tStack to "320,330"
+            unlock messages
+            break
+         case "resized"
+            lock messages
+            set the width of tStack to the width of tStack + 40
+            unlock messages
+            break
+         case "typed"
+            put "what the user typed" into field "Notes" of card "Main" of tStack
+            break
+         case "edited"
+            put "mcbTestProject" into gMcbTestEdited
+            break
+         case "unapplied"
+            set the cUnapplied of stack "revMcbTestEditor" to the long id of button "Far" of card "Other" of tStack
+            break
+         case "being written"
+            set the cTyped of stack "revMcbTestEditor" to the long id of button "Far" of card "Other" of tStack
+            break
+         case "library"
+            start using tStack
+            break
+         case "a substack as a library"
+            start using stack "mcbTestProjectLibrary"
+            break
+         case "in the back"
+            insert the script of button "Far" of card "Other" of tStack into back
+            break
+         case "in the front"
+            insert the script of button "Far" of card "Other" of tStack into front
+            break
+         case "changed by Claude"
+            put TestCall("make_changes", "{`changes`:[{`action`:`create`,`kind`:`button`,`name`:`Added`}]}") into tReply
+            TestAssert "a button is made in it", not TestIsError(tReply) and there is a button "Added" of card 1 of tStack
+            break
+         case "no IDE"
+            put empty into gMcbTestEdited
+      end switch
+      dispatch "mcbTestSetAnswer" to stack "mcbTestIDE" with false
+      put mcbTestAsked() into tAsked
+      put the number of chars of mcbTestAskedDetails() into tDetails
+      put empty into gMcbTestMarks
+      put TestCall("close_stack", "{`stack`:`mcbTestProject`}") into tReply
+      TestDiagnostic tCase & ":" && TestText(tReply)
+      if tCase is among the items of "as it was,scrolled away" then
+         TestAssert tCase & ": it closes with no question", not TestIsError(tReply) and mcbTestAsked() is tAsked and "mcbTestProject" is not among the lines of the mainStacks
+         TestAssert tCase & ": and the answer says why, and where its file is", TestText(tReply) contains "which open_stack opened" and TestText(tReply) contains tFile
+         TestAssert tCase & ": none of its handlers ran" && gMcbTestMarks, gMcbTestMarks is empty
+      else
+         TestAssert tCase & ": the user is asked, and a no keeps it", TestIsError(tReply) and TestAskedSince(tAsked) contains "Claude asks to close the stack" \
+               and "mcbTestProject" is among the lines of the mainStacks
+         TestAssert tCase & ": and is told of typing that is lost where there is some", \
+               (char tDetails + 1 to -1 of mcbTestAskedDetails() contains "What you typed into its scripts and have not applied is lost.") is (tCase is among the items of "unapplied,being written")
+      end if
+      switch tCase
+         case "library"
+            stop using tStack
+            break
+         case "a substack as a library"
+            stop using stack "mcbTestProjectLibrary"
+            break
+         case "in the back"
+            remove the script of button "Far" of card "Other" of tStack from back
+            break
+         case "in the front"
+            remove the script of button "Far" of card "Other" of tStack from front
+      end switch
+      put "nothing edited" into gMcbTestEdited
+      set the cUnapplied of stack "revMcbTestEditor" to empty
+      set the cTyped of stack "revMcbTestEditor" to empty
+      TestTakeAway "mcbTestProject"
+      TestAssert tCase & ": its file is as it was", url ("binfile:" & tFile) is tKept
+   end repeat
+   -- With asking off, what is typed there is still asked about, as other
+   -- changes not saved are (the IDE does not count it as one)
+   mcbSetUnasked true
+   put TestCall("open_stack", "{`path`:`" & tFile & "`}") into tReply
+   put the long id of stack "mcbTestProject" into tStack
+   put "what the user typed" into field "Notes" of card "Main" of tStack
+   set the cTyped of stack "revMcbTestEditor" to the long id of button "Far" of card "Other" of tStack
+   dispatch "mcbTestSetAnswer" to stack "mcbTestIDE" with false
+   put the number of chars of mcbTestAskedDetails() into tDetails
+   put TestCall("close_stack", "{`stack`:`mcbTestProject`}") into tReply
+   TestAssert "with asking off, a script that is being written is asked about", TestIsError(tReply) \
+         and char tDetails + 1 to -1 of mcbTestAskedDetails() contains "have not applied is lost" and "mcbTestProject" is among the lines of the mainStacks
+   set the cTyped of stack "revMcbTestEditor" to empty
+   put mcbTestAsked() into tAsked
+   put TestCall("close_stack", "{`stack`:`mcbTestProject`}") into tReply
+   TestAssert "and without one, the stack is closed as any stack of the user's is", not TestIsError(tReply) and mcbTestAsked() is tAsked \
+         and "mcbTestProject" is not among the lines of the mainStacks
+   mcbSetUnasked false
+   put empty into gMcbTestEdited
+   stop using stack "mcbTestEditors"
+   xtaBuildTestOnlyIDEFolders empty
+   TestDeleteFolder tFolder
+end TestCloseStackClosesWhatOpenStackOpened
+
+-- The plugin asks the Script Editor which object's script it shows. The id
+-- of one in a stack whose name has a call in it would make that call: such
+-- an object is taken for none.
+on TestTheScriptEditorsObjectCallsNothing
+   global gMcbTestShown, gMcbTestCalled
+   local tPlugin, tCase, tShown, tGo
+   TestStart
+   get TestUserStack()
+   create button "Shown" in card 1 of stack kUserStack
+   put the long id of button "Shown" of card 1 of stack kUserStack into tGo
+   create invisible stack "revMcbTestEditor"
+   set the script of stack "revMcbTestEditor" to "command revSEGetCurrentObject" & return & "global gMcbTestShown" & return & "return gMcbTestShown" & return & "end revSEGetCurrentObject" & return & \
+         "command revSEGetModifiedObjects" & return & "global gMcbTestShown" & return & "return gMcbTestShown" & return & "end revSEGetModifiedObjects" & return & \
+         "function revSEGetLastSelectedLine" & return & "return 3" & return & "end revSEGetLastSelectedLine"
+   create invisible stack "mcbTestEditors"
+   set the script of stack "mcbTestEditors" to "function revTopMostScriptEditor" & return & "return the long id of stack" && quote & "revMcbTestEditor" & quote & return & "end revTopMostScriptEditor" & return & \
+         "function revIDEStackOfObject pObject" & return & "return the short name of the owner of the owner of pObject" & return & "end revIDEStackOfObject" & return & \
+         "function mcbTestCall" & return & "global gMcbTestCalled" & return & "add 1 to gMcbTestCalled" & return & "return" && quote & kUserStack & quote & return & "end mcbTestCall"
+   start using stack "mcbTestEditors"
+   put TestGetIDERepositoryPath() & "/Extensions/org.openxtalk.plugin.mcpbridge/mcpbridge.livecodescript" into tPlugin
+
+   put 0 into gMcbTestCalled
+   put tGo into gMcbTestShown
+   dispatch function "mcbEditorStack" to stack tPlugin
+   TestAssert "the stack of the script that is shown" && the result, the result is kUserStack
+   dispatch function "mcbEditorContext" to stack tPlugin
+   put the result into tShown
+   TestAssert "and its object, line and state", tShown["object"] is tGo and tShown["line"] is 3 and tShown["unapplied"] is true
+
+   repeat for each line tCase in "button id 1003 of stack `a` of stack the value of `mcbTestCall()`" & return & "stack the value of `mcbTestCall()`"
+      put tCase into gMcbTestShown
+      replace "`" with quote in gMcbTestShown
+      dispatch function "mcbEditorStack" to stack tPlugin
+      TestAssert "none for" && tCase, the result is empty
+      dispatch function "mcbEditorContext" to stack tPlugin
+      TestAssert "and no context", the result is empty
+   end repeat
+   TestAssert "nothing was called" && gMcbTestCalled, gMcbTestCalled is 0
+   stop using stack "mcbTestEditors"
+   delete stack "mcbTestEditors"
+   delete stack "revMcbTestEditor"
+end TestTheScriptEditorsObjectCallsNothing
+
+-- What is shown in a question may be somebody else's words: a character
+-- that turns the letters around, or begins a new line without being seen,
+-- is shown as one that is
+on TestAQuestionShowsWhatCannotBeSeen
+   local tReply, tCode, tMark, tTurn
+   TestStart
+   put numToCodepoint(8238) into tTurn
+   put numToCodepoint(65533) into tMark
+   put "put 1 into tOne -- " & tTurn & "abc" & numToCodepoint(8232) & "def" into tCode
+   dispatch "mcbTestSetAnswer" to stack "mcbTestIDE" with false
+   put TestCall("run_code", "{`code`:`" & tCode & "`}") into tReply
+   TestDiagnostic mcbTestAskedDetails()
+   TestAssert "the user is asked", TestIsError(tReply) and mcbTestAsked() is not empty
+   TestAssert "and sees where they are", mcbTestAskedDetails() contains ("-- " & tMark & "abc" & tMark & "def")
+   TestAssert "none of them is left", not (mcbTestAskedDetails() contains tTurn) and not (mcbTestAskedDetails() contains numToCodepoint(8232))
+end TestAQuestionShowsWhatCannotBeSeen
+
+-- show_in_ide shows the user a stack, a card and controls with no question
+-- and none of the stack's handlers run, also with Read Only on. A wrong id
+-- moves nothing, and it opens no file.
+on TestShowInIDEShowsAndAsksNothing
+   local tReply, tFolder, tFile, tOther, tStack, tCard, tFar, tGo, tNotes, tBefore, tCase, tInput, tExpect, tText
+   TestStart
+   put TestIDEFolders() into tFolder
+   put TestFileWithMarks("mcbTestProject", tFolder & "/Documents") into tFile
+   put TestFileWithMarks("mcbTestClosed", tFolder & "/Documents") into tOther
+   xtaBuildAllowStackFile tFile
+   put TestCall("open_stack", "{`path`:`" & tFile & "`}") into tReply
+   put the long id of stack "mcbTestProject" into tStack
+   put the long id of card "Other" of tStack into tCard
+   put the short id of button "Far" of tCard into tFar
+   put the short id of button "Go" of card "Main" of tStack into tGo
+   put the short id of field "Notes" of card "Main" of tStack into tNotes
+   dispatch "mcbTestSetAnswer" to stack "mcbTestIDE" with false
+
+   put TestCall("show_in_ide", "{`stack`:`mcbTestProject`,`card`:" & the short id of tCard & "}") into tReply
+   TestDiagnostic TestText(tReply)
+   TestAssert "the card is shown", not TestIsError(tReply) and the short name of this card of tStack is "Other"
+   TestAssert "with none of its handlers run, and the answer says so" && gMcbTestMarks, gMcbTestMarks is empty and TestText(tReply) contains "with messages locked"
+
+   -- The ids as a list of numbers, a list of text, and one text; the stack
+   -- the user works on when none is named
+   mcbSetReadOnly true
+   repeat for each item tCase in "numbers,texts,one text"
+      select empty
+      switch tCase
+         case "numbers"
+            put "{`select`:[" & tGo & "," & tNotes & "]}" into tInput
+            break
+         case "texts"
+            put "{`select`:[`" & tGo & "`,`" & tNotes & "`]}" into tInput
+            break
+         default
+            put "{`select`:`" & tGo & ", " & tNotes & "`}" into tInput
+      end switch
+      put TestCall("show_in_ide", tInput) into tReply
+      TestDiagnostic tCase & ":" && TestText(tReply)
+      put the selectedObjects into tText
+      TestAssert "ids as" && tCase & ", with Read Only on: they are selected, on their card", not TestIsError(tReply) and the number of lines of tText is 2 \
+            and the short name of this card of tStack is "Main"
+   end repeat
+   mcbSetReadOnly false
+   TestAssert "none of its handlers ran for that either" && gMcbTestMarks, gMcbTestMarks is empty
+
+   -- What is wrong moves nothing, though the rest of the call is right
+   put TestShownNow() into tBefore
+   repeat for each item tCase in "card 0,no such card,not an id,nothing,two cards,line,not in memory,no such stack"
+      switch tCase
+         case "card 0"
+            put "{`card`:0,`select`:[" & tGo & "]}" into tInput
+            put "a whole number from 1" into tExpect
+            break
+         case "no such card"
+            put "{`card`:999999}" into tInput
+            put "999999" into tExpect
+            break
+         case "not an id"
+            put "{`card`:" & the short id of tCard & ",`select`:[`Far`]}" into tInput
+            put "a whole number from 1" into tExpect
+            break
+         case "nothing"
+            put "{`card`:" & the short id of tCard & ",`select`:[" & tFar & ",null]}" into tInput
+            put "a whole number from 1" into tExpect
+            break
+         case "two cards"
+            put "{`select`:[" & tFar & "," & tGo & "]}" into tInput
+            put "is on" into tExpect
+            break
+         case "line"
+            put "{`card`:" & the short id of tCard & ",`line`:2}" into tInput
+            put "script_of" into tExpect
+            break
+         case "not in memory"
+            put "{`stack`:`" & tOther & "`}" into tInput
+            put "open_stack" into tExpect
+            break
+         case "no such stack"
+            put "{`stack`:`No Such Stack`}" into tInput
+            put "There is no stack named" into tExpect
+      end switch
+      put TestCall("show_in_ide", tInput) into tReply
+      TestDiagnostic tCase & ":" && TestText(tReply)
+      TestAssert tCase & ": refused, with the reason", TestIsError(tReply) and TestText(tReply) begins with "Nothing was shown:" and TestText(tReply) contains tExpect
+      TestAssert tCase & ": and nothing moved", TestShownNow() is tBefore
+   end repeat
+   TestAssert "nobody was asked anything", mcbTestAsked() is empty
+   TestTakeAway "mcbTestProject"
+   xtaBuildTestOnlyIDEFolders empty
+   TestDeleteFolder tFolder
+end TestShowInIDEShowsAndAsksNothing
+
+--------------------------------------------------------------------------------
+-- Names that do not read back (the core's xtaIsPlainId)
+
+global gMcbTestCalled
+
+-- In the main stack pStack (a long id), a substack for each line of
+-- pNames, with a button "In It" whose script holds "oddWord"
+private command TestAddSubstacks pStack, pNames
+   local tName, tMain
+   put the short name of pStack into tMain
+   repeat for each line tName in pNames
+      create invisible stack "mcbTestSub"
+      create button "In It" in card 1 of stack "mcbTestSub"
+      set the script of button "In It" of card 1 of stack "mcbTestSub" to "on mouseUp" & return & "   get " & quote & "oddWord" & quote & return & "end mouseUp"
+      set the mainStack of stack "mcbTestSub" to tMain
+      set the name of stack "mcbTestSub" of stack tMain to tName
+   end repeat
+end TestAddSubstacks
+
+-- The engine takes a stack's name in a long id to end at the first
+-- quotation mark and reads on, so a substack can have a name that calls a
+-- function wherever its long id is used. Up to 0.2.10 read_stack,
+-- search_scripts, make_changes and run_code made that call; and a name
+-- that only has quotation marks, or is a number, kept some of them from
+-- doing anything with the stack.
+on TestNoToolRunsWhatASubstacksNameHolds
+   local tStack, tReply, tText, tCalls, tBig, tName, tJson, tCase, tInput, tAsked, tId, tGo, tError
+   TestStart
+   dispatch "mcbTestSetAnswer" to stack "mcbTestIDE" with true
+   create invisible stack "mcbTestCalled"
+   set the script of stack "mcbTestCalled" to "function mcbTestCall" & return & "global gMcbTestCalled" & return & "add 1 to gMcbTestCalled" & return & \
+         "return " & quote & kUserStack & quote & return & "end mcbTestCall"
+   set the _ideoverride of stack "mcbTestCalled" to true
+   start using stack "mcbTestCalled"
+   put "a` of stack the value of `mcbTestCall()" into tCalls
+   replace "`" with quote in tCalls
+   put "The" && quote & "Big" & quote && "One" into tBig
+   put TestUserStack() into tStack
+   put the short id of button "Go" of tStack into tGo
+   TestAddSubstacks tStack, tCalls & return & tBig & return & "2024" & return & "Plain One"
+   put the long id of stack tCalls of tStack into tId
+   put 0 into gMcbTestCalled
+   try
+      get there is a tId
+   catch tError
+   end try
+   TestAssert "(its long id does make the call)", gMcbTestCalled > 0
+   put 0 into gMcbTestCalled
+
+   repeat for each line tCase in "list_stacks" & return & "ide_context" & return & \
+         "read_stack {}" & return & "read_stack {`details`:true}" & return & "read_stack {`stack`:`Plain One`,`details`:true}" & return & \
+         "read_script {}" & return & "search_scripts {`text`:`oddWord`}" & return & "search_scripts {`stack`:`" & kUserStack & "`,`text`:`oddWord`}" & return & \
+         "make_changes {`changes`:[{`action`:`create`,`kind`:`button`,`name`:`Added`}]}" & return & \
+         "edit_script {`id`:" & tGo & ",`handler`:`mouseUp`,`code`:`on mouseUp\n   beep\nend mouseUp`}" & return & \
+         "run_code {`where`:`stack`,`code`:`set the cRan of this stack to 1`}" & return & \
+         "run_code {`code`:`get the cRan of stack \`" & kUserStack & "\``}" & return & \
+         "list_changes" & return & "look_at_card {}" & return & "debug_state" & return & "undo_changes" & return & "undo_changes"
+      put word 1 of tCase into tName
+      put word 2 to -1 of tCase into tInput
+      put TestCall(tName, tInput) into tReply
+      put TestText(tReply) into tText
+      TestDiagnostic tCase & ":" && tText
+      TestAssert tCase & ": does its work", not TestIsError(tReply)
+      TestAssert tCase & ": and calls nothing", gMcbTestCalled is 0
+      put 0 into gMcbTestCalled
+      switch tName
+         case "list_stacks"
+            TestAssert "the ones not reached are named, with the reason", tText contains ("(Not reached by these tools:" && quote & tCalls & quote & "," && \
+                  quote & tBig & quote & "," && quote & "2024" & quote & ". A substack's name must not be a number")
+            break
+         case "read_stack"
+            if tInput is "{}" then
+               TestAssert "the outline has the others, and names those", tText contains ("Substack" && quote & "Plain One" & quote) \
+                     and tText contains "(Not reached by these tools:" and not (tText contains ("Substack" && quote & "2024"))
+            end if
+            break
+         case "search_scripts"
+            TestAssert "the text is found where it can be looked for", tText contains "Found in 1 lines" and tText contains ("of stack" && quote & "Plain One" & quote) \
+                  and tText contains "(Not reached by these tools:"
+            break
+         case "make_changes"
+            TestAssert "the button is there", there is a button "Added" of tStack
+            break
+         case "run_code"
+            TestAssert "the run was one", the cRan of tStack is 1
+            if not (tInput contains "where") then
+               TestAssert "whether the stack was changed is not claimed", tText contains ("(It may have changed nothing in" && quote & kUserStack & quote)
+            end if
+            break
+         case "look_at_card"
+            TestAssert "with a picture", xtaJsonText(xtaJsonMember(tReply, "image")) is not empty
+      end switch
+   end repeat
+
+   -- Named, each is refused with the reason, and nothing is asked
+   put mcbTestAsked() into tAsked
+   repeat for each line tName in tCalls & return & tBig & return & "2024"
+      put tName into tJson
+      replace quote with "\`" in tJson
+      repeat for each line tCase in "read_stack {`stack`:`NAME`}" & return & "read_stack {`stack`:`NAME of " & kUserStack & "`}" & return & \
+            "read_script {`stack`:`NAME`}" & return & "search_scripts {`stack`:`NAME`,`text`:`oddWord`}" & return & \
+            "look_at_card {`stack`:`NAME`}" & return & "make_changes {`stack`:`NAME`,`changes`:[{`action`:`create`,`kind`:`button`}]}" & return & \
+            "run_code {`where`:`stack`,`stack`:`NAME`,`code`:`beep`}" & return & "save_stack {`stack`:`NAME`}" & return & \
+            "close_stack {`stack`:`NAME`}" & return & "show_in_ide {`stack`:`NAME`}" & return & "open_stack {`path`:`NAME`}"
+         put word 2 to -1 of tCase into tInput
+         replace "NAME" with tJson in tInput
+         put TestCall(word 1 of tCase, tInput) into tReply
+         put TestText(tReply) into tText
+         TestDiagnostic tName & "," && tCase & ":" && tText
+         TestAssert "for" && tName & "," && tCase & ": refused with the reason", TestIsError(tReply) and (tText contains "has a quotation mark or a line break in its name" \
+               or tText contains "a number, for the id of a stack" or tText contains "The engine cannot find the stack")
+         TestAssert "for" && tName & "," && tCase & ": and calls nothing", gMcbTestCalled is 0
+         put 0 into gMcbTestCalled
+      end repeat
+   end repeat
+   TestAssert "nobody was asked about any of them", mcbTestAsked() is tAsked
+
+   -- Taken back to before a run, the stack has them all, and closed it is
+   -- closed with them
+   put TestCall("run_code", "{`where`:`stack`,`code`:`delete button \`Go\` of this card`}") into tReply
+   TestAssert "a run took a button away", there is not a button "Go" of tStack
+   put TestCall("undo_changes") into tReply
+   TestDiagnostic TestText(tReply)
+   TestAssert "undone", there is a button "Go" of tStack and the number of lines of the substacks of tStack is 4 and gMcbTestCalled is 0
+   put TestCall("close_stack", "{`stack`:`" & kUserStack & "`}") into tReply
+   TestDiagnostic TestText(tReply)
+   TestAssert "closed", not TestIsError(tReply) and there is not a stack kUserStack and gMcbTestCalled is 0
+end TestNoToolRunsWhatASubstacksNameHolds
+
+-- One such substack in front of the user, or a stack never saved whose own
+-- name is such a one
+on TestAStackInFrontWhoseNameWouldRun
+   local tStack, tReply, tText, tCalls, tTool
+   TestStart
+   dispatch "mcbTestSetAnswer" to stack "mcbTestIDE" with true
+   create invisible stack "mcbTestCalled"
+   set the script of stack "mcbTestCalled" to "function mcbTestCall" & return & "global gMcbTestCalled" & return & "add 1 to gMcbTestCalled" & return & \
+         "return " & quote & kUserStack & quote & return & "end mcbTestCall"
+   set the _ideoverride of stack "mcbTestCalled" to true
+   start using stack "mcbTestCalled"
+   put "a` of stack the value of `mcbTestCall()" into tCalls
+   replace "`" with quote in tCalls
+   put TestUserStack() into tStack
+   TestAddSubstacks tStack, tCalls
+   go stack tCalls of stack kUserStack
+   show stack tCalls of tStack
+   put 0 into gMcbTestCalled
+   put TestCall("read_stack") into tReply
+   TestDiagnostic TestText(tReply)
+   TestAssert "a substack in front: its main stack is worked on", not TestIsError(tReply) and TestText(tReply) begins with ("Stack" && quote & kUserStack & quote)
+   TestAssert "and nothing is called", gMcbTestCalled is 0
+   put TestCall("ide_context") into tReply
+   TestDiagnostic TestText(tReply)
+   TestAssert "ide_context says the same", TestText(tReply) begins with ("The user is working on the stack" && quote & kUserStack & quote) and gMcbTestCalled is 0
+   lock messages
+   delete stack kUserStack
+   unlock messages
+
+   create stack "mcbTestSub"
+   set the name of stack "mcbTestSub" to tCalls
+   go stack tCalls
+   put 0 into gMcbTestCalled
+   repeat for each word tTool in "list_stacks read_stack ide_context"
+      put TestCall(tTool) into tReply
+      put TestText(tReply) into tText
+      TestDiagnostic tTool & ":" && tText
+      TestAssert "a main stack of such a name," && tTool & ": nothing is called", gMcbTestCalled is 0
+      put 0 into gMcbTestCalled
+      if tTool is "list_stacks" then
+         TestAssert "it is listed, with why it is not used", tText contains ("- stack" && quote & tCalls & quote & ", which these tools do not work with")
+      end if
+   end repeat
+   lock messages
+   delete stack tCalls
+   unlock messages
+end TestAStackInFrontWhoseNameWouldRun

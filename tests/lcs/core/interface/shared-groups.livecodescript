@@ -163,6 +163,21 @@ on TestUngroupedGroupGoesToAnotherStack
 	TestAssert "nor when that stack is gone", _Names(3) is empty
 end TestUngroupedGroupGoesToAnotherStack
 
+on TestUngroupedGroupIsNotInACopyOfTheStack
+	_Start
+	_SharedGroup "bg", "1,2,3"
+	ungroup group "bg"
+	clone stack "Shared"
+	set the defaultStack to "Copy of Shared"
+	TestAssertIs "what was in it is on the card", _Names(1), "bg1"
+	TestAssertIs "the other cards do not have it", _Names(2) & _Names(3), empty
+	go card 2 of stack "Copy of Shared"
+	TestAssertIs "nor when they open", _Names(2), empty
+	set the defaultStack to "Shared"
+	delete stack "Copy of Shared"
+	TestAssertIs "the cards of the stack itself still have it", _Names(2) && _Names(3), "bg bg"
+end TestUngroupedGroupIsNotInACopyOfTheStack
+
 // Made the group of one card, it is given to another one all the same
 on TestUngroupedGroupIsMadeNotShared
 	_Start
@@ -461,6 +476,27 @@ on TestGroupWithNothingInItIsEdited
 	end try
 	TestAssert "and the stack can be deleted", tError is empty and there is no stack "Shared"
 end TestGroupWithNothingInItIsEdited
+
+// A card that is pasted comes after the one that the stack is at. While a group is edited, the
+// current one is there for the editing only, and the engine hung when a card came after that
+on TestCardIsPastedWhileAGroupIsEdited
+	-- (The engine keeps nothing on a clipboard on Android)
+	TestSkipIf "platform", "android"
+	_Start
+	_SharedGroup "bg", "1,2"
+	create button "a" in card 2
+	lock the clipboard
+	copy card 2 of stack "Shared"
+	start editing group "bg"
+	paste
+	unlock the clipboard
+	TestAssert "the stack has it", the number of cards is 4
+	TestAssert "after the card that was shown", the number of this card is 2
+	TestAssert "with what is on it", _Names(2) is "bg bg1 a"
+	TestAssert "the others are what they were", _Names(1) is "bg bg1" and _Names(3) is "bg bg1 a" and _Names(4) is empty
+	go card 1
+	TestAssert "and the stack goes to them", the number of this card is 1
+end TestCardIsPastedWhileAGroupIsEdited
 
 on TestEditedGroupDoesNotGoIntoItself
 	local tError, tInner

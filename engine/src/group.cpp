@@ -49,7 +49,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "font.h"
 #include "redraw.h"
-#include "objectstream.h"
 #include "widget.h"
 #include "dispatch.h"
 
@@ -60,68 +59,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dragdrop.h"
 #include "templateobjects.h"
 #include "interface-settings.h"
+#include "scrollmessages.h"
 
 #include "context.h"
 #include "exec.h"
 
-#include "stackfileformat.h"
 
 uint2 MCGroup::labeloffset = 6;
-
-////////////////////////////////////////////////////////////////////////////////
-
-MCPropertyInfo MCGroup::kProperties[] =
-{
-	DEFINE_RW_OBJ_PROPERTY(P_CANT_DELETE, Bool, MCGroup, CantDelete)
-	DEFINE_RW_OBJ_PROPERTY(P_DONT_SEARCH, Bool, MCGroup, DontSearch)
-	DEFINE_RW_OBJ_PROPERTY(P_SHOW_PICT, Bool, MCGroup, ShowPict)
-	DEFINE_RW_OBJ_PART_PROPERTY(P_RADIO_BEHAVIOR, Bool, MCGroup, RadioBehavior)
-	DEFINE_RW_OBJ_PROPERTY(P_TAB_GROUP_BEHAVIOR, Bool, MCGroup, TabGroupBehavior)
-	DEFINE_RW_OBJ_PART_PROPERTY(P_HILITED_BUTTON, Int16, MCGroup, HilitedButton)
-	DEFINE_RW_OBJ_PART_PROPERTY(P_HILITED_BUTTON_ID, Int16, MCGroup, HilitedButtonId)
-	DEFINE_RW_OBJ_PART_PROPERTY(P_HILITED_BUTTON_NAME, String, MCGroup, HilitedButtonName)
-	DEFINE_RW_OBJ_PROPERTY(P_SHOW_NAME, Bool, MCGroup, ShowName)
-	DEFINE_RW_OBJ_PROPERTY(P_LABEL, String, MCGroup, Label)
-	DEFINE_RW_OBJ_PROPERTY(P_UNICODE_LABEL, BinaryString, MCGroup, UnicodeLabel)
-	DEFINE_RW_OBJ_PROPERTY(P_HSCROLL, Int32, MCGroup, HScroll)
-	DEFINE_RW_OBJ_PROPERTY(P_VSCROLL, Int32, MCGroup, VScroll)
-	DEFINE_RW_OBJ_PROPERTY(P_UNBOUNDED_HSCROLL, Bool, MCGroup, UnboundedHScroll)
-	DEFINE_RW_OBJ_PROPERTY(P_UNBOUNDED_VSCROLL, Bool, MCGroup, UnboundedVScroll)
-	DEFINE_RW_OBJ_PROPERTY(P_HSCROLLBAR, Bool, MCGroup, HScrollbar)
-	DEFINE_RW_OBJ_PROPERTY(P_VSCROLLBAR, Bool, MCGroup, VScrollbar)
-	DEFINE_RW_OBJ_PROPERTY(P_SCROLLBAR_WIDTH, Int16, MCGroup, ScrollbarWidth)
-	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_LEFT, Int16, MCGroup, FormattedLeft)
-	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_HEIGHT, Int16, MCGroup, FormattedHeight)
-	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_TOP, Int16, MCGroup, FormattedTop)
-	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_WIDTH, Int16, MCGroup, FormattedWidth)
-	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_RECT, Rectangle, MCGroup, FormattedRect)
-	DEFINE_RW_OBJ_PROPERTY(P_BACKGROUND_BEHAVIOR, Bool, MCGroup, BackgroundBehavior)
-	DEFINE_RW_OBJ_PROPERTY(P_SHARED_BEHAVIOR, Bool, MCGroup, SharedBehavior)
-	DEFINE_RW_OBJ_PROPERTY(P_BOUNDING_RECT, OptionalRectangle, MCGroup, BoundingRect)
-	DEFINE_RW_OBJ_PROPERTY(P_BACK_SIZE, Point, MCGroup, BackSize)
-	DEFINE_RW_OBJ_PROPERTY(P_SELECT_GROUPED_CONTROLS, Bool, MCGroup, SelectGroupedControls)
-    DEFINE_RO_OBJ_LIST_PROPERTY(P_CARD_NAMES, LinesOfString, MCGroup, CardNames)
-    DEFINE_RO_OBJ_LIST_PROPERTY(P_CARD_IDS, LinesOfLooseUInt, MCGroup, CardIds)
-    // MERG-2013-05-01: [[ ChildControlProps ]] Add ability to list both
-    //   immediate and all descendent controls of a group.
-    DEFINE_RO_OBJ_PART_PROPERTY(P_CONTROL_IDS, String, MCGroup, ControlIds)
-	DEFINE_RO_OBJ_PART_PROPERTY(P_CONTROL_NAMES, String, MCGroup, ControlNames)
-    DEFINE_RO_OBJ_PROPERTY(P_CHILD_CONTROL_IDS, String, MCGroup, ChildControlIds)
-	DEFINE_RO_OBJ_PROPERTY(P_CHILD_CONTROL_NAMES, String, MCGroup, ChildControlNames)
-    // MERG-2013-06-02: [[ GrpLckUpdates ]] Handle setting of the lockUpdates property.
-    DEFINE_RW_OBJ_PROPERTY(P_LOCK_UPDATES, Bool, MCGroup, LockUpdates)
-    // MERG-2013-08-12: [[ ClipsToRect ]] If true group clips to the set rect rather than the rect of children
-    DEFINE_RW_OBJ_PROPERTY(P_CLIPS_TO_RECT, Bool, MCGroup, ClipsToRect)
-    // PM-2015-07-02: [[ Bug 13262 ]] Make sure we attach/detach the player when showing/hiding a group that has a player
-};
-
-MCObjectPropertyTable MCGroup::kPropertyTable =
-{
-	&MCControl::kPropertyTable,
-	sizeof(kProperties) / sizeof(kProperties[0]),
-	&kProperties[0],
-	nil,
-};
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -366,6 +310,8 @@ void MCGroup::viewportgeometrychanged(const MCRectangle &p_rect)
 
 void MCGroup::open()
 {
+	MCScrollMessagesWait t_wait;
+
 	MCControl::open();
 	if (controls != NULL)
 	{
@@ -403,7 +349,7 @@ void MCGroup::close()
 {
 	if (!opened)
 		return;
-	MCSellistClosing t_closing;
+	MCSelectedObjectsClosing t_closing;
 	if (controls != NULL)
 	{
 		MCControl *cptr = controls;
@@ -432,8 +378,12 @@ void MCGroup::kfocus()
 			kfocused->kfocus();
 		}
 		else
-			if (!kfocusnext(True))
+		{
+			// (A handler of what this sends may delete the group)
+			MCObjectKeeper t_keeper(this);
+			if (!kfocusnext(True) && !isdeleted())
 				getcard()->kfocusnext(False);
+		}
 	}
 }
 
@@ -452,46 +402,7 @@ Boolean MCGroup::kfocusnext(Boolean top)
 		startptr = controls;
 	else
 		startptr = kfocused;
-	if (startptr != NULL)
-	{
-		MCControl *cptr = startptr;
-		do
-		{
-			if (cptr->kfocusnext(top))
-			{
-				if (kfocused == NULL)
-					oldkfocused = cptr;
-				else
-					if (cptr != kfocused)
-					{
-						MCControl *tptr = kfocused;
-						kfocused = NULL;
-						tptr->kunfocus();
-						if (kfocused == NULL)
-						{
-							kfocused = cptr;
-							kfocused->kfocus();
-
-							// MW-2007-07-05: [[ Bug 2065 ]] - Make sure the group is marked as focused if we have focused a control.
-							state |= CS_KFOCUSED;
-						}
-					}
-				return True;
-			}
-			cptr = cptr->next();
-		}
-		while (cptr != controls);
-	}
-	if (state & CS_KFOCUSED && kfocused != NULL)
-	{
-		MCControl *tptr = kfocused;
-		kfocused = NULL;
-		tptr->kunfocus();
-		if (kfocused != NULL)
-			return True;
-		kfocused = tptr;
-	}
-	return False;
+	return movefocus(startptr, true, top);
 }
 
 Boolean MCGroup::kfocusprev(Boolean bottom)
@@ -506,41 +417,101 @@ Boolean MCGroup::kfocusprev(Boolean bottom)
 		startptr = (controls == NULL ? NULL : controls->prev());
 	else
 		startptr = kfocused;
-	if (startptr != NULL)
+	return movefocus(startptr, false, bottom);
+}
+
+bool MCGroup::holds(const MCControlHandle& p_control) const
+{
+	return p_control.IsValid() && p_control->getparent() == this;
+}
+
+bool MCGroup::losefocus(void)
+{
+	MCControl *t_control = kfocused;
+	kfocused = NULL;
+	t_control->kunfocus();
+	return kfocused == NULL;
+}
+
+MCControl *MCGroup::getfocustarget(MCControl *p_control)
+{
+	while (p_control->gettype() == CT_GROUP)
 	{
-		MCControl *cptr = startptr;
-		do
+		MCGroup *t_group = static_cast<MCGroup *>(p_control);
+		MCControl *t_next = t_group->kfocused != NULL ? t_group->kfocused : t_group->oldkfocused;
+		if (t_next == NULL)
+			break;
+		p_control = t_next;
+	}
+	return p_control;
+}
+
+Boolean MCGroup::givefocus(const MCControlHandle& p_control, bool p_forward)
+{
+	// (A handler may ungroup the group. The control is on the card itself then)
+	MCControlHandle t_target(getfocustarget(p_control));
+	if (holds(p_control))
+	{
+		if (kfocused == NULL)
 		{
-			if (cptr->kfocusprev(bottom))
-			{
-				if (kfocused == NULL)
-					oldkfocused = cptr;
-				else
-					if (cptr != kfocused)
-					{
-						MCControl *tptr = kfocused;
-						kfocused = NULL;
-						tptr->kunfocus();
-						if (kfocused == NULL)
-						{
-							kfocused = cptr;
-							kfocused->kfocus();
-						}
-					}
-				return True;
-			}
-			cptr = cptr->prev();
+			oldkfocused = p_control;
+			return True;
 		}
-		while (cptr != controls->prev());
+		if (p_control.IsBoundTo(kfocused) || !losefocus())
+			return True;
+		// (The parent of a shared group is the stack when it is not on the card any more)
+		if (holds(p_control) && parent->gettype() != CT_STACK)
+		{
+			kfocused = p_control;
+			kfocused->kfocus();
+
+			// MW-2007-07-05: [[ Bug 2065 ]] - Make sure the group is marked as focused if we have focused a control.
+			if (p_forward)
+				state |= CS_KFOCUSED;
+			return True;
+		}
+		state &= ~CS_KFOCUSED;
+		return isungrouped() && t_target.IsValid() && t_target->getcard()->followfocus(t_target);
+	}
+
+	// (That was in the messages of a group in this one, which has given it already)
+	if (isungrouped() && t_target.IsValid())
+		t_target->getcard()->followfocus(t_target);
+	return True;
+}
+
+Boolean MCGroup::movefocus(MCControl *p_start, bool p_forward, Boolean p_from_end)
+{
+	MCObjectKeeper t_keeper(this);
+	MCControlHandle t_control(p_start);
+	while (holds(t_control))
+	{
+		// (Only a group that has the keyboard sends something for this question, and it
+		// may be gone then)
+		MCControlHandle t_after(p_forward ? t_control->next() : t_control->prev());
+		bool t_was_last = t_control.IsBoundTo(p_forward ? controls->prev() : controls);
+		bool t_takes = p_forward ? t_control->kfocusnext(p_from_end) : t_control->kfocusprev(p_from_end);
+		if (t_takes && t_control.IsValid())
+			return givefocus(t_control, p_forward);
+		if (holds(t_control))
+		{
+			if (t_control.IsBoundTo(p_forward ? controls->prev() : controls))
+				break;
+			t_control = p_forward ? t_control->next() : t_control->prev();
+		}
+		else
+		{
+			if (t_was_last)
+				break;
+			t_control = t_after;
+		}
 	}
 	if (state & CS_KFOCUSED && kfocused != NULL)
 	{
-		MCControl *tptr = kfocused;
-		kfocused = NULL;
-		tptr->kunfocus();
-		if (kfocused != NULL)
+		MCControlHandle t_left(kfocused);
+		if (!losefocus())
 			return True;
-		kfocused = tptr;
+		kfocused = holds(t_left) ? t_left.Get() : NULL;
 	}
 	return False;
 }
@@ -549,12 +520,12 @@ void MCGroup::kunfocus()
 {
 	if (kfocused != NULL)
 	{
-		MCControl *tkfocused = kfocused;
-		kfocused = NULL;
-		tkfocused->kunfocus();
-		if (kfocused != NULL)
+		// (A handler of what this sends may delete the control, or the group)
+		MCObjectKeeper t_keeper(this);
+		MCControlHandle t_left(kfocused);
+		if (!losefocus())
 			return;
-		oldkfocused = tkfocused;
+		oldkfocused = holds(t_left) ? t_left.Get() : NULL;
 	}
 	else
 		oldkfocused = NULL;
@@ -567,6 +538,8 @@ Boolean MCGroup::kdown(MCStringRef p_string, KeySym key)
 		kfocused = oldkfocused;
 	if (kfocused == NULL)
 		return False;
+	// (A handler of what these send may delete the control, or the group)
+	MCObjectKeeper t_keeper(this);
 	if (flags & F_TAB_GROUP_BEHAVIOR)
 		switch (key)
 		{
@@ -592,24 +565,25 @@ Boolean MCGroup::kdown(MCStringRef p_string, KeySym key)
 			return True;
 		default:
 			newkfocused = kfocused;
-			MCControl *oldfocused = kfocused;
-			if (kfocused->kdown(p_string, key))
+			MCControlHandle oldfocused(kfocused);
+			if (MCKeptControl(kfocused)->kdown(p_string, key))
 			{
-				radio(0, oldfocused);
+				if (holds(oldfocused))
+					radio(0, oldfocused);
 				newkfocused = NULL;
 				return True;
 			}
 			newkfocused = NULL;
 			return False;
 		}
-	return kfocused->kdown(p_string, key);
+	return MCKeptControl(kfocused)->kdown(p_string, key);
 }
 
 Boolean MCGroup::kup(MCStringRef p_string, KeySym key)
 {
 	if (kfocused == NULL)
 		return False;
-	return kfocused->kup(p_string, key);
+	return MCKeptControl(kfocused)->kup(p_string, key);
 }
 
 void MCGroup::mdrag(void)
@@ -626,7 +600,7 @@ void MCGroup::mdrag(void)
 
 	if (mfocused.IsValid())
 	{
-		mfocused -> mdrag();
+		MCKeptControl(mfocused) -> mdrag();
 	}
 	else
 	{
@@ -635,104 +609,135 @@ void MCGroup::mdrag(void)
 	}
 }
 
+// Tells the controls of the group where the pointer is, as MCCard::mfocus_control() does with
+// those of the card. A handler of what this sends may delete the control or the group, or take
+// the control out of the group.
 bool MCGroup::mfocus_control(int2 x, int2 y, bool p_check_selected)
 {
-    if (controls != nil)
+    if (controls == nil)
+        return false;
+    
+    MCObjectKeeper t_keeper(this);
+    MCControlHandle tptr(controls->prev());
+    
+    // One was gone when it had been told
+    bool t_is_gone = false;
+    
+    bool t_from_top;
+    do
     {
-        MCControlHandle tptr(controls->prev());
-        do
+        t_from_top = false;
+        
+        // Check if any group's child is selected and focused
+        if (p_check_selected && tptr -> gettype() == CT_GROUP)
         {
-            // Check if any group's child is selected and focused
-            if (p_check_selected && tptr -> gettype() == CT_GROUP)
+            if (tptr.GetAs<MCGroup>() -> mfocus_control(x, y, true))
             {
-                if (tptr.IsValid() && tptr.GetAs<MCGroup>() -> mfocus_control(x, y, true))
-                {
-                    mfocused = tptr;
-                    return true;
-                }
+                if (!tptr.IsValid())
+                    tptr = nil;
+                mfocused = tptr;
+                return true;
             }
+        }
+        
+        bool t_focused;
+        if (p_check_selected)
+        {
+            // On the first pass (checking selected objects), just check
+            // if the object is selected and the mouse is inside a resize handle.
+            t_focused = tptr -> getstate(CS_SELECTED)
+                        && tptr -> sizehandles(x, y) != 0;
             
-            bool t_focused;
-            if (p_check_selected && tptr.IsValid())
+            // Make sure we still call mfocus as it updates the control's stored
+            // mouse coordinates
+            if (t_focused)
+                MCKeptControl(tptr) -> mfocus(x, y);
+        }
+        else
+        {
+            t_focused = MCKeptControl(tptr) -> mfocus(x, y);
+        }
+        
+        // (When the group is gone, its card looks for another one, if none had the pointer)
+        if (isdeleted())
+            return t_focused;
+        
+        if (t_focused)
+        {
+            // (The pointer is over none when it is gone, until it moves)
+            if (!tptr.IsValid())
+                tptr = nil;
+            Boolean newfocused = tptr != mfocused;
+            
+            if (newfocused && mfocused.IsValid())
             {
-                // On the first pass (checking selected objects), just check
-                // if the object is selected and the mouse is inside a resize handle.
-                t_focused = tptr -> getstate(CS_SELECTED)
-                && tptr -> sizehandles(x, y) != 0;
+                MCControl *oldfocused = mfocused;
+                mfocused = tptr;
+                MCKeptControl(oldfocused)->munfocus();
                 
-                // Make sure we still call mfocus as it updates the control's stored
-                // mouse coordinates
-                if (t_focused)
-                    tptr -> mfocus(x, y);
-                
+                // (A handler of mouseLeave may delete the group)
+                if (isdeleted())
+                    return true;
             }
-            else if (tptr.IsValid())
+            else
+                mfocused = tptr;
+            
+            // The widget event manager handles enter/leave itself
+            if (newfocused && mfocused.IsValid() &&
+                mfocused -> gettype() != CT_GROUP &&
+#ifdef WIDGETS_HANDLE_DND
+                mfocused -> gettype() != CT_WIDGET)
+#else
+                (MCdispatcher -> isdragtarget() ||
+                 mfocused -> gettype() != CT_WIDGET))
+#endif
             {
-                t_focused = tptr -> mfocus(x, y);
+                MCKeptControl(mfocused)->enter();
+                
+                // MW-2007-10-31: mouseMove sent before mouseEnter - make sure we send an mouseMove
+                //   ... and now lets make sure it doesn't crash!
+                //   Here mfocused can be NULL if a control was deleted in mfocused -> enter()
+                if (!isdeleted() && mfocused.IsValid())
+                    MCKeptControl(mfocused)->mfocus(x, y);
+            }
+            return true;
+        }
+        
+        // Unset previously focused object.
+        if (!p_check_selected && tptr.IsValid() && tptr == mfocused)
+        {
+            // Use the group's munfocus method if the group has an mfocused control.
+            if (mfocused -> gettype() != CT_GROUP
+                || mfocused.GetAs<MCGroup>() -> getmfocused() != nil)
+            {
+                MCControl *oldfocused = mfocused;
+                mfocused = nullptr;
+                MCKeptControl(oldfocused)->munfocus();
             }
             else
             {
-                t_focused = false;
+                mfocused.GetAs<MCGroup>() -> clearmfocus();
+                mfocused = nil;
             }
-            
-            if (t_focused)
-            {
-                Boolean newfocused = tptr != mfocused;
-                
-                if (newfocused && mfocused.IsValid())
-                {
-                    MCControl *oldfocused = mfocused;
-                    mfocused = tptr;
-                    oldfocused->munfocus();
-                }
-                else if (tptr.IsValid())
-                    mfocused = tptr;
-                
-                // The widget event manager handles enter/leave itself
-                if (newfocused && mfocused.IsValid() &&
-                    mfocused -> gettype() != CT_GROUP &&
-#ifdef WIDGETS_HANDLE_DND
-                    mfocused -> gettype() != CT_WIDGET)
-#else
-                    (MCdispatcher -> isdragtarget() ||
-                     mfocused -> gettype() != CT_WIDGET))
-#endif
-                {
-                    if (mfocused.IsValid())
-                    {
-                        mfocused->enter();
-                    }
-                        // MW-2007-10-31: mouseMove sent before mouseEnter - make sure we send an mouseMove
-                        //   ... and now lets make sure it doesn't crash!
-                        //   Here mfocused can be NULL if a control was deleted in mfocused -> enter()
-                        if (mfocused.IsValid())
-                            mfocused->mfocus(x, y);
-                }
-                return true;
-            }
-            
-            // Unset previously focused object.
-            if (!p_check_selected && tptr == mfocused)
-            {
-                // Use the group's munfocus method if the group has an mfocused control.
-                if (mfocused.IsValid() && (mfocused -> gettype() != CT_GROUP
-                    || mfocused.GetAs<MCGroup>() -> getmfocused() != nil))
-                {
-                    MCControl *oldfocused = mfocused;
-                    mfocused = nullptr;
-                    oldfocused->munfocus();
-                }
-                else if (mfocused.IsValid())
-                {
-                    mfocused.GetAs<MCGroup>() -> clearmfocus();
-                    mfocused = nil;
-                }
-            }
-
-            tptr = tptr->prev();
         }
-        while (tptr != controls->prev());
+        
+        if (isdeleted() || controls == nil)
+            return false;
+        
+        // The others are told once more when it has left the group, but only once: a handler may
+        // make a new one each time
+        if (!tptr.IsValid() || tptr -> getparent() != this)
+        {
+            if (t_is_gone)
+                return true;
+            t_is_gone = true;
+            t_from_top = true;
+        }
+        
+        tptr = t_from_top ? controls -> prev() : tptr -> prev();
     }
+    while (t_from_top || tptr != controls->prev());
+    
     return false;
 }
 
@@ -756,22 +761,31 @@ Boolean MCGroup::mfocus(int2 x, int2 y)
 			return MCControl::mfocus(x, y);
 	mx = x;
 	my = y;
+
+	// (A handler of what this sends may delete the group)
+	MCObjectKeeper t_keeper(this);
+
 	Tool tool = getstack()->gettool(this);
 	if (tool == T_BROWSE || tool == T_POINTER || tool == T_HELP)
 	{
-		if (mgrabbed && mfocused->mfocus(x, y))
+		if (mgrabbed && mfocused.IsValid() && MCKeptControl(mfocused)->mfocus(x, y))
 			return True;
 		mgrabbed = False;
+		if (isdeleted())
+			return False;
 		if (sbfocus(x, y, hscrollbar, vscrollbar))
 		{
 			if (mfocused.IsValid())
 			{
-				mfocused->munfocus();
+				MCKeptControl(mfocused)->munfocus();
 				mfocused = nullptr;
 			}
 			return True;
 		}
-		if (MCControl::mfocus(x, y))
+		bool t_is_over = MCControl::mfocus(x, y);
+		if (isdeleted())
+			return False;
+		if (t_is_over)
 		{
 			// MW-2008-01-30: [[ Bug 5832 ]] Previously we would have been immediately
 			//   unfocusing the group if there were no controls, this resulted in much
@@ -787,7 +801,7 @@ Boolean MCGroup::mfocus(int2 x, int2 y)
 			{
 				MCControl *oldfocused = mfocused;
 				mfocused = nullptr;
-				oldfocused->munfocus();
+				MCKeptControl(oldfocused)->munfocus();
 			}
 	}
 	else
@@ -797,6 +811,8 @@ Boolean MCGroup::mfocus(int2 x, int2 y)
 
 void MCGroup::munfocus()
 {
+	// (A handler of mouseLeave may delete the group)
+	MCObjectKeeper t_keeper(this);
 	mgrabbed = False;
 	if (mfocused.IsValid())
 	{
@@ -804,7 +820,7 @@ void MCGroup::munfocus()
 		mfocused = nullptr;
 		// IM-2013-08-07: [[ Bug 10671 ]] Release grabbed controls when removing focus
 		state &= ~CS_GRAB;
-		oldfocused->munfocus();
+		MCKeptControl(oldfocused)->munfocus();
 	}
 	else
 	{
@@ -821,6 +837,24 @@ void MCGroup::clearmfocus(void)
 	mgrabbed = False;
 	mfocused = nil;
 	state &= ~(CS_MFOCUSED | CS_HSCROLL | CS_VSCROLL);
+}
+
+void MCGroup::dropmfocus(void)
+{
+	if (mfocused.IsValid() && mfocused->gettype() == CT_GROUP)
+		mfocused.GetAs<MCGroup>()->dropmfocus();
+	clearmfocus();
+}
+
+void MCGroup::holdmfocus(MCControl *p_control)
+{
+	if (!mfocused.IsBoundTo(p_control))
+	{
+		if (mfocused.IsValid() && mfocused->gettype() == CT_GROUP)
+			mfocused.GetAs<MCGroup>()->dropmfocus();
+		mfocused = p_control;
+	}
+	mgrabbed = True;
 }
 
 Boolean MCGroup::mdown(uint2 which)
@@ -851,6 +885,9 @@ Boolean MCGroup::mdown(uint2 which)
     
 	if (!mfocused.IsValid())
 		return False;
+
+	// (A handler of what this sends may delete the group)
+	MCObjectKeeper t_keeper(this);
 	mgrabbed = True;
 	
 	// MW-2012-03-15: [[ Bug 10074 ]] If a control's mdown() handler hides the group
@@ -861,7 +898,7 @@ Boolean MCGroup::mdown(uint2 which)
 	t_handled = false;
 	
 	state |= CS_MFOCUSED;
-	if (!mfocused.IsValid() || !mfocused->mdown(which))
+	if (!mfocused.IsValid() || !MCKeptControl(mfocused)->mdown(which))
 	{
 		mgrabbed = False;
 		state &= ~CS_MFOCUSED;
@@ -887,10 +924,12 @@ Boolean MCGroup::mup(uint2 which, bool p_release)
 		// group's (clearmfocus). The engine crashed here on the nil control,
 		// in LiveCode Community 9.6.3 too (openxtalk.org p=9443, p=9448).
 		// The grab ends and there is no control to hand the release to.
+		// (Nor is there when a handler of mouseMove deletes it)
+		if (mfocused.IsValid())
+			MCKeptControl(mfocused)->mfocus(mx, my);
 		if (!mfocused.IsValid())
 			return True;
-		mfocused->mfocus(mx, my);
-		return mfocused->mup(which, p_release);
+		return MCKeptControl(mfocused)->mup(which, p_release);
 	}
 	if (sbup(which, hscrollbar, vscrollbar))
 		return True;
@@ -911,19 +950,21 @@ Boolean MCGroup::mup(uint2 which, bool p_release)
                 message_with_args(MCM_mouse_up, which);
 		return True;
 	}
+	// (A handler of what this sends may delete the group, or the control)
+	MCObjectKeeper t_keeper(this);
 	state &= ~CS_MFOCUSED;
 	newkfocused = mfocused;
-	MCControl *oldfocused = mfocused;
+	MCControlHandle oldfocused = mfocused;
 	// MH-2007-03-20: [[ Bug 705 ]] Selecting a radio button using pointer tool unhilites other radio buttons in the group with radiobehavior set.
     // PM-2018-09-21: [[ Bug 9711 ]] Ensure right-clicking on a grouped radio button does not change the hilite of the group
 	if (tool != T_POINTER && which == Button1)
 		radio(0, oldfocused);
 	mgrabbed = False;
-	if (!mfocused.IsValid() || mfocused->mup(which, p_release))
+	if (!mfocused.IsValid() || MCKeptControl(mfocused)->mup(which, p_release))
 	{
 		newkfocused = NULL;
 		// MH-2007-03-20: [[ Bug 705 ]] Selecting a radio button using pointer tool unhilites other radio buttons in the group with radiobehavior set.
-		if (tool != T_POINTER)
+		if (tool != T_POINTER && oldfocused.IsValid())
 			radio(0, oldfocused);
 		return True;
 	}
@@ -948,9 +989,11 @@ Boolean MCGroup::doubledown(uint2 which)
 	if (!mfocused.IsValid())
 		return False;
 
+	// (A handler of what this sends may delete the group)
+	MCObjectKeeper t_keeper(this);
 	mgrabbed = True;
 	state |= CS_MFOCUSED;
-	if (!mfocused.IsValid() || !mfocused->doubledown(which))
+	if (!mfocused.IsValid() || !MCKeptControl(mfocused)->doubledown(which))
 	{
 		mgrabbed = False;
 		state &= ~CS_MFOCUSED;
@@ -974,7 +1017,7 @@ Boolean MCGroup::doubleup(uint2 which)
 
 	mgrabbed = False;
 	state &= ~CS_MFOCUSED;
-	if (!mfocused.IsValid() || mfocused -> doubleup(which))
+	if (!mfocused.IsValid() || MCKeptControl(mfocused) -> doubleup(which))
 		return True;
 
 	return False;
@@ -988,6 +1031,8 @@ uint2 MCGroup::gettransient(void) const
 
 void MCGroup::applyrect(const MCRectangle &nrect)
 {
+	MCScrollMessagesWait t_wait;
+
 	bool t_size_changed;
 	t_size_changed = nrect . width != rect . width || nrect . height != rect . height;
 
@@ -1040,6 +1085,11 @@ void MCGroup::applyrect(const MCRectangle &nrect)
 			vscroll(oldy, False);
 			resetscrollbars(False);
 			opened = oldopen;
+
+			// OXT-Beyond: The scroll is kept within its limits there. Where that changes it,
+			// the content has moved in the group too, and what is kept of it does not fit.
+			if (scrollx != oldx || scrolly != oldy)
+				layer_redrawall();
 		}
 	else
 	{
@@ -1087,7 +1137,7 @@ void MCGroup::removereferences()
 
 bool MCGroup::isdeletable(bool p_check_flag)
 {
-    if (!parent || scriptdepth != 0 ||
+    if (!parent || getscriptdepth() != 0 ||
         (p_check_flag && getflag(F_G_CANT_DELETE)))
     {
         MCAutoValueRef t_long_name;
@@ -1117,28 +1167,19 @@ Boolean MCGroup::del(bool p_check_flag)
 	if (!isdeletable(p_check_flag))
 	    return False;
 	
-	// While a group is edited, the stack has its controls. The stack takes the editing
-	// back before the group goes, or one that it is in; a handler of what that sends
-	// may delete the group itself.
+	// (A handler of what this sends may delete the group itself)
 	MCObjectKeeper t_keeper(this);
-	MCStack *t_stack = getstack();
-	for (MCObject *t_edited = t_stack->getediting();
-	     t_edited != nullptr && t_edited->gettype() == CT_GROUP;
-	     t_edited = t_edited->getparent())
-	{
-		if (t_edited != this)
-			continue;
-		t_stack->stopedit();
-		if (isdeleted())
-			return False;
-		break;
-	}
+	getstack()->stopeditof(this);
+	if (isdeleted())
+		return False;
 	
 	return MCControl::del(p_check_flag);
 }
 
 void MCGroup::recompute()
 {
+	MCScrollMessagesWait t_wait;
+
 	if (controls != NULL)
 	{
 		MCControl *cptr = controls;
@@ -1319,7 +1360,7 @@ Boolean MCGroup::count(Chunk_term type, MCObject *stop, uint2 &num)
 {
 	if (type == CT_CARD)
 	{
-		getstack()->setbackground(this);
+		getstack()->setbackground(getid());
 		getstack()->count(CT_CARD, CT_UNDEFINED, stop, num);
 		getstack()->clearbackground();
 		return True;
@@ -1456,6 +1497,8 @@ void MCGroup::compactdata()
 
 void MCGroup::resetfontindex(MCStack *oldstack)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (controls != NULL)
 	{
 		MCControl *cptr = controls;
@@ -1492,7 +1535,11 @@ Exec_stat MCGroup::hscroll(int4 offset, Boolean doredraw)
 	{
 		MCRectangle crect = cptr->getrect();
 		crect.x -= offset;
+		if (opened)
+			cptr->dirtyhandles();
 		cptr->setrect(crect);
+		if (opened)
+			cptr->dirtyhandles();
 		cptr = cptr->next();
 	}
 	while (cptr != controls);
@@ -1503,7 +1550,7 @@ Exec_stat MCGroup::hscroll(int4 offset, Boolean doredraw)
 		layer_scrolled();
 	}
 	if (opened)
-		return message_with_args(MCM_scrollbar_drag, scrollx);
+		return MCScrollMessagesScrolled(this, scrollx);
 	return ES_NORMAL;
 }
 
@@ -1530,7 +1577,11 @@ Exec_stat MCGroup::vscroll(int4 offset, Boolean doredraw)
 	{
 		MCRectangle crect = cptr->getrect();
 		crect.y -= offset;
+		if (opened)
+			cptr->dirtyhandles();
 		cptr->setrect(crect);
+		if (opened)
+			cptr->dirtyhandles();
 		cptr = cptr->next();
 	}
 	while (cptr != controls);
@@ -1541,12 +1592,17 @@ Exec_stat MCGroup::vscroll(int4 offset, Boolean doredraw)
 		layer_scrolled();
 	}
 	if (opened)
-		return message_with_args(MCM_scrollbar_drag, scrolly);
+		return MCScrollMessagesScrolled(this, scrolly);
 	return ES_NORMAL;
 }
 
 void MCGroup::readscrollbars()
 {
+	// OXT-Beyond: a handler of scrollbarDrag can delete the group
+	MCObjectKeeper t_keeper(this);
+
+	MCScrollMessagesWait t_wait;
+
 	real8 pos;
 	if (flags & F_HSCROLLBAR)
 	{
@@ -1895,26 +1951,54 @@ MCGroup *MCGroup::takeungroupedornew(void)
 	return (MCGroup *)s_ungrouped->remove(s_ungrouped);
 }
 
+MCControl *MCGroup::takefirstcontrol(void)
+{
+	if (controls == NULL)
+		return NULL;
+
+	MCControl *t_control = controls->remove(controls);
+	if (t_control == mfocused)
+	{
+		mfocused = nullptr;
+		mgrabbed = False;
+	}
+	if (t_control == newkfocused)
+		newkfocused = NULL;
+	if (t_control == oldkfocused)
+		oldkfocused = NULL;
+	if (t_control == kfocused)
+	{
+		kfocused = NULL;
+		state &= ~CS_KFOCUSED;
+	}
+	return t_control;
+}
+
 void MCGroup::keepasungrouped(void)
 {
 	insertto(s_ungrouped);
 }
 
-bool MCGroup::takefromungrouped(void)
+bool MCGroup::isungrouped(void)
 {
 	MCGroup *t_group = s_ungrouped;
 	if (t_group != NULL)
 		do
 		{
 			if (t_group == this)
-			{
-				remove(s_ungrouped);
 				return true;
-			}
 			t_group = t_group->next();
 		}
 		while (t_group != s_ungrouped);
 	return false;
+}
+
+bool MCGroup::takefromungrouped(void)
+{
+	if (!isungrouped())
+		return false;
+	remove(s_ungrouped);
+	return true;
 }
 
 void MCGroup::rejoinstack(void)
@@ -1925,8 +2009,13 @@ void MCGroup::rejoinstack(void)
 
 MCControl *MCGroup::getcontrols()
 {
-	getcard()->count(CT_LAYER, CT_UNDEFINED, this, number, True); // save number
+	savenumber();
 	return controls;
+}
+
+void MCGroup::savenumber(void)
+{
+	getcard()->count(CT_LAYER, CT_UNDEFINED, this, number, True);
 }
 
 void MCGroup::setcontrols(MCControl *newcontrols)
@@ -1976,6 +2065,8 @@ void MCGroup::appendcontrol(MCControl *newcontrol)
 void MCGroup::removecontrol(MCControl *cptr, Boolean cf)
 {
 	cptr = cptr->remove(controls);
+	// (A handler of selectedObjectChanged may delete the group)
+	MCObjectKeeper t_keeper(this);
 	if (opened)
 	{
 		cptr->close();
@@ -1983,6 +2074,9 @@ void MCGroup::removecontrol(MCControl *cptr, Boolean cf)
 			clearfocus(cptr);
 	}
 	cptr->setparent(getstack());
+
+	// OXT-Beyond: in a container, it was a layer of its own
+	cptr->layer_resetattrs();
 
 	// MW-2011-08-18: [[ Layers ]] Make sure the area where the control used to be is invalidated.
 	if (!computeminrect(False))
@@ -2031,7 +2125,7 @@ void MCGroup::clearfocus(MCControl *cptr)
 
 void MCGroup::radio(uint4 parid, MCControl *focused)
 {
-	if (flags & F_RADIO_BEHAVIOR && focused != NULL)
+	if (flags & F_RADIO_BEHAVIOR && focused != NULL && controls != NULL)
 	{
 		if (focused->gettype() == CT_BUTTON)
 		{
@@ -2134,6 +2228,8 @@ void MCGroup::computecrect()
 
 bool MCGroup::computeminrect(Boolean scrolling)
 {
+	MCScrollMessagesWait t_wait;
+
 	MCRectangle oldrect = rect;
 	MCRectangle oldmin = minrect;
 	if (!(flags & F_BOUNDING_RECT))
@@ -2146,6 +2242,16 @@ bool MCGroup::computeminrect(Boolean scrolling)
 		if (flags & F_SHOW_BORDER)
 			minrect = MCU_reduce_rect(minrect, -borderwidth);
 	}
+
+	// MW-2011-10-03: [[ Layers ]] If the distance between the old content
+	//   origin and new content origin has changed, notify the layer.
+	// OXT-Beyond: Before the content is moved: it then takes its origin with it.
+	if (layer_isscrolling())
+	{
+		if (oldmin . x != minrect . x || oldmin . y != minrect . y)
+			layer_contentoriginchanged(oldmin . x - minrect . x, oldmin . y - minrect . y);
+	}
+
 	// MERG-2013-08-12: [[ ClipsToRect ]] If true group clips to the set rect rather than the rect of children
     if (getflag(F_LOCK_LOCATION) || m_clips_to_rect)
 	{
@@ -2190,14 +2296,6 @@ bool MCGroup::computeminrect(Boolean scrolling)
 		setsbrects();
 	}
 
-	// MW-2011-10-03: [[ Layers ]] If the distance between the old content
-	//   origin and new content origin has changed, notify the layer.
-	if (layer_isscrolling())
-	{
-		if (oldmin . x != minrect . x || oldmin . y != minrect . y)
-			layer_contentoriginchanged(oldmin . x - minrect . x, oldmin . y - minrect . y);
-	}
-
 	if (oldrect.x != rect.x || oldrect.y != rect.y
 	        || oldrect.width != rect.width || oldrect.height != rect.height)
 	{
@@ -2216,23 +2314,6 @@ bool MCGroup::computeminrect(Boolean scrolling)
 			}
 			else
 			{
-				MCRectangle t_outer_rect;
-				MCRectangle t_inner_rect;
-				t_outer_rect = MCU_union_rect(rect, oldrect);
-				t_inner_rect = MCU_intersect_rect(rect, oldrect);
-				
-				// MW-2011-10-04: Make sure we clean out the content of the scrolling group that
-				//   has 'appeared. The 'layer_rectchanged' will cause the card to be updated if
-				//   necessary.
-				if (t_outer_rect . x < t_inner_rect . x)
-					layer_dirtycontentrect(MCU_make_rect(t_outer_rect . x, t_outer_rect . y, t_inner_rect . x - t_outer_rect . x, t_outer_rect . height), false);
-				if (t_outer_rect . x + t_outer_rect . width > t_inner_rect . x + t_inner_rect . width)
-					layer_dirtycontentrect(MCU_make_rect(t_inner_rect . x + t_inner_rect . width, rect . y, (t_outer_rect . x + t_outer_rect . width) - (t_inner_rect . x + t_inner_rect . width), t_outer_rect . height), false);
-				if (t_outer_rect . y < t_inner_rect . y)
-					layer_dirtycontentrect(MCU_make_rect(t_outer_rect . x, t_outer_rect . y, t_outer_rect . width, t_inner_rect . y - t_outer_rect . y), false);
-				if (t_outer_rect . x + t_outer_rect . width > t_inner_rect . x + t_inner_rect . width)
-					layer_dirtycontentrect(MCU_make_rect(t_outer_rect . x, t_inner_rect . y + t_inner_rect . height, t_outer_rect . width, (t_outer_rect . y + t_outer_rect . height) - (t_inner_rect . y + t_inner_rect . height)), false);
-				
 				layer_rectchanged(oldrect, false);
 				t_all = false;
 			}
@@ -2321,6 +2402,22 @@ void MCGroup::drawselection(MCDC *p_context, const MCRectangle& p_dirty)
     }
 }
 
+void MCGroup::dirtyhandles(void)
+{
+	// An object in the group can have handles of its own.
+	MCControl *t_control;
+	t_control = controls;
+	if (t_control != nil)
+		do
+		{
+			t_control -> dirtyhandles();
+			t_control = t_control -> next();
+		}
+		while(t_control != controls);
+
+	MCControl::dirtyhandles();
+}
+
 //-----------------------------------------------------------------------------
 //  Redraw Management
 
@@ -2358,6 +2455,11 @@ void MCGroup::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 		}
 	}
 
+	// OXT-Beyond: Only a scrolling layer is rendered beyond the rect of the group. (All
+	// sprites were: what is outside the group was to be seen where its effects are.)
+	bool t_is_content;
+	t_is_content = p_sprite && layer_isscrolling();
+
 	// MW-2009-06-14: This flag will be set to true if when the group
 	//   renders an opaque background.
 	bool t_is_opaque;
@@ -2389,7 +2491,7 @@ void MCGroup::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 			{
 				setforeground(dc, DI_BACK, False);
 				// IM-2014-04-16: [[ Bug 12044 ]] The sprite background should fill the whole redraw area. 
-				if (!p_sprite)
+				if (!t_is_content)
 					dc->fillrect(rect);
 				else
 					dc->fillrect(p_dirty);
@@ -2405,11 +2507,11 @@ void MCGroup::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 	if (t_is_opaque)
 		t_was_opaque = dc -> changeopaque(t_is_opaque);
 
-	// MW-2011-10-03: If we are rendering in sprite mode, we don't clip further. (Previously
+	// MW-2011-10-03: If we are rendering a scrolling layer, we don't clip further. (Previously
 	//   we would clip to the 'minrect' in this case, but sometimes that isn't in sync with
 	//   what we want to draw).
 	MCRectangle drect;
-	if (!p_sprite)
+	if (!t_is_content)
 		drect = MCU_intersect_rect(dirty, getgrect());
 	else
 		drect = dirty;
@@ -2638,453 +2740,6 @@ void MCGroup::drawbord(MCDC *dc, const MCRectangle &dirty)
 //  Redraw Management
 //-----------------------------------------------------------------------------
 
-///////////////////////////////////////////////////////////////////////////////
-//
-//  SAVING AND LOADING
-//
-
-#define GROUP_EXTRA_CLIPSTORECT (1 << 0UL)
-
-IO_stat MCGroup::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
-{
-	uint32_t t_size, t_flags;
-	t_size = 0;
-	t_flags = 0;
-    
-    // MW-2014-06-20: [[ ClipsToRect ]] ClipsToRect doesn't require any storage
-    //   as if the flag is present its true, otherwise false.
-    if (m_clips_to_rect)
-        t_flags |= GROUP_EXTRA_CLIPSTORECT;
-    
-	IO_stat t_stat;
-	t_stat = p_stream . WriteTag(t_flags, t_size);
-	if (t_stat == IO_NORMAL)
-		t_stat = MCObject::extendedsave(p_stream, p_part, p_version);
-    
-	return t_stat;
-}
-
-IO_stat MCGroup::extendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_remaining)
-{
-	IO_stat t_stat;
-	t_stat = IO_NORMAL;
-
-	if (p_remaining > 0)
-	{
-		uint4 t_flags, t_length, t_header_length;
-		t_stat = checkloadstat(p_stream . ReadTag(t_flags, t_length, t_header_length));
-        
-		if (t_stat == IO_NORMAL)
-			t_stat = checkloadstat(p_stream . Mark());
-        
-        // MW-2014-06-20: [[ ClipsToRect ]] ClipsToRect doesn't require any storage
-        //   as if the flag is present its true, otherwise false.
-		if (t_stat == IO_NORMAL && (t_flags & GROUP_EXTRA_CLIPSTORECT))
-            m_clips_to_rect = true;
-        
-		if (t_stat == IO_NORMAL)
-			t_stat = checkloadstat(p_stream . Skip(t_length));
-        
-		if (t_stat == IO_NORMAL)
-			p_remaining -= t_length + t_header_length;
-	}
-    
-	if (t_stat == IO_NORMAL)
-		t_stat = MCObject::extendedload(p_stream, p_version, p_remaining);
-    
-	return t_stat;
-}
-
-MCPoint MCGroupSaveOffset::s_offset = {0, 0};
-
-MCGroupSaveOffset::MCGroupSaveOffset(void)
-	: m_before(s_offset)
-{
-	s_offset . x = 0;
-	s_offset . y = 0;
-}
-
-MCGroupSaveOffset::MCGroupSaveOffset(int2 p_scroll_x, int2 p_scroll_y)
-	: m_before(s_offset)
-{
-	s_offset . x += p_scroll_x;
-	s_offset . y += p_scroll_y;
-}
-
-MCGroupSaveOffset::~MCGroupSaveOffset(void)
-{
-	s_offset = m_before;
-}
-
-// OXT-Beyond: Before 7.0 the label of a group is a native one or UTF-16.
-//   Nothing marked a group that needs UTF-16, so the letters of its label that
-//   are not native became '?'.
-bool MCGroup::savesasunicode(uint32_t p_version)
-{
-	if (hasunicode() || p_version >= kMCStackFileFormatVersion_7_0)
-		return hasunicode();
-
-	return IO_needs_unicode_legacy(&label, 1);
-}
-
-IO_stat MCGroup::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
-{
-	IO_stat stat;
-	
-	if ((stat = IO_write_uint1(OT_GROUP, stream)) != IO_NORMAL)
-		return stat;
-    
-    // MW-2014-06-20: [[ ClipsToRect ]] If clipsToRect is set, then force extensions so the
-    //   flag can be written.
-    bool t_has_extensions;
-    t_has_extensions = false;
-    if (m_clips_to_rect)
-        t_has_extensions = true;
-
-    if ((stat = MCObject::save(stream, p_part, t_has_extensions || p_force_ext, p_version)) != IO_NORMAL)
-		return stat;
-	
-	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode; otherwise use
-	//   legacy unicode output.
-    if (flags & F_LABEL)
-	{
-		if (p_version < kMCStackFileFormatVersion_7_0)
-		{
-			if ((stat = IO_write_stringref_legacy(label, stream, savesasunicode(p_version))) != IO_NORMAL)
-				return stat;
-		}
-		else
-		{
-			if ((stat = IO_write_stringref_new(label, stream, true)) != IO_NORMAL)
-				return stat;
-		}
-	}
-
-	if (flags & F_MARGINS)
-	{
-		if ((stat = IO_write_int2(leftmargin, stream)) != IO_NORMAL)
-			return stat;
-		if ((stat = IO_write_int2(rightmargin, stream)) != IO_NORMAL)
-			return stat;
-		if ((stat = IO_write_int2(topmargin, stream)) != IO_NORMAL)
-			return stat;
-		if ((stat = IO_write_int2(bottommargin, stream)) != IO_NORMAL)
-			return stat;
-	}
-	
-	// MW-2012-02-22: [[ NoScrollSave ]] Apply the delta required by this group.
-	MCGroupSaveOffset t_offset(scrollx, scrolly);
-	if (flags & F_BOUNDING_RECT)
-	{
-		// MW-2012-02-22: [[ NoScrollSave ]] Adjust the minrect by the group offset.
-		if ((stat = IO_write_int2(minrect.x + MCGroupSaveOffset::Get() . x, stream)) != IO_NORMAL)
-			return stat;
-		if ((stat = IO_write_int2(minrect.y + MCGroupSaveOffset::Get() . y, stream)) != IO_NORMAL)
-			return stat;
-		if ((stat = IO_write_uint2(minrect.width, stream)) != IO_NORMAL)
-			return stat;
-		if ((stat = IO_write_uint2(minrect.height, stream)) != IO_NORMAL)
-			return stat;
-	}
-	if ((stat = savepropsets(stream, p_version)) != IO_NORMAL)
-		return stat;
-	if (vscrollbar != NULL)
-	{
-		if ((stat = vscrollbar->save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
-			return stat;
-	}
-	if (hscrollbar != NULL)
-	{
-		if ((stat = hscrollbar->save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
-			return stat;
-	}
-	if (controls != NULL)
-	{
-		MCControl *cptr = controls;
-		do
-		{
-			if ((stat = cptr->save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
-				return stat;
-			cptr = cptr->next();
-		}
-		while (cptr != controls);
-	}
-	if ((stat = IO_write_uint1(OT_GROUPEND, stream)) != IO_NORMAL)
-		return stat;
-	return IO_NORMAL;
-}
-
-IO_stat MCGroup::load(IO_handle stream, uint32_t version)
-{
-	IO_stat stat;
-	if ((stat = MCObject::load(stream, version)) != IO_NORMAL)
-		return checkloadstat(stat);
-
-	// MW-2011-08-10: [[ Groups ]] Make sure the group has F_GROUP_SHARED set
-	//   if it is a background.
-	if (isbackground())
-		setflag(True, F_GROUP_SHARED);
-	
-	// MW-2012-02-17: [[ IntrinsicUnicode ]] If the unicode tag is set, then we are unicode.
-	if ((m_font_flags & FF_HAS_UNICODE_TAG) != 0)
-		m_font_flags |= FF_HAS_UNICODE;
-	
-	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode; otherwise use
-	//   legacy unicode output.
-	if (flags & F_LABEL)
-	{
-		if (version < kMCStackFileFormatVersion_7_0)
-		{
-			if ((stat = IO_read_stringref_legacy(label, stream, hasunicode())) != IO_NORMAL)
-				return checkloadstat(stat);
-		}
-		else
-		{
-			if ((stat = IO_read_stringref_new(label, stream, true)) != IO_NORMAL)
-				return checkloadstat(stat);
-		}
-	}
-	
-	if (flags & F_MARGINS)
-	{
-		if ((stat = IO_read_int2(&leftmargin, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if ((stat = IO_read_int2(&rightmargin, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if ((stat = IO_read_int2(&topmargin, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if ((stat = IO_read_int2(&bottommargin, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if (leftmargin == defaultmargin
-		        && leftmargin == rightmargin
-		        && leftmargin == topmargin
-		        && leftmargin == bottommargin)
-			flags &= ~F_MARGINS;
-	}
-	if (flags & F_BOUNDING_RECT)
-	{
-		if ((stat = IO_read_int2(&minrect.x, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if ((stat = IO_read_int2(&minrect.y, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if ((stat = IO_read_uint2(&minrect.width, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if ((stat = IO_read_uint2(&minrect.height, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-	}
-	if ((stat = loadpropsets(stream, version)) != IO_NORMAL)
-		return checkloadstat(stat);
-	while (True)
-	{
-		uint1 type;
-		if ((stat = IO_read_uint1(&type, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		switch (type)
-		{
-		case OT_GROUP:
-			{
-				MCGroup *newgroup = new (nothrow) MCGroup;
-				newgroup->setparent(this);
-				if ((stat = newgroup->load(stream, version)) != IO_NORMAL)
-				{
-					delete newgroup;
-					return checkloadstat(stat);
-				}
-				MCControl *newcontrol = newgroup;
-				
-				// MW-2011-08-09: [[ Groups ]] Nested groups are not allowed to be shared.
-				newcontrol -> setflag(False, F_GROUP_SHARED);
-				// MW-2011-08-09: [[ Groups ]] Nested groups are not allowed to be backgrounds.
-				newcontrol -> setflag(True, F_GROUP_ONLY);
-				
-				newcontrol->appendto(controls);
-			}
-			break;
-		case OT_BUTTON:
-			{
-				MCButton *newbutton = new (nothrow) MCButton;
-				newbutton->setparent(this);
-				if ((stat = newbutton->load(stream, version)) != IO_NORMAL)
-				{
-					delete newbutton;
-					return checkloadstat(stat);
-				}
-				MCControl *cptr = (MCControl *)newbutton;
-				cptr->appendto(controls);
-			}
-			break;
-		case OT_FIELD:
-			{
-				MCField *newfield = new (nothrow) MCField;
-				newfield->setparent(this);
-				if ((stat = newfield->load(stream, version)) != IO_NORMAL)
-				{
-					delete newfield;
-					return checkloadstat(stat);
-				}
-				newfield->appendto(controls);
-			}
-			break;
-		case OT_IMAGE:
-			{
-				MCImage *newimage = new (nothrow) MCImage;
-				newimage->setparent(this);
-				if ((stat = newimage->load(stream, version)) != IO_NORMAL)
-				{
-					delete newimage;
-					return checkloadstat(stat);
-				}
-				MCControl *cptr = (MCControl *)newimage;
-				cptr->appendto(controls);
-			}
-			break;
-		case OT_SCROLLBAR:
-			{
-				MCScrollbar *newscrollbar = new (nothrow) MCScrollbar;
-				newscrollbar->setparent(this);
-				if ((stat = newscrollbar->load(stream, version)) != IO_NORMAL)
-				{
-					delete newscrollbar;
-					return checkloadstat(stat);
-				}
-				if (flags & F_VSCROLLBAR && vscrollbar == NULL)
-				{
-					vscrollbar = newscrollbar;
-					vscrollbar->allowmessages(False);
-					scrollbarwidth = vscrollbar->getrect().width;
-					vscrollbar->setflag(flags & F_DISABLED, F_DISABLED);
-				}
-				else if (flags & F_HSCROLLBAR && hscrollbar == NULL)
-				{
-					hscrollbar = newscrollbar;
-					hscrollbar->allowmessages(False);
-					// OXT-Beyond: as MCField::load does. A group with no vertical
-					//   scroll bar had the default width, 20, until its card was
-					//   opened, and gave the bar that when a script set its rect.
-					if (!(flags & F_VSCROLLBAR))
-						scrollbarwidth = hscrollbar->getrect().height;
-					hscrollbar->setflag(flags & F_DISABLED, F_DISABLED);
-				}
-				else
-					newscrollbar->appendto(controls);
-			}
-			break;
-		case OT_GRAPHIC:
-			{
-				MCGraphic *newgraphic = new (nothrow) MCGraphic;
-				newgraphic->setparent(this);
-				if ((stat = newgraphic->load(stream, version)) != IO_NORMAL)
-				{
-					delete newgraphic;
-					return checkloadstat(stat);
-				}
-				newgraphic->appendto(controls);
-			}
-			break;
-		case OT_MCEPS:
-			{
-				MCEPS *neweps = new (nothrow) MCEPS;
-				neweps->setparent(this);
-				if ((stat = neweps->load(stream, version)) != IO_NORMAL)
-				{
-					delete neweps;
-					return checkloadstat(stat);
-				}
-				neweps->appendto(controls);
-			}
-        break;
-        case OT_WIDGET:
-        {
-            MCWidget *neweps = new (nothrow) MCWidget;
-            neweps->setparent(this);
-            if ((stat = neweps->load(stream, version)) != IO_NORMAL)
-            {
-                delete neweps;
-                return checkloadstat(stat);
-            }
-            neweps->appendto(controls);
-        }
-        break;
-		case OT_MAGNIFY:
-			{
-				MCMagnify *newmag = new (nothrow) MCMagnify;
-				newmag->setparent(this);
-				if ((stat = newmag->load(stream, version)) != IO_NORMAL)
-				{
-					delete newmag;
-					return checkloadstat(stat);
-				}
-				newmag->appendto(controls);
-			}
-			break;
-		case OT_COLORS:
-			{
-				MCColors *newcolors = new (nothrow) MCColors;
-				newcolors->setparent(this);
-				if ((stat = newcolors->load(stream, version)) != IO_NORMAL)
-				{
-					delete newcolors;
-					return checkloadstat(stat);
-				}
-				newcolors->appendto(controls);
-			}
-			break;
-		case OT_PLAYER:
-			{
-				MCPlayer *newplayer = new (nothrow) MCPlayer;
-				newplayer->setparent(this);
-				if ((stat = newplayer->load(stream, version)) != IO_NORMAL)
-				{
-					delete newplayer;
-					return checkloadstat(stat);
-				}
-				newplayer->appendto(controls);
-			}
-			break;
-		case OT_GROUPEND:
-			if (version == kMCStackFileFormatVersion_1_0)
-			{
-				computecrect();
-				if (rect.x == minrect.x && rect.y == minrect.y
-				        && rect.width == minrect.width && rect.height == minrect.height)
-					flags &= ~(F_SHOW_BORDER | F_OPAQUE);
-			}
-			return IO_NORMAL;
-		default:
-			MCS_seek_cur(stream, -1);
-			return IO_NORMAL;
-		}
-	}
-	return IO_NORMAL;
-}
-
-// MW-2009-01-28: [[ Inherited parentScripts ]]
-// This method will return 'false' if there is not enough memory to complete
-// the resolution.
-bool MCGroup::resolveparentscript(void)
-{
-	// Resolve the parentScript of the group itself
-	if (!MCObject::resolveparentscript())
-		return false;
-
-	// Now resolve the parentScript of all its children
-	if (controls != NULL)
-	{
-		MCControl *t_control;
-		t_control = controls;
-		do
-		{
-			if (!t_control -> resolveparentscript())
-				return false;
-
-			t_control = t_control -> next();
-		}
-		while(t_control != controls);
-	}
-
-	return true;
-}
-
 MCObject *MCGroup::hittest(int32_t x, int32_t y)
 {
 	if (!(flags & F_VISIBLE || showinvisible())
@@ -3195,6 +2850,7 @@ void MCGroup::relayercontrol_insert(MCControl *p_control, MCControl *p_target)
 {
 	rejoinstack();
 	p_control -> setparent(this);
+	p_control -> layer_resetattrs();
 
 	if (p_target == nil)
 		p_control -> appendto(controls);

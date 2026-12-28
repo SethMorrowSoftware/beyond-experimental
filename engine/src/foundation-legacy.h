@@ -114,7 +114,9 @@ bool MCArrayListKeys(MCArrayRef array, char delimiter, MCStringRef& r_list);
 
 // Returns the size of the array on disk when saved to an objectstream. If
 // 'nested_only' is set, it only includes keys of the array which are arrays.
-uint32_t MCArrayMeasureForStreamLegacy(MCArrayRef array, bool nested_only);
+// OXT-Beyond: false when arrays are in each other so deep that there is no room to go on to
+//   the next.
+bool MCArrayMeasureForStreamLegacy(MCArrayRef array, bool nested_only, uint32_t& r_size);
 // Returns true if the array contains any values which are arrays.
 bool MCArrayIsNestedLegacy(MCArrayRef array);
 // Loads keys from the IO_handle, adding them to the array.
@@ -167,9 +169,6 @@ bool MCCStringSplit(const char *string, char p_separator, char**& r_elements, ui
 bool MCCStringCombine(const char * const *p_elements, uint32_t p_element_count, char p_separator, char*& r_string);
 
 void MCCStringArrayFree(char **cstrings, uint32_t count);
-
-bool MCCStringToNative(const char *string, char*& r_new_string);
-bool MCCStringFromNative(const char *string, char*& r_new_string);
 
 bool MCCStringToUnicode(const char *string, unichar_t*& r_unicode_string);
 bool MCCStringFromUnicode(const unichar_t* unicode_string, char*& r_string);

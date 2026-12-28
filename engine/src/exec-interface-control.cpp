@@ -43,6 +43,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "image.h"
 #include "tilecache.h"
 #include "scrolbar.h"
+#include "scrollmessages.h"
 
 #include "tooltip.h"
 #include "bitmapeffect.h"
@@ -50,7 +51,37 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "exec-interface.h"
 
-//////////
+////////////////////////////////////////////////////////////////////////////////
+
+MCPropertyInfo MCControl::kProperties[] =
+{
+	DEFINE_RW_OBJ_PROPERTY(P_LEFT_MARGIN, Int16, MCControl, LeftMargin)
+	DEFINE_RW_OBJ_PROPERTY(P_RIGHT_MARGIN, Int16, MCControl, RightMargin)
+	DEFINE_RW_OBJ_PROPERTY(P_TOP_MARGIN, Int16, MCControl, TopMargin)
+	DEFINE_RW_OBJ_PROPERTY(P_BOTTOM_MARGIN, Int16, MCControl, BottomMargin)
+    DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_MARGINS, InterfaceMargins, MCControl, Margins)
+	DEFINE_RW_OBJ_PROPERTY(P_TOOL_TIP, String, MCControl, ToolTip)
+	DEFINE_RW_OBJ_PROPERTY(P_UNICODE_TOOL_TIP, BinaryString, MCControl, UnicodeToolTip)
+    DEFINE_RW_OBJ_PROPERTY(P_LAYER_CLIP_RECT, OptionalRectangle, MCControl, LayerClipRect)
+	DEFINE_RW_OBJ_NON_EFFECTIVE_ENUM_PROPERTY(P_LAYER_MODE, InterfaceLayerMode, MCControl, LayerMode)
+	DEFINE_RO_OBJ_EFFECTIVE_ENUM_PROPERTY(P_LAYER_MODE, InterfaceLayerMode, MCControl, LayerMode)
+    
+    DEFINE_RW_OBJ_RECORD_PROPERTY(P_BITMAP_EFFECT_DROP_SHADOW, MCControl, DropShadow)
+    DEFINE_RW_OBJ_RECORD_PROPERTY(P_BITMAP_EFFECT_OUTER_GLOW, MCControl, OuterGlow)
+    DEFINE_RW_OBJ_RECORD_PROPERTY(P_BITMAP_EFFECT_INNER_GLOW, MCControl, InnerGlow)
+    DEFINE_RW_OBJ_RECORD_PROPERTY(P_BITMAP_EFFECT_COLOR_OVERLAY, MCControl, ColorOverlay)
+    DEFINE_RW_OBJ_RECORD_PROPERTY(P_BITMAP_EFFECT_INNER_SHADOW, MCControl, InnerShadow)
+};
+
+MCObjectPropertyTable MCControl::kPropertyTable =
+{
+	&MCObject::kPropertyTable,
+	sizeof(kProperties) / sizeof(kProperties[0]),
+	&kProperties[0],
+	nil,
+};
+
+////////////////////////////////////////////////////////////////////////////////
 
 static void MCInterfaceMarginsParse(MCExecContext& ctxt, MCStringRef p_input, MCInterfaceMargins& r_output)
 {
@@ -152,6 +183,8 @@ void MCControl::DoSetVScroll(MCExecContext& ctxt, int4 ty, integer_t scroll)
 
 void MCControl::DoSetHScrollbar(MCExecContext& ctxt, MCScrollbar*& hsb, uint2& sbw)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (flags & F_HSCROLLBAR)
 	{
 		hsb = new (nothrow) MCScrollbar(*MCTemplatesGetScrollbar());
@@ -176,8 +209,7 @@ void MCControl::DoSetHScrollbar(MCExecContext& ctxt, MCScrollbar*& hsb, uint2& s
 	}
 	else
 	{
-		delete hsb;
-		hsb = NULL;
+		discardscrollbar(hsb);
 		if (opened)
 			setsbrects();
 	}
@@ -188,6 +220,8 @@ void MCControl::DoSetHScrollbar(MCExecContext& ctxt, MCScrollbar*& hsb, uint2& s
 }
 void MCControl::DoSetVScrollbar(MCExecContext& ctxt, MCScrollbar*& vsb, uint2& sbw)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (flags & F_VSCROLLBAR)
 	{
 		vsb = new (nothrow) MCScrollbar(*MCTemplatesGetScrollbar());
@@ -209,8 +243,7 @@ void MCControl::DoSetVScrollbar(MCExecContext& ctxt, MCScrollbar*& vsb, uint2& s
 	}
 	else
 	{
-		delete vsb;
-		vsb = NULL;
+		discardscrollbar(vsb);
 		if (opened)
 			setsbrects();
 	}
@@ -222,6 +255,8 @@ void MCControl::DoSetVScrollbar(MCExecContext& ctxt, MCScrollbar*& vsb, uint2& s
 
 void MCControl::DoSetScrollbarWidth(MCExecContext& ctxt, uint2& sbw, uinteger_t p_width)
 {
+	MCScrollMessagesWait t_wait;
+
 	sbw = p_width;
 	setsbrects();
 }
@@ -280,7 +315,7 @@ void MCControl::SetToolTip(MCExecContext& ctxt, MCStringRef p_tooltip)
 	MCValueAssign(tooltip, p_tooltip);
 	
 	if (focused.IsBoundTo(this))
-		MCtooltip->settip(tooltip);
+		MCTooltipSetText(tooltip);
 }
 
 void MCControl::GetToolTip(MCExecContext& ctxt, MCStringRef& r_tooltip)
@@ -366,7 +401,7 @@ void MCControl::SetLayerClipRect(MCExecContext& ctxt, MCRectangle* p_layer_clip_
         m_layer_has_clip_rect = true;
         
         if (!t_old_has_layer_clip_rect ||
-                MCU_equal_rect(m_layer_clip_rect, t_old_layer_clip_rect))
+                !MCU_equal_rect(m_layer_clip_rect, t_old_layer_clip_rect))
         {
             t_redraw = true;
         }

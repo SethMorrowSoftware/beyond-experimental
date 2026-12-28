@@ -1,0 +1,8 @@
+- Linux: `the playLoudness`, and that of an audioClip, make a clip quieter. They did nothing before, and `the playLoudness` was always 0. It is 100 at the start now, and says how loud the clips of the program are, not the computer (oxt-beyond/beyond-experimental-dev#39)
+- Linux: a sound of 24 bits plays. Nothing was heard of it before (oxt-beyond/beyond-experimental-dev#39)
+- Windows: `the playLoudness` is right while an audioClip plays. It was 0, so a script that kept it and set it again later turned the sound off (oxt-beyond/beyond-experimental-dev#39)
+- An AIFF file of 24 bits plays as it should, and not as noise. Every AIFF sound was imported with the four bytes before it, and without its last four (oxt-beyond/beyond-experimental-dev#39)
+- `import audioClip` and `play` read a WAV file with an odd number of bytes about its author or its program before the sound. That was an error (oxt-beyond/beyond-experimental-dev#39)
+- The sound of a visual effect plays once, also after `play` with `looping`. It went on until something stopped it (oxt-beyond/beyond-experimental-dev#39)
+- An audioClip stays as it is when it is played. On Windows, macOS and Linux its samples were changed in place, so a stack that was saved afterwards had another clip in it, though one that sounded the same (oxt-beyond/beyond-experimental-dev#39)
+- macOS: `playStopped` comes when an audioClip has ended, when `play stop` stops it, and when another one takes its place, as on Windows and Linux. It never came on a Mac (oxt-beyond/beyond-experimental-dev#39)

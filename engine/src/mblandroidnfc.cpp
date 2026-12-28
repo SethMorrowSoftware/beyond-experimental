@@ -14,9 +14,14 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 
 #include "eventqueue.h"
 
@@ -74,7 +79,7 @@ public:
 	
 	void Dispatch(void)
 	{
-		MCdefaultstackptr -> getcurcard() -> message_with_valueref_args(MCM_nfc_tag_received, m_tag);
+		MCDefaultStackGet() -> getcurcard() -> message_with_valueref_args(MCM_nfc_tag_received, m_tag);
 	}
 };
 

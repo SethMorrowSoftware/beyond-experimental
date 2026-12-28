@@ -39,56 +39,24 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //  REFACTORED FROM STACKLST.CPP
 //
 
-void MCStacklist::hidepalettes(Boolean hide)
+void MCOpenStacksShowPalette(MCStack *p_palette, bool p_show)
 {
-	active = !hide;
-	if (stacks == NULL)
-		return;
-	MCStacknode *tptr = stacks;
-	// only hide palettes if a non-palette is open
-	Boolean dohide = False;
-	do
-	{
-		MCStack *sptr = tptr->getstack();
-		if (sptr->getrealmode() < WM_PALETTE)
-		{
-			dohide = True;
-			break;
-		}
-		tptr = tptr->next();
-	}
-	while (tptr != stacks);
-	if (!dohide)
+	// OK-2007-04-19: Bug 4728, When hiding a palette with a windowShape
+	// sptr->getw() can return null, causing crash here. (One that is minimized has none here,
+	// either)
+	if (p_palette -> getw() == NULL)
 		return;
 
-	restart = False;
-	tptr = stacks;
-	do
+	HWND t_window = (HWND)p_palette -> getw() -> handle . window;
+	if (MCInterfaceWindowSettings() . hide_palettes)
 	{
-		MCStack *sptr = tptr->getstack();
-		// (one that is minimized has none here: that ended the app)
-		if (sptr->getrealmode() == WM_PALETTE && sptr->getflag(F_VISIBLE) && sptr->getw() != NULL)
-			if (MCInterfaceWindowSettings() . hide_palettes)
-			{
-				// Show the window non-active (to avoid messing with the focus),
-				// then send a synthetic activate event to force a title-bar redraw
-				ShowWindow((HWND)sptr->getw()->handle.window, hide ? SW_HIDE : SW_SHOWNA);
-				PostMessageA((HWND)sptr->getw()->handle.window, WM_NCACTIVATE, 1, 0);
-				// When closing or opening a window, Win32 delivers messages that can
-				// change stack list, and we need to start over if this happened
-				if (restart)
-				{
-					hidepalettes(hide);
-					return;
-				}
-
-			}
-			else
-				PostMessageA((HWND)sptr->getw()->handle.window, WM_NCACTIVATE, !hide, 0);
-				
-		tptr = tptr->next();
+		// Show the window non-active (to avoid messing with the focus),
+		// then send a synthetic activate event to force a title-bar redraw
+		ShowWindow(t_window, p_show ? SW_SHOWNA : SW_HIDE);
+		PostMessageA(t_window, WM_NCACTIVATE, 1, 0);
 	}
-	while (tptr != stacks);
+	else
+		PostMessageA(t_window, WM_NCACTIVATE, p_show, 0);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -203,53 +171,6 @@ bool create_temporary_dib(HDC p_dc, uint4 p_width, uint4 p_height, HBITMAP& r_bi
 
 	r_bitmap = t_bitmap;
 	return true;
-}
-
-static int CALLBACK RenderEnhMetaFileMask(HDC p_dc, HANDLETABLE *p_handles, const ENHMETARECORD *p_record, int p_handle_count, LPARAM p_data)
-{
-	SetROP2(p_dc, R2_WHITE);
-	PlayEnhMetaFileRecord(p_dc, p_handles, p_record, p_handle_count);
-	return 1;
-}
-
-void Windows_RenderMetaFile(HDC p_color_dc, HDC p_mask_dc, uint1 *p_data, uint4 p_length, const MCRectangle& p_dst_rect)
-{
-	HENHMETAFILE t_metafile;
-	if (memcmp(p_data, "\xD7\xCD\xC6\x9A", 4) == 0)
-	{
-		int2 *t_bounds;
-		t_bounds = (int2 *)&p_data[6];
-
-		METAFILEPICT t_pict;
-		t_pict . hMF = NULL;
-		t_pict . mm = MM_ANISOTROPIC;
-		//t_pict . xExt = (t_bounds[2] - t_bounds[0]) * 1440 / t_bounds[4];
-		//t_pict . yExt = (t_bounds[3] - t_bounds[1]) * 1440 / t_bounds[4];
-		t_pict . xExt = (((t_bounds[2] - t_bounds[0]) * 72 + t_bounds[4] - 1) / t_bounds[4]) * 2540 / 96;
-		t_pict . yExt = (((t_bounds[3] - t_bounds[1]) * 72 + t_bounds[4] - 1) / t_bounds[4]) * 2540 / 96;
-		t_metafile = SetWinMetaFileBits(p_length, p_data + 22, NULL, &t_pict);
-	}
-	else if (memcmp(&p_data[40], "\x20\x45\x4D\x46", 4) == 0)
-		t_metafile = SetEnhMetaFileBits(p_length, p_data);
-
-	if (t_metafile != NULL)
-	{
-		RECT t_dst_rect;
-		t_dst_rect . left = p_dst_rect . x;
-		t_dst_rect . top = p_dst_rect . y;
-		t_dst_rect . right = p_dst_rect . x + p_dst_rect . width;
-		t_dst_rect . bottom = p_dst_rect . y + p_dst_rect . height;
-
-		PlayEnhMetaFile(p_color_dc, t_metafile, &t_dst_rect);
-		if (p_mask_dc != NULL)
-		{
-			SaveDC(p_mask_dc);
-			EnumEnhMetaFile(p_mask_dc, t_metafile, RenderEnhMetaFileMask, NULL, &t_dst_rect);
-			RestoreDC(p_mask_dc, 1);
-		}
-
-		DeleteEnhMetaFile(t_metafile);
-	}
 }
 
 void gdi_do_arc(HDC p_dc, HDC p_mask_dc, bool p_fill, int4 p_left, int4 p_top, int4 p_right, int4 p_bottom, int4 p_start, int4 p_end)

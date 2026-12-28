@@ -22,6 +22,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define	CARD_H
 
 #include "object.h"
+#include "mccontrol.h"
+
+#include <vector>
 
 typedef MCObjectProxy<MCCard>::Handle MCCardHandle;
 
@@ -45,10 +48,25 @@ protected:
 	Boolean mgrabbed;
 	MCCdata *savedata;
 
-	// Takes the focus from the control that has it, and gives it to that of
-	// p_next. False if that can't have it, as a handler of the messages of the
-	// other has deleted it or the card
-	bool movefocus(MCObjptr *p_next);
+	// The keyboard leaves the control that has it. False when a handler of what that
+	// sends has deleted that control, or the card
+	bool losefocus(void);
+
+	// Asks the controls, from p_place on, whether they take the keyboard, and gives it to
+	// the first that does. False if there is nothing left to do then, as a handler of what
+	// this sends has deleted the control that had it, or the card
+	bool findfocus(MCObjptr *p_place, bool p_forward, Boolean p_from_end, Boolean& r_done);
+
+	// The button has come up: tells the control that has the pointer, or the card itself
+	Boolean mup_control(uint2 which, bool p_release);
+
+	// Takes a control's place out of the card. It is gone then, also for what had
+	// the focus there
+	void deleteplace(MCObjptr *p_place);
+
+	// How many places are gone. When it is another number than before a message,
+	// each MCObjptr may be one of them
+	uint32_t m_places_deleted;
 
 	// MW-2011-08-26: [[ TileCache ]] The layer id of the background.
 	uint32_t m_bg_layer_id;
@@ -96,6 +114,8 @@ public:
 	virtual Boolean kup(MCStringRef p_string, KeySym key);
 	virtual Boolean mfocus(int2 x, int2 y);
 	virtual void mfocustake(MCControl *target);
+	// The pointer has hold of the groups that a control is in, and so of the control
+	void holdmfocus(MCControl *p_control);
 	virtual void munfocus();
 	virtual void mdrag(void);
 	virtual Boolean mdown(uint2 which);
@@ -155,10 +175,17 @@ public:
 	IO_stat loadobjects(IO_handle stream, uint32_t version);
 
 	void kfocusset(MCControl *target);
+	// The control was about to get the keyboard, or had just got it, when a handler
+	// ungrouped its group: it has it on the card itself then, unless the handler has given
+	// it to another one. False when no control of the card has it
+	bool followfocus(MCControl *p_control);
 	MCCard *clone(Boolean attach, Boolean controls, MCStack *p_parent = nullptr);
 	void clonedata(MCCard *source);
 	void replacedata(MCStack *source);
 	Exec_stat relayer(MCControl *optr, uint2 newlayer);
+	// Put a control that is on top of the card, as its deletion was undone, back where it
+	// was: in that layer, and in the group that it was in or in none
+	void restorecontrol(MCControl *p_control, uint2 p_layer, uint4 p_group);
 	MCCard *findname(Chunk_term type, MCNameRef);
 	MCCard *findid(Chunk_term type, uint4 inid, Boolean alt);
 	Boolean countme(uint4 groupid, Boolean marked);
@@ -235,7 +262,8 @@ public:
 	}
 	void freedefbutton(MCButton *btn);
 	MCRectangle computecrect();
-	void updateselection(MCControl *cptr, const MCRectangle &oldrect, const MCRectangle &selrect, MCRectangle &drect);
+	void updateselection(const std::vector<MCControlHandle>& p_controls, const MCRectangle &oldrect, const MCRectangle &selrect);
+	void updateselection(MCControl *cptr, const MCRectangle &oldrect, const MCRectangle &selrect);
 
 	int2 getborderwidth(void);
 	void drawcardborder(MCDC *dc, const MCRectangle &dirty);
@@ -260,16 +288,15 @@ public:
 	// MW-2011-08-19: [[ Layers ]] Dirty the given rect of the viewport.
 	void layer_dirtyrect(const MCRectangle& dirty_rect);
 	// MW-2011-08-19: [[ Layers ]] A layer has been added to the card.
-	void layer_added(MCControl *control, MCControl *previous, MCControl *next);
+	void layer_added(MCControl *control);
 	// MW-2011-08-19: [[ Layers ]] A layer has been removed from the card.
-	void layer_removed(MCControl *control, MCControl *previous, MCControl *next);
+	void layer_removed(MCControl *control);
 	// MW-2011-08-19: [[ Layers ]] The viewport displayed in the stack has changed.
 	void layer_setviewport(int32_t x, int32_t y, int32_t width, int32_t height);
 
 	// MW-2011-08-26: [[ TileCache ]] Render all layers into the stack's tilecache.
     void render(void);
-    void render_control(MCTileCacheRef p_tiler, MCControl *p_control, const MCRectangle& p_visible_rect, const MCGAffineTransform& p_transform, bool p_parent_is_container);
-    void render_control_reset_ids(MCControl *p_control);
+    void render_control(MCTileCacheRef p_tiler, MCControl *p_control, const MCRectangle& p_visible_rect, const MCGAffineTransform& p_transform);
 
 	// IM-2013-09-13: [[ RefactorGraphics ]] add tilecache_ prefix to render methods to make their purpose clearer
 	// MW-2011-09-23: [[ TileCache ]] Render the card's bg layer.
@@ -382,12 +409,6 @@ public:
     virtual void SetBorderWidth(MCExecContext& ctxt, uinteger_t width);
     virtual void Set3D(MCExecContext& ctxt, bool setting);
 };
-
-////////////////////////////////////////////////////////////////////////////////
-
-// navigate controls by layer
-MCControl *MCControlPreviousByLayer(MCControl *p_control);
-MCControl *MCControlNextByLayer(MCControl *p_control);
 
 ////////////////////////////////////////////////////////////////////////////////
 

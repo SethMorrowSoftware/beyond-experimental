@@ -366,6 +366,17 @@ class Files(unittest.TestCase):
         self.assertEqual(test.engine_env()['DYLD_INSERT_LIBRARIES'], '/built/mac_insert')
         self.assertNotIn('DYLD_INSERT_LIBRARIES', test.env)
         self.assertEqual((test.other_command(), words(test)), (['the other program'], []))
+        self.assertEqual(test.engine_command()[0], 'an engine')
+
+    def test_an_engine_on_its_own(self):
+        with mock.patch('mac_exchange_check.build_peer', return_value='/built/mac_insert'):
+            with_it, _ = ic.make_test('mac', 'an engine', 'the other program')
+            alone, _ = ic.make_test('mac', 'an engine', 'the other program', alone=True)
+        for test in (with_it, alone):
+            self.addCleanup(shutil.rmtree, test.work)
+        self.assertEqual(alone.engine_command()[:3], ['the other program', 'alone', with_it.engine_command()[0]])
+        self.assertEqual(alone.engine_command()[4:], with_it.engine_command()[2:])
+        self.assertIn('strcmp(argv[1], "alone") == 0', read(os.path.join(CI, PEERS['mac'])))
 
     def test_the_script_has_what_the_scenarios_call(self):
         script = read(ic.SCRIPT)
@@ -373,6 +384,19 @@ class Files(unittest.TestCase):
             for _, _, actions in ic.scenarios(platform):
                 for handler in re.findall(r'inputCheck\w+', ' '.join(actions)):
                     self.assertRegex(script, r'(?m)^on %s\b' % handler)
+
+    def test_the_script_looks_until_nothing_changes(self):
+        """However slowly it all comes: each change that it says moves the end on"""
+        script = re.search(r'(?ms)^on inputCheckLook$.*?^end inputCheckLook$', read(ic.SCRIPT)).group(0)
+        ends = re.findall(r'(?m)^( *)put the milliseconds \+ (\d+) into tEnd$', script)
+        self.assertEqual([len(indent) for indent, _ in ends], [3, 9])
+        self.assertIn('inputCheckSay tNow', script[:script.rindex('into tEnd')].split('if tNow is tBefore')[1])
+        for platform in PLATFORMS:
+            actions, = [a for name, _, a in ic.scenarios(platform) if 'send "inputCheckLook"' in ' '.join(a)]
+            waits = [int(a.split()[1]) for a in actions if a.startswith('wait')]
+            for _, milliseconds in ends:
+                self.assertGreater(int(milliseconds), 5 * max(waits[:-1]))
+                self.assertGreaterEqual(waits[-1], int(milliseconds))
 
     def test_run_in_the_builds(self):
         for name, times in (('build-linux.yml', 1), ('linux-gtk3.yml', 1), ('build-macos.yml', 1),

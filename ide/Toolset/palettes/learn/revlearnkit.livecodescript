@@ -798,6 +798,53 @@ function lkInput pName, pRect, pText, pSize, pGroup
    return tObj
 end lkInput
 
+-- Where the words of a search box go, in its box pBox: to the right of its
+-- magnifying glass, and in the middle from top to bottom. (A field's line
+-- begins higher than its margins say (MCField, TEXT_Y_OFFSET), so in a rect
+-- that is in the middle of the box the words were five points too high.)
+function lkSearchLine pBox
+   local tMiddle
+   put (item 2 of pBox + item 4 of pBox) div 2 into tMiddle
+   return lkR(item 1 of pBox + 38, tMiddle - 4, item 3 of pBox - 30, tMiddle + 14)
+end lkSearchLine
+
+-- The pill of a notice at the foot of a window, for a word on what just
+-- happened (acToast, leToast, and xTalk Chat's xtcwToast): the sidebar's
+-- dark colour. A code panel has that colour too, and the dark page is all
+-- but the same, and on both a notice could not be told from what is behind
+-- it: it has an edge, and in the dark appearance it is lighter.
+function lkToastBox pName, pGroup
+   local tObj
+   put lkBox(pName, lkR(0, 0, 400, 40), lkColor("side"), 20, pGroup) into tObj
+   if lkDark() then
+      set the backgroundColor of tObj to lkColor("side2")
+   end if
+   lkBorder tObj, lkMix(lkColor("sideLine"), "255,255,255", 0.2)
+   lkShadow tObj, 18, 6, 40
+   return tObj
+end lkToastBox
+
+-- The rect of the field with such a notice's words, in its pill, pWidth
+-- wide and 40 high: beside its picture, and in the middle from top to
+-- bottom (lkSearchLine says why the numbers are not the middle's)
+function lkToastLine pLeft, pTop, pWidth
+   return lkR(pLeft + 42, pTop + 16 - kTextInset, pLeft + pWidth - 10, pTop + 34)
+end lkToastLine
+
+-- The top of a window pHeight points high that opens in the middle of the
+-- screen, pUp points above it: at the least 31 points, a title bar, below
+-- the top of what the screen leaves for windows. That begins below a Mac's
+-- menu bar, behind which the title bar of a high window was on a screen of
+-- 768 points. (pScreen and pWorking are for the tests: the screen's rect
+-- and its working rect, when they are not those of this computer's.)
+function lkMiddleTop pHeight, pUp, pScreen, pWorking
+   if pScreen is empty then
+      put the screenRect into pScreen
+      put the working screenRect into pWorking
+   end if
+   return max(item 2 of pWorking + 31, (item 2 of pScreen + item 4 of pScreen) div 2 - pUp - pHeight div 2)
+end lkMiddleTop
+
 -- The colour of the text selected in the field pObj: pRGB. On Linux and
 -- Windows the engine draws a field's selected text in the field's
 -- background colour (engine/src/block.cpp, setcolorforselectedtext); a
@@ -1651,7 +1698,10 @@ end mouseRelease
 --    dark      for the sidebar and the dark panels
 --    chip      a small tinted box, for a line of code
 --    light     white on a coloured panel
-function lkButton pName, pLeft, pTop, pHeight, pLabel, pIcon, pStyle, pAccent, pGroup, pAction, pMinWidth, pPage
+-- It is as wide as its label asks for, and at least pMinWidth. With a
+-- pMaxWidth it is no wider than that, for two buttons side by side in a
+-- side bar: the room at its ends goes first, down to 8 points each.
+function lkButton pName, pLeft, pTop, pHeight, pLabel, pIcon, pStyle, pAccent, pGroup, pAction, pMinWidth, pPage, pMaxWidth
    local tSize, tLabelWidth, tWidth, tIconSize, tGap, tX, tMid, tObj, tLook, tInk, tIconInk, tLabel, tPad, tTop
    put 14 into tSize
    put 16 into tIconSize
@@ -1675,6 +1725,9 @@ function lkButton pName, pLeft, pTop, pHeight, pLabel, pIcon, pStyle, pAccent, p
       put 8 into tGap
    end if
    put max(pMinWidth, tLabelWidth + tIconSize + tGap + 2 * tPad) into tWidth
+   if pMaxWidth is a number then
+      put min(tWidth, max(pMaxWidth, tLabelWidth + tIconSize + tGap + 14)) into tWidth
+   end if
    set the rect of group pName to pLeft, pTop, pLeft + tWidth, pTop + pHeight
    set the rect of graphic (pName & "_bg") to pLeft, pTop, pLeft + tWidth, pTop + pHeight
    put pLeft + (tWidth - tLabelWidth - tIconSize - tGap) div 2 into tX

@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <libscript/script.h>
 
 #include "script-private.h"
@@ -524,6 +528,13 @@ private:
 									 t_handler_instance,
 									 t_handler_def);
 		
+		// (The handler of a widget, or of an extension, that is gone)
+		if (t_handler_instance == nil)
+		{
+			ctxt.Rethrow(MCScriptThrowHandlerIsGoneError());
+			return;
+		}
+		
 		switch(t_handler_def->kind)
 		{
 			case kMCScriptDefinitionKindHandler:
@@ -572,11 +583,23 @@ private:
 		}
 		MCSpan<MCValueRef> t_linear_args(t_linear_args_array.Span());
 		
+		MCTypeInfoRef t_signature;
+		t_signature = MCValueGetTypeInfo(p_handler);
+		
 		for(uindex_t t_arg_index = 0; t_arg_index < p_argument_regs.size(); t_arg_index++)
 		{
-			t_linear_args[t_arg_index] = ctxt.CheckedFetchRegister(p_argument_regs[t_arg_index]);
-			if (t_linear_args[t_arg_index] == nil)
+			// (An out parameter has no value yet)
+			if (t_arg_index < MCHandlerTypeInfoGetParameterCount(t_signature) &&
+				MCHandlerTypeInfoGetParameterMode(t_signature,
+												  t_arg_index) == kMCHandlerTypeFieldModeOut)
+				continue;
+			
+			MCValueRef t_value = ctxt.CheckedFetchRegister(p_argument_regs[t_arg_index]);
+			if (t_value == nil)
 				return;
+			
+			// (The array releases what is in it)
+			t_linear_args[t_arg_index] = MCValueRetain(t_value);
 		}
 		
 		MCAutoValueRef t_result;
@@ -588,9 +611,6 @@ private:
 			ctxt.Rethrow();
 			return;
 		}
-		
-		MCTypeInfoRef t_signature;
-		t_signature = MCValueGetTypeInfo(p_handler);
 		
 		for(uindex_t t_arg_index = 0; t_arg_index < p_argument_regs.size(); t_arg_index++)
 		{

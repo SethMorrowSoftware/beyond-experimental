@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "interface-settings.h"
 #include "field.h"
 #include "stack.h"
@@ -34,6 +35,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "variable.h"
 
 #include "exec.h"
+#include "scriptcontexts.h"
 #include "debug.h"
 
 #include "ans.h"
@@ -471,32 +473,23 @@ void MCDialogExecCustomAnswerDialog(MCExecContext &ctxt, MCNameRef p_stack, MCNa
 	if (t_success)
 		t_stack = ctxt.GetObject()->getstack()->findstackname(p_stack);
 	
-	Boolean t_old_trace = MCtrace;
-	MCtrace = False;
+	MCDebuggerPause t_pause;
 
 	if (t_success && t_stack != nil)
 	{
 		MCStack *t_parent_stack = nil;
 
-		if (MCdefaultstackptr->getopened() || !MCtopstackptr)
-			t_parent_stack = MCdefaultstackptr;
+		if (MCDefaultStackGet()->getopened() || MCTopStackGet() == nil)
+			t_parent_stack = MCDefaultStackGet();
 		else
-			t_parent_stack = MCtopstackptr;
+			t_parent_stack = MCTopStackGet();
         
-        Boolean added = False;
-        if (MCnexecutioncontexts < MAX_CONTEXTS)
-        {
-            MCexecutioncontexts[MCnexecutioncontexts++] = &ctxt;
-            added = True;
-        }
+        MCScriptContextsEntry t_entry(ctxt);
         
 		t_success = ES_NORMAL == t_stack->openrect(t_parent_stack->getrect(), p_sheet ? WM_SHEET : WM_MODAL, p_sheet ? t_parent_stack : nil, WP_DEFAULT, OP_NONE);
-        
-        if (added)
-            MCnexecutioncontexts--;
 	}
 
-	MCtrace = t_old_trace;
+	t_pause.End();
 
 	if (t_success)
 	{
@@ -776,32 +769,23 @@ void MCDialogExecCustomAskDialog(MCExecContext& ctxt, MCNameRef p_stack, MCNameR
 	if (t_success)
 		t_stack = ctxt.GetObject()->getstack()->findstackname(p_stack);
 	
-	Boolean t_old_trace = MCtrace;
-	MCtrace = False;
+	MCDebuggerPause t_pause;
 	
 	if (t_success && t_stack != nil)
 	{
 		MCStack *t_parent_stack = nil;
 		
-		if (MCdefaultstackptr->getopened() || !MCtopstackptr)
-			t_parent_stack = MCdefaultstackptr;
+		if (MCDefaultStackGet()->getopened() || MCTopStackGet() == nil)
+			t_parent_stack = MCDefaultStackGet();
 		else
-			t_parent_stack = MCtopstackptr;
+			t_parent_stack = MCTopStackGet();
 		
-        Boolean added = False;
-        if (MCnexecutioncontexts < MAX_CONTEXTS)
-        {
-            MCexecutioncontexts[MCnexecutioncontexts++] = &ctxt;
-            added = True;
-        }
+        MCScriptContextsEntry t_entry(ctxt);
         
 		t_success = ES_NORMAL == t_stack->openrect(t_parent_stack->getrect(), p_as_sheet ? WM_SHEET : WM_MODAL, p_as_sheet ? t_parent_stack : nil, WP_DEFAULT, OP_NONE);
-        
-        if (added)
-            MCnexecutioncontexts--;
 	}
 	
-	MCtrace = t_old_trace;
+	t_pause.End();
 	
 	if (t_success)
 	{

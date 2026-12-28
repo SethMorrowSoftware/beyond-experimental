@@ -1,0 +1,1 @@
+- A stack whose `destroyStack` is true can be closed and reverted, or closed and then deleted by something else, in one handler: the engine crashed when the handler had ended (oxt-beyond/beyond-experimental-dev#39)

@@ -27,8 +27,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "templateobjects.h"
-#include "debug.h"
 #include "handler.h"
 #include "image.h"
 #include "stack.h"
@@ -422,7 +422,7 @@ void MCPickExecPickPhotoAndResize(MCExecContext& ctxt, intenum_t p_source, uinte
     
     ctxt . SetTheResultToEmpty();
     
-    MCTemplatesGetImage()->setparent((MCObject *)MCdefaultstackptr -> getcurcard());
+    MCTemplatesGetImage()->setparent((MCObject *)MCDefaultStackGet() -> getcurcard());
     MCImage *iptr = (MCImage *)MCTemplatesGetImage()->clone(False, OP_NONE, false);
     MCTemplatesGetImage()->setparent(NULL);
     iptr -> attach(OP_CENTER, false);

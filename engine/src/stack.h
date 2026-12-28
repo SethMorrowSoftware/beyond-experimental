@@ -22,10 +22,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef	STACK_H
 #define	STACK_H
 
-#ifdef _LINUX_DESKTOP
-#include <gdk/gdk.h>
-#endif
-
 #ifndef __MC_OBJECT__
 #include "object.h"
 #endif
@@ -56,7 +52,12 @@ typedef struct
 }
 MCStackfile;
 
-typedef struct _Mnemonic Mnemonic;
+// The letter that is underlined in the name of a button
+struct Mnemonic
+{
+	KeySym key;
+	MCButton *button;
+};
 
 struct MCStackModeData;
 struct MCWindowTraits;
@@ -176,12 +177,16 @@ protected:
     friend class MCHcstak;
     friend class MCHccard;
     friend class MCHcplte;
+    friend class MCStackCardsWalk;
     
 	Window window;
 	MCCursorRef cursor;
 	MCStack *substacks;
 	MCCard *cards;
 	MCCard *curcard;
+	// OXT-Beyond: the card that the stack is at, while curcard is one that it
+	//   only looks at (MCStackCardsWalk); nil when it is at curcard
+	MCCard *m_own_card;
 	MCControl *controls;
 	MCGroup *editing;
 	MCCard *savecard;
@@ -451,6 +456,10 @@ public:
 	// MW-2011-09-10: [[ Redraw ]] Perform a redraw of the window's content to the given surface.
 	// IM-2014-01-24: [[ HiDPI ]] Update region is given in surface coordinates.
 	void view_surface_redrawwindow(MCStackSurface *surface, MCGRegionRef region);
+
+	// The platform's window asks for this: it is view_surface_redrawwindow, but for a
+	// picture of a visual effect (MCStackPaintedBy, stack-surface.h)
+	void view_surface_paint(MCStackSurface *surface, MCGRegionRef region);
 	
 	//////////
 
@@ -752,11 +761,17 @@ public:
 	MCStack *findid(Chunk_term type, uint4 inid, Boolean alt);
 	void setmark();
 	void clearmark();
-	void setbackground(MCControl *bptr);
+	void setbackground(uint4 p_id);
 	void clearbackground();
 	void ungroup(MCGroup *source);
 	void startedit(MCGroup *group);
 	void stopedit();
+	// For what changes, saves or copies the cards: when a handler of the last messages
+	// begins it again, it ends once more, without messages
+	void leaveedit();
+	// Stops it when an object is about to go that it can't do without: the group, one
+	// that it is in, its card, or the card that is shown again afterwards
+	void stopeditof(MCObject *p_object);
 	void updatemenubar();
 	
 	// MW-2011-09-12: [[ MacScroll ]] The 'next' scroll setting (i.e. what it should be with
@@ -904,6 +919,15 @@ public:
 	{
 		return controls;
 	}
+	MCAudioClip *getaudioclips(void) const { return aclips; }
+	MCVideoClip *getvideoclips(void) const { return vclips; }
+	// OXT-Beyond: the card that is open when the stack is, also while the stack
+	//   looks at another one (see m_own_card)
+	MCCard *getowncard(void) const { return m_own_card != nil ? m_own_card : curcard; }
+	// Look at a card as if the stack was at it, without opening it
+	void lookatcard(MCCard *p_card);
+	// Have the stack's own card be the current one again
+	void stoplooking(void);
 	MCCard *getcurcard()
 	{
 		return curcard;
@@ -922,6 +946,8 @@ public:
 		return _menubar;
 	}
 
+	// Whether a card is the one that is there only while a group is edited
+	bool iscardofediting(MCObject *p_card);
 	MCGroup *getediting(void)
 	{
 		return editing;
@@ -1056,8 +1082,6 @@ public:
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
 	MCSysWindowHandle getrealwindow();
 #ifdef _WINDOWS_DESKTOP
-	MCSysWindowHandle getqtwindow(void);
-
 	// MW-2011-09-14: [[ Redraw ]] The 'onpaint()' method is called when a WM_PAINT
 	//   event is called.
 	void onpaint(void);

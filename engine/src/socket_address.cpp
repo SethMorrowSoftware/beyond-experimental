@@ -28,23 +28,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
-#include "mcio.h"
 
+#include "command-host.h"
 #include "object.h"
-#include "stack.h"
-#include "card.h"
-#include "mcerror.h"
-#include "exec.h"
-
-#include "util.h"
-#include "variable.h"
-#include "globals.h"
 #include "osspec.h"
 
 #include "socket.h"
+#include "socket_list.h"
 #include "socket_system.h"
-
-extern bool MCNetworkGetHostFromSocketId(MCStringRef p_socket, MCStringRef& r_host);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -58,6 +49,43 @@ int inet_aton(const char *cp, struct in_addr *inp)
 	return True;
 }
 #endif
+
+// The parts of "host:port|id": where there is none it is empty
+static bool MCNetworkSplitSocketId(MCStringRef p_sock, MCStringRef& r_host, MCStringRef& r_port, MCStringRef& r_id)
+{
+	uindex_t t_len;
+	uindex_t t_port_index, t_id_index;
+	uindex_t t_port_len, t_id_len;
+	t_len = MCStringGetLength(p_sock);
+	if (MCStringFirstIndexOfChar(p_sock, '|', 0, kMCStringOptionCompareExact, t_id_index))
+	{
+		t_id_index += 1;
+		t_id_len = t_len - t_id_index;
+		t_len -= t_id_len + 1;
+	}
+	else
+		t_id_index = t_id_len = 0;
+
+	if (MCStringFirstIndexOfChar(p_sock, ':', 0, kMCStringOptionCompareExact, t_port_index) &&
+		t_port_index < t_len)
+	{
+		t_port_index += 1;
+		t_port_len = t_len - t_port_index;
+		t_len -= t_port_len + 1;
+	}
+	else
+		t_port_index = t_port_len = 0;
+
+	return MCStringCopySubstring(p_sock, MCRangeMake(0, t_len), r_host) &&
+		MCStringCopySubstring(p_sock, MCRangeMake(t_port_index, t_port_len), r_port) &&
+		MCStringCopySubstring(p_sock, MCRangeMake(t_id_index, t_id_len), r_id);
+}
+
+static bool MCNetworkGetHostFromSocketId(MCStringRef p_socket, MCStringRef& r_host)
+{
+	MCAutoStringRef t_port, t_id;
+	return MCNetworkSplitSocketId(p_socket, r_host, &t_port, &t_id);
+}
 
 bool MCS_compare_host_domain(MCStringRef p_host_a, MCStringRef p_host_b)
 {
@@ -126,11 +154,11 @@ bool MCS_aton(MCStringRef p_address, MCStringRef& r_name)
 	}
 	if (t_success)
 	{
-		MCresult->sets("");
+		MCsockets.GetScriptHost()->SetResult("");
 	}
 	else
 	{
-		MCresult->sets("invalid host address");
+		MCsockets.GetScriptHost()->SetResult("invalid host address");
 		r_name = MCValueRetain(kMCEmptyString);
 		t_success = true;
 	}
@@ -202,7 +230,7 @@ bool ntoa_message_callback(void *p_context, bool p_resolved, bool p_final, struc
         {
             MCAutoStringRef t_string;
             /* UNCHECKED */ MCListCopyAsString(t_info->list, &t_string);
-            MCscreen->delaymessage(t_info->target, t_info->message, t_info->name, *t_string);
+            MCsockets.GetScriptHost()->Send(t_info->target, t_info->message, t_info->name, *t_string);
         }
 		free_ntoa_message_callback_info(t_info);
 	}
@@ -258,11 +286,11 @@ bool MCS_ntoa(MCStringRef p_hostname, MCObject *p_target, MCNameRef p_message, M
 	if (!t_success)
 	{
 		/* RESULT - !t_success doesn't necessarily mean an invalid address here */
-		MCresult->sets("invalid host address");
+		MCsockets.GetScriptHost()->SetResult("invalid host address");
 	}
 	else
 	{
-		MCresult->sets("");
+		MCsockets.GetScriptHost()->SetResult("");
 	}
 
 	if (t_success)

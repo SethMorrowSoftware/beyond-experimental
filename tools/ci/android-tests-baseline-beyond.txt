@@ -2,7 +2,8 @@
 # to fail in an Android standalone built with the beyond engine, run on an
 # Android emulator. One "lcs: <test>" per line; "? " before it: fails only
 # sometimes; "- " before it: not run with this engine (it writes past its
-# memory in that test and can go on, and the app then stops in a later one);
+# memory in that test and can go on, and the app then stops in a later one,
+# or it never ends that test, which costs a minute each time);
 # text after " #" is a comment. A test that needs what a standalone cannot
 # have (the IDE, the documentation, the LiveCode Builder compiler) skips
 # there, through the test library's requirements
@@ -11,12 +12,14 @@
 lcs: core/chunks/cut: TestCutVar
 lcs: core/engine/engine: TestEffectiveRectIsUpdatedWhileScreenIsLocked
 ? lcs: core/field/layout-after-edits: TestBaselineOfAllLines  # not drawn as from anew once, at the scale of this screen (2.75); it had passed in the round before
+? lcs: core/field/layout-after-edits: TestBothScrollbars  # not drawn as from anew once, at the scale of this screen (2.75), when all tests ran before it; the same with 9.6.3. Alone it passes
 ? lcs: core/field/layout-after-edits: TestEditsDrawn  # a line with a box beside an edit is not drawn right at the scale of this screen (2.75); the same with 9.6.3
 lcs: core/field/layout-after-edits: TestLinesBesideAnEdit  # a line with a box beside an edit is not drawn right at the scale of this screen (2.75); the same with 9.6.3
 ? lcs: core/field/layout-after-edits: TestMoreEditsDrawn  # a line with a box beside an edit is not drawn right at the scale of this screen (2.75); the same with 9.6.3
 ? lcs: core/field/layout-after-edits: TestOtherEditsDrawn  # a line with a box beside an edit is not drawn right at the scale of this screen (2.75); the same with 9.6.3
 lcs: core/field/layout-after-edits: TestSizeOfTheTextAfterAStyle  # bold letters of this font are as wide as the plain ones there
 ? lcs: core/field/layout-after-edits: TestStillMoreEditsDrawn  # a line with a box beside an edit is not drawn right at the scale of this screen (2.75); the same with 9.6.3
+? lcs: core/field/layout-after-edits: TestThumbAfterAnEdit  # not drawn as from anew once, at the scale of this screen (2.75); it had passed in the round before
 lcs: core/interface/choose-tool: TestChosenToolEndsTheInsertionPoint  # a field keeps its insertion point when a tool is chosen; the same with 9.6.3
 lcs: core/interface/hypercard-import: TestHyperCardImportGame
 lcs: core/interface/hypercard-import: TestHyperCardImportPlayNotes

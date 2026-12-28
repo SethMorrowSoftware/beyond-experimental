@@ -291,6 +291,35 @@ FILES_FROM_PAGES = {
         'other activity of the engine uses) goes to BrowserFiles.onChooserResult; every other code as before',
 }
 
+# compare: the stack is given every size of its window (StackSize): a
+# difference from LiveCode 9.6.3's Classes and from every one built here
+# before it alike
+WINDOW_SIZES = {
+    'code com/runrev/android/Engine.<init>:(Landroid/content/Context;)V':
+        'the engine\'s view makes the note of which size the stack has, in which window (StackSize), with nothing '
+        'in it yet; the rest as before',
+    'code com/runrev/android/Engine.onSizeChanged:(IIII)V':
+        'the stack is given every size of its window (StackSize.changes): a foldable opened or closed, another app '
+        'beside it, a window dragged larger, and a turn that the engine had not asked for, all of which left it as '
+        'it was before, partly out of sight or in a corner of its window. Its first size and those of a turn that '
+        'the engine asked for are found as before, bar in another window than the last, whose space is measured '
+        'anew. What only the keyboard makes of the view is still not given to it: whether it shows, the window\'s '
+        'insets say on Android 11 and newer, and it is measured before that',
+}
+WINDOW_SIZES_PADDING = (
+    'it notes how much of the view the keyboard takes (LiveCodeActivity.keyboardHeight), which the engine\'s view '
+    'adds to the height of a new window while the keyboard shows (Engine.onSizeChanged); the padding is as before')
+WINDOW_SIZES_KEEP_OUT = {
+    'code com/runrev/android/LiveCodeActivity$SystemBarsPadding.onApplyWindowInsets:(Landroid/view/View;'
+    'Landroid/view/WindowInsets;)Landroid/view/WindowInsets;':
+        WINDOW_SIZES_PADDING + '. Where the bars below the keyboard change and the padding does not, which gives '
+        'the engine\'s view no new size, it tells that view so (Engine.barsBelowKeyboardChanged)',
+}
+WINDOW_SIZES_EDGE_TO_EDGE = {
+    'code com/runrev/android/LiveCodeActivity$EdgeToEdge.onApplyWindowInsets:(Landroid/view/View;'
+    'Landroid/view/WindowInsets;)Landroid/view/WindowInsets;': WINDOW_SIZES_PADDING,
+}
+
 # compare: what a build from this repository's sources does differently
 # from a released runtime's Classes, by the released jar's SHA-256, each
 # with the reason. A key is "class X", "member X.name:descriptor" (gone or
@@ -299,6 +328,7 @@ EXPECTED = {
     # oxt-runtimes-1.15's Runtime/Android/Classes (LiveCode Community
     # 9.6.3's, built 2021-07-26), carried in every runtimes asset since
     'c10841215d429fdc084025805c1abfcaef2e2f8086da4af9cf5935f36159dbc0': {
+        **WINDOW_SIZES,
         **FILES_FROM_PAGES,
         # LiveCode's later edits of the same code, which this tree has
         'code com/runrev/android/Engine.updateKeyboardVisible:()V':
@@ -398,6 +428,8 @@ EXPECTED = {
     # (android_java.py build) from commit b970cad06, the first asset with
     # a Java layer of this repository's: what has changed since
     'e28f35a674222e798ed824ab2a22b0c6370dc37e86573a34565af0dbd6050360': {
+        **WINDOW_SIZES,
+        **WINDOW_SIZES_KEEP_OUT,
         **FILES_FROM_PAGES,
         **RELAUNCH_GUARDS,
         **FINISH_DRAWING,
@@ -414,6 +446,8 @@ EXPECTED = {
     # oxt-runtimes-0.2.7-rc.6.19's Runtime/Android/Classes, built here
     # from commit 7f5d3e6c5 (its PROVENANCE.md gives this SHA-256)
     '328a531ae3d1f5845fbaa4174760187f2e7435855a5481541f9f8927880e414d': {
+        **WINDOW_SIZES,
+        **WINDOW_SIZES_KEEP_OUT,
         **FILES_FROM_PAGES,
         **FINISH_DRAWING,
         **EDGE_TO_EDGE,
@@ -432,6 +466,9 @@ EXPECTED = {
     # not have (the function threw there), and LiveCodeActivity's
     # laysOutByInsets
     '21d7e424af1d19470144f84382ba0ec0a2792e49ee513997dfd3f1c1cb306abe': {
+        **WINDOW_SIZES,
+        **WINDOW_SIZES_KEEP_OUT,
+        **WINDOW_SIZES_EDGE_TO_EDGE,
         **FILES_FROM_PAGES,
         **BREAK_WAIT,
         **PERMISSION_EXISTS,
@@ -443,6 +480,9 @@ EXPECTED = {
     # 24c8e5bae (the runtimes asset pinned now): dp.1's code with
     # getDNSServers added, so the same changes since; laysOutByInsets added
     '763a89804b090c24e4916f3fb753e36c2b49e2fa1971d47f01a9e233f0f81e54': {
+        **WINDOW_SIZES,
+        **WINDOW_SIZES_KEEP_OUT,
+        **WINDOW_SIZES_EDGE_TO_EDGE,
         **FILES_FROM_PAGES,
         **BREAK_WAIT,
         **PERMISSION_EXISTS,
@@ -450,12 +490,23 @@ EXPECTED = {
         'code com/runrev/android/LiveCodeActivity.keepOutOfSystemBars:()V': KEYBOARD_BY_INSETS_KEEP_OUT,
         'code com/runrev/android/LiveCodeActivity.drawEdgeToEdge:()V': KEYBOARD_BY_INSETS_DRAW,
     },
-    # oxt-runtimes-0.2.9's Runtime/Android/Classes (the runtimes asset
-    # pinned now): this tree's Java layer before the browser control's
-    # file chooser and downloads, so only those differ
+    # oxt-runtimes-0.2.9's Runtime/Android/Classes, which
+    # oxt-runtimes-0.2.8-experimental.6 carries too: this tree's Java layer before the browser control's
+    # file chooser and downloads, the wait that another thread ends, and the
+    # sizes of the window, so only those differ
     '056eb6c6847ff6116fed65eaeff974fa4fc4f19ad33d717a8b400d6f2e7a6406': {
+        **WINDOW_SIZES,
+        **WINDOW_SIZES_KEEP_OUT,
+        **WINDOW_SIZES_EDGE_TO_EDGE,
         **FILES_FROM_PAGES,
         **BREAK_WAIT,
+    },
+    # oxt-runtimes-0.2.10-experimental.1's Runtime/Android/Classes: this
+    # tree's Java layer before the sizes of the window, so only those differ
+    'c421ea2e7a5db5c730b5132d78a799841820c20c9fab669736689da6369ed908': {
+        **WINDOW_SIZES,
+        **WINDOW_SIZES_KEEP_OUT,
+        **WINDOW_SIZES_EDGE_TO_EDGE,
     },
 }
 

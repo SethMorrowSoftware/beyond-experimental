@@ -184,7 +184,7 @@ class FakeDevice(bp.Device):
     on), and every tap is kept."""
 
     def __init__(self, windows, ui):
-        self.windows, self.xml, self.taps, self.anr_taps = list(windows), ui, [], 0
+        self.windows, self.xml, self.taps, self.anr_taps, self.anr_waits = list(windows), ui, [], 0, {}
 
     def __call__(self, *cmd, timeout=180):
         if cmd[:3] == ('shell', 'dumpsys', 'window'):
@@ -238,6 +238,15 @@ class NotResponding(unittest.TestCase):
         d = FakeDevice([self.ANR % 'com.android.systemui'], '<hierarchy></hierarchy>')
         self.assertEqual(d.clear(), [])
         self.assertEqual(d.taps, [])
+
+    def test_an_app_that_waiting_does_not_help_is_closed(self):
+        ui, other = (self.ANR % package for package in ('com.android.systemui', 'com.android.launcher3'))
+        d = FakeDevice([ui, self.PLAYER], self.DIALOG)
+        d.clear()
+        for windows in ([ui, ui, self.PLAYER], [other, self.PLAYER]):
+            d.windows = windows
+            d.clear()
+        self.assertEqual(d.taps, [(540, 1050), (540, 1050), (540, 950), (540, 1050)])
 
     def test_a_dialog_that_never_goes_ends_the_taps(self):
         d = FakeDevice([self.ANR % 'com.android.systemui'], self.DIALOG)

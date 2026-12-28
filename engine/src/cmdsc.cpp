@@ -63,6 +63,92 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "graphics_util.h"
 
+///////////////////////////////////////////////////////////////////////////////
+
+// The objects that a command is about, a list of chunks: "delete button 1 and field 2"
+
+static void deletetargets(MCChunk **targets)
+{
+	MCChunk *t1ptr = *targets;
+	*targets = NULL;
+	while (t1ptr != NULL)
+	{
+		MCChunk *t2ptr = t1ptr;
+		t1ptr = t1ptr->next;
+		delete t2ptr;
+	}
+}
+
+static Parse_stat gettargets(MCScriptPoint &sp, MCChunk **targets,
+                             Boolean forset)
+{
+	Boolean needchunk = False;
+	MCChunk *pptr = NULL;
+	while (True)
+	{
+		if (sp.skip_token(SP_COMMAND, TT_ELSE, S_UNDEFINED) == PS_NORMAL)
+		{
+			sp.backup();
+			return PS_NORMAL;
+		}
+		Symbol_type type;
+		switch (sp.next(type))
+		{
+		case PS_NORMAL:
+			sp.backup();
+			break;
+		case PS_ERROR:
+			return PS_ERROR;
+		case PS_EOL:
+		case PS_EOF:
+			if (needchunk)
+			{
+				sp.adderror(PE_STATEMENT_BADCHUNK);
+				return PS_ERROR;
+			}
+			return PS_NORMAL;
+		default:
+			sp.backup();
+			return PS_NORMAL;
+		}
+		MCChunk *newptr = new (nothrow) MCChunk(forset);
+		if (newptr->parse(sp, False) != PS_NORMAL)
+		{
+			delete newptr;
+			sp.adderror(PE_STATEMENT_BADCHUNK);
+			return PS_ERROR;
+		}
+		if (pptr == NULL)
+			*targets = pptr = newptr;
+		else
+		{
+			pptr->next = newptr;
+			pptr = pptr->next;
+		}
+		if (sp.skip_token(SP_COMMAND, TT_ELSE, S_UNDEFINED) == PS_NORMAL
+		        || sp.skip_token(SP_FACTOR, TT_TO, PT_TO) == PS_NORMAL)
+		{
+			sp.backup();
+			return PS_NORMAL;
+		}
+		switch (sp.skip_token(SP_FACTOR, TT_BINOP, O_AND))
+		{
+		case PS_NORMAL:
+			break;
+		case PS_EOL:
+		case PS_EOF:
+			return PS_NORMAL;
+		default:
+			sp.adderror(PE_STATEMENT_NOTAND);
+			return PS_ERROR;
+		}
+		needchunk = True;
+	}
+	return PS_NORMAL;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+
 MCClone::~MCClone()
 {
 	delete source;
@@ -80,16 +166,14 @@ Parse_stat MCClone::parse(MCScriptPoint &sp)
 	source = new (nothrow) MCChunk(False);
 	if (source->parse(sp, False) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_CLONE_BADCHUNK, sp);
+		sp.adderror(PE_CLONE_BADCHUNK);
 		return PS_ERROR;
 	}
 	if (sp.skip_token(SP_FACTOR, TT_PREP, PT_AS) == PS_NORMAL)
 	{
 		if (sp.parseexp(False, True, &newname) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_CLONE_BADNAME, sp);
+			sp.adderror(PE_CLONE_BADNAME);
 			return PS_ERROR;
 		}
 	}
@@ -115,7 +199,9 @@ void MCClone::exec_ctxt(MCExecContext& ctxt)
     }
     
     MCAutoStringRef t_new_name;    
-    if (!ctxt . EvalOptionalExprAsNullableStringRef(newname, EE_CLONE_BADNAME, &t_new_name))
+    MCObjectHandle t_there(optr);
+    if (!ctxt . EvalOptionalExprAsNullableStringRef(newname, EE_CLONE_BADNAME, &t_new_name) ||
+        !ctxt . EnsureObjectIsThere(t_there, EE_CLONE_NOTARGET))
         return;
 
 	MCInterfaceExecClone(ctxt, optr, *t_new_name, visible == False);
@@ -133,19 +219,20 @@ Parse_stat MCClipboardCmd::parse(MCScriptPoint& sp)
 {
 	initpoint(sp);
 	MCScriptPoint oldsp(sp);
-	MCerrorlock++;
-	if (gettargets(sp, &targets, False) != PS_NORMAL)
 	{
-		deletetargets(&targets);
-		sp = oldsp;
+		MCErrorsLocked t_locked;
+		if (gettargets(sp, &targets, False) != PS_NORMAL)
+		{
+			deletetargets(&targets);
+			sp = oldsp;
+		}
 	}
-	MCerrorlock--;
 	if (sp.skip_token(SP_FACTOR, TT_TO, PT_TO) == PS_NORMAL)
 	{
 		dest = new (nothrow) MCChunk(False);
 		if (dest->parse(sp, False) != PS_NORMAL)
 		{
-			MCperror->add(PE_COPY_BADDEST, sp);
+			sp.adderror(PE_COPY_BADDEST);
 			return PS_ERROR;
 		}
 	}
@@ -209,6 +296,7 @@ void MCClipboardCmd::exec_ctxt(MCExecContext& ctxt)
             MCChunk *chunkptr = targets;
             MCObjectPtr t_object;
             MCAutoArray<MCObjectPtr> t_objects;
+            std::vector<MCObjectHandle> t_there;
             
             while (chunkptr != NULL)
             {
@@ -224,6 +312,7 @@ void MCClipboardCmd::exec_ctxt(MCExecContext& ctxt)
                     return;
                 }
                 
+                t_there . emplace_back(t_object . object);
                 if (!t_objects . Push(t_object))
                 {
                     ctxt . LegacyThrow(EE_NO_MEMORY);
@@ -243,6 +332,10 @@ void MCClipboardCmd::exec_ctxt(MCExecContext& ctxt)
                     return;
                 }
             }
+            
+            // OXT-Beyond: (finding one, or the destination, can delete another)
+            if (!ctxt . EnsureObjectsAreThere(t_there, EE_CLIPBOARD_BADOBJ))
+                return;
             
             if (t_objects . Size() > 0)
             {
@@ -289,7 +382,7 @@ void MCClipboardCmd::exec_ctxt(MCExecContext& ctxt)
 //    determined by the current active object. The currently active object is
 //      a) MCField::getactive() (the field with insertion point) if not NULL
 //      b) MCImage::getactive() (the image being edited) if not NULL
-//      c) MCselected (the list of currently selected objects)
+//      c) MCSelectedObjectsGetFirst() and the others that are selected (sellst.h)
 //
 //  Result:
 //    <none>
@@ -378,14 +471,12 @@ Parse_stat MCCreate::parse(MCScriptPoint &sp)
 		visible = False;
 	if (sp.next(type) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_CREATE_NOTYPE, sp);
+		sp.adderror(PE_CREATE_NOTYPE);
 		return PS_ERROR;
 	}
 	if (sp.lookup(SP_FACTOR, te) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_CREATE_NOTTYPE, sp);
+		sp.adderror(PE_CREATE_NOTTYPE);
 		return PS_ERROR;
 	}
 	if (te->type == TT_CHUNK)
@@ -411,8 +502,7 @@ Parse_stat MCCreate::parse(MCScriptPoint &sp)
 			alias = True;
 			break;
 		default:
-			MCperror->add
-			(PE_CREATE_BADTYPE, sp);
+			sp.adderror(PE_CREATE_BADTYPE);
 			return PS_ERROR;
 		}
 	}
@@ -422,7 +512,7 @@ Parse_stat MCCreate::parse(MCScriptPoint &sp)
         if (sp . skip_token(SP_SUGAR, TT_UNDEFINED, SG_ONLY) != PS_NORMAL ||
             sp . skip_token(SP_FACTOR, TT_CHUNK, CT_STACK) != PS_NORMAL)
         {
-            MCperror -> add(PE_CREATE_BADTYPE, sp);
+            sp.adderror(PE_CREATE_BADTYPE);
             return PS_ERROR;
         }
         
@@ -431,34 +521,33 @@ Parse_stat MCCreate::parse(MCScriptPoint &sp)
     else if (te->type == TT_PROPERTY && te->which == P_DIRECTORY)
         directory = True;
 	
-    MCerrorlock++;
-	if (sp.parseexp(False, True, &newname) != PS_NORMAL)
+	bool t_is_named;
+	{
+		MCErrorsLocked t_locked;
+		t_is_named = sp.parseexp(False, True, &newname) == PS_NORMAL;
+	}
+	if (!t_is_named)
 	{
 		if (directory || alias)
 		{
-			MCerrorlock--;
-			MCperror->add
-			(PE_CREATE_NONAME, sp);
+			sp.adderror(PE_CREATE_NONAME);
 			return PS_ERROR;
 		}
 		delete newname;
 		newname = NULL;
 	}
-	MCerrorlock--;
 	if (alias)
 	{
 		if (sp.skip_token(SP_FACTOR, TT_TO, PT_TO) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_CREATE_NOFILENAME, sp);
+			sp.adderror(PE_CREATE_NOFILENAME);
 			return PS_ERROR;
 		}
 		if (sp.skip_token(SP_THERE, TT_UNDEFINED, TM_FILE) != PS_NORMAL)
 			sp.skip_token(SP_THERE, TT_UNDEFINED, TM_DIRECTORY);
 		if (sp.parseexp(False, True, &file) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_CREATE_BADFILENAME, sp);
+			sp.adderror(PE_CREATE_BADFILENAME);
 			return PS_ERROR;
 		}
 	}
@@ -469,12 +558,12 @@ Parse_stat MCCreate::parse(MCScriptPoint &sp)
         {
             if (sp.skip_token(SP_FACTOR, TT_PREP, PT_AS) != PS_NORMAL)
             {
-                MCperror -> add(PE_CREATE_BADTYPE, sp);
+                sp.adderror(PE_CREATE_BADTYPE);
                 return PS_ERROR;
             }
             if (sp.parseexp(False, True, &kind) != PS_NORMAL)
             {
-                MCperror -> add(PE_CREATE_BADTYPE, sp);
+                sp.adderror(PE_CREATE_BADTYPE);
                 return PS_ERROR;
             }
         }
@@ -487,14 +576,13 @@ Parse_stat MCCreate::parse(MCScriptPoint &sp)
                 container = new (nothrow) MCChunk(False);
                 if (container->parse(sp, False) != PS_NORMAL)
                 {
-                    MCperror->add
-                    (PE_CREATE_BADBGORCARD, sp);
+                    sp.adderror(PE_CREATE_BADBGORCARD);
                     return PS_ERROR;
                 }
             }
             else
             {
-                MCperror -> add(PE_CREATE_BADTYPE, sp);
+                sp.adderror(PE_CREATE_BADTYPE);
                 return PS_ERROR;
             }
         }
@@ -628,19 +716,16 @@ Parse_stat MCCustomProp::parse(MCScriptPoint &sp)
 	initpoint(sp);
 	Symbol_type type;
 	const LT *te;
-	sp.next(type);
-	if (type != ST_ID || sp.lookup(SP_FACTOR, te) == PS_NORMAL)
+	if (sp.next(type) != PS_NORMAL || type != ST_ID || sp.lookup(SP_FACTOR, te) == PS_NORMAL)
 	{
-		MCperror->add
-		(PE_DEFINE_INVALIDNAME, sp);
+		sp.adderror(PE_DEFINE_INVALIDNAME);
 		return PS_ERROR;
 	}
 	sp.skip_token(SP_FACTOR, TT_OF);
 	target = new (nothrow) MCChunk(False);
 	if (target->parse(sp, False) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_DEFINE_BADOBJECT, sp);
+		sp.adderror(PE_DEFINE_BADOBJECT);
 		return PS_ERROR;
 	}
 	return PS_NORMAL;
@@ -667,7 +752,7 @@ void MCCustomProp::exec_ctxt(MCExecContext &ctxt)
 //    determined by the current active object. The currently active object is
 //      a) MCField::getactive() (the field with insertion point) if not NULL
 //      b) MCImage::getactive() (the image being edited) if not NULL
-//      c) MCselected (the list of currently selected objects)
+//      c) MCSelectedObjectsGetFirst() and the others that are selected (sellst.h)
 //
 //  Result:
 //    <none>
@@ -723,7 +808,7 @@ Parse_stat MCDelete::parse(MCScriptPoint &sp)
 		if (sp.next(type) != PS_NORMAL
 		        || sp.findvar(sp.gettoken_nameref(), &var) != PS_NORMAL)
 		{
-			MCperror->add(PE_DELETE_BADVAREXP, sp);
+			sp.adderror(PE_DELETE_BADVAREXP);
 			return PS_ERROR;
 		}
 		var->parsearray(sp);
@@ -750,21 +835,19 @@ Parse_stat MCDelete::parse(MCScriptPoint &sp)
 		{
 			if (sp.parseexp(False, True, &file) != PS_NORMAL)
 			{
-				MCperror->add
-				(PE_DELETE_BADFILEEXP, sp);
+				sp.adderror(PE_DELETE_BADFILEEXP);
 				return PS_ERROR;
 			}
 		}
 		else
 		{
 			MCScriptPoint oldsp(sp);
-			MCerrorlock++;
+			MCErrorsLocked t_locked;
 			if (gettargets(sp, &targets, True) != PS_NORMAL)
 			{
 				deletetargets(&targets);
 				sp = oldsp;
 			}
-			MCerrorlock--;
 		}
 	}
 	return PS_NORMAL;
@@ -838,6 +921,7 @@ void MCDelete::exec_ctxt(MCExecContext& ctxt)
         if (targets -> istextchunk())
         {
             MCAutoArray<MCObjectChunkPtr> t_chunks;
+            std::vector<MCObjectHandle> t_there;
             bool t_return;
             t_return = false;
             for(MCChunk *t_chunk = targets; t_chunk != nil && !t_return; t_chunk = t_chunk -> next)
@@ -856,6 +940,7 @@ void MCDelete::exec_ctxt(MCExecContext& ctxt)
                     break;
                 }
                 
+                t_there . emplace_back(t_obj_chunk . object);
                 if (!t_chunks . Push(t_obj_chunk))
                 {
                     ctxt . LegacyThrow(EE_NO_MEMORY);
@@ -864,7 +949,8 @@ void MCDelete::exec_ctxt(MCExecContext& ctxt)
                 }
             }
             
-            if (!t_return)
+            // OXT-Beyond: (finding one can delete the object of another)
+            if (!t_return && ctxt . EnsureObjectsAreThere(t_there, EE_CHUNK_CANTFINDOBJECT))
                 MCInterfaceExecDeleteObjectChunks(ctxt, t_chunks . Ptr(), t_chunks . Size());
             
             for (uindex_t i = 0; i < t_chunks . Size(); ++i)
@@ -873,18 +959,23 @@ void MCDelete::exec_ctxt(MCExecContext& ctxt)
         else
         {
             MCAutoArray<MCObjectPtr> t_objects;
+            std::vector<MCObjectHandle> t_there;
             for(MCChunk *t_chunk = targets; t_chunk != nil; t_chunk = t_chunk -> next)
             {
                 MCObjectPtr t_object;
                 if (!t_chunk -> getobj(ctxt, t_object, True))
                     return;
                 
+                t_there . emplace_back(t_object . object);
                 if (!t_objects . Push(t_object))
                 {
                     ctxt . LegacyThrow(EE_NO_MEMORY);
                     break;
                 }
             }
+            
+            if (!ctxt . EnsureObjectsAreThere(t_there, EE_CHUNK_CANTFINDOBJECT))
+                return;
             
             MCInterfaceExecDeleteObjects(ctxt, t_objects . Ptr(), t_objects . Size());
         }
@@ -912,8 +1003,7 @@ Parse_stat MCChangeProp::parse(MCScriptPoint &sp)
 	initpoint(sp);
 	if (gettargets(sp, &targets, False) != PS_NORMAL || targets == NULL)
 	{
-		MCperror->add
-		(PE_DISABLE_BADCHUNK, sp);
+		sp.adderror(PE_DISABLE_BADCHUNK);
 		return PS_ERROR;
 	}
 	return PS_NORMAL;
@@ -1013,15 +1103,14 @@ Parse_stat MCFlip::parse(MCScriptPoint &sp)
 	image = new (nothrow) MCChunk(False);
 	if (image->parse(sp, False) != PS_NORMAL)
 	{
-		MCperror->add(PE_FLIP_BADIMAGE, sp);
+		sp.adderror(PE_FLIP_BADIMAGE);
 		return PS_ERROR;
 	}
 	
 	
 	if (sp.next(type) != PS_NORMAL || sp.lookup(SP_FLIP, te) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_FLIP_NODIR, sp);
+		sp.adderror(PE_FLIP_NODIR);
 		return PS_ERROR;
 	}
 	direction = (Flip_dir)te->which;
@@ -1066,8 +1155,7 @@ Parse_stat MCGrab::parse(MCScriptPoint &sp)
 	initpoint(sp);
 	if (gettargets(sp, &control, False) != PS_NORMAL || control == NULL)
 	{
-		MCperror->add
-		(PE_GRAB_BADCHUNK, sp);
+		sp.adderror(PE_GRAB_BADCHUNK);
 		return PS_ERROR;
 	}
 	return PS_NORMAL;
@@ -1120,7 +1208,7 @@ Parse_stat MCLaunch::parse(MCScriptPoint &sp)
 
 	if (sp.parseexp(False, True, &app) != PS_NORMAL)
 	{
-		MCperror->add(PE_LAUNCH_BADAPPEXP, sp);
+		sp.adderror(PE_LAUNCH_BADAPPEXP);
 		return PS_ERROR;
 	}
 
@@ -1130,7 +1218,7 @@ Parse_stat MCLaunch::parse(MCScriptPoint &sp)
 		app = NULL;
 		if (sp.parseexp(False, True, &app) != PS_NORMAL)
 		{
-			MCperror->add(PE_LAUNCH_BADAPPEXP, sp);
+			sp.adderror(PE_LAUNCH_BADAPPEXP);
 			return PS_ERROR;
 		}
 	}
@@ -1146,7 +1234,7 @@ Parse_stat MCLaunch::parse(MCScriptPoint &sp)
 		widget = new (nothrow) MCChunk(False);
 		if (widget->parse(sp, False) != PS_NORMAL)
 		{
-			MCperror->add(PE_LAUNCH_BADWIDGETEXP, sp);
+			sp.adderror(PE_LAUNCH_BADWIDGETEXP);
 			return PS_ERROR;
 		}
 	}
@@ -1208,7 +1296,7 @@ Parse_stat MCLoad::parse(MCScriptPoint &sp)
 		
         if (sp.skip_token(SP_FACTOR, TT_FROM) != PS_NORMAL)
         {
-            MCperror->add(PE_LOAD_NOFROM, sp);
+            sp.adderror(PE_LOAD_NOFROM);
             return PS_ERROR;
         }
         
@@ -1219,13 +1307,13 @@ Parse_stat MCLoad::parse(MCScriptPoint &sp)
         }
         else if (sp.skip_token(SP_SUGAR, TT_UNDEFINED, SG_FILE) != PS_NORMAL)
         {
-            MCperror->add(PE_LOAD_NOFILE, sp);
+            sp.adderror(PE_LOAD_NOFILE);
             return PS_ERROR;
         }
         
 		if (sp.parseexp(False, True, &url) != PS_NORMAL)
 		{
-			MCperror->add(PE_LOAD_BADEXTENSION, sp);
+			sp.adderror(PE_LOAD_BADEXTENSION);
 			return PS_ERROR;
 		}
 		
@@ -1235,19 +1323,19 @@ Parse_stat MCLoad::parse(MCScriptPoint &sp)
 			
 			if (sp.skip_token(SP_SUGAR, TT_UNDEFINED, SG_RESOURCE) != PS_NORMAL)
 			{
-				MCperror->add(PE_LOAD_NORESOURCE, sp);
+				sp.adderror(PE_LOAD_NORESOURCE);
 				return PS_ERROR;
 			}
 			
 			if (sp.skip_token(SP_SUGAR, TT_UNDEFINED, SG_PATH) != PS_NORMAL)
 			{
-				MCperror->add(PE_LOAD_NOPATH, sp);
+				sp.adderror(PE_LOAD_NOPATH);
 				return PS_ERROR;
 			}
 			
 			if (sp.parseexp(False, True, &message) != PS_NORMAL)
 			{
-				MCperror->add(PE_LOAD_BADRESOURCEPATH, sp);
+				sp.adderror(PE_LOAD_BADRESOURCEPATH);
 				return PS_ERROR;
 			}
 		}
@@ -1258,7 +1346,7 @@ Parse_stat MCLoad::parse(MCScriptPoint &sp)
 		
 		if (sp.parseexp(False, True, &url) != PS_NORMAL)
 		{
-			MCperror->add(PE_LOAD_BADURLEXP, sp);
+			sp.adderror(PE_LOAD_BADURLEXP);
 			return PS_ERROR;
 		}
 		
@@ -1267,7 +1355,7 @@ Parse_stat MCLoad::parse(MCScriptPoint &sp)
 			sp.skip_token(SP_SUGAR, TT_CHUNK, CT_UNDEFINED);
 			if (sp.parseexp(False, True, &message) != PS_NORMAL)
 			{
-				MCperror->add(PE_LOAD_BADMESSAGEEXP, sp);
+				sp.adderror(PE_LOAD_BADMESSAGEEXP);
 				return PS_ERROR;
 			}
 		}
@@ -1336,7 +1424,7 @@ Parse_stat MCUnload::parse(MCScriptPoint &sp)
 
 	if (sp.parseexp(False, True, &url) != PS_NORMAL)
 	{
-		MCperror->add(PE_UNLOAD_BADURLEXP, sp);
+		sp.adderror(PE_UNLOAD_BADURLEXP);
 		return PS_ERROR;
 	}
 	return PS_NORMAL;
@@ -1366,21 +1454,18 @@ Parse_stat MCPost::parse(MCScriptPoint &sp)
 	initpoint(sp);
 	if (sp.parseexp(False, True, &source) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_POST_BADSOURCEEXP, sp);
+		sp.adderror(PE_POST_BADSOURCEEXP);
 		return PS_ERROR;
 	}
 	if (sp.skip_token(SP_FACTOR, TT_TO) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_POST_NOTO, sp);
+		sp.adderror(PE_POST_NOTO);
 		return PS_ERROR;
 	}
 	sp.skip_token(SP_FACTOR, TT_CHUNK, CT_URL);
 	if (sp.parseexp(False, True, &dest) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_POST_BADDESTEXP, sp);
+		sp.adderror(PE_POST_BADDESTEXP);
 		return PS_ERROR;
 	}
 	return PS_NORMAL;
@@ -1409,13 +1494,12 @@ Parse_stat MCMakeGroup::parse(MCScriptPoint &sp)
 {
 	initpoint(sp);
 	MCScriptPoint oldsp(sp);
-	MCerrorlock++;
+	MCErrorsLocked t_locked;
 	if (gettargets(sp, &targets, False) != PS_NORMAL)
 	{
 		deletetargets(&targets);
 		sp = oldsp;
 	}
-	MCerrorlock--;
 	return PS_NORMAL;
 }
 
@@ -1424,6 +1508,7 @@ void MCMakeGroup::exec_ctxt(MCExecContext& ctxt)
     if (targets != NULL)
 	{
 		MCAutoArray<MCObjectPtr> t_objects;
+		std::vector<MCObjectHandle> t_there;
 		for(MCChunk *t_chunk = targets; t_chunk != nil; t_chunk = t_chunk -> next)
 		{
 			MCObjectPtr t_object;
@@ -1434,12 +1519,16 @@ void MCMakeGroup::exec_ctxt(MCExecContext& ctxt)
 				return;
             }
             
+			t_there . emplace_back(t_object . object);
 			if (!t_objects . Push(t_object))
 			{
                 ctxt . LegacyThrow(EE_NO_MEMORY);
 				break;
 			}
 		}
+		// OXT-Beyond: (finding one can delete another)
+		if (!ctxt . EnsureObjectsAreThere(t_there, EE_CHUNK_CANTFINDOBJECT))
+			return;
 		MCInterfaceExecGroupControls(ctxt, t_objects . Ptr(), t_objects . Size());
 	}
     else
@@ -1473,8 +1562,7 @@ Parse_stat MCPlace::parse(MCScriptPoint &sp)
 	group = new (nothrow) MCChunk(False);
 	if (group->parse(sp, False) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_PLACE_BADBACKGROUND, sp);
+		sp.adderror(PE_PLACE_BADBACKGROUND);
 		return PS_ERROR;
 	}
 	while (sp.skip_token(SP_FACTOR, TT_PREP) == PS_NORMAL)
@@ -1482,8 +1570,7 @@ Parse_stat MCPlace::parse(MCScriptPoint &sp)
 	card = new (nothrow) MCChunk(False);
 	if (card->parse(sp, False) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_PLACE_BADCARD, sp);
+		sp.adderror(PE_PLACE_BADCARD);
 		return PS_ERROR;
 	}
 	return PS_NORMAL;
@@ -1508,12 +1595,15 @@ void MCPlace::exec_ctxt(MCExecContext& ctxt)
 	}
     MCObject *optr;
 	
+	MCObjectHandle t_there(gptr);
     if (!card->getobj(ctxt, optr, parid, True))
     {
         ctxt . LegacyThrow(EE_PLACE_NOCARD);
         return;
     }
     
+	if (!ctxt . EnsureObjectIsThere(t_there, EE_PLACE_NOBACKGROUND))
+		return;
     
 	if (optr->gettype() != CT_CARD)
 	{
@@ -1544,7 +1634,7 @@ Parse_stat MCRecord::parse(MCScriptPoint &sp)
         sp.skip_token(SP_THERE, TT_UNDEFINED, TM_FILE); //always file in mc
         if (sp.parseexp(False, True, &file) != PS_NORMAL)
         {
-            MCperror->add(PE_RECORD_BADFILEEXP, sp);
+            sp.adderror(PE_RECORD_BADFILEEXP);
             return PS_ERROR;
         }
     }
@@ -1593,8 +1683,7 @@ Parse_stat MCRemove::parse(MCScriptPoint &sp)
 		target = new (nothrow) MCChunk(False);
 		if (target->parse(sp, False) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_REMOVE_BADOBJECT, sp);
+			sp.adderror(PE_REMOVE_BADOBJECT);
 			return PS_ERROR;
 		}
 		script = True;
@@ -1609,20 +1698,17 @@ Parse_stat MCRemove::parse(MCScriptPoint &sp)
 	{
 		if (sp.skip_token(SP_FACTOR, TT_FROM) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_REMOVE_NOFROM, sp);
+			sp.adderror(PE_REMOVE_NOFROM);
 			return PS_ERROR;
 		}
 		if (sp.next(type) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_REMOVE_NOPLACE, sp);
+			sp.adderror(PE_REMOVE_NOPLACE);
 			return PS_ERROR;
 		}
 		if (sp.lookup(SP_INSERT, te) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_REMOVE_NOPLACE, sp);
+			sp.adderror(PE_REMOVE_NOPLACE);
 			return PS_ERROR;
 		}
 		where = (Insert_point)te->which;
@@ -1632,8 +1718,7 @@ Parse_stat MCRemove::parse(MCScriptPoint &sp)
 	target = new (nothrow) MCChunk(False);
 	if (target->parse(sp, False) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_REMOVE_BADOBJECT, sp);
+		sp.adderror(PE_REMOVE_BADOBJECT);
 		return PS_ERROR;
 	}
 	while (sp.skip_token(SP_FACTOR, TT_FROM) == PS_NORMAL)
@@ -1641,8 +1726,7 @@ Parse_stat MCRemove::parse(MCScriptPoint &sp)
 	card = new (nothrow) MCChunk(False);
 	if (card->parse(sp, False) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_REMOVE_BADOBJECT, sp);
+		sp.adderror(PE_REMOVE_BADOBJECT);
 		return PS_ERROR;
 	}
 	return PS_NORMAL;
@@ -1673,11 +1757,14 @@ void MCRemove::exec_ctxt(MCExecContext& ctxt)
 			}
             
 			MCObject *cptr;
+			MCObjectHandle t_there(optr . object);
 			if (!card->getobj(ctxt, cptr, parid, True))
             {
                 ctxt . LegacyThrow(EE_REMOVE_NOOBJECT);
                 return;
             }
+			if (!ctxt . EnsureObjectIsThere(t_there, EE_REMOVE_NOOBJECT))
+				return;
             
 			if (cptr->gettype() != CT_CARD)
 			{
@@ -1704,15 +1791,13 @@ Parse_stat MCRename::parse(MCScriptPoint &sp)
 	sp.skip_token(SP_THERE, TT_UNDEFINED, TM_DIRECTORY);
 	if (sp.parseexp(False, True, &source) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_RENAME_BADEXP, sp);
+		sp.adderror(PE_RENAME_BADEXP);
 		return PS_ERROR;
 	}
 	sp.skip_token(SP_EXIT, TT_UNDEFINED, ET_TO);
 	if (sp.parseexp(False, True, &dest) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_RENAME_BADEXP, sp);
+		sp.adderror(PE_RENAME_BADEXP);
 		return PS_ERROR;
 	}
 	return PS_NORMAL;
@@ -1745,20 +1830,20 @@ Parse_stat MCReplace::parse(MCScriptPoint &sp)
 	initpoint(sp);
 	if (sp.parseexp(False, True, &pattern) != PS_NORMAL)
 	{
-		MCperror->add(PE_REPLACE_BADEXP, sp);
+		sp.adderror(PE_REPLACE_BADEXP);
 		return PS_ERROR;
 	}
 	sp.skip_token(SP_REPEAT, TT_UNDEFINED, RF_WITH);
 	if (sp.parseexp(False, True, &replacement) != PS_NORMAL)
 	{
-		MCperror->add(PE_REPLACE_BADEXP, sp);
+		sp.adderror(PE_REPLACE_BADEXP);
 		return PS_ERROR;
 	}
 	sp.skip_token(SP_FACTOR, TT_IN, PT_IN);
 	container = new (nothrow) MCChunk(True);
 	if (container->parse(sp, False) != PS_NORMAL)
 	{
-		MCperror->add(PE_REPLACE_BADCONTAINER, sp);
+		sp.adderror(PE_REPLACE_BADCONTAINER);
 		return PS_ERROR;
 	}
 	
@@ -1773,7 +1858,7 @@ Parse_stat MCReplace::parse(MCScriptPoint &sp)
 	{
 		if (sp.skip_token(SP_SUGAR, TT_UNDEFINED, SG_STYLES) != PS_NORMAL)
 		{
-			MCperror->add(PE_REPLACE_NOSTYLES, sp);
+			sp.adderror(PE_REPLACE_NOSTYLES);
 			return PS_ERROR;
 		}
 	}
@@ -1863,7 +1948,7 @@ Parse_stat MCRevert::parse(MCScriptPoint &sp)
     stack = new (nothrow) MCChunk(False);
     if (stack->parse(sp, False) != PS_NORMAL)
     {
-        MCperror->add(PE_REVERT_BADSTACK, sp);
+        sp.adderror(PE_REVERT_BADSTACK);
         return PS_ERROR;
     }
     
@@ -1905,16 +1990,14 @@ Parse_stat MCRotate::parse(MCScriptPoint &sp)
 		image = new (nothrow) MCChunk(False);
 		if (image->parse(sp, False) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_ROTATE_BADIMAGE, sp);
+			sp.adderror(PE_ROTATE_BADIMAGE);
 			return PS_ERROR;
 		}
 	}
 	sp.skip_token(SP_FACTOR, TT_PREP, PT_BY);
 	if (sp.parseexp(False, True, &angle) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_ROTATE_BADANGLE, sp);
+		sp.adderror(PE_ROTATE_BADANGLE);
 		return PS_ERROR;
 	}
 	return PS_NORMAL;
@@ -1941,7 +2024,9 @@ void MCRotate::exec_ctxt(MCExecContext& ctxt)
 	}
     
     integer_t t_angle;
-    if (!ctxt . EvalExprAsInt(angle, EE_ROTATE_BADANGLE, t_angle))
+    MCObjectHandle t_there(iptr);
+    if (!ctxt . EvalExprAsInt(angle, EE_ROTATE_BADANGLE, t_angle) ||
+        !ctxt . EnsureObjectIsThere(t_there, EE_ROTATE_NOTIMAGE))
         return;
     
 	if (iptr != NULL)
@@ -1967,16 +2052,14 @@ Parse_stat MCCrop::parse(MCScriptPoint &sp)
 		image = new (nothrow) MCChunk(False);
 		if (image->parse(sp, False) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_CROP_BADIMAGE, sp);
+			sp.adderror(PE_CROP_BADIMAGE);
 			return PS_ERROR;
 		}
 	}
 	sp.skip_token(SP_FACTOR, TT_TO, PT_TO);
 	if (sp.parseexp(False, True, &newrect) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_CROP_BADRECT, sp);
+		sp.adderror(PE_CROP_BADRECT);
 		return PS_ERROR;
 	}
 	return PS_NORMAL;
@@ -1998,7 +2081,9 @@ void MCCrop::exec_ctxt(MCExecContext& ctxt)
 			return;
 		}
 		iptr = (MCImage *)optr;
-        if (!ctxt . EvalExprAsRectangle(newrect, EE_CROP_CANTGETRECT, t_rect))
+        MCObjectHandle t_there(optr);
+        if (!ctxt . EvalExprAsRectangle(newrect, EE_CROP_CANTGETRECT, t_rect) ||
+            !ctxt . EnsureObjectIsThere(t_there, EE_CROP_NOTIMAGE))
             return;
     }
     else
@@ -2028,8 +2113,7 @@ Parse_stat MCSelect::parse(MCScriptPoint &sp)
 	{
 		if (sp.next(type) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_SELECT_NOTARGET, sp);
+			sp.adderror(PE_SELECT_NOTARGET);
 			return PS_ERROR;
 		}
 		if (sp.token_is_cstring("empty"))
@@ -2046,8 +2130,7 @@ Parse_stat MCSelect::parse(MCScriptPoint &sp)
 	sp.skip_token(SP_FACTOR, TT_OF);
 	if (gettargets(sp, &targets, True) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_SELECT_BADTARGET, sp);
+		sp.adderror(PE_SELECT_BADTARGET);
 		return PS_ERROR;
 	}
 	return PS_NORMAL;
@@ -2114,6 +2197,7 @@ void MCSelect::exec_ctxt(MCExecContext& ctxt)
 		MCChunk *chunkptr = targets;
 		MCObjectPtr t_object;
 		MCAutoArray<MCObjectPtr> t_objects;
+		std::vector<MCObjectHandle> t_there;
         
 		while (chunkptr != NULL)
 		{
@@ -2123,6 +2207,7 @@ void MCSelect::exec_ctxt(MCExecContext& ctxt)
                 return;
             }
 			
+			t_there . emplace_back(t_object . object);
 			if (!t_objects . Push(t_object))
 			{
                 ctxt .LegacyThrow(EE_NO_MEMORY);
@@ -2131,6 +2216,9 @@ void MCSelect::exec_ctxt(MCExecContext& ctxt)
             
 			chunkptr = chunkptr->next;
 		}
+		// OXT-Beyond: (finding one can delete another)
+		if (!ctxt . EnsureObjectsAreThere(t_there, EE_SELECT_BADTARGET))
+			return;
 		MCInterfaceExecSelectObjects(ctxt, t_objects . Ptr(), t_objects . Size());
 	}
 }
@@ -2149,7 +2237,7 @@ Parse_stat MCUngroup::parse(MCScriptPoint &sp)
 {
 	initpoint(sp);
 	MCScriptPoint oldsp(sp);
-	MCerrorlock++;
+	MCErrorsLocked t_locked;
 	group = new (nothrow) MCChunk(False);
 	if (group->parse(sp, False) != PS_NORMAL)
 	{
@@ -2157,7 +2245,6 @@ Parse_stat MCUngroup::parse(MCScriptPoint &sp)
 		group = NULL;
 		sp = oldsp;
 	}
-	MCerrorlock--;
 	return PS_NORMAL;
 }
 
@@ -2210,7 +2297,7 @@ Parse_stat MCRelayer::parse(MCScriptPoint& sp)
 	control = new (nothrow) MCChunk(False);
 	if (control -> parse(sp, False) != PS_NORMAL)
 	{
-		MCperror -> add(PE_RELAYER_BADCONTROL, sp);
+		sp.adderror(PE_RELAYER_BADCONTROL);
 		return PS_ERROR;
 	}
 
@@ -2222,7 +2309,7 @@ Parse_stat MCRelayer::parse(MCScriptPoint& sp)
 			relation = RR_BACK;
 		else
 		{
-			MCperror -> add(PE_RELAYER_BADRELATION, sp);
+			sp.adderror(PE_RELAYER_BADRELATION);
 			return PS_ERROR;
 		}
     }
@@ -2236,7 +2323,7 @@ Parse_stat MCRelayer::parse(MCScriptPoint& sp)
 	{
 		if (sp . skip_token(SP_FACTOR, TT_OF, PT_OF) != PS_NORMAL)
 		{
-			MCperror -> add(PE_RELAYER_BADTARGET, sp);
+			sp.adderror(PE_RELAYER_BADTARGET);
 			return PS_ERROR;
 		}
 	}
@@ -2246,7 +2333,7 @@ Parse_stat MCRelayer::parse(MCScriptPoint& sp)
 		form = kMCRelayerFormRelativeToLayer;
 		if (sp . parseexp(False, True, &layer) != PS_NORMAL)
 		{
-			MCperror -> add(PE_RELAYER_BADTARGET, sp);
+			sp.adderror(PE_RELAYER_BADTARGET);
 			return PS_ERROR;
 		}
 	}
@@ -2258,7 +2345,7 @@ Parse_stat MCRelayer::parse(MCScriptPoint& sp)
 		target = new (nothrow) MCChunk(False);
 		if (target -> parse(sp, False) != PS_NORMAL)
 		{
-			MCperror -> add(PE_RELAYER_BADTARGET, sp);
+			sp.adderror(PE_RELAYER_BADTARGET);
 			return PS_ERROR;
 		}
 	}
@@ -2277,11 +2364,13 @@ void MCRelayer::exec_ctxt(MCExecContext& ctxt)
         return;
 	}
 
+	MCObjectHandle t_there(t_source . object);
 	switch(form)
 	{
         case kMCRelayerFormRelativeToLayer:
             uint4 t_layer;
-            if (!ctxt . EvalExprAsUInt(layer, EE_RELAYER_BADLAYER, t_layer))
+            if (!ctxt . EvalExprAsUInt(layer, EE_RELAYER_BADLAYER, t_layer) ||
+                !ctxt . EnsureObjectIsThere(t_there, EE_RELAYER_NOSOURCE))
                 return;
             
             MCInterfaceExecRelayer(ctxt, relation, t_source, t_layer);
@@ -2294,6 +2383,8 @@ void MCRelayer::exec_ctxt(MCExecContext& ctxt)
                 ctxt . LegacyThrow(EE_RELAYER_NOTARGET);
                 return;
             }
+            if (!ctxt . EnsureObjectIsThere(t_there, EE_RELAYER_NOSOURCE))
+                return;
             MCInterfaceExecRelayerRelativeToControl(ctxt, relation, t_source, t_target);
         }
             break;

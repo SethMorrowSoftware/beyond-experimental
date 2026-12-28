@@ -393,9 +393,13 @@ class HomeGeometryTest(unittest.TestCase):
         self.assertEqual(int(self.find(r'\nconstant kWidth = (\d+)\n')), soak.HOME_WIDTH)
         self.assertEqual(int(self.find(r'\nconstant kHeight = (\d+)\n')), soak.HOME_HEIGHT)
         self.assertEqual(int(self.find(r'\nconstant kSide = (\d+)\n')), soak.HOME_SIDE)
-        self.assertEqual(int(self.find(r'if hmHosted\(\) then\s+return (\d+)\s+end if\s+return kSide')),
-                         soak.HOMES[0][1])
-        self.assertEqual(soak.HOMES[1][1], soak.HOME_SIDE)
+        # The sidebar in OXT-Beyond Home, by the window's width
+        self.find(r'if not hmHosted\(\) then\s+return kSide\s+end if')
+        roomy, slim, side = self.find(r'private function hmSideFor pWidth\s+if pWidth < ([\d +]+) then\s+'
+                                      r'return (\d+)\s+end if\s+return (\d+)\s+end hmSideFor')
+        self.assertEqual(sum(int(n) for n in roomy.split('+')), soak.HOME_ROOMY)
+        self.assertEqual((int(side), int(slim)), soak.HOMES[0][1:])
+        self.assertEqual(soak.HOMES[1][1:], (soak.HOME_SIDE, soak.HOME_SIDE))
         # The pages in the middle of the room right of the sidebar, and
         # Next moved down with the window's foot
         self.find(r'put max\(max\(0, hmSide\(\) - 224\), \(pWidth \+ hmSide\(\) - kSide - kWidth\) div 2\) '
@@ -407,14 +411,16 @@ class HomeGeometryTest(unittest.TestCase):
 
     def test_next(self):
         soak = self.soak
-        number = r'(\d+), (\d+), (\d+), "Next", "chevron-right", "dark", empty, empty, "page next", (\d+)\)'
-        # OXT-Beyond Home's, at tSide - 120
-        back, top, height, width = map(int, self.find(r'hmButton\("next", tSide - ' + number))
-        self.assertEqual(soak.HOMES[0][2], soak.HOMES[0][1] - back + width // 2)
+        look = r', (\d+), (\d+), "Next", "chevron-right", "dark", empty, empty, "page next", '
+        # OXT-Beyond Home's: half of the bar
+        self.find(r'put \(tSide - 36\) div 2 into tHalf\n')
+        top, height = map(int, self.find(r'hmButton\("next", tSide - 14 - tHalf' + look + r'tHalf\)'))
         self.assertEqual(soak.NEXT_ABOVE_BOTTOM, soak.HOME_HEIGHT - (top + height // 2))
+        self.assertEqual(soak.next_button(248), (248 - 120, 106))
+        self.assertEqual(soak.next_button(224), (116, 94))
         # Home's own window's
-        left, top, height, width = map(int, self.find(r'hmButton\("next", ' + number))
-        self.assertEqual(soak.HOMES[1][2], left + width // 2)
+        left, top, height, width = map(int, self.find(r'hmButton\("next", (\d+)' + look + r'(\d+)\)'))
+        self.assertEqual(soak.next_button(soak.HOME_SIDE), (left, width))
         self.assertEqual(soak.NEXT_ABOVE_BOTTOM, soak.HOME_HEIGHT - (top + height // 2))
         self.assertEqual(soak.NEXT_ABOVE_BOTTOM, 114)
 
@@ -436,11 +442,15 @@ class HomeGeometryTest(unittest.TestCase):
                                               *self.soak.HOMES[0][1:])
         self.assertEqual(point, (60 + 181, 119 + 761 - 114))
         self.assertEqual(header, {'x': 60 + 224 + 152, 'y': 119 + 10 + 60, 'width': 776, 'height': 60})
-        # A window no bigger than Home's pages: the hosted pages start
-        # right of the wider sidebar
+        # The narrowest window with the wider sidebar: the pages start 24
+        # further right
+        point, header = self.soak.home_places({'x': 0, 'y': 0, 'width': 1048, 'height': 640},
+                                              *self.soak.HOMES[0][1:])
+        self.assertEqual((point, header['x'], header['y']), ((181, 526), 260, 10))
+        # A window no bigger than Home's pages: its sidebar is narrower
         point, header = self.soak.home_places({'x': 0, 'y': 0, 'width': 1024, 'height': 640},
                                               *self.soak.HOMES[0][1:])
-        self.assertEqual((point, header['x'], header['y']), ((181, 526), 248, 10))
+        self.assertEqual((point, header['x'], header['y']), ((163, 526), 236, 10))
         point, header = self.soak.home_places({'x': 0, 'y': 0, 'width': 1024, 'height': 640},
                                               *self.soak.HOMES[1][1:])
         self.assertEqual((point, header['x'], header['y']), ((145, 526), 224, 10))

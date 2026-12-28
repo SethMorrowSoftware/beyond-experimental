@@ -28,6 +28,14 @@ on mouseUp
       exit mouseUp
    end if
    local tTarget
+   -- OXT-Beyond: the "Fill large screens" box ("Fill Large Screens") is
+   -- no architecture: ticked, the app fills tablets and open foldables
+   -- in every position ("android,fill large screens" is true), else it
+   -- keeps its orientation there, as before
+   if the short name of the target is "Fill Large Screens" then
+      storeSetting "fill large screens", the hilite of the target
+      exit mouseUp
+   end if
    put the short name of the target into tTarget
    -- OXT-Beyond: "App Bundle" is no architecture: it asks the build for
    -- an Android App Bundle (.aab) beside the package

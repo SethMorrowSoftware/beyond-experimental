@@ -45,6 +45,13 @@ by dragging its size box. It is also sent if a <handler> changes the
 size of the <stack> by changing its <properties> (<width>, <height>, and
 so on).
 
+On Android a <stack> without a <fullscreenMode> is as large as its
+window, less the system's bars. The <resizeStack> <message> is sent when
+that window gets another size: when the device is turned, when a foldable
+is opened or closed, when the user puts another app beside it, and when
+the window is dragged larger or smaller. The keyboard alone does not
+change the <stack|stack's> size.
+
 The <resizeStack> <message> is sent after the resizing is finished.
 This means that you cannot prevent a <stack|stack's> size from being
 changed by <trap|trapping> this <message>.
@@ -73,7 +80,7 @@ object (glossary), property (glossary), current card (glossary),
 stack window (glossary), handler (glossary), message (glossary),
 parameter (glossary), command (glossary), trap (glossary),
 moveStack (message), resizeControl (message), unIconifyStack (message),
-stack (object), maxWidth (property), width (property), height (property),
+stack (object), fullscreenMode (property), maxWidth (property), width (property), height (property),
 minHeight (property), resizable (property), lockScreen (property),
 properties (property), vScroll (property)
 

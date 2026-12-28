@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 
 #include "exec.h"
+#include "scriptcontexts.h"
 #include "param.h"
 #include "field.h"
 #include "card.h"
@@ -38,10 +39,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 #include "osspec.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "callstack.h"
 #include "interface-settings.h"
 #include "securemode.h"
-#include "mode.h"
 
 #include "scriptpt.h"
 #include "chunk.h"
@@ -51,10 +52,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphics_util.h"
 
 #include "external.h"
-
-////////////////////////////////////////////////////////////////////////////////
-
-extern MCExecContext *MCECptr;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -465,7 +462,7 @@ static Exec_stat getvarptr(MCExecContext& ctxt, const MCString &vname, MCContain
     }
 	
 	MCAutoPointer<MCVarref> newvar;
-    if (MCECptr -> FindVar(*t_name, &(&newvar)) != PS_NORMAL)
+    if (ctxt.FindVar(*t_name, &(&newvar)) != PS_NORMAL)
     {
 		return ES_ERROR;
     }
@@ -489,7 +486,7 @@ static Exec_stat getvarptr_utf8(MCExecContext& ctxt, const MCString &vname, MCCo
         return ES_ERROR;
     
     MCAutoPointer<MCVarref> newvar;
-    if (MCECptr -> FindVar(*t_name, &(&newvar)) != PS_NORMAL)
+    if (ctxt.FindVar(*t_name, &(&newvar)) != PS_NORMAL)
     {
         return ES_ERROR;
     }
@@ -536,7 +533,7 @@ static MCControl *getobj(Chunk_term otype, Chunk_term etype,
 	else
 		if (strequal(group, MCfalsestring))
 			ctype = CT_BACKGROUND;
-	MCStack *s = MCdefaultstackptr;
+	MCStack *s = MCDefaultStackGet();
 	MCAutoStringRef t_string;
 	/* UNCHECKED */ MCStringCreateWithCString(str, &t_string);
 	return s->getcurcard()->getchild(etype, *t_string, otype, ctype);
@@ -552,7 +549,7 @@ static MCControl *getobj_utf8(Chunk_term otype, Chunk_term etype,
 	else
 		if (strequal(group, MCfalsestring))
 			ctype = CT_BACKGROUND;
-	MCStack *s = MCdefaultstackptr;
+	MCStack *s = MCDefaultStackGet();
 	MCAutoStringRef t_string;
 	/* UNCHECKED */ MCStringCreateWithBytes((byte_t*)str, strlen(str), kMCStringEncodingUTF8, false, &t_string);
 	return s->getcurcard()->getchild(etype, *t_string, otype, ctype);
@@ -594,7 +591,7 @@ static char *getfield_utf8(MCField *fptr, int *retval)
 static char *set_idle_func(const char *arg1, const char *arg2,
                            const char *arg3, int *retval)
 {
-	MCdefaultstackptr->setidlefunc((void (*)())arg1);
+	MCDefaultStackGet()->setidlefunc((void (*)())arg1);
 	return NULL;
 }
 
@@ -608,7 +605,7 @@ static char *set_idle_rate(const char *arg1, const char *arg2,
 static char *card_message(const char *arg1, const char *arg2,
                           const char *arg3, int *retval)
 {
-	MCStack *s = MCdefaultstackptr;
+	MCStack *s = MCDefaultStackGet();
 	MCNoRecursionLimit t_no_limit;
     MCAutoStringRef t_arg1;
     /* UNCHECKED */ MCStringCreateWithCString(arg1, &t_arg1);
@@ -625,7 +622,8 @@ static char *mc_message(const char *arg1, const char *arg2,
 static char *eval_expr(const char *arg1, const char *arg2,
                        const char *arg3, int *retval)
 {
-	if (MCECptr == NULL)
+	MCExecContext *t_caller = MCScriptCaller::Get();
+	if (t_caller == NULL)
 	{
 		*retval = xresFail;
 		return NULL;
@@ -634,16 +632,16 @@ static char *eval_expr(const char *arg1, const char *arg2,
 	MCAutoStringRef t_string;
 	MCAutoValueRef t_result;
 	/* UNCHECKED */ MCStringCreateWithCString(arg1, &t_string);
-    MCECptr->eval(*MCECptr, *t_string, &t_result);
+    t_caller->eval(*t_caller, *t_string, &t_result);
 	
-	if (MCECptr->HasError())
+	if (t_caller->HasError())
 	{
 		*retval = xresFail;
 		return NULL;
     }
 
     MCAutoStringRef t_result_string;
-    /* UNCHECKED */ MCECptr->ConvertToString(*t_result, &t_result_string);
+    /* UNCHECKED */ t_caller->ConvertToString(*t_result, &t_result_string);
     char *t_return = nullptr;
     /* UNCHECKED */ MCStringConvertToCString(*t_result_string, t_return);
 	*retval = xresSucc;
@@ -806,7 +804,7 @@ static char *show_image_by_id(const char *arg1, const char *arg2,
 		t_chunk = new (nothrow) MCChunk(False);
 		
 		Symbol_type t_next_type;
-		MCerrorlock++;
+		MCErrorsLocked t_locked;
 		if (t_chunk -> parse(sp, False) == PS_NORMAL && sp.next(t_next_type) == PS_EOF)
         {
             MCExecContext ctxt(nil, nil, nil);
@@ -816,7 +814,6 @@ static char *show_image_by_id(const char *arg1, const char *arg2,
 				t_object -> gettype() == CT_IMAGE)
 				iptr = static_cast<MCImage *>(t_object);
 		}
-		MCerrorlock--;
 	}	
 	
 	if (iptr == NULL)
@@ -833,22 +830,23 @@ static char *show_image_by_id(const char *arg1, const char *arg2,
 static char *get_variable(const char *arg1, const char *arg2,
                           const char *arg3, int *retval)
 {
-	if (MCECptr == NULL)
+	MCExecContext *t_caller = MCScriptCaller::Get();
+	if (t_caller == NULL)
 	{
 		*retval = xresFail;
 		return NULL;
 	}
     
     MCContainer var;
-	*retval = trans_stat(getvarptr(*MCECptr, arg1, var));
+	*retval = trans_stat(getvarptr(*t_caller, arg1, var));
 	if (*retval != xresSucc)
 		return NULL;
     
     MCAutoValueRef t_value;
-	var.eval(*MCECptr, &t_value);
+	var.eval(*t_caller, &t_value);
     
     MCAutoStringRef t_string;
-    /* UNCHECKED */ MCECptr -> ConvertToString(*t_value, &t_string);
+    /* UNCHECKED */ t_caller -> ConvertToString(*t_value, &t_string);
     
     char *t_result;
     /* UNCHECKED */ MCStringNormalizeAndConvertToCString(*t_string, t_result);
@@ -859,20 +857,21 @@ static char *get_variable(const char *arg1, const char *arg2,
 static char *set_variable(const char *arg1, const char *arg2,
                           const char *arg3, int *retval)
 {
-	if (MCECptr == NULL)
+	MCExecContext *t_caller = MCScriptCaller::Get();
+	if (t_caller == NULL)
 	{
 		*retval = xresFail;
 		return NULL;
     }
     
     MCContainer var;
-    *retval = trans_stat(getvarptr(*MCECptr, arg1, var));
+    *retval = trans_stat(getvarptr(*t_caller, arg1, var));
     if (*retval != xresSucc)
         return NULL;
     
     MCAutoStringRef t_string;
     /* UNCHECKED */ MCStringCreateWithCString(arg2, &t_string);
-	var.set(*MCECptr, *t_string);
+	var.set(*t_caller, *t_string);
     
 	return NULL;
 }
@@ -881,14 +880,15 @@ static char *get_variable_ex(const char *arg1, const char *arg2,
                              const char *arg3, int *retval)
 {
 	MCString *value = (MCString *)arg3;
-	if (MCECptr == NULL)
+	MCExecContext *t_caller = MCScriptCaller::Get();
+	if (t_caller == NULL)
 	{
 		*retval = xresFail;
 		return NULL;
     }
     
     MCContainer var;
-    *retval = trans_stat(getvarptr(*MCECptr, arg1, var));
+    *retval = trans_stat(getvarptr(*t_caller, arg1, var));
     if (*retval != xresSucc)
 		return NULL;
     
@@ -897,15 +897,15 @@ static char *get_variable_ex(const char *arg1, const char *arg2,
 	{
 		MCNameRef t_key;
 		/* UNCHECKED */ MCNameCreateWithNativeChars((const char_t*)arg2, strlen(arg2), t_key);
-		var_evalonpath(*MCECptr, var, {&t_key, 1}, &t_value);
+		var_evalonpath(*t_caller, var, {&t_key, 1}, &t_value);
 		MCValueRelease(t_key);
 	}
 	else
-		var.eval(*MCECptr, &t_value);
+		var.eval(*t_caller, &t_value);
     
     
     MCAutoStringRef t_string;
-    /* UNCHECKED */ MCECptr -> ConvertToString(*t_value, &t_string);
+    /* UNCHECKED */ t_caller -> ConvertToString(*t_value, &t_string);
     char *t_result;
     /* UNCHECKED */ MCStringNormalizeAndConvertToCString(*t_string, t_result);
     
@@ -923,14 +923,15 @@ static char *get_variable_ex(const char *arg1, const char *arg2,
 static char *set_variable_ex(const char *arg1, const char *arg2,
                              const char *arg3, int *retval)
 {
-	if (MCECptr == NULL)
+	MCExecContext *t_caller = MCScriptCaller::Get();
+	if (t_caller == NULL)
 	{
 		*retval = xresFail;
 		return NULL;
     }
     
     MCContainer var;
-    *retval = trans_stat(getvarptr(*MCECptr, arg1, var));
+    *retval = trans_stat(getvarptr(*t_caller, arg1, var));
     if (*retval != xresSucc)
 		return NULL;
     
@@ -940,11 +941,11 @@ static char *set_variable_ex(const char *arg1, const char *arg2,
 	{
 		MCNameRef t_key;
 		/* UNCHECKED */ MCNameCreateWithNativeChars((const char_t*)arg2, strlen(arg2), t_key);
-		var_setonpath(*MCECptr, var, {&t_key, 1}, *t_string);
+		var_setonpath(*t_caller, var, {&t_key, 1}, *t_string);
 		MCValueRelease(t_key);
 	}
 	else
-		var.set(*MCECptr, *t_string);
+		var.set(*t_caller, *t_string);
 
 	return NULL;
 }
@@ -976,7 +977,7 @@ static bool get_array_element(void *p_context, MCArrayRef p_array, MCNameRef p_k
         char_t *t_chars;
         MCAutoStringRef t_string;
 
-        if (!MCECptr -> ConvertToString(p_value, &t_string))
+        if (!MCScriptCaller::Get() -> ConvertToString(p_value, &t_string))
             t_string = kMCEmptyString;
 
         /* UNCHECKED */ MCStringNormalizeAndConvertToNative(*t_string, t_chars, t_length);
@@ -998,19 +999,20 @@ static char *get_array(const char *arg1, const char *arg2,
                        const char *arg3, int *retval)
 {
 	MCarray *value = (MCarray *)arg3;
-	if (MCECptr == NULL)
+	MCExecContext *t_caller = MCScriptCaller::Get();
+	if (t_caller == NULL)
 	{
 		*retval = xresFail;
 		return NULL;
     }
     
     MCContainer var;
-    *retval = trans_stat(getvarptr(*MCECptr, arg1, var));
+    *retval = trans_stat(getvarptr(*t_caller, arg1, var));
     if (*retval != xresSucc)
         return NULL;
 
     MCAutoValueRef t_value;
-    if (!var.eval(*MCECptr,
+    if (!var.eval(*t_caller,
                   &t_value))
     {
         *retval = xresFail;
@@ -1046,18 +1048,19 @@ static char *set_array(const char *arg1, const char *arg2,
                        const char *arg3, int *retval)
 {
 	MCarray *value = (MCarray *)arg3;
-	if (MCECptr == NULL)
+	MCExecContext *t_caller = MCScriptCaller::Get();
+	if (t_caller == NULL)
 	{
 		*retval = xresFail;
 		return NULL;
     }
     
     MCContainer var;
-    *retval = trans_stat(getvarptr(*MCECptr, arg1, var));
+    *retval = trans_stat(getvarptr(*t_caller, arg1, var));
     if (*retval != xresSucc)
 		return NULL;
 	
-    var.remove(*MCECptr);//clear variable
+    var.remove(*t_caller);//clear variable
 	char tbuf[U4L];
 	for (unsigned int i = 0; i <value->nelements; i++)
 	{
@@ -1072,7 +1075,7 @@ static char *set_array(const char *arg1, const char *arg2,
 		}
 		else
 			/* UNCHECKED */ MCNameCreateWithNativeChars((const char_t*)value -> keys[i], strlen(value -> keys[i]), t_key);
-		var_setonpath(*MCECptr, var, {&t_key, 1}, *t_string);
+		var_setonpath(*t_caller, var, {&t_key, 1}, *t_string);
 	}
 	return NULL;
 }
@@ -1131,7 +1134,7 @@ static char *runloop_wait(const char *arg1, const char *arg2,
 static char *card_message_utf8(const char *arg1, const char *arg2,
                           const char *arg3, int *retval)
 {
-	MCStack *s = MCdefaultstackptr;
+	MCStack *s = MCDefaultStackGet();
 	MCNoRecursionLimit t_no_limit;
     MCAutoStringRef t_arg1;
     /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)arg1, strlen(arg1), kMCStringEncodingUTF8, false, &t_arg1);
@@ -1142,7 +1145,8 @@ static char *card_message_utf8(const char *arg1, const char *arg2,
 static char *eval_expr_utf8(const char *arg1, const char *arg2,
                        const char *arg3, int *retval)
 {
-	if (MCECptr == NULL)
+	MCExecContext *t_caller = MCScriptCaller::Get();
+	if (t_caller == NULL)
 	{
 		*retval = xresFail;
 		return NULL;
@@ -1151,9 +1155,9 @@ static char *eval_expr_utf8(const char *arg1, const char *arg2,
 	MCAutoStringRef t_string;
 	MCAutoValueRef t_result;
 	/* UNCHECKED */ MCStringCreateWithBytes((byte_t*)arg1, strlen(arg1), kMCStringEncodingUTF8, false, &t_string);
-    MCECptr->eval(*MCECptr, *t_string, &t_result);
+    t_caller->eval(*t_caller, *t_string, &t_result);
 	
-	if (MCECptr->HasError())
+	if (t_caller->HasError())
 	{
 		*retval = xresFail;
 		return NULL;
@@ -1161,7 +1165,7 @@ static char *eval_expr_utf8(const char *arg1, const char *arg2,
 	
 	MCAutoStringRef t_return;
     char *t_chars;
-	/* UNCHECKED */ MCECptr->ConvertToString(*t_result, &t_return);
+	/* UNCHECKED */ t_caller->ConvertToString(*t_result, &t_return);
     /* UNCHECKED */ MCStringConvertToUTF8String(*t_return, t_chars);
 	*retval = xresSucc;
 	return t_chars;
@@ -1330,7 +1334,7 @@ static char *show_image_by_id_utf8(const char *arg1, const char *arg2,
 		t_chunk = new (nothrow) MCChunk(False);
 		
 		Symbol_type t_next_type;
-		MCerrorlock++;
+		MCErrorsLocked t_locked;
 		if (t_chunk -> parse(sp, False) == PS_NORMAL && sp.next(t_next_type) == PS_EOF)
         {
             MCExecContext ctxt(nil, nil, nil);
@@ -1340,7 +1344,6 @@ static char *show_image_by_id_utf8(const char *arg1, const char *arg2,
 				t_object -> gettype() == CT_IMAGE)
 				iptr = static_cast<MCImage *>(t_object);
 		}
-		MCerrorlock--;
 	}
 	
 	if (iptr == NULL)
@@ -1357,19 +1360,20 @@ static char *show_image_by_id_utf8(const char *arg1, const char *arg2,
 static char *get_variable_utf8(const char *arg1, const char *arg2,
                           const char *arg3, int *retval)
 {
-	if (MCECptr == NULL)
+	MCExecContext *t_caller = MCScriptCaller::Get();
+	if (t_caller == NULL)
 	{
 		*retval = xresFail;
 		return NULL;
     }
     MCContainer var;
-    *retval = trans_stat(getvarptr_utf8(*MCECptr, arg1, var));
+    *retval = trans_stat(getvarptr_utf8(*t_caller, arg1, var));
     if (*retval != xresSucc)
         return NULL;
     MCAutoValueRef t_value;
-	var.eval(*MCECptr, &t_value);
+	var.eval(*t_caller, &t_value);
     MCAutoStringRef t_string;
-    /* UNCHECKED */ MCECptr -> ConvertToString(*t_value, &t_string);
+    /* UNCHECKED */ t_caller -> ConvertToString(*t_value, &t_string);
     char *t_result;
     /* UNCHECKED */ MCStringConvertToUTF8String(*t_string, t_result);
 	return t_result;
@@ -1378,18 +1382,19 @@ static char *get_variable_utf8(const char *arg1, const char *arg2,
 static char *set_variable_utf8(const char *arg1, const char *arg2,
                           const char *arg3, int *retval)
 {
-	if (MCECptr == NULL)
+	MCExecContext *t_caller = MCScriptCaller::Get();
+	if (t_caller == NULL)
 	{
 		*retval = xresFail;
 		return NULL;
     }
     MCContainer var;
-    *retval = trans_stat(getvarptr_utf8(*MCECptr, arg1, var));
+    *retval = trans_stat(getvarptr_utf8(*t_caller, arg1, var));
     if (*retval != xresSucc)
         return NULL;
     MCAutoStringRef t_string;
     /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)arg2, strlen(arg2), kMCStringEncodingUTF8, false, &t_string);
-	var.set(*MCECptr, *t_string);
+	var.set(*t_caller, *t_string);
 	return NULL;
 }
 
@@ -1399,14 +1404,15 @@ static char *get_variable_ex_utf8(const char *arg1, const char *arg2,
                                   const char *arg3, int *retval, Bool p_is_text)
 {
 	MCString *value = (MCString *)arg3;
-	if (MCECptr == NULL)
+	MCExecContext *t_caller = MCScriptCaller::Get();
+	if (t_caller == NULL)
 	{
 		*retval = xresFail;
 		return NULL;
     }
     
     MCContainer var;
-    *retval = trans_stat(getvarptr_utf8(*MCECptr, arg1, var));
+    *retval = trans_stat(getvarptr_utf8(*t_caller, arg1, var));
     if (*retval != xresSucc)
         return NULL;
     
@@ -1418,15 +1424,15 @@ static char *get_variable_ex_utf8(const char *arg1, const char *arg2,
         MCAutoStringRef t_key_as_string;
         /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)arg2, strlen(arg2), kMCStringEncodingUTF8, false, &t_key_as_string);
 		/* UNCHECKED */ MCNameCreate(*t_key_as_string, t_key);
-		var_evalonpath(*MCECptr, var, {&t_key, 1}, &t_value);
+		var_evalonpath(*t_caller, var, {&t_key, 1}, &t_value);
 		MCValueRelease(t_key);
 	}
 	else
-		var.eval(*MCECptr, &t_value);
+		var.eval(*t_caller, &t_value);
     
     
     MCAutoStringRef t_string;
-    /* UNCHECKED */ MCECptr -> ConvertToString(*t_value, &t_string);
+    /* UNCHECKED */ t_caller -> ConvertToString(*t_value, &t_string);
 
     char *t_result = nullptr;
     uindex_t t_char_count = 0;
@@ -1461,14 +1467,15 @@ static char *set_variable_ex_utf8(const char *arg1, const char *arg2,
                              const char *arg3, int *retval, Bool p_is_text)
 {
     MCString *t_value = (MCString*)arg3;
-	if (MCECptr == NULL)
+	MCExecContext *t_caller = MCScriptCaller::Get();
+	if (t_caller == NULL)
 	{
 		*retval = xresFail;
 		return NULL;
     }
     
     MCContainer var;
-    *retval = trans_stat(getvarptr_utf8(*MCECptr, arg1, var));
+    *retval = trans_stat(getvarptr_utf8(*t_caller, arg1, var));
     if (*retval != xresSucc)
         return NULL;
     
@@ -1484,11 +1491,11 @@ static char *set_variable_ex_utf8(const char *arg1, const char *arg2,
         MCAutoStringRef t_key_as_string;
         /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)arg2, strlen(arg2), kMCStringEncodingUTF8, false, &t_key_as_string);
 		/* UNCHECKED */ MCNameCreate(*t_key_as_string, t_key);
-		var_setonpath(*MCECptr, var, {&t_key, 1}, *t_string);
+		var_setonpath(*t_caller, var, {&t_key, 1}, *t_string);
 		MCValueRelease(t_key);
 	}
 	else
-		var.set(*MCECptr, *t_string);
+		var.set(*t_caller, *t_string);
     
 	return NULL;
 }
@@ -1525,7 +1532,7 @@ static bool get_array_element_utf8(void *p_context, MCArrayRef p_array, MCNameRe
         char *t_chars = nullptr;
         MCAutoStringRef t_string;
         
-        if (!MCECptr -> ConvertToString(p_value, &t_string))
+        if (!MCScriptCaller::Get() -> ConvertToString(p_value, &t_string))
             t_string = kMCEmptyString;
         
         /* UNCHECKED */ convert_from_string(*t_string, ctxt->is_text, t_chars, t_length);
@@ -1547,19 +1554,20 @@ static char *get_array_utf8(const char *arg1, const char *arg2,
                        const char *arg3, int *retval, bool p_is_text)
 {
 	MCarray *value = (MCarray *)arg3;
-	if (MCECptr == NULL)
+	MCExecContext *t_caller = MCScriptCaller::Get();
+	if (t_caller == NULL)
 	{
 		*retval = xresFail;
 		return NULL;
     }
     
     MCContainer var;
-    *retval = trans_stat(getvarptr_utf8(*MCECptr, arg1, var));
+    *retval = trans_stat(getvarptr_utf8(*t_caller, arg1, var));
     if (*retval != xresSucc)
         return NULL;
     
     MCAutoValueRef t_value;
-    if (!var.eval(*MCECptr,
+    if (!var.eval(*t_caller,
                   &t_value))
     {
         *retval = xresFail;
@@ -1611,18 +1619,19 @@ static char *set_array_utf8(const char *arg1, const char *arg2,
                        const char *arg3, int *retval, bool p_is_text)
 {
 	MCarray *value = (MCarray *)arg3;
-	if (MCECptr == NULL)
+	MCExecContext *t_caller = MCScriptCaller::Get();
+	if (t_caller == NULL)
 	{
 		*retval = xresFail;
 		return NULL;
     }
     
     MCContainer var;
-    *retval = trans_stat(getvarptr(*MCECptr, arg1, var));
+    *retval = trans_stat(getvarptr(*t_caller, arg1, var));
     if (*retval != xresSucc)
         return NULL;
     
-	var.remove(*MCECptr);//clear variable
+	var.remove(*t_caller);//clear variable
 	char tbuf[U4L];
 	for (unsigned int i = 0; i <value->nelements; i++)
 	{
@@ -1645,7 +1654,7 @@ static char *set_array_utf8(const char *arg1, const char *arg2,
             MCStringCreateWithBytes((byte_t*)value -> keys[i], strlen(value -> keys[i]), kMCStringEncodingUTF8, false, &t_key_as_string);
             /* UNCHECKED */ MCNameCreate(*t_key_as_string, t_key);
         }
-		var_setonpath(*MCECptr, var, {&t_key, 1}, *t_string);
+		var_setonpath(*t_caller, var, {&t_key, 1}, *t_string);
         
         MCValueRelease(t_key);
 	}
@@ -1942,11 +1951,7 @@ static int can_access_file(const char *p_file)
 
 static int can_access_host(const char *p_host)
 {
-	if (MCSecureModeCanAccessNetwork())
-		return true;
-    MCAutoStringRef t_host;
-    /* UNCHECKED */ MCStringCreateWithCString(p_host, &t_host);
-	return MCModeCanAccessDomain(*t_host);
+	return MCSecureModeCanAccessNetwork();
 }
 
 static int can_access_library(const char *p_host)
@@ -1962,11 +1967,7 @@ static int can_access_file_utf8(const char *p_file)
 
 static int can_access_host_utf8(const char *p_host)
 {
-	if (MCSecureModeCanAccessNetwork())
-		return true;
-    MCAutoStringRef t_host;
-    /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)p_host, strlen(p_host), kMCStringEncodingUTF8, false, &t_host);
-	return MCModeCanAccessDomain(*t_host);
+	return MCSecureModeCanAccessNetwork();
 }
 
 static int can_access_library_utf8(const char *p_host)

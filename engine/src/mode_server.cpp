@@ -40,7 +40,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "hc.h"
 #include "util.h"
 #include "param.h"
-#include "debug.h"
 #include "statemnt.h"
 #include "funcs.h"
 #include "magnify.h"
@@ -50,6 +49,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "property.h"
 
 #include "globals.h"
+#include "scriptresult.h"
+#include "currentstacks.h"
 #include "license.h"
 #include "mode.h"
 #include "revbuild.h"
@@ -128,7 +129,7 @@ IO_stat MCDispatch::startup(void)
 	stacks -> setname_cstring("Home");
 	stacks -> setparent(this);
 
-	MCdefaultstackptr = MCstaticdefaultstackptr = stacks;
+	MCDefaultStackSetForGood(stacks);
 
 	stacks -> open();
 
@@ -209,7 +210,7 @@ IO_stat MCModeCheckSaveStack(MCStack *sptr, const MCStringRef filename)
 {
 	if (sptr == MCdispatcher -> getstacks())
 	{
-		MCresult->sets("can't save into standalone");
+		MCScriptResultSet("can't save into standalone");
 		return IO_ERROR;
 	}
 
@@ -280,22 +281,10 @@ bool MCModeCanSetObjectScript(uint4 obj_id)
 	return obj_id != 0;
 }
 
-// In standalone mode, we must check the old CANT_STANDALONE flag.
-bool MCModeShouldCheckCantStandalone(void)
-{
-	return true;
-}
-
 // The standalone mode causes a relaunch message.
 bool MCModeHandleRelaunch(MCStringRef & r_id)
 {
 	return false;
-}
-
-// The standalone mode's startup stack depends on whether it has a stack embedded.
-const char *MCModeGetStartupStack(void)
-{
-	return NULL;
 }
 
 bool MCModeCanLoadHome(void)
@@ -318,34 +307,13 @@ bool MCModeShouldQueueOpeningStacks(void)
 	return false;
 }
 
-bool MCModeShouldPreprocessOpeningStacks(void)
-{
-	return false;
-}
-
 Window MCModeGetParentWindow(void)
 {
 	return NULL;
 }
 
-bool MCModeCanAccessDomain(MCStringRef p_name)
-{
-	return false;
-}
-
 void MCModeQueueEvents(void)
 {
-}
-
-Exec_stat MCModeExecuteScriptInBrowser(MCStringRef p_script)
-{
-	MCeerror -> add(EE_ENVDO_NOTSUPPORTED, 0, 0);
-	return ES_ERROR;
-}
-
-bool MCModeMakeLocalWindows(void)
-{
-	return true;
 }
 
 void MCModeActivateIme(MCStack *p_stack, bool p_activate)
@@ -354,19 +322,6 @@ void MCModeActivateIme(MCStack *p_stack, bool p_activate)
 
 void MCModeConfigureIme(MCStack *p_stack, bool p_enabled, int32_t x, int32_t y)
 {
-}
-
-void MCModeShowToolTip(int32_t x, int32_t y, uint32_t text_size, uint32_t bg_color, MCStringRef text_font, MCStringRef message)
-{
-}
-
-void MCModeHideToolTip(void)
-{
-}
-
-void MCModeResetCursors(void)
-{
-	MCscreen -> resetcursors();
 }
 
 bool MCModeCollectEntropy(void)
@@ -402,26 +357,6 @@ void MCModeFinalize(void)
 //
 //  Implementation of remote dialog methods
 //
-
-void MCRemoteFileDialog(MCStringRef p_title, MCStringRef p_prompt, MCStringRef *p_types, uint32_t p_type_count, MCStringRef p_initial_folder, MCStringRef p_initial_file, bool p_save, bool p_files, MCStringRef &r_value)
-{
-}
-
-void MCRemoteColorDialog(MCStringRef p_title, uint32_t p_red, uint32_t p_green, uint32_t p_blue, bool& r_chosen, MCColor& r_chosen_color)
-{
-}
-
-void MCRemoteFolderDialog(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_initial, MCStringRef &r_value)
-{
-}
-
-void MCRemotePrintSetupDialog(MCDataRef p_config_data, MCDataRef &r_reply_data, uint32_t &r_result)
-{
-}
-
-void MCRemotePageSetupDialog(MCDataRef p_config_data, MCDataRef &r_reply_data, uint32_t &r_result)
-{
-}
 
 ////////////////////////////////////////////////////////////////////////////////
 //

@@ -26,7 +26,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 #include "mcio.h"
 
+#include "mcerror.h"
+#include "scriptcontexts.h"
+#include "uncaughterror.h"
+#include "scriptflow.h"
 #include "globals.h"
+#include "scriptresult.h"
+#include "currentstacks.h"
+#include "lockmessages.h"
 #include "templateobjects.h"
 #include "menustate.h"
 #include "messagepath.h"
@@ -66,20 +73,16 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// OXT-Beyond: what scripts set for scripts, and what stops one (engine-settings.h)
+// OXT-Beyond: what scripts set for scripts, and whether a person has asked to stop one
+// (engine-settings.h)
 static MCScriptSettings s_scripts;
 static bool s_interrupted = false;
-static volatile sig_atomic_t s_aborted = 0;
-static volatile sig_atomic_t s_quitting = 0;
-static int32_t s_exit_status = 0;
 
 void MCEngineInitializeSettings(void)
 {
 	s_scripts = MCScriptSettings();
 	s_interrupted = false;
-	s_aborted = 0;
-	s_quitting = 0;
-	s_exit_status = 0;
+	MCEngineInitializeStop();
 }
 
 const MCScriptSettings& MCEngineScriptSettings(void)
@@ -99,7 +102,7 @@ void MCEngineChangeAllowInterrupts(bool p_value)
 
 bool MCEngineInterruptScript(void)
 {
-	if (s_scripts . allow_interrupts && MCdefaultstackptr && !MCdefaultstackptr -> cantabort())
+	if (s_scripts . allow_interrupts && MCDefaultStackGet() != nil && !MCDefaultStackGet() -> cantabort())
 		return true;
 	s_interrupted = true;
 	return false;
@@ -115,53 +118,11 @@ void MCEngineSetIsInterrupted(bool p_value)
 	s_interrupted = p_value;
 }
 
-void MCEngineAbortScripts(void)
-{
-	s_aborted = 1;
-}
-
-bool MCEngineAreScriptsAborted(void)
-{
-	return s_aborted != 0;
-}
-
-void MCEngineEndAbort(void)
-{
-	s_aborted = 0;
-}
-
-void MCEngineQuit(void)
-{
-	s_quitting = 1;
-}
-
 void MCEngineQuitAndExitHandlers(void)
 {
 	MCEngineQuit();
-	MCexitall = True;
-	MCtracestackptr = nil;
-	MCtraceabort = True;
-	MCtracereturn = True;
-}
-
-bool MCEngineIsQuitting(void)
-{
-	return s_quitting != 0;
-}
-
-void MCEngineCancelQuit(void)
-{
-	s_quitting = 0;
-}
-
-void MCEngineSetExitStatus(int32_t p_status)
-{
-	s_exit_status = p_status;
-}
-
-int32_t MCEngineGetExitStatus(void)
-{
-	return s_exit_status;
+	MCExitToTop::SetAsked(true);
+	MCDebugger::LetGo();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -381,7 +342,7 @@ void MCEngineEvalGlobalNames(MCExecContext& ctxt, MCStringRef& r_string)
 	bool t_success = true;
 	t_success = MCListCreateMutable(',', &t_list);
 
-	for (MCVariable *v = MCglobals; t_success && v != nil; v = v->getnext())
+	for (MCVariable *v = MCGlobalVariablesGetNewest(); t_success && v != nil; v = v->getnext())
         if (!v->isclear() || v->isarray())
 			t_success = MCListAppend(*t_list, v->getname());
 
@@ -514,7 +475,7 @@ void MCEngineEvalParams(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCEngineEvalResult(MCExecContext& ctxt, MCValueRef& r_value)
 {
-    if (MCValueCopy(MCresult->getvalueref(), r_value))
+    if (MCValueCopy(MCScriptResultGet(), r_value))
         return;
     
     ctxt.Throw();
@@ -603,18 +564,18 @@ void MCEngineEvalMe(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCEngineEvalTarget(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (!MCtargetptr)
+	if (!MCMessagePathGetTarget())
 		r_string = MCValueRetain(kMCEmptyString);
 	else
-		MCtargetptr -> getstringprop(ctxt, MCtargetptr.getPart(), P_NAME, False, r_string);
+		MCMessagePathGetTarget() -> getstringprop(ctxt, MCMessagePathGetTarget().getPart(), P_NAME, False, r_string);
 }
 
 void MCEngineEvalTargetContents(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (!MCtargetptr)
+	if (!MCMessagePathGetTarget())
 		r_string = MCValueRetain(kMCEmptyString);
 	else
-		MCtargetptr -> getstringprop(ctxt, MCtargetptr.getPart(), MCtargetptr -> gettype() == CT_FIELD ? P_TEXT : P_NAME, False, r_string);
+		MCMessagePathGetTarget() -> getstringprop(ctxt, MCMessagePathGetTarget().getPart(), MCMessagePathGetTarget() -> gettype() == CT_FIELD ? P_TEXT : P_NAME, False, r_string);
 }
 
 //////////
@@ -667,7 +628,7 @@ void MCEngineEvalValueWithObject(MCExecContext& ctxt, MCStringRef p_script, MCOb
 	MCExecContext t_ctxt(ctxt);
 
 	t_ctxt.SetObject(p_object . object);
-	t_ctxt.SetParentScript(nil);
+	t_ctxt.SetParentScript(nil, nil);
 
 	p_object . object -> eval(t_ctxt, p_script, r_value);
 	if (t_ctxt.HasError())
@@ -858,46 +819,26 @@ void MCEngineExecReturnError(MCExecContext& ctxt, MCValueRef p_value)
 
 void MCEngineExecDo(MCExecContext& ctxt, MCStringRef p_script, int p_line, int p_pos)
 {
-	Boolean added = False;
-	if (MCnexecutioncontexts < MAX_CONTEXTS)
-	{
-		ctxt.SetLineAndPos(p_line, p_pos);
-		MCexecutioncontexts[MCnexecutioncontexts++] = &ctxt;
-		added = True;
-	}
+	MCScriptContextsEntry t_entry(ctxt, p_line, p_pos);
 
     // SN-2015-06-03: [[ Bug 11277 ]] MCHandler::doscript refactored
     ctxt.doscript(ctxt, p_script, p_line, p_pos);
-
-	if (added)
-		MCnexecutioncontexts--;
 }
 
 void MCEngineExecDoInCaller(MCExecContext& ctxt, MCStringRef p_script, int p_line, int p_pos)
 {
-    Boolean added = False;
-    if (MCnexecutioncontexts < MAX_CONTEXTS)
-    {
-        ctxt.SetLineAndPos(p_line, p_pos);
-        MCexecutioncontexts[MCnexecutioncontexts++] = &ctxt;
-        added = True;
-    }
+    MCScriptContextsEntry t_entry(ctxt, p_line, p_pos);
     
-    if (MCnexecutioncontexts < 2)
+    if (MCScriptContexts::GetCount() < 2)
     {
-        if (added)
-            MCnexecutioncontexts--;
         ctxt . LegacyThrow(EE_DO_NOCALLER);
         return;
     }
     
-    MCExecContext *caller = MCexecutioncontexts[MCnexecutioncontexts - 2];
+    MCExecContext *caller = MCScriptContexts::Get(MCScriptContexts::GetCount() - 2);
     
     // SN-2015-06-03: [[ Bug 11277 ]] MCHandler::doscript refactored
     caller -> doscript(*caller, p_script, p_line, p_pos);
-    
-    if (added)
-        MCnexecutioncontexts--;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -906,9 +847,9 @@ void MCEngineExecQuit(MCExecContext& ctxt, integer_t p_retcode)
 {
 // MW-2011-06-22: [[ SERVER ]] Don't send messages in server-mode.
 #ifndef _SERVER
-    if (MCdefaultstackptr && !MCdefaultstackptr->getstate(CS_DELETE_STACK))
+    if (MCDefaultStackGet() != nil && !MCDefaultStackGet()->getstate(CS_DELETE_STACK))
     {
-        switch(MCdefaultstackptr->getcard()->message(MCM_shut_down_request))
+        switch(MCDefaultStackGet()->getcard()->message(MCM_shut_down_request))
         {
             case ES_PASS:
             case ES_NOT_HANDLED:
@@ -918,7 +859,7 @@ void MCEngineExecQuit(MCExecContext& ctxt, integer_t p_retcode)
         }
         // IM-2013-05-01: [[ BZ 10586 ]] remove #ifdefs so this message is sent
         // here on Android in the same place as (almost) everything else
-        MCdefaultstackptr->getcard()->message(MCM_shut_down);
+        MCDefaultStackGet()->getcard()->message(MCM_shut_down);
     }
 #endif
 
@@ -936,7 +877,9 @@ void MCEngineExecCancelMessage(MCExecContext& ctxt, integer_t p_id)
 
 void MCEngineExecInsertScriptOfObjectInto(MCExecContext& ctxt, MCObject *p_script, bool p_in_front)
 {
-	if (!p_script->parsescript(True))
+	// OXT-Beyond: (a clip that has deleted the stack that it is in can still say this of
+	// itself. An object is taken out of these lists when it is deleted, and not later)
+	if (p_script->isdeleted() || !p_script->parsescript(True))
 	{
 		ctxt . LegacyThrow(EE_INSERT_BADTARGET);
 		return;
@@ -1072,7 +1015,7 @@ void MCEngineExecStartUsingStack(MCExecContext& ctxt, MCStack *p_stack)
 void MCEngineExecStartUsingStackByName(MCExecContext& ctxt, MCStringRef p_name)
 {
 	MCStack *sptr;
-	if ((sptr = MCdefaultstackptr->findstackname_string(p_name)) == NULL)
+	if ((sptr = MCDefaultStackGet()->findstackname_string(p_name)) == NULL)
     {
         ctxt . LegacyThrow(EE_START_BADTARGET);
         return;
@@ -1099,7 +1042,7 @@ void MCEngineExecStopUsingStack(MCExecContext& ctxt, MCStack *p_stack)
 void MCEngineExecStopUsingStackByName(MCExecContext& ctxt, MCStringRef p_name)
 {
 	MCStack *sptr;
-	if ((sptr = MCdefaultstackptr->findstackname_string(p_name)) == NULL)
+	if ((sptr = MCDefaultStackGet()->findstackname_string(p_name)) == NULL)
 		{
 			ctxt . LegacyThrow(EE_START_BADTARGET);
 			return;
@@ -1123,9 +1066,15 @@ Exec_stat _MCEngineExecDoDispatch(MCExecContext &ctxt, int p_handler_type, MCNam
 		t_object = *p_target;
 	else
 		t_object = ctxt . GetObjectPtr();
+	
+	// OXT-Beyond: no message comes to an object that is deleted. (A clip that
+	//   has deleted the stack that it is in goes on with its handler, which can
+	//   name it, or no object at all)
+	if (!t_object.IsValid())
+		return ES_NOT_HANDLED;
 		
 	// Fetch current default stack and target settings
-	MCStackHandle t_old_stack = MCdefaultstackptr;
+	MCDefaultStackBefore t_default_before;
 	
 	// Cache the current 'this stack' (used to see if we should switch back
 	// the default stack).
@@ -1133,31 +1082,22 @@ Exec_stat _MCEngineExecDoDispatch(MCExecContext &ctxt, int p_handler_type, MCNam
 	t_this_stack = t_object -> getstack();
 	
 	// Retarget this stack and the target to be relative to the target object
-	MCdefaultstackptr = t_this_stack;
-    MCObjectPartHandle t_old_target(t_object);
-    swap(t_old_target, MCtargetptr);
-    
-	// MW-2012-10-30: [[ Bug 10478 ]] Turn off lockMessages before dispatch.
-	Boolean t_old_lock;
-	t_old_lock = MClockmessages;
-	MClockmessages = False;
+	MCDefaultStackSet(t_this_stack);
+	MCMessageTarget t_target(t_object);
+
+	// MW-2012-10-30: [[ Bug 10478 ]] Turn off lockMessages before dispatch. It is
+	//   as before when this is done.
+	MCMessagesUnlocked t_unlocked;
 	
-	// Add a new entry in the execution contexts
-	MCExecContext *oldctxt = MCECptr;
-	MCECptr = &ctxt;
+	// (while the message is handled, this script is the one that waits, and has called)
+	MCScriptCaller t_caller(ctxt);
 	Exec_stat t_stat;
 	t_stat = ES_NOT_HANDLED;
-	Boolean added = False;
-	if (MCnexecutioncontexts < MAX_CONTEXTS)
-	{
-		MCexecutioncontexts[MCnexecutioncontexts++] = &ctxt;
-		added = True;
-	}
+	MCScriptContextsEntry t_entry(ctxt);
 
 	// Dispatch the message
 	t_stat = MCMessagePathHandleInFront((Handler_type)p_handler_type, p_message, p_parameters);
-	Boolean olddynamic = MCdynamicpath;
-	MCdynamicpath = MCdynamiccard.IsValid();
+	MCMessagePathStart t_start(true);
 	if (t_stat == ES_PASS || t_stat == ES_NOT_HANDLED)
     {
         switch(t_stat = t_object -> handle((Handler_type)p_handler_type, p_message, p_parameters, t_object.Get()))
@@ -1172,22 +1112,8 @@ Exec_stat _MCEngineExecDoDispatch(MCExecContext &ctxt, int p_handler_type, MCNam
 	
 	// Reset the default stack pointer and target - note that we use 'send'esque
 	// semantics here. i.e. If the default stack has been changed, the change sticks.
-	if (t_old_stack.IsValid() &&
-		MCdefaultstackptr == t_this_stack)
-		MCdefaultstackptr = t_old_stack;
+	t_default_before.givebackfrom(t_this_stack);
 
-	// Reset target pointer
-    swap(MCtargetptr, t_old_target);
-	MCdynamicpath = olddynamic;
-	
-	// MW-2012-10-30: [[ Bug 10478 ]] Restore lockMessages.
-	MClockmessages = t_old_lock;
-	
-	// Remove our entry from the contexts list
-	MCECptr = oldctxt;
-	if (added)
-		MCnexecutioncontexts--;
-	
 	return t_stat;
 }
 
@@ -1242,62 +1168,63 @@ static void MCEngineSplitScriptIntoMessageAndParameters(MCExecContext& ctxt, MCS
     t_msg_range = MCRangeMake(0, t_offset);
     t_offset++;
     
-	MCerrorlock++;
-    unichar_t t_char = '\0';
-    uindex_t t_start_offset;
-    t_start_offset = t_offset;
-    
-    MCRange t_exp_range;
-    
-	while (t_offset <= t_length)
 	{
-        if (t_offset < t_length)
-            t_char = MCStringGetCharAtIndex(p_script, t_offset);
-        
-        if (t_offset == t_length || t_char == ',')
-        {
-            t_exp_range = MCRangeMakeMinMax(t_start_offset, t_offset);
+		MCErrorsLocked t_locked;
+        unichar_t t_char = '\0';
+        uindex_t t_start_offset;
+        t_start_offset = t_offset;
 
-            MCAutoStringRef t_expression;
-            /* UNCHECKED */ MCStringCopySubstring(p_script, t_exp_range, &t_expression);
-            
-            MCParameter *newparam = new (nothrow) MCParameter;
-            
-            // MW-2011-08-11: [[ Bug 9668 ]] Make sure we copy 'pdata' if we use it, since
-            //   mptr (into which it points) only lasts as long as this method call.
-            // SN-2015-06-03: [[ Bug 11277 ]] MCHandler::eval_ctxt refactored
-            MCExecValue t_value;
-            // OXT-Beyond: as text, with no literal arrays, so that a
-            //   parameter such as [x] is the text it was
-            ctxt . eval_ctxt(ctxt, *t_expression, t_value, true);
-            if (!ctxt.HasError())
-                newparam->give_exec_argument(t_value);
-            else
-                newparam->setvalueref_argument(*t_expression);
-            
-            // Not being able to evaluate the parameter doesn't cause an error at this stage
-            ctxt.IgnoreLastError();
-            
-            if (tparam == NULL)
-                params = tparam = newparam;
-            else
+        MCRange t_exp_range;
+
+		while (t_offset <= t_length)
+		{
+            if (t_offset < t_length)
+                t_char = MCStringGetCharAtIndex(p_script, t_offset);
+
+            if (t_offset == t_length || t_char == ',')
             {
-                tparam->setnext(newparam);
-                tparam = newparam;
+                t_exp_range = MCRangeMakeMinMax(t_start_offset, t_offset);
+
+                MCAutoStringRef t_expression;
+                /* UNCHECKED */ MCStringCopySubstring(p_script, t_exp_range, &t_expression);
+
+                MCParameter *newparam = new (nothrow) MCParameter;
+
+                // MW-2011-08-11: [[ Bug 9668 ]] Make sure we copy 'pdata' if we use it, since
+                //   mptr (into which it points) only lasts as long as this method call.
+                // SN-2015-06-03: [[ Bug 11277 ]] MCHandler::eval_ctxt refactored
+                MCExecValue t_value;
+                // OXT-Beyond: as text, with no literal arrays, so that a
+                //   parameter such as [x] is the text it was
+                ctxt . eval_ctxt(ctxt, *t_expression, t_value, true);
+                if (!ctxt.HasError())
+                    newparam->give_exec_argument(t_value);
+                else
+                    newparam->setvalueref_argument(*t_expression);
+
+                // Not being able to evaluate the parameter doesn't cause an error at this stage
+                ctxt.IgnoreLastError();
+
+                if (tparam == NULL)
+                    params = tparam = newparam;
+                else
+                {
+                    tparam->setnext(newparam);
+                    tparam = newparam;
+                }
+                t_start_offset = ++t_offset;
             }
-            t_start_offset = ++t_offset;
-        }
-        else if (t_char == '"')
-        {
-            while (t_offset < t_length && MCStringGetCharAtIndex(p_script, ++t_offset) != '"')
-                ;
-            // AL-2014-05-28: [[ Bug 12544 ]] Increment offset past closing quotation mark
-            t_offset++;
-        }
-        else
-            t_offset++;
+            else if (t_char == '"')
+            {
+                while (t_offset < t_length && MCStringGetCharAtIndex(p_script, ++t_offset) != '"')
+                    ;
+                // AL-2014-05-28: [[ Bug 12544 ]] Increment offset past closing quotation mark
+                t_offset++;
+            }
+            else
+                t_offset++;
+		}
 	}
-	MCerrorlock--;
 	
     MCAutoStringRef t_msg;
     /* UNCHECKED */ MCStringCopySubstring(p_script, t_msg_range, &t_msg);
@@ -1305,27 +1232,42 @@ static void MCEngineSplitScriptIntoMessageAndParameters(MCExecContext& ctxt, MCS
 	r_params = params;
 }
 
+// OXT-Beyond: the same, for the object that gets the message. A function in the
+//   text ("send "tell nextWord()" to button 1") can delete it: then nothing is
+//   sent, and there is an error as when the object is not found.
+// (A function of its own: MC_NOT_DURING_CALLS)
+static MC_NOT_DURING_CALLS bool MCEngineSplitScriptIntoMessageAndParametersFor(MCExecContext& ctxt, MCObject *p_object, MCStringRef p_script, MCNameRef& r_message, MCParameter*& r_params)
+{
+	MCObjectHandle t_there(p_object);
+	MCEngineSplitScriptIntoMessageAndParameters(ctxt, p_script, r_message, r_params);
+	if (ctxt . EnsureObjectIsThere(t_there, EE_SEND_BADTARGET))
+		return true;
+
+	while (r_params != NULL)
+	{
+		MCParameter *t_param = r_params;
+		r_params = r_params -> getnext();
+		delete t_param;
+	}
+	return false;
+}
+
 static void MCEngineSendOrCall(MCExecContext& ctxt, MCStringRef p_script, MCObjectPtr *p_target, bool p_is_send)
 {
-	MCNewAutoNameRef t_message;
-	MCParameter *t_params;
-	MCEngineSplitScriptIntoMessageAndParameters(ctxt, p_script, &t_message, t_params);
-	
 	MCObject *optr;
 	if (p_target == nil)
 		optr = ctxt . GetObject();
 	else
 		optr = p_target -> object;
 	
-	Boolean oldlock = MClockmessages;
-	MClockmessages = False;
+	MCNewAutoNameRef t_message;
+	MCParameter *t_params;
+	if (!MCEngineSplitScriptIntoMessageAndParametersFor(ctxt, optr, p_script, &t_message, t_params))
+		return;
+	
+	MCMessagesUnlocked t_unlocked;
 	Exec_stat stat;
-	Boolean added = False;
-	if (MCnexecutioncontexts < MAX_CONTEXTS)
-	{
-		MCexecutioncontexts[MCnexecutioncontexts++] = &ctxt;
-		added = True;
-	}
+	MCScriptContextsEntry t_entry(ctxt);
 	if ((stat = optr->message(*t_message, t_params, p_is_send, True)) == ES_NOT_HANDLED)
 	{
         // The message was not handled by the target object, so this is
@@ -1396,10 +1338,6 @@ cleanup:
 		t_params = t_params->getnext();
 		delete tmp;
 	}
-    
-	if (added)
-		MCnexecutioncontexts--;
-	MClockmessages = oldlock;
 }
 
 void MCEngineExecSend(MCExecContext& ctxt, MCStringRef p_script, MCObjectPtr *p_target)
@@ -1420,29 +1358,20 @@ void MCEngineExecSendScript(MCExecContext& ctxt, MCStringRef p_script, MCObjectP
     else
         optr = p_target -> object;
     
-    Boolean oldlock = MClockmessages;
-    MClockmessages = False;
+    MCMessagesUnlocked t_unlocked;
 
-    Boolean added = False;
-    if (MCnexecutioncontexts < MAX_CONTEXTS)
-    {
-        MCexecutioncontexts[MCnexecutioncontexts++] = &ctxt;
-        added = True;
-    }
+    MCScriptContextsEntry t_entry(ctxt);
     
     if (optr->domess(p_script, nil, false) == ES_ERROR)
         ctxt . Throw();
-    
-	if (added)
-		MCnexecutioncontexts--;
-	MClockmessages = oldlock;
 }
 
 void MCEngineExecSendInTime(MCExecContext& ctxt, MCStringRef p_script, MCObjectPtr p_target, double p_delay, int p_units)
 {
 	MCNewAutoNameRef t_message;
 	MCParameter *t_params;
-	MCEngineSplitScriptIntoMessageAndParameters(ctxt, p_script, &t_message, t_params);
+	if (!MCEngineSplitScriptIntoMessageAndParametersFor(ctxt, p_target . object, p_script, &t_message, t_params))
+		return;
 
 	switch (p_units)
 	{
@@ -1469,23 +1398,23 @@ void MCEngineExecSendInTime(MCExecContext& ctxt, MCStringRef p_script, MCObjectP
 
 void MCEngineExecLockErrors(MCExecContext& ctxt)
 {
-	MClockerrors = True;
-	MCerrorlockptr = ctxt . GetObject();
+	MCErrorDialogsSetLocked(true);
+	MCErrorDialogsSetReceiver(MCObjectHandle(ctxt . GetObject()));
 }
 
 void MCEngineExecLockMessages(MCExecContext& ctxt)
 {
-	MClockmessages = True;
+	MCMessagesSetLocked(true);
 }
 
 void MCEngineExecUnlockErrors(MCExecContext& ctxt)
 {
-	MClockerrors = False;
+	MCErrorDialogsSetLocked(false);
 }
 
 void MCEngineExecUnlockMessages(MCExecContext& ctxt)
 {
-	MClockmessages = False;;
+	MCMessagesSetLocked(false);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -1796,15 +1725,14 @@ bool MCEngineEvalValueAsObject(MCValueRef p_value, bool p_strict, MCObjectPtr& r
     MCScriptPoint sp(ctxt, *t_string);
 
     MCChunk *tchunk = new (nothrow) MCChunk(False);
-    MCerrorlock++;
-    Symbol_type type;
-    
     bool t_parse_error;
     bool t_success;
-    t_parse_error = tchunk->parse(sp, False) == PS_NORMAL;
-    t_success = (!t_parse_error && (!p_strict || sp.next(type) == PS_EOF));
-
-    MCerrorlock--;
+    {
+        MCErrorsLocked t_locked;
+        Symbol_type type;
+        t_parse_error = tchunk->parse(sp, False) == PS_NORMAL;
+        t_success = (!t_parse_error && (!p_strict || sp.next(type) == PS_EOF));
+    }
     if (t_success)
         t_success = tchunk->getobj(ctxt, r_object, False);
     delete tchunk;
@@ -1920,9 +1848,9 @@ void MCEngineEvalMenuObjectAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 
 void MCEngineEvalTargetAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 {
-    if (MCtargetptr)
+    if (MCMessagePathGetTarget())
     {
-        r_object = MCtargetptr.getObjectPtr();
+        r_object = MCMessagePathGetTarget().getObjectPtr();
         return;
     }
     
@@ -1931,9 +1859,10 @@ void MCEngineEvalTargetAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 
 void MCEngineEvalErrorObjectAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 {
-    if (MCerrorptr)
+    MCObject *t_object = MCErrorsGetObject();
+    if (t_object != nil)
     {
-        r_object . object = MCerrorptr;
+        r_object . object = t_object;
         r_object . part_id = 0;
         return;
     }
@@ -2033,84 +1962,6 @@ void MCEngineGetEditionType(MCExecContext& ctxt, MCStringRef& r_edition)
     {
         ctxt . Throw();
     }
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-void MCEngineEvalIsStrictlyNothing(MCExecContext& ctxt, MCValueRef value, bool& r_result)
-{
-    r_result = MCValueGetTypeCode(value) == kMCValueTypeCodeNull;
-}
-
-void MCEngineEvalIsNotStrictlyNothing(MCExecContext& ctxt, MCValueRef value, bool& r_result)
-{
-    r_result = MCValueGetTypeCode(value) != kMCValueTypeCodeNull;
-}
-
-void MCEngineEvalIsStrictlyABoolean(MCExecContext& ctxt, MCValueRef value, bool& r_result)
-{
-    r_result = MCValueGetTypeCode(value) == kMCValueTypeCodeBoolean;
-}
-
-void MCEngineEvalIsNotStrictlyABoolean(MCExecContext& ctxt, MCValueRef value, bool& r_result)
-{
-    r_result = MCValueGetTypeCode(value) != kMCValueTypeCodeBoolean;
-}
-
-void MCEngineEvalIsStrictlyAnInteger(MCExecContext& ctxt, MCValueRef value, bool& r_result)
-{
-    r_result = MCValueGetTypeCode(value) == kMCValueTypeCodeNumber &&
-                MCNumberIsInteger((MCNumberRef)value);
-}
-
-void MCEngineEvalIsNotStrictlyAnInteger(MCExecContext& ctxt, MCValueRef value, bool& r_result)
-{
-    r_result = !(MCValueGetTypeCode(value) == kMCValueTypeCodeNumber &&
-                 MCNumberIsInteger((MCNumberRef)value));
-}
-
-void MCEngineEvalIsStrictlyAReal(MCExecContext& ctxt, MCValueRef value, bool& r_result)
-{
-    r_result = MCValueGetTypeCode(value) == kMCValueTypeCodeNumber &&
-                MCNumberIsReal((MCNumberRef)value);
-}
-
-void MCEngineEvalIsNotStrictlyAReal(MCExecContext& ctxt, MCValueRef value, bool& r_result)
-{
-    r_result = !(MCValueGetTypeCode(value) == kMCValueTypeCodeNumber &&
-                 MCNumberIsReal((MCNumberRef)value));
-}
-
-void MCEngineEvalIsStrictlyAString(MCExecContext& ctxt, MCValueRef value, bool& r_result)
-{
-    r_result = MCValueGetTypeCode(value) == kMCValueTypeCodeString ||
-                MCValueGetTypeCode(value) == kMCValueTypeCodeName;
-}
-
-void MCEngineEvalIsNotStrictlyAString(MCExecContext& ctxt, MCValueRef value, bool& r_result)
-{
-    r_result = !(MCValueGetTypeCode(value) == kMCValueTypeCodeString ||
-                 MCValueGetTypeCode(value) == kMCValueTypeCodeName);
-}
-
-void MCEngineEvalIsStrictlyABinaryString(MCExecContext& ctxt, MCValueRef value, bool& r_result)
-{
-    r_result = MCValueGetTypeCode(value) == kMCValueTypeCodeData;
-}
-
-void MCEngineEvalIsNotStrictlyABinaryString(MCExecContext& ctxt, MCValueRef value, bool& r_result)
-{
-    r_result = MCValueGetTypeCode(value) != kMCValueTypeCodeData;
-}
-
-void MCEngineEvalIsStrictlyAnArray(MCExecContext& ctxt, MCValueRef value, bool& r_result)
-{
-    r_result = MCValueGetTypeCode(value) == kMCValueTypeCodeArray;
-}
-
-void MCEngineEvalIsNotStrictlyAnArray(MCExecContext& ctxt, MCValueRef value, bool& r_result)
-{
-    r_result = MCValueGetTypeCode(value) != kMCValueTypeCodeArray;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

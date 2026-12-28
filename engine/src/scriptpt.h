@@ -25,6 +25,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef	SCRIPTPOINT_H
 #define	SCRIPTPOINT_H
 
+#include "mcerror.h"
+#include "callstack.h"
+
 typedef struct
 {
 	const char *token;
@@ -177,6 +180,17 @@ public:
 	// and the tag state). MCNewSyntaxRetry reads a script again from here
 	void restore(const MCScriptPoint &sp);
 
+	// OXT-Beyond: writes down why the script does not compile: at the token that was
+	// read last, or at another place
+	void adderror(uint2 p_error)
+	{
+		MCperror->add(p_error, *this);
+	}
+	void adderror(uint2 p_error, uint2 p_line, uint2 p_pos)
+	{
+		MCperror->add(p_error, p_line, p_pos);
+	}
+
 	void allowescapes(Boolean which)
 	{
 		escapes = which;
@@ -234,6 +248,16 @@ public:
 		       ?  pos - (curptr - backupptr) : 1;
 	}
 	bool token_is_cstring(const char *p_cstring);
+
+	// Whether the token it has just read is one of the names of "the
+	// microseconds" (MCMicrosecs): microseconds, microsecond, microsecs or
+	// microsec, as "the milliseconds" has four. They are no keywords, so
+	// that variables, handlers and custom properties keep them: parseexp
+	// ("the microseconds") and MCProperty::parse ("the long microseconds")
+	// read them only after "the", where the expression failed to parse
+	// before, and only where what holds them did not compile without them
+	// (MCNewSyntax)
+	bool token_is_microseconds(void);
 
 	MCNameRef gettoken_nameref(void);
 	MCStringRef gettoken_stringref(void);
@@ -294,6 +318,15 @@ public:
 	                          MCExpression **top);
 	Parse_stat parseexp(Boolean single, Boolean items, MCExpression **);
 	
+	// OXT-Beyond: Whether there is no room on the stack to read one more thing in a thing
+	// (an expression in an expression, a "try" in a "try"). Then the error is added too.
+	MC_CALL_STACK_MARKED bool istoodeep(void)
+	{
+		MCCallStackMark t_here;
+		return istoodeep(&t_here);
+	}
+	bool istoodeep(void *p_here);
+	
 	// Search for an existing variable in scope, returning an error if it
 	// doesn't exist.
 	Parse_stat findvar(MCNameRef name, MCVarref** r_var);
@@ -331,6 +364,12 @@ public:
 private:
     bool lookupconstantintable(int& r_position);
 };
+
+// The words that name a property after "the", though the parser's tables have them as something
+// else: "the url" of a widget, where "url" begins a chunk. Which property such a word is, and
+// the word of such a property. (False if it is none of them)
+extern bool lookup_property_override(const LT& p_lt, Properties &r_property);
+extern bool lookup_property_override_name(uint16_t p_property, MCNameRef &r_name);
 
 // OXT-Beyond: the syntax from HyperXTalk ("the microseconds", and the
 // "matches wildcard" and "matches regex" operator) uses no reserved word,
@@ -442,18 +481,17 @@ private:
 	MCScriptPoint m_start;
 
 	// The errors there: MCperror and MCeerror, each nil if it held nothing
-	// (MCNewSyntaxKeepError), and MCerrorlock
+	// (MCNewSyntaxKeepError)
 	MCError *m_errors[2];
-	int m_errorlock;
 
-	// What was declared there: the newest global (MCglobals), and the
+	// What was declared there: the newest global, and the
 	// counts of the variables, constants and globals of the handler and the
 	// handler list sp declares them in
 	MCVariable *m_globals;
 	MCHandler *m_handler;
-	uint2 m_handler_declarations[3];
+	uindex_t m_handler_declarations[3];
 	MCHandlerlist *m_hlist;
-	uint2 m_hlist_declarations[3];
+	uindex_t m_hlist_declarations[3];
 
 	// MCNewSyntax's state outside this reading
 	bool m_outer_read;

@@ -35,6 +35,7 @@
 // COCOA-TODO: Remove external declaration.
 struct MCImageBitmap;
 struct MCColorSpaceInfo;
+enum MCSnapshotOutcome : uint32_t;
 
 template<typename T> struct array_t
 {
@@ -523,6 +524,9 @@ void MCPlatformSetWaitForEventCallbacks(MCPlatformPreWaitForEventCallback p_pre,
 // Break the current WaitForEvent which is progress.
 void MCPlatformBreakWait(void);
 
+// Put the program's windows in front of those of the other programs.
+void MCPlatformBringProgramToFront(void);
+
 // Wait for any event for at most duration seconds. If blocking is true then
 // no events which cause a dispatch should be processed. If an event is processed
 // during duration, true is returned; otherwise false is.
@@ -582,8 +586,8 @@ void MCPlatformGetScreenPixelScale(uindex_t index, float& r_scale);
 void MCPlatformGetScreenViewport(uindex_t index, MCRectangle& r_viewport);
 void MCPlatformGetScreenWorkarea(uindex_t index, MCRectangle& r_workarea);
 
-void MCPlatformScreenSnapshotOfUserArea(MCPoint *p_size, MCImageBitmap*& r_bitmap);
-void MCPlatformScreenSnapshot(MCRectangle area, MCPoint *p_size, MCImageBitmap*& r_bitmap);
+void MCPlatformScreenSnapshotOfUserArea(MCPoint *p_size, MCSnapshotOutcome& r_outcome, MCImageBitmap*& r_bitmap);
+void MCPlatformScreenSnapshot(MCRectangle area, MCPoint *p_size, MCSnapshotOutcome& r_outcome, MCImageBitmap*& r_bitmap);
 void MCPlatformScreenSnapshotOfWindow(uint32_t window_id, MCPoint *p_size, MCImageBitmap*& r_bitmap);
 void MCPlatformScreenSnapshotOfWindowArea(uint32_t window_id, MCRectangle p_area, MCPoint *p_size, MCImageBitmap*& r_bitmap);
 
@@ -924,6 +928,8 @@ void MCPlatformResetTextInputInWindow(MCPlatformWindowRef window);
 ////////////////////////////////////////////////////////////////////////////////
 
 void MCPlatformConfigureBackdrop(MCPlatformWindowRef backdrop_window);
+// All windows of the program come to the front, the backdrop behind them
+void MCPlatformRaiseWindowsWithBackdrop(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -1134,134 +1140,6 @@ void MCPlatformScriptEnvironmentRelease(MCPlatformScriptEnvironmentRef env);
 bool MCPlatformScriptEnvironmentDefine(MCPlatformScriptEnvironmentRef env, const char *function, MCPlatformScriptEnvironmentCallback callback);
 void MCPlatformScriptEnvironmentRun(MCPlatformScriptEnvironmentRef env, MCStringRef script, MCStringRef& r_result);
 void MCPlatformScriptEnvironmentCall(MCPlatformScriptEnvironmentRef env, const char *method, const char **arguments, uindex_t argument_count, char*& r_result);
-
-////////////////////////////////////////////////////////////////////////////////
-
-typedef struct MCPlatformSound *MCPlatformSoundRef;
-
-enum MCPlatformSoundProperty
-{
-    kMCPlatformSoundPropertyVolume,
-    kMCPlatformSoundPropertyLooping,
-    kMCPlatformSoundPropertyDuration,
-};
-
-void MCPlatformSoundCreateWithData(const void *data, size_t data_size, MCPlatformSoundRef& r_sound);
-
-void MCPlatformSoundRetain(MCPlatformSoundRef sound);
-void MCPlatformSoundRelease(MCPlatformSoundRef sound);
-
-bool MCPlatformSoundIsPlaying(MCPlatformSoundRef sound);
-
-void MCPlatformSoundPlay(MCPlatformSoundRef sound);
-void MCPlatformSoundPause(MCPlatformSoundRef sound);
-void MCPlatformSoundResume(MCPlatformSoundRef sound);
-void MCPlatformSoundStop(MCPlatformSoundRef sound);
-
-void MCPlatformSoundSetProperty(MCPlatformSoundRef sound, MCPlatformSoundProperty property, MCPlatformPropertyType type, void *value);
-void MCPlatformSoundGetProperty(MCPlatformSoundRef sound, MCPlatformSoundProperty property, MCPlatformPropertyType type, void *value);
-
-////////////////////////////////////////////////////////////////////////////////
-
-// Implementation guidence:
-//
-// This is basic abstraction of the sound recording functionality which the
-// engine currently has.
-//
-// The platform sound recorder opaque type should be a procedural wrapper around
-// a class which implements an abstract interface (just like the PlatformPlayer).
-//
-// Initially we need an implementation using the QT Sequence Grabber which needs
-// to use the SGAudioMediaType (essentially this means that the code in the engine
-// already for this is not usable - its heavily tied to SoundMediaType which
-// crashes on modern Mac's).
-//
-// There is a sample code project 'WhackedTV' which should be useful to base the
-// implementation on. This project goes a bit further than we need though - our
-// dialog only needs to be the QT one provided by SCRequestImageSettings so that
-// should hopefully simplify things.
-//
-// The SoundRecorder object should hold all the necessary system state to operate
-// and whilst recording should ensure that things are idled appropriately using
-// a Cocoa timer rather than requiring the engine to call an idle-proc (which is
-// what is currently required).
-//
-
-typedef class MCPlatformSoundRecorder *MCPlatformSoundRecorderRef;
-
-enum MCPlatformSoundRecorderProperty
-{
-	kMCPlatformSoundRecorderPropertyInput,
-	kMCPlatformSoundRecorderPropertySampleRate,
-    kMCPlatformSoundRecorderPropertySampleBitCount,
-	kMCPlatformSoundRecorderPropertyChannelCount,
-    kMCPlatformSoundRecorderPropertyCompressionType,
-	kMCPlatformSoundRecorderPropertyExtraInfo,
-};
-
-
-struct MCPlatformSoundRecorderConfiguration
-{
-    // The input to use for sound recording - this should be an id as returned by ListInputs.
-    unsigned int input;
-    // The sample rate for recording.
-    double sample_rate;
-    // The number of bits per sample.
-    unsigned int sample_bit_count;
-    // The number of channels.
-    unsigned int channel_count;
-    // The compressor to use - this should be an id as returned by ListCompressors.
-    unsigned int compression_type;
-    // Any extra info specific to a compressor - this is an opaque sequence of bytes. If nil
-    // when setting configuration, per-compressor defaults should be used.
-    uint8_t *extra_info;
-    size_t extra_info_size;
-};
-
-typedef bool (*MCPlatformSoundRecorderListInputsCallback)(void *context, unsigned int input_id, const char *label);
-typedef bool (*MCPlatformSoundRecorderListCompressorsCallback)(void *context, unsigned int compressor_id, const char *label);
-typedef bool (*MCPlatformSoundRecorderListFormatsCallback)(void *context, intenum_t format_id, MCStringRef label);
-
-void MCPlatformSoundRecorderCreate(MCPlatformSoundRecorderRef& r_recorder);
-
-void MCPlatformSoundRecorderRetain(MCPlatformSoundRecorderRef recorder);
-void MCPlatformSoundRecorderRelease(MCPlatformSoundRecorderRef recorder);
-
-// Return true if the recorder is recording.
-bool MCPlatformSoundRecorderIsRecording(MCPlatformSoundRecorderRef recorder);
-
-// Return the current volume of the recorded input - if not recording, return 0.
-double MCPlatformSoundRecorderGetLoudness(MCPlatformSoundRecorderRef recorder);
-
-// Start sound recording to the given file. If the sound recorder is already recording then
-// the existing recording should be cancelled (stop and delete output file).
-bool MCPlatformSoundRecorderStart(MCPlatformSoundRecorderRef recorder, MCStringRef filename);
-// Stop the sound recording.
-void MCPlatformSoundRecorderStop(MCPlatformSoundRecorderRef recorder);
-
-void MCPlatformSoundRecorderPause(MCPlatformSoundRecorderRef recorder);
-void MCPlatformSoundRecorderResume(MCPlatformSoundRecorderRef recorder);
-
-// Call callback for each possible input device available - if the callback returns 'false' at any point
-// enumeration is cancelled, and the false will be returned.
-bool MCPlatformSoundRecorderListInputs(MCPlatformSoundRecorderRef recorder, MCPlatformSoundRecorderListInputsCallback callback, void *context);
-// Call callback for each possible compressor available - if the callback returns 'false' at any point
-// enumeration is cancelled, and the false will be returned.
-bool MCPlatformSoundRecorderListCompressors(MCPlatformSoundRecorderRef recorder, MCPlatformSoundRecorderListCompressorsCallback callback, void *context);
-// Call callback for each possible output format available - if the callback returns 'false' at any point
-// enumeration is cancelled, and the false will be returned.
-bool MCPlatformSoundRecorderListFormats(MCPlatformSoundRecorderRef recorder, MCPlatformSoundRecorderListFormatsCallback callback, void *context);
-
-// Get the current sound recording configuration. The caller is responsible for freeing 'extra_info'.
-void MCPlatformSoundRecorderGetConfiguration(MCPlatformSoundRecorderRef recorder, MCPlatformSoundRecorderConfiguration& r_config);
-// Set the current sound recording configuration.
-void MCPlatformSoundRecorderSetConfiguration(MCPlatformSoundRecorderRef recorder, const MCPlatformSoundRecorderConfiguration& config);
-
-// Popup a configuration dialog for the compressors. If the dialog is not cancelled the
-// sound recorders config will have been updated.
-void MCPlatformSoundRecorderBeginConfigurationDialog(MCPlatformSoundRecorderRef recorder);
-// End the configuration dialog.
-MCPlatformDialogResult MCPlatformSoundRecorderEndConfigurationDialog(MCPlatformSoundRecorderRef recorder);
 
 ////////////////////////////////////////////////////////////////////////////////
 

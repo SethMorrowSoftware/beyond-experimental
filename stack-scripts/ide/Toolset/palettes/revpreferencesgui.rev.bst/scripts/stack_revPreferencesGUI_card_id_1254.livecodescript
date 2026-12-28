@@ -10,9 +10,11 @@ on preOpenCard
    if the platform is not "macos" or revIDEDeployIOSSanitizeSystemVersion() < 100700  then
       set the enabled of group "iOS SDKs" to false
       put empty into field "iOS SDKs"
-      set the backgroundColor of graphic "SDK Status" to "gray"
+      -- OXT-Beyond: the light is out where iOS apps are never built
+      hide graphic "SDK Status"
       set the tooltip of graphic "SDK Status" to empty
    else
+      show graphic "SDK Status"
       set the enabled of group "iOS SDKs" to true      
       put the cMobileSupport["ios.sdks"] of stack "revPreferences" into field "iOS SDKs"
       updateSimulators

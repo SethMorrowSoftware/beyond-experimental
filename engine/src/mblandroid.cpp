@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 #include "globals.h"
+#include "scriptresult.h"
 #include "uidc.h"
 
 #include "mblandroid.h"
@@ -151,17 +152,21 @@ void MCAndroidSystem::LaunchUrl(MCStringRef p_url)
 {
     // AL-2014-06-26: [[ Bug 12700 ]] Implement launch url
 	if (!MCSystemLaunchUrl(p_url))
-        MCresult -> sets("no association");
+        MCScriptResultSet("no association");
 }
 
+// OXT-Beyond: Android has none, and says so as Linux does. Before, `do ... as`
+// did nothing and left the result as it was, and `the alternateLanguages` threw
+// an error.
 void MCAndroidSystem::DoAlternateLanguage(MCStringRef p_script, MCStringRef p_language)
 {
-    return;
+    MCScriptResultSet("alternate language not found");
 }
 
 bool MCAndroidSystem::AlternateLanguages(MCListRef& r_list)
 {
-    return false;
+    r_list = MCValueRetain(kMCEmptyList);
+    return true;
 }
 
 // The DNS servers of the network Android routes through, one address a line,

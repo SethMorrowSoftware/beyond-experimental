@@ -110,6 +110,7 @@ PLUGINS = [
                 'org.openxtalk.plugin.xtalkassistant',
                 ['xtalkassistant-core.livecodescript',
                  'xtalkassistant-build.livecodescript',
+                 'xtalkassistant-scripts.livecodescript',
                  'xtalk-guide.md'],
             ),
         },

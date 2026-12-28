@@ -243,14 +243,14 @@ class TheWindowsFaceWidth(unittest.TestCase):
     """A condensed or expanded face whose GDI family is its DirectWrite
     family: a LOGFONT has no width, so the width goes beside the HFONT
     (MCGFontSetPlatformFaceStretch, #671), DirectWrite lays the text out at
-    it, and GDI printing (engine/src/w32printer.cpp) draws at the width the
-    layout measured, not at the family's normal width. Every other font
-    prints as before."""
+    it, and GDI printing (engine/src/w32printer-drawing.cpp) draws at the
+    width the layout measured, not at the family's normal width. Every other
+    font prints as before."""
 
     def setUp(self):
         self.dw = read('libgraphics', 'src', 'directwrite-skia.cpp')
         self.flst = read('engine', 'src', 'w32flst.cpp')
-        self.printer = read('engine', 'src', 'w32printer.cpp')
+        self.printer = read('engine', 'src', 'w32printer-drawing.cpp')
         self.helper = self.function('static HFONT MCGDIFontAtMeasuredWidth(')
         self.text = self.function('static void MCGDIDrawText(')
         start = self.printer.index('case MARK_TYPE_TEXT:')
@@ -262,10 +262,10 @@ class TheWindowsFaceWidth(unittest.TestCase):
 
     def test_the_engine_records_and_forgets_the_width(self):
         self.assertIn('MCGFontSetPlatformFaceStretch(newfont, t_face_stretch);', self.flst)
-        destructor = self.flst[self.flst.index('MCFontnode::~MCFontnode()'):]
-        destructor = destructor[:destructor.index('\n}\n')]
-        self.assertLess(destructor.index('MCGFontSetPlatformFaceStretch(font->fid, 5);'),
-                        destructor.index('DeleteObject('))
+        unmake = self.flst[self.flst.index('void MCWindowsFonts::unmake('):]
+        unmake = unmake[:unmake.index('\n}\n')]
+        self.assertLess(unmake.index('MCGFontSetPlatformFaceStretch(p_font.fid, 5);'),
+                        unmake.index('DeleteObject('))
 
     def test_directwrite_asks_for_the_width(self):
         start = self.dw.index('static IDWriteTextFormat* MCGDWTextFormatFromHFONT(')

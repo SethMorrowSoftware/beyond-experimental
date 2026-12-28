@@ -26,6 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "foundation-private.h"
 #include "foundation-bidi.h"
 #include "foundation-chunk.h"
+#include "foundation-unicode-private.h"
 
 #ifdef __LINUX__
 #include <errno.h>
@@ -62,6 +63,13 @@ static bool __MCStringUnnativize(MCStringRef self);
 // This method marks the string as changed.
 static void __MCStringChanged(MCStringRef string, uindex_t simple = kMCStringFlagNoChange, uindex_t combined = kMCStringFlagNoChange, uindex_t native = kMCStringFlagNoChange);
 
+// The same for a string of unichar_t whose units from 'at' on, 'count' of them, are
+// new ones, while those around them are what they were.
+static void __MCStringChangedAt(MCStringRef string, uindex_t at, uindex_t count, bool can_be_native);
+
+// Says of the string's characters what the three arguments say.
+static void __MCStringSetFlags(MCStringRef string, uindex_t basic, uindex_t trivial, uindex_t native);
+
 // Creates an indirect mutable string with contents.
 static bool __MCStringCreateIndirect(__MCString *contents, __MCString*& r_string);
 
@@ -81,6 +89,13 @@ static bool __MCStringMakeIndirect(__MCString *self);
 // Ensures the given mutable but indirect string is direct.
 static bool __MCStringResolveIndirect(__MCString *self);
 
+// Keeps the characters of 'other' where they are while 'self' is changed, if
+// 'self' is an indirect string that references 'other'.
+static void __MCStringHoldIfShared(__MCString *self, __MCString *other, MCAutoStringRef& x_held);
+
+// Counts the occurrences of 'needle' in 'range' of 'self'.
+static uindex_t __MCStringCount(MCStringRef self, MCRange range, MCStringRef needle, MCStringOptions options, MCRange *r_last);
+
 // Makes direct mutable string indirect, referencing r_new_string.
 static bool __MCStringCopyMutable(__MCString *self, __MCString*& r_new_string);
 
@@ -89,9 +104,6 @@ static bool __MCStringCopyMutable(__MCString *self, __MCString*& r_new_string);
 static bool __MCStringCopyChars(unichar_t *target, const unichar_t *source, uindex_t count, bool target_can_be_native);
 
 static bool MCStringSplitByDelimiterNative(MCStringRef self, MCStringRef p_elem_del, MCStringOptions p_options, MCProperListRef& r_list);
-
-// Check the string and set CanBeNative, Basic and Trivial flags accordingly
-static void __MCStringCheck(MCStringRef self);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -102,31 +114,6 @@ static bool __MCStringIsNative(MCStringRef self)
     MCAssert(!__MCStringIsIndirect(self));
     
     return (self -> flags & kMCStringFlagIsNotNative) == 0;
-}
-
-static bool __MCStringIsChecked(MCStringRef self)
-{
-    MCAssert(!__MCStringIsIndirect(self));
-    
-    return (self -> flags & kMCStringFlagIsChecked) != 0;
-}
-
-static bool __MCStringIsTrivial(MCStringRef self)
-{
-    MCAssert(!__MCStringIsIndirect(self));
-    
-    __MCStringCheck(self);
-    
-    return (self -> flags & kMCStringFlagIsNotNative) == 0 || (self -> flags & kMCStringFlagIsTrivial) != 0;
-}
-
-static bool __MCStringIsBasic(MCStringRef self)
-{
-    MCAssert(!__MCStringIsIndirect(self));
-    
-    __MCStringCheck(self);
-    
-    return (self -> flags & kMCStringFlagIsNotNative) == 0 || (self -> flags & kMCStringFlagIsBasic) != 0;
 }
 
 // Whether the string is known to have native characters only. If this is false
@@ -156,6 +143,26 @@ static bool __MCStringIsNeverNativeChar(unichar_t p_char)
     
     char_t t_native;
     return !MCUnicodeCharMapToNative(p_char, t_native);
+}
+
+// Whether the string has native characters only. That is found out once.
+static bool __MCStringHasNativeCharsOnly(MCStringRef self)
+{
+    if (__MCStringCanBeNative(self))
+        return true;
+    if ((self -> flags & kMCStringFlagCantBeNative) != 0)
+        return false;
+    
+    for (uindex_t i = 0; i < self -> char_count; i++)
+        if ((MCUnicodeGetUnitInfo(self -> chars[i]) & kMCUnicodeUnitIsNative) == 0)
+        {
+            self -> flags |= kMCStringFlagCantBeNative;
+            return false;
+        }
+    
+    // (None of them joins another one.)
+    __MCStringSetFlags(self, true, true, true);
+    return true;
 }
 
 // Whether the string is equal to no native one, and need not be looked for in
@@ -231,6 +238,244 @@ static uindex_t __MCStringGetLength(MCStringRef self)
 static bool __MCStringIsEmpty(MCStringRef string)
 {
     return string == nil || __MCStringGetLength(string) == 0;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+// OXT-Beyond: The chars of a string
+//
+// In most texts each unit is a char, so the place of a char is its number. But to
+// know that takes a look at every unit. What was found out by it was lost with each
+// change, and of a Greek text or one with a Euro sign it wasn't even kept: the way to
+// a char went past all those before it, each time.
+//
+// Now it stays. The units of a string have places between them (three units have
+// two), and at most of these a char ends. The string knows of how many it is true from
+// the first place on, and from the last one back (known_at_start and known_at_end).
+// So the first known_at_start chars are one unit each, and the next char begins behind
+// them. When the two meet, all chars are one unit each, and kMCStringFlagIsTrivial
+// says so.
+//
+// A change takes away what is known of the places at the new units, and no more. A
+// question about a char looks at the places up to that one, and at each of them once.
+// A loop that takes the first char away until none is left, or the last one, or that
+// puts one behind the others, has nothing else to look at than what it changes.
+//
+// (A native string has one byte for each char, and nothing to find out.)
+
+// Whether each char is known to be one unit
+static inline bool __MCStringIsKnownToBeTrivial(MCStringRef self)
+{
+    MCAssert(!__MCStringIsIndirect(self));
+    
+    return (self -> flags & kMCStringFlagIsNotNative) == 0 || (self -> flags & kMCStringFlagIsTrivial) != 0;
+}
+
+// The same for each codepoint
+static inline bool __MCStringIsKnownToBeBasic(MCStringRef self)
+{
+    MCAssert(!__MCStringIsIndirect(self));
+    
+    return (self -> flags & kMCStringFlagIsNotNative) == 0 || (self -> flags & kMCStringFlagIsBasic) != 0;
+}
+
+// Whether there is room for what is known. If the string is a number, that has taken
+// it; such a string is short, and is looked at again.
+static inline bool __MCStringHasRoomForPlaces(MCStringRef self)
+{
+    return (self -> flags & kMCStringFlagHasNumber) == 0;
+}
+
+// The number of places between two units
+static inline uindex_t __MCStringGetPlaceCount(MCStringRef self)
+{
+    return self -> char_count == 0 ? 0 : self -> char_count - 1;
+}
+
+// At how many places, from the first one on, a char is known to end
+static inline uindex_t __MCStringGetKnownStart(MCStringRef self)
+{
+    if (__MCStringIsKnownToBeTrivial(self))
+        return __MCStringGetPlaceCount(self);
+    return __MCStringHasRoomForPlaces(self) ? self -> knowledge . known_at_start : 0;
+}
+
+// The same from the last one back
+static inline uindex_t __MCStringGetKnownEnd(MCStringRef self)
+{
+    if (__MCStringIsKnownToBeTrivial(self))
+        return __MCStringGetPlaceCount(self);
+    return __MCStringHasRoomForPlaces(self) ? self -> knowledge . known_at_end : 0;
+}
+
+// Whether the unit at p_index is the first half of a surrogate pair
+static inline bool __MCStringHasPairAt(MCStringRef self, uindex_t p_index)
+{
+    return p_index < __MCStringGetPlaceCount(self) &&
+           (self -> chars[p_index] & 0xFC00) == 0xD800 &&
+           (self -> chars[p_index + 1] & 0xFC00) == 0xDC00;
+}
+
+// Whether a char surely ends behind the unit at p_index, and another one follows.
+// That is quick to see, and so it is at nearly every place.
+static inline bool __MCStringIsPlainBoundaryBehind(MCStringRef self, uindex_t p_index)
+{
+    return p_index < __MCStringGetPlaceCount(self) &&
+           MCUnicodeIsPlainBoundary(self -> chars[p_index], self -> chars[p_index + 1]);
+}
+
+// Whether a char ends behind the unit at p_index, which isn't the last one, and none
+// of the two units there is half of a pair. The answer is true by the old rules and by
+// the current ones, as the legacyCharBreaks can change.
+static bool __MCStringIsBoundaryBehind(MCStringRef self, uindex_t p_index)
+{
+    unichar_t t_left, t_right;
+    t_left = self -> chars[p_index];
+    t_right = self -> chars[p_index + 1];
+    if (MCUnicodeIsPlainBoundary(t_left, t_right))
+        return true;
+    if ((t_left & 0xF800) == 0xD800 || (t_right & 0xF800) == 0xD800)
+        return false;
+    return MCUnicodeIsGraphemeClusterBoundaryUnderAllRules(t_left, t_right);
+}
+
+// Finds out how many chars from the first one on are one unit each and have another
+// one behind them, and returns that number, or p_wanted if there are more. It looks at
+// no place behind these.
+static uindex_t __MCStringFindSimpleStart(MCStringRef self, uindex_t p_wanted)
+{
+    uindex_t t_start;
+    t_start = __MCStringGetKnownStart(self);
+    if (t_start < p_wanted &&
+        !__MCStringIsKnownToBeTrivial(self) &&
+        (self -> flags & kMCStringFlagHasLongChar) == 0)
+    {
+        uindex_t t_place_count, t_unknown_end;
+        t_place_count = __MCStringGetPlaceCount(self);
+        t_unknown_end = t_place_count - __MCStringGetKnownEnd(self);
+        
+        while (t_start < p_wanted &&
+               t_start < t_unknown_end &&
+               __MCStringIsBoundaryBehind(self, t_start))
+            t_start++;
+        
+        if (__MCStringHasRoomForPlaces(self))
+            self -> knowledge . known_at_start = t_start;
+        
+        if (t_start >= t_unknown_end)
+        {
+            __MCStringSetFlags(self, true, true, kMCStringFlagNoChange);
+            t_start = t_place_count;
+        }
+        else if (t_start < p_wanted)
+            self -> flags |= kMCStringFlagHasLongChar;
+    }
+    return MCMin(t_start, p_wanted);
+}
+
+// Whether each char is one unit. If nobody knows, this looks at all of them.
+static bool __MCStringIsTrivial(MCStringRef self)
+{
+    __MCStringFindSimpleStart(self, UINDEX_MAX);
+    return __MCStringIsKnownToBeTrivial(self);
+}
+
+// Whether each codepoint is one unit, in the same way
+static bool __MCStringIsBasic(MCStringRef self)
+{
+    if (__MCStringIsKnownToBeBasic(self))
+        return true;
+    
+    for (uindex_t i = __MCStringGetKnownStart(self); i < self -> char_count; i++)
+        if (__MCStringHasPairAt(self, i))
+            return false;
+    
+    __MCStringSetFlags(self, true, kMCStringFlagNoChange, kMCStringFlagNoChange);
+    return true;
+}
+
+// Tells a new string that has the units in p_range of self what is known of these.
+static void __MCStringPassOnPlaces(MCStringRef self, MCRange p_range, MCStringRef p_substring)
+{
+    if (!__MCStringIsKnownToBeTrivial(p_substring) &&
+        p_range . offset + p_range . length - 1 <= __MCStringGetKnownStart(self))
+        __MCStringSetFlags(p_substring, true, true, kMCStringFlagNoChange);
+}
+
+// Where the char with the number p_char begins, or the end of the string if it has no
+// more than that many. The char with the number p_from, which is not greater, begins at
+// p_at.
+static uindex_t __MCStringFindChar(MCStringRef self, uindex_t p_char, uindex_t p_from = 0, uindex_t p_at = 0)
+{
+    uindex_t t_simple;
+    t_simple = __MCStringFindSimpleStart(self, p_char);
+    if (t_simple == p_char)
+        return p_char;
+    if (__MCStringIsKnownToBeTrivial(self))
+        return self -> char_count;
+    
+    if (p_from < t_simple)
+        p_from = p_at = t_simple;
+    for (; p_from < p_char; p_from++)
+        if (__MCStringIsPlainBoundaryBehind(self, p_at))
+            p_at++;
+        else
+        {
+            p_at = MCStringGraphemeBreakIteratorAdvance(self, p_at);
+            if (p_at == kMCLocaleBreakIteratorDone)
+                return self -> char_count;
+        }
+    return p_at;
+}
+
+// If the string is known to be simple up to p_from, this goes on as far as it is, or to
+// p_to, and returns how many chars it went past.
+static uindex_t __MCStringSkipSimpleChars(MCStringRef self, uindex_t& x_from, uindex_t p_to)
+{
+    if (x_from > __MCStringGetKnownStart(self))
+        return 0;
+    
+    uindex_t t_simple;
+    t_simple = __MCStringFindSimpleStart(self, p_to);
+    if (t_simple <= x_from)
+        return 0;
+    
+    uindex_t t_count;
+    t_count = t_simple - x_from;
+    x_from = t_simple;
+    return t_count;
+}
+
+// How many chars there are from p_from, where one begins, up to p_to
+static uindex_t __MCStringCountCharsBetween(MCStringRef self, uindex_t p_from, uindex_t p_to)
+{
+    if (p_from >= p_to)
+        return 0;
+    
+    uindex_t t_count;
+    t_count = __MCStringSkipSimpleChars(self, p_from, p_to);
+    for (; p_from < p_to; t_count++)
+        if (__MCStringIsPlainBoundaryBehind(self, p_from))
+            p_from++;
+        else
+            p_from = MCStringGraphemeBreakIteratorAdvance(self, p_from);
+    return t_count;
+}
+
+// The same for codepoints
+static uindex_t __MCStringCountCodepointsBetween(MCStringRef self, uindex_t p_from, uindex_t p_to)
+{
+    if (p_from >= p_to)
+        return 0;
+    
+    uindex_t t_count;
+    t_count = __MCStringSkipSimpleChars(self, p_from, p_to);
+    if (__MCStringIsKnownToBeBasic(self))
+        return t_count + (p_to - p_from);
+    
+    for (; p_from < p_to; t_count++)
+        p_from += __MCStringHasPairAt(self, p_from) ? 2 : 1;
+    return t_count;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -314,6 +559,22 @@ bool MCStringSubstringIsEqualToCString(MCStringRef p_string, MCRange p_range, co
     return MCStringSubstringIsEqualToNativeChars(p_string, p_range, (const char_t *)p_cstring, strlen(p_cstring), p_options);
 }
 
+// The unit of UTF-32 at p_offset. If there are not enough bytes for it, those that it
+// lacks are zero.
+static codepoint_t __MCStringGetUTF32Unit(const byte_t *p_bytes, uindex_t p_byte_count, uindex_t p_offset)
+{
+	if (p_byte_count - p_offset < sizeof(codepoint_t))
+	{
+		codepoint_t t_last = 0;
+		MCMemoryCopy(&t_last, p_bytes + p_offset, p_byte_count - p_offset);
+		return t_last;
+	}
+	
+	codepoint_t t_unit;
+	MCMemoryCopy(&t_unit, p_bytes + p_offset, sizeof(t_unit));
+	return t_unit;
+}
+
 // Create an immutable string from the given bytes, interpreting them using
 // the specified encoding.
 MC_DLLEXPORT_DEF
@@ -379,21 +640,22 @@ bool MCStringCreateWithBytes(const byte_t *p_bytes, uindex_t p_byte_count, MCStr
         case kMCStringEncodingUTF32LE:
         case kMCStringEncodingUTF32BE:
 		{
-			// Round the byte count to a multiple of UTF-32 units
-			p_byte_count = ((p_byte_count + sizeof(uint32_t) - 1) & ~(sizeof(uint32_t) - 1));
+			// One to three bytes at the end count as a unit too
+			uindex_t t_unit_count;
+			t_unit_count = p_byte_count / sizeof(uint32_t) +
+			               (p_byte_count % sizeof(uint32_t) != 0 ? 1 : 0);
 			
             // Convert the string to UTF-16 first.
 			MCAutoArray<unichar_t> t_buffer;
-			if (!t_buffer.Extend(p_byte_count / sizeof(uint32_t)))
+			if (!t_buffer.Extend(t_unit_count))
                 return false;
             
-			uindex_t t_in_offset;
 			uindex_t t_out_offset = 0;
-			for (t_in_offset = 0; t_in_offset < p_byte_count; t_in_offset += sizeof(uint32_t))
+			for (uindex_t t_unit = 0; t_unit < t_unit_count; t_unit++)
 			{
 				// BMP characters are output unchanged, non-BMP requires surrogate pairs
 				codepoint_t t_codepoint;
-				t_codepoint = *(uint32_t*)&p_bytes[t_in_offset];
+				t_codepoint = __MCStringGetUTF32Unit(p_bytes, p_byte_count, t_unit * sizeof(uint32_t));
                 
                 if (p_encoding == kMCStringEncodingUTF32BE)
                     t_codepoint = MCSwapInt32BigToHost(t_codepoint);
@@ -1443,7 +1705,9 @@ bool MCStringMutableCopyAndRelease(MCStringRef self, MCStringRef& r_new_string)
 {
 	__MCAssertIsString(self);
 
-	if (self -> references == 1)
+	// (A unique string is one that others may get at any time, so it can't be the
+	// one that changes.)
+	if (self -> references == 1 && !MCValueIsUnique(self))
 	{
 		if (!MCStringIsMutable(self))
         {
@@ -1481,7 +1745,13 @@ bool MCStringCopySubstring(MCStringRef self, MCRange p_range, MCStringRef& r_sub
     if (__MCStringIsNative(self))
         return MCStringCreateWithNativeChars(self -> native_chars + p_range . offset, p_range . length, r_substring);
     
-	return MCStringCreateWithChars(self -> chars + p_range . offset, p_range . length, r_substring);
+	MCStringRef t_substring;
+	if (!MCStringCreateWithChars(self -> chars + p_range . offset, p_range . length, t_substring))
+		return false;
+	__MCStringPassOnPlaces(self, p_range, t_substring);
+	
+	r_substring = t_substring;
+	return true;
 }
 
 MC_DLLEXPORT_DEF
@@ -1533,6 +1803,7 @@ bool MCStringMutableCopySubstring(MCStringRef self, MCRange p_range, MCStringRef
     }
 
 	t_new_string -> char_count = p_range . length;
+	__MCStringPassOnPlaces(self, p_range, t_new_string);
     
 	// Return the new string and success.
 	r_new_string = t_new_string;
@@ -1620,6 +1891,9 @@ bool MCStringCopyReversed(MCStringRef self, MCStringRef& r_new_string)
         }
     }
 
+    // OXT-Beyond: in the other order they may join, or be another number.
+    __MCStringChanged(*t_result, false, false, __MCStringCanBeNative(*t_result));
+
     r_new_string = t_result.Take();
     return true;
 }
@@ -1651,6 +1925,14 @@ MC_DLLEXPORT_DEF
 const unichar_t *MCStringGetCharPtr(MCStringRef self)
 {
 	__MCAssertIsString(self);
+
+	// OXT-Beyond: the empty string that everybody has stays as it is. From
+	//   here on it was held as Unicode, and then bytes that a script put
+	//   behind an empty variable were a text. (The text of a field is empty at
+	//   first too, but its own: "the encoding" of the field says how it is held.)
+	static const unichar_t kNoChars[1] = { 0 };
+	if (self == kMCEmptyString)
+		return kNoChars;
 
     if (__MCStringIsIndirect(self))
 		if (!__MCStringResolveIndirect(self))
@@ -1773,20 +2055,17 @@ uindex_t MCStringGetChars(MCStringRef self, MCRange p_range, unichar_t *p_chars)
     if (__MCStringIsIndirect(self))
         self = self -> string;
     
+	uindex_t t_finish;
+	t_finish = MCMin(p_range . offset + p_range . length, self -> char_count);
+	if (p_range . offset >= t_finish)
+		return 0;
+	
 	uindex_t t_count;
-	t_count = 0;
-
-	for(uindex_t i = p_range . offset; i < p_range . offset + p_range . length; i++)
-	{
-		if (i >= self -> char_count)
-			break;
-        if (__MCStringIsNative(self))
-            p_chars[i - p_range . offset] = MCUnicodeCharMapFromNative(self -> native_chars[i]);
-        else
-            p_chars[i - p_range . offset] = MCStrCharMapToUnicode(self -> chars[i]);
-
-		t_count += 1;
-	}
+	t_count = t_finish - p_range . offset;
+	if (__MCStringIsNative(self))
+		MCUnicodeCharsMapFromNative(self -> native_chars + p_range . offset, t_count, p_chars);
+	else
+		MCMemoryCopy(p_chars, self -> chars + p_range . offset, t_count * sizeof(unichar_t));
 
 	return t_count;
 }
@@ -1799,21 +2078,17 @@ uindex_t MCStringGetNativeChars(MCStringRef self, MCRange p_range, char_t *p_cha
     if (__MCStringIsIndirect(self))
         self = self -> string;
     
+	uindex_t t_finish;
+	t_finish = MCMin(p_range . offset + p_range . length, self -> char_count);
+	if (p_range . offset >= t_finish)
+		return 0;
+	
 	uindex_t t_count;
-	t_count = 0;
-
-	for(uindex_t i = p_range . offset; i < p_range . offset + p_range . length; i++)
-	{
-		if (i >= self -> char_count)
-			break;
-        
-        if (__MCStringIsNative(self))
-            p_chars[i - p_range . offset] = self -> native_chars[i];
-        else
-            p_chars[i - p_range . offset] = MCStrCharMapToNative(self -> chars[i]);
-
-		t_count += 1;
-	}
+	t_count = t_finish - p_range . offset;
+	if (__MCStringIsNative(self))
+		MCMemoryCopy(p_chars, self -> native_chars + p_range . offset, t_count);
+	else
+		MCUnicodeCharsMapToNative(self -> chars + p_range . offset, t_count, p_chars, t_count, '?');
 
 	return t_count;
 }
@@ -1898,9 +2173,7 @@ bool MCStringCanBeNative(MCStringRef self)
         self = self -> string;
     
     // OXT-Beyond: looks at the string if it was changed since that was done
-    __MCStringCheck(self);
-    
-    return __MCStringCanBeNative(self);
+    return __MCStringHasNativeCharsOnly(self);
 }
 
 // AL-2015-02-06: [[ Bug 14504 ]] Ensure 'basic' flag is checked against the direct string.
@@ -1937,8 +2210,14 @@ bool MCStringMapCodepointIndices(MCStringRef self, MCRange p_in_range, MCRange &
     
     MCAssert(self != nil);
     
+    // OXT-Beyond: how many of the first chars are one unit each stays known, so that
+    // the next question doesn't look at these again.
+    uindex_t t_cp_counter = 0;
+    if (!__MCStringIsKnownToBeBasic(self))
+        t_cp_counter = __MCStringFindSimpleStart(self, p_in_range . offset);
+    
     // Shortcut for strings containing only BMP characters
-    if (__MCStringIsBasic(self))
+    if (__MCStringIsKnownToBeBasic(self))
     {
         __MCStringClampRange(self, p_in_range);
         r_out_range = p_in_range;
@@ -1947,9 +2226,8 @@ bool MCStringMapCodepointIndices(MCStringRef self, MCRange p_in_range, MCRange &
     
     uindex_t char_count = __MCStringGetLength(self);
     // Scan through the string, counting the number of codepoints
-    uindex_t t_cp_counter = 0;
-    uindex_t t_codeunit_pos = 0;
-    MCRange t_units = MCRangeMake(0, 0);
+    uindex_t t_codeunit_pos = t_cp_counter;
+    MCRange t_units = MCRangeMake(t_codeunit_pos, 0);
     // OXT-Beyond: the range is in codepoints, so the walk counts codepoints
     // (t_cp_counter) to find where it starts and ends. It used to compare
     // the code unit position with the codepoint range, so once a surrogate
@@ -1965,7 +2243,7 @@ bool MCStringMapCodepointIndices(MCStringRef self, MCRange p_in_range, MCRange &
 
         // Is this a single code unit or a valid surrogate pair?
         uindex_t t_length;
-        if (MCStringIsValidSurrogatePair(self, t_codeunit_pos))
+        if (__MCStringHasPairAt(self, t_codeunit_pos))
             t_length = 2;
         else
             t_length = 1;
@@ -1996,42 +2274,19 @@ bool MCStringUnmapCodepointIndices(MCStringRef self, MCRange p_in_range, MCRange
     if (__MCStringIsIndirect(self))
         self = self -> string;
     
-    // Shortcut for strings containing only BMP characters
-    if (__MCStringCanBeNative(self) || (__MCStringIsBasic(self)))
+    // Check that the input indices are valid. (OXT-Beyond: a string with native
+    // characters only takes any, and always has.)
+    if (uint64_t(p_in_range . offset) + p_in_range . length > self -> char_count)
     {
+        if (!__MCStringHasNativeCharsOnly(self))
+            return false;
         __MCStringClampRange(self, p_in_range);
-        r_out_range = p_in_range;
-        return true;
     }
     
-    uindex_t char_count = __MCStringGetLength(self);
-    
-    // Check that the input indices are valid
-    if (p_in_range.offset + p_in_range.length > char_count)
-        return false;
-    
-    // Scan through the string, counting the number of code points
-    uindex_t t_counter = 0;
-    MCRange t_codepoints = MCRangeMake(0, 0);
-    while (t_counter < p_in_range.offset + p_in_range.length)
-    {
-        // Is this a single code unit or a valid surrogate pair?
-        uindex_t t_length;
-        if (MCStringIsValidSurrogatePair(self, t_counter))
-            t_length = 2;
-        else
-            t_length = 1;
-        
-        // Increment the counters
-        if (t_counter < p_in_range.offset)
-            t_codepoints.offset++;
-        else
-            t_codepoints.length++;
-        t_counter += t_length;
-    }
-
-    // All done
-    r_out_range = t_codepoints;
+    uindex_t t_end;
+    t_end = p_in_range . offset + p_in_range . length;
+    r_out_range = MCRangeMake(__MCStringCountCodepointsBetween(self, 0, p_in_range . offset),
+                              __MCStringCountCodepointsBetween(self, p_in_range . offset, t_end));
     return true;
 }
 
@@ -2086,37 +2341,20 @@ bool MCStringMapGraphemeIndices(MCStringRef self, MCRange p_grapheme_range, MCRa
     if (__MCStringIsIndirect(self))
         self = self -> string;
     
-    // Quick-n-dirty workaround
-    if (__MCStringIsNative(self) || __MCStringIsTrivial(self))
+    if (__MCStringIsKnownToBeTrivial(self))
     {
         __MCStringClampRange(self, p_grapheme_range);
         r_cu_range = p_grapheme_range;
         return true;
     }
-
-    // Find the beginning of the range
-    uindex_t t_start;
-    t_start = 0;
-    while (p_grapheme_range . offset-- && t_start != kMCLocaleBreakIteratorDone)
-        t_start = MCStringGraphemeBreakIteratorAdvance(self, t_start);
     
-    // If there weren't enough graphemes, return 'empty' range
-    if (t_start == kMCLocaleBreakIteratorDone)
-    {
-        r_cu_range = MCRangeMake(MCStringGetLength(self), 0);
-        return true;
-    }
+    // If there weren't enough graphemes, this is the 'empty' range at the end
+    uindex_t t_end_char;
+    t_end_char = p_grapheme_range . length > UINDEX_MAX - p_grapheme_range . offset ? UINDEX_MAX : p_grapheme_range . offset + p_grapheme_range . length;
     
-    // Advance to the end of the specified range
-    uindex_t t_end;
-    t_end = t_start;
-    while (p_grapheme_range . length-- && t_end != kMCLocaleBreakIteratorDone)
-        t_end = MCStringGraphemeBreakIteratorAdvance(self, t_end);
-        
-    
-    // If there weren't enough graphemesnst, return 'empty' range
-    if (t_end == kMCLocaleBreakIteratorDone)
-        t_end = MCStringGetLength(self);
+    uindex_t t_start, t_end;
+    t_start = __MCStringFindChar(self, p_grapheme_range . offset);
+    t_end = __MCStringFindChar(self, t_end_char, p_grapheme_range . offset, t_start);
     
     r_cu_range = MCRangeMakeMinMax(t_start, t_end);
     return true;
@@ -2253,13 +2491,7 @@ static bool __MCStringFetchCodepointBefore(MCStringRef self, uindex_t& x_index, 
     if (x_index == 0)
         return false;
     
-    if (__MCStringIsBasic(self))
-    {
-        r_cp = self -> chars[--x_index];
-        return true;
-    }
-    
-    if (x_index > 1 && MCStringIsValidSurrogatePair(self, x_index - 2))
+    if (x_index > 1 && __MCStringHasPairAt(self, x_index - 2))
     {
         r_cp = MCStringSurrogatesToCodepoint(self -> chars[x_index - 2],
                                              self -> chars[x_index - 1]);
@@ -2281,13 +2513,7 @@ static bool __MCStringFetchCodepointAfter(MCStringRef self, uindex_t& x_index, c
     if (x_index >= self -> char_count)
         return false;
     
-    if (__MCStringIsBasic(self))
-    {
-        r_cp = self -> chars[x_index++];
-        return true;
-    }
-    
-    if (MCStringIsValidSurrogatePair(self, x_index))
+    if (__MCStringHasPairAt(self, x_index))
     {
         r_cp = MCStringSurrogatesToCodepoint(self -> chars[x_index],
                                              self -> chars[x_index + 1]);
@@ -2371,13 +2597,21 @@ uindex_t MCStringGraphemeBreakIteratorAdvance(MCStringRef self, uindex_t p_from)
     if (__MCStringIsIndirect(self))
         self = self -> string;
     
-    if (__MCStringIsTrivial(self))
+    if (__MCStringIsKnownToBeTrivial(self))
     {
         if (p_from + 1 < self -> char_count)
             return p_from + 1;
         else
             return kMCLocaleBreakIteratorDone;
     }
+    
+    // OXT-Beyond: (what is found out from the start on is kept)
+    uindex_t t_known_start;
+    t_known_start = __MCStringGetKnownStart(self);
+    if (p_from < t_known_start ||
+        (p_from == t_known_start && __MCStringFindSimpleStart(self, p_from + 1) > p_from) ||
+        __MCStringIsPlainBoundaryBehind(self, p_from))
+        return p_from + 1;
     
     codepoint_t t_left_codepoint, t_right_codepoint;
     
@@ -2438,13 +2672,18 @@ uindex_t MCStringGraphemeBreakIteratorRetreat(MCStringRef self, uindex_t p_from)
     if (__MCStringIsIndirect(self))
         self = self -> string;
 
-    if (__MCStringIsTrivial(self))
+    if (__MCStringIsKnownToBeTrivial(self))
     {
         if (p_from > 0)
             return p_from - 1;
         else
             return kMCLocaleBreakIteratorDone;
     }
+    
+    if (p_from > 1 &&
+        (p_from - 1 <= __MCStringGetKnownStart(self) ||
+         __MCStringIsPlainBoundaryBehind(self, p_from - 2)))
+        return p_from - 1;
     
     codepoint_t t_left_codepoint, t_right_codepoint;
     
@@ -2475,27 +2714,6 @@ uindex_t MCStringGraphemeBreakIteratorRetreat(MCStringRef self, uindex_t p_from)
 }
 
 
-uindex_t __MCStringCountGraphemesInRange(MCStringRef self, MCRange p_cu_range)
-{
-    MCAssert(!__MCStringIsIndirect(self));
-    
-    uindex_t t_grapheme_count;
-    t_grapheme_count = 0;
-    
-    uindex_t t_cu_offset;
-    t_cu_offset = p_cu_range . offset;
-    
-    while (t_cu_offset < p_cu_range . offset + p_cu_range . length)
-    {
-        t_cu_offset = MCStringGraphemeBreakIteratorAdvance(self, t_cu_offset);
-        t_grapheme_count++;
-        if (t_cu_offset == kMCLocaleBreakIteratorDone)
-            break;
-    }
-    
-    return t_grapheme_count;
-}
-
 MC_DLLEXPORT_DEF
 bool MCStringUnmapGraphemeIndices(MCStringRef self, MCRange p_cu_range, MCRange &r_char_range)
 {    
@@ -2506,19 +2724,16 @@ bool MCStringUnmapGraphemeIndices(MCStringRef self, MCRange p_cu_range, MCRange 
     
     __MCStringClampRange(self, p_cu_range);
     
-    if (__MCStringCanBeNative(self) || __MCStringIsTrivial(self))
+    if (__MCStringIsKnownToBeTrivial(self))
     {
         r_char_range = p_cu_range;
         return true;
     }
     
-    MCRange t_char_range;
-    
-    // First determine the grapheme offset by counting
-    t_char_range . offset = __MCStringCountGraphemesInRange(self, MCRangeMake(0, p_cu_range . offset));
-    t_char_range . length = __MCStringCountGraphemesInRange(self, p_cu_range);
-    
-    r_char_range = t_char_range;
+    uindex_t t_end;
+    t_end = p_cu_range . offset + p_cu_range . length;
+    r_char_range = MCRangeMake(__MCStringCountCharsBetween(self, 0, p_cu_range . offset),
+                               __MCStringCountCharsBetween(self, p_cu_range . offset, t_end));
     return true;
 }
 
@@ -2629,30 +2844,34 @@ bool MCStringUnmapSentenceIndices(MCStringRef self, MCLocaleRef p_locale, MCRang
     return MCStringUnmapIndices(self, kMCBreakIteratorTypeSentence, p_locale, p_in_range, r_out_range);
 }
 
+// OXT-Beyond: a range that goes past the end of the string stays what it is if the
+// string has native characters only, and ends with the string if not. So it always was,
+// and field.cpp counts the end of a paragraph with it.
+static bool __MCStringTakesAnyRange(MCStringRef self, MCRange p_range)
+{
+    if (__MCStringIsIndirect(self))
+        self = self -> string;
+    
+    return uint64_t(p_range . offset) + p_range . length > self -> char_count &&
+           __MCStringHasNativeCharsOnly(self);
+}
+
 extern MCLocaleRef kMCLocaleBasic;
 MC_DLLEXPORT_DEF
 bool MCStringMapIndices(MCStringRef self, MCCharChunkType p_type, MCRange p_char_range, MCRange &r_cu_range)
 {
 	__MCAssertIsString(self);
 
-    MCChunkType t_simple_chunk_type;
-    t_simple_chunk_type = MCChunkTypeSimplify(self, MCChunkTypeFromCharChunkType(p_type));
-    
-    switch (t_simple_chunk_type)
+    if (p_type == kMCCharChunkTypeCodeunit || __MCStringTakesAnyRange(self, p_char_range))
     {
-        case kMCChunkTypeCodeunit:
-            r_cu_range = p_char_range;
-            return true;
-            
-        case kMCChunkTypeCodepoint:
-            return MCStringMapCodepointIndices(self, p_char_range, r_cu_range);
-            
-        case kMCChunkTypeCharacter:
-            return MCStringMapGraphemeIndices(self, p_char_range, r_cu_range);
-
-        default:
-            MCUnreachableReturn(false);
+        r_cu_range = p_char_range;
+        return true;
     }
+    
+    if (p_type == kMCCharChunkTypeCodepoint)
+        return MCStringMapCodepointIndices(self, p_char_range, r_cu_range);
+    
+    return MCStringMapGraphemeIndices(self, p_char_range, r_cu_range);
 }
 
 MC_DLLEXPORT_DEF
@@ -2660,24 +2879,36 @@ bool MCStringUnmapIndices(MCStringRef self, MCCharChunkType p_type, MCRange p_cu
 {
 	__MCAssertIsString(self);
 
-    MCChunkType t_simple_chunk_type;
-    t_simple_chunk_type = MCChunkTypeSimplify(self, MCChunkTypeFromCharChunkType(p_type));
-    
-    switch (t_simple_chunk_type)
+    if (p_type == kMCCharChunkTypeCodeunit || __MCStringTakesAnyRange(self, p_cu_range))
     {
-        case kMCChunkTypeCodeunit:
-            r_char_range = p_cu_range;
-            return true;
-            
-        case kMCChunkTypeCodepoint:
-            return MCStringUnmapCodepointIndices(self, p_cu_range, r_char_range);
-            
-        case kMCChunkTypeCharacter:
-            return MCStringUnmapGraphemeIndices(self, p_cu_range, r_char_range);
-
-        default:
-	        MCUnreachableReturn(false);
+        r_char_range = p_cu_range;
+        return true;
     }
+    
+    if (p_type == kMCCharChunkTypeCodepoint)
+        return MCStringUnmapCodepointIndices(self, p_cu_range, r_char_range);
+    
+    return MCStringUnmapGraphemeIndices(self, p_cu_range, r_char_range);
+}
+
+MC_DLLEXPORT_DEF
+uindex_t MCStringCountChars(MCStringRef self, MCCharChunkType p_type, MCRange p_cu_range)
+{
+	__MCAssertIsString(self);
+
+    if (__MCStringIsIndirect(self))
+        self = self -> string;
+    
+    __MCStringClampRange(self, p_cu_range);
+    if (p_type == kMCCharChunkTypeCodeunit || __MCStringIsKnownToBeTrivial(self))
+        return p_cu_range . length;
+    
+    uindex_t t_end;
+    t_end = p_cu_range . offset + p_cu_range . length;
+    if (p_type == kMCCharChunkTypeCodepoint)
+        return __MCStringCountCodepointsBetween(self, p_cu_range . offset, t_end);
+    
+    return __MCStringCountCharsBetween(self, p_cu_range . offset, t_end);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -2942,92 +3173,58 @@ bool MCStringConvertToUTF32(MCStringRef self, uint32_t *&r_codepoints, uinteger_
 {
 	__MCAssertIsString(self);
 
-    if (MCStringIsNative(self))
+    if (__MCStringIsIndirect(self))
+        self = self -> string;
+    
+    // There are never more codepoints than codeunits. (One more is for the zero
+    // after the last one.)
+    MCAutoArray<uint32_t> t_codepoints;
+    if (!t_codepoints . New(self -> char_count + 1))
+        return false;
+    
+    uindex_t t_codepoint_count;
+    t_codepoint_count = 0;
+    if (__MCStringIsNative(self))
     {
-        // Shortcut for native string - no surrogate pair checking
-        uindex_t t_char_count;
-        const char_t* t_chars;
-        uint32_t *t_codepoints;
-        
-        t_chars = MCStringGetNativeCharPtrAndLength(self, t_char_count);
-        
-        // SN-2015-07-03: [[ Bug 15571 ]] Allocate the right size
-        if (!MCMemoryAllocate((t_char_count + 1) * sizeof(uint32_t), t_codepoints))
-            return false;
-        
-        for (uindex_t i = 0 ; i < t_char_count; ++i)
-            t_codepoints[i] = (uint32_t)t_chars[i];
-        
-        r_codepoints = t_codepoints;
-        r_char_count = t_char_count;
-        return true;
+        // A native character is always one codepoint.
+        for (uindex_t i = 0; i < self -> char_count; ++i)
+        {
+            char_t t_char;
+            t_char = self -> native_chars[i];
+            t_codepoints[i] = t_char < 0x80 ? t_char : MCUnicodeCharMapFromNative(t_char);
+        }
+        t_codepoint_count = self -> char_count;
     }
     else
     {
-        uindex_t t_char_count;
-        uindex_t t_codepoint_count;
-        const unichar_t *t_unichars;
-        MCAutoArray<uint32_t> t_codepoints;
-        bool t_invalid_char;
-        
-        t_unichars = MCStringGetCharPtr(self);
-        t_char_count = MCStringGetLength(self);
-        t_codepoint_count = 0;
-        t_invalid_char = false; 
-        
-        if (!t_codepoints . New(t_char_count + 1))
-            return false;
-        
-        // Loop up to the penultimate char, to avoid the checking of the index each
-        // time a trail surrogate must be found - a pair may be broken if imported for instance
-        uindex_t i = 0;
-        for (; i < t_char_count - 1 && !t_invalid_char; ++i)
+        for (uindex_t i = 0; i < self -> char_count; ++i)
         {
-            if (t_unichars[i] > 0xD7FF && t_unichars[i] < 0xDC00)
+            codepoint_t t_codepoint;
+            t_codepoint = self -> chars[i];
+            
+            // The two halves of a surrogate pair are one codepoint. A first half
+            // that another character follows is an error, as a pair may have been
+            // broken; as the last character of the text it stays as it is.
+            if (t_codepoint >= 0xD800 && t_codepoint < 0xDC00 &&
+                i + 1 < self -> char_count)
             {
-                // Surrogate lead found
-                if (t_unichars[i+1] > 0xDBFF && t_unichars[i+1] < 0xE000)
-                {
-                    // SN-2015-07-03: [[ Bug 15571 ]] Codepoint and UTF-16 index will not
-                    //  remain the same if any surrogate pair appears.
-                    // Surogate trail found: valid surrogate pair
-                    t_codepoints[t_codepoint_count] = MCUnicodeSurrogatesToCodepoint(t_unichars[i], t_unichars[i+1]);
-                    ++i;
-                }
-                else
-                    t_invalid_char = true;
-            }
-            else
-            {
-                // SN-2015-07-03: [[ Bug 15571 ]] Codepoint and UTF-16 index will not
-                //  remain the same if any surrogate pair appears.
-                t_codepoints[t_codepoint_count] = (uint32_t)t_unichars[i];
+                if (self -> chars[i + 1] < 0xDC00 || self -> chars[i + 1] >= 0xE000)
+                    return false;
+                
+                t_codepoint = MCUnicodeSurrogatesToCodepoint(self -> chars[i], self -> chars[i + 1]);
+                ++i;
             }
             
-            ++t_codepoint_count;
+            t_codepoints[t_codepoint_count++] = t_codepoint;
         }
-        
-        if (t_invalid_char)
-            return false;
-        
-        // Add the last codeunit
-        if (i < t_char_count)
-        {
-            // SN-2015-07-03: [[ Bug 15571 ]] Codepoint and UTF-16 index will not
-            //  remain the same if any surrogate pair appears.
-            t_codepoints[t_codepoint_count] = (uint32_t)t_unichars[i];
-            ++t_codepoint_count;
-        }
-        
-        t_codepoints . Shrink(t_codepoint_count + 1);
-        t_codepoints . Take(r_codepoints, r_char_count);
-        // SN-2015-07-03: [[ Bug 15571 ]] The NULL codepoint is not amongst the
-        //  char count.
-        r_char_count = t_codepoint_count;
-        return true;
     }
     
-    return false;
+    // SN-2015-07-03: [[ Bug 15571 ]] The NULL codepoint is not amongst the
+    //  char count.
+    t_codepoints . Shrink(t_codepoint_count + 1);
+    t_codepoints . Take(r_codepoints, r_char_count);
+    r_char_count = t_codepoint_count;
+    return true;
 }
 
 #ifdef __WINDOWS__
@@ -3067,6 +3264,16 @@ hash_t MCStringHash(MCStringRef self, MCStringOptions p_options)
         return __MCNativeOp_Hash(self -> native_chars,
                                  self -> char_count,
                                  p_options);
+    
+    // OXT-Beyond: a string that has native characters only has the hash of a
+    // native one, however it is held. The case folding of Unicode makes a Greek
+    // letter of the micro sign, and that of the native characters does not, so
+    // an array didn't find a key with a micro sign when the text that asked for
+    // it had had a special character before.
+    if (__MCNativeOp_IsFolded(p_options) && __MCStringHasNativeCharsOnly(self))
+        return __MCNativeOp_HashWide(self -> chars,
+                                     self -> char_count,
+                                     p_options);
     
 	return MCUnicodeHash(self -> chars, self -> char_count, (MCUnicodeCompareOption)p_options);
 }
@@ -3236,6 +3443,9 @@ bool MCStringSubstringIsEqualToSubstring(MCStringRef self, MCRange p_sub, MCStri
 MC_DLLEXPORT_DEF
 bool MCStringIsEqualToNativeChars(MCStringRef self, const char_t *p_chars, uindex_t p_char_count, MCStringOptions p_options)
 {
+    if (MCStringCantBeEqualToNative(self, p_options))
+        return false;
+    
     return MCStringSubstringIsEqualToNativeChars(self,
                                                  MCRangeMake(0, UINDEX_MAX),
                                                  p_chars,
@@ -3263,11 +3473,11 @@ bool MCStringSubstringIsEqualToNativeChars(MCStringRef self, MCRange p_range, co
                                       p_options);
     }
     
-    if (MCStringCantBeEqualToNative(self, p_options))
-        return false;
-    
+    // (That the whole text can't be equal to a native one says nothing about a
+    // part of it.)
     MCAutoStringRef t_string;
-    MCStringCreateWithNativeChars(p_chars, p_char_count, &t_string);
+    if (!MCStringCreateWithNativeChars(p_chars, p_char_count, &t_string))
+        return false;
     return MCStringSubstringIsEqualTo(self, p_range, *t_string, p_options);
 }
 
@@ -3293,6 +3503,24 @@ compare_t MCStringCompareTo(MCStringRef self, MCStringRef p_other, MCStringOptio
                                       p_options);
     }
 
+    // OXT-Beyond: two strings that have native characters only are in the order
+    // of native ones, however they are held. (See MCStringHash; without case
+    // folding the order is the same.)
+    if (__MCNativeOp_IsFolded(p_options) &&
+        __MCStringHasNativeCharsOnly(self) &&
+        __MCStringHasNativeCharsOnly(p_other))
+    {
+        for (uindex_t i = 0; i < self -> char_count && i < p_other -> char_count; i++)
+        {
+            ssize_t t_diff;
+            t_diff = __MCNativeChar_Compare_Folded(MCStringGetNativeCharAtIndex(self, i),
+                                                   MCStringGetNativeCharAtIndex(p_other, i));
+            if (t_diff != 0)
+                return t_diff;
+        }
+        return (signed)self -> char_count - (signed)p_other -> char_count;
+    }
+    
     return MCUnicodeCompare(self -> chars, self -> char_count, __MCStringIsNative(self), p_other -> chars, p_other -> char_count, __MCStringIsNative(p_other), (MCUnicodeCompareOption)p_options);
 }
 
@@ -3363,16 +3591,13 @@ bool MCStringSharedPrefix(MCStringRef self, MCRange p_range, MCStringRef p_prefi
             return false;
     }
 
-    uindex_t t_prefix_share;
-    
     const void *self_chars;
     if (self_native)
         self_chars = self -> native_chars + p_range . offset;
     else
         self_chars = self -> chars + p_range . offset;
-    MCUnicodeSharedPrefix(self_chars, p_range . length, self_native, p_prefix -> chars, p_prefix -> char_count, MCStringIsNative(p_prefix), (MCUnicodeCompareOption)p_options, r_self_match_length, t_prefix_share);
 
-    return t_prefix_share == __MCStringGetLength(p_prefix);
+    return MCUnicodeBeginsWith(self_chars, p_range . length, self_native, p_prefix -> chars, p_prefix -> char_count, MCStringIsNative(p_prefix), (MCUnicodeCompareOption)p_options, &r_self_match_length);
 }
 
 MC_DLLEXPORT_DEF
@@ -3466,16 +3691,13 @@ bool MCStringSharedSuffix(MCStringRef self, MCRange p_range, MCStringRef p_suffi
             return false;
     }
 
-    uindex_t t_suffix_share;
-    
     const void *self_chars;
     if (self_native)
         self_chars = self -> native_chars + p_range . offset;
     else
         self_chars = self -> chars + p_range . offset;
-    MCUnicodeSharedSuffix(self_chars, p_range . length, self_native, p_suffix -> chars, p_suffix -> char_count, __MCStringIsNative(p_suffix), (MCUnicodeCompareOption)p_options, r_self_match_length, t_suffix_share);
-    
-    return t_suffix_share == MCStringGetLength(p_suffix);
+
+    return MCUnicodeEndsWith(self_chars, p_range . length, self_native, p_suffix -> chars, p_suffix -> char_count, __MCStringIsNative(p_suffix), (MCUnicodeCompareOption)p_options, &r_self_match_length);
 }
 
 MC_DLLEXPORT_DEF
@@ -3641,7 +3863,12 @@ bool MCStringFirstIndexOfStringInRange(MCStringRef self, MCStringRef p_needle, M
 MC_DLLEXPORT_DEF
 bool MCStringFirstIndexOfChar(MCStringRef self, codepoint_t p_needle, uindex_t p_after, MCStringOptions p_options, uindex_t& r_offset)
 {
-    return MCStringFirstIndexOfCharInRange(self, p_needle, MCRangeMakeMinMax(p_after, self -> char_count), p_options, r_offset);
+	__MCAssertIsString(self);
+
+    if (__MCStringIsIndirect(self))
+        self = self -> string;
+
+    return MCStringFirstIndexOfCharInRange(self, p_needle, MCRangeMakeMinMax(p_after, MCMax(p_after, __MCStringGetLength(self))), p_options, r_offset);
 }
 
 MC_DLLEXPORT_DEF
@@ -3704,7 +3931,8 @@ bool MCStringLastIndexOfStringInRange(MCStringRef self, MCStringRef p_needle, MC
     
     __MCStringClampRange(self, p_range);
     
-    if (__MCStringIsNative(self))
+    bool self_native = __MCStringIsNative(self);
+    if (self_native)
     {
         if (__MCStringIsNative(p_needle))
         {
@@ -3883,75 +4111,25 @@ bool MCStringFind(MCStringRef self, MCRange p_range, MCStringRef p_needle, MCStr
     return __MCStringFind(self, p_range, p_needle, p_options, r_result);
 }
 
-static uindex_t MCStringCountStrChars(MCStringRef self, MCRange p_range, const void *p_needle_chars, uindex_t p_needle_char_count, bool p_needle_native, MCStringOptions p_options)
-{
-    if (__MCStringIsIndirect(self))
-        self = self -> string;
-    
-	// Keep track of how many occurrences have been found.
-	uindex_t t_count;
-	t_count = 0;
-
-    __MCStringClampRange(self, p_range);
-	
-    bool self_native = __MCStringIsNative(self);
-    const void *self_chars;
-    if (self_native)
-        self_chars = self -> native_chars + p_range . offset;
-    else
-        self_chars = self -> chars + p_range . offset;
-    
-	// Loop through the char range checking for occurrences of needle.
-	uindex_t t_offset;
-	t_offset = p_range . offset;
-	while(t_offset < p_range . offset + p_range . length)
-	{
-		// Compute the length of the shared prefix at the current offset.
-		uindex_t t_prefix_length;
-        uindex_t t_ignored;
-        MCUnicodeSharedPrefix((const char *)self_chars + (self_native ? t_offset : (t_offset * 2)), p_range . offset + p_range . length - t_offset, self_native, p_needle_chars, p_needle_char_count, p_needle_native, (MCUnicodeCompareOption)p_options, t_ignored, t_prefix_length);
-        
-		// If we find a match, increase the count and move past it, otherwise
-		// just bump.
-		if (t_prefix_length == p_needle_char_count)
-		{
-			t_offset += t_prefix_length;
-			t_count += 1;
-		}
-		else
-			t_offset += 1;
-	}
-
-	// Return the number of occurrences.
-	return t_count;
-}
-
 MC_DLLEXPORT_DEF
 uindex_t MCStringCount(MCStringRef self, MCRange p_range, MCStringRef p_needle, MCStringOptions p_options)
 {
 	__MCAssertIsString(self);
 	__MCAssertIsString(p_needle);
 
+    if (__MCStringIsIndirect(self))
+        self = self -> string;
+    
     if (__MCStringIsIndirect(p_needle))
         p_needle = p_needle -> string;
     
-    if (MCStringIsNative(self))
-    {
-        if (__MCStringIsNative(p_needle))
-            return __MCNativeOp_Count(self -> native_chars + p_range . offset,
-                                      p_range . length,
-                                      p_needle -> native_chars,
-                                      p_needle -> char_count,
-                                      p_options,
-                                      nil);
-        
-        if (__MCStringCantBeEqualToNative(p_needle, p_options))
-            return 0;
-    }
+    // Empty is in no text.
+    if (__MCStringIsEmpty(p_needle))
+        return 0;
     
-	uindex_t t_count = MCStringCountStrChars(self, p_range, p_needle -> chars, p_needle -> char_count, __MCStringIsNative(p_needle), p_options);
+    __MCStringClampRange(self, p_range);
     
-    return t_count;
+    return __MCStringCount(self, p_range, p_needle, p_options, nil);
 }
 
 MC_DLLEXPORT_DEF
@@ -3959,25 +4137,15 @@ uindex_t MCStringCountChar(MCStringRef self, MCRange p_range, codepoint_t p_need
 {
 	__MCAssertIsString(self);
 
-	strchar_t t_native_needle;
-	t_native_needle = (strchar_t)p_needle;
-	
-    if (MCStringIsNative(self))
-    {
-        char_t t_mapped_needle;
-        if (p_needle > UNICHAR_MAX ||
-            !MCUnicodeCharMapToNative((unichar_t)p_needle, t_mapped_needle))
-            return 0;
-        
-        return __MCNativeOp_Count(self -> native_chars + p_range . offset,
-                                  p_range . length,
-                                  &t_mapped_needle,
-                                  1,
-                                  p_options,
-                                  nil);
-    }
+    unichar_t t_units[2];
+    uindex_t t_unit_count;
+    t_unit_count = MCStringCodepointToSurrogates(p_needle, t_units);
     
-	return MCStringCountStrChars(self, p_range, &t_native_needle, 1, false, p_options);
+    MCAutoStringRef t_needle;
+    if (!MCStringCreateWithChars(t_units, t_unit_count, &t_needle))
+        return 0;
+    
+    return MCStringCount(self, p_range, *t_needle, p_options);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -4034,45 +4202,25 @@ bool MCStringBreakIntoChunks(MCStringRef self, codepoint_t p_separator, MCString
 	uindex_t t_length;
 	t_length = MCStringGetLength(self);
 	
-	// Count the number of chunks, adjusting for an empty trailing chunk.
-	uindex_t t_range_count;
-	// SN-2014-11-13: [[ Bug 13993 ]] No delimiter found means 1 range, 1 delimiter means 2 ranges, etc.
-	t_range_count = MCStringCountChar(self, MCRangeMake(0, MCStringGetLength(self)), p_separator, p_options) + 1;
-	if (t_length > 0 && MCStringGetNativeCharAtIndex(self, t_length - 1) == p_separator)
-		t_range_count -= 1;
-	
-	// Allocate the range array.
-	MCRange *t_ranges;
-	if (!MCMemoryNewArray(t_range_count, t_ranges))
-		return false;
-	
-	// Now compute the ranges.
-	uindex_t t_prev_offset, t_offset, t_index;
-	t_prev_offset = 0;
-	t_offset = 0;
-	t_index = 0;
-	for(;;)
+	// There is always at least one chunk, and none after a separator that is the
+	// last character.
+	MCAutoArray<MCRange> t_ranges;
+	uindex_t t_start;
+	t_start = 0;
+	do
 	{
-		// SN-2014-11-13: [[ Bug 13993 ]] The offset might be after the last char, if the previous delimiter
-		// was the last char of the string. We are done in that case.
-		if (t_prev_offset == MCStringGetLength(self))
-			break;
-
-		if (!MCStringFirstIndexOfChar(self, p_separator, t_prev_offset, p_options, t_offset))
-		{
-			t_ranges[t_index] . offset = t_prev_offset;
-			t_ranges[t_index] . length = t_length - t_prev_offset;
-			break;
-		}
+		uindex_t t_finish;
+		if (!MCStringFirstIndexOfChar(self, p_separator, t_start, p_options, t_finish))
+			t_finish = t_length;
 		
-		t_ranges[t_index] . offset = t_prev_offset;
-		t_ranges[t_index] . length = t_offset - t_prev_offset;
+		if (!t_ranges . Push(MCRangeMakeMinMax(t_start, t_finish)))
+			return false;
 		
-		t_prev_offset = t_offset + 1;
+		t_start = t_finish + 1;
 	}
+	while(t_start < t_length);
 	
-	r_ranges = t_ranges;
-	r_range_count = t_range_count;
+	t_ranges . Take(r_ranges, r_range_count);
 	
 	return true;
 }
@@ -4345,7 +4493,9 @@ bool MCStringDelimitedOffset(MCStringRef self,
         
         if (r_before != nil)
         {
-            if (t_index > p_skip)
+            // (A delimiter that was skipped is one before the needle too: with
+            // the wholeMatches, itemOffset("c", "a,b,c", 2) was 0.)
+            if (t_index > 0)
             {
                 r_before -> offset = p_range . offset + t_before;
                 r_before -> length = 1;
@@ -4467,6 +4617,15 @@ bool MCStringFold(MCStringRef self, MCStringOptions p_options)
         if (!__MCStringResolveIndirect(self))
             return false;
     
+    // OXT-Beyond: a string with native characters only is folded as a native
+    // one, however it is held. Unicode makes a Greek letter of the micro sign,
+    // and a native string keeps it, so the same text had two places in a sorted
+    // list.
+    uindex_t t_char_count;
+    if (!__MCStringIsNative(self) && __MCStringHasNativeCharsOnly(self) &&
+        !__MCStringNativize(self, t_char_count))
+        return false;
+    
     if (__MCStringIsNative(self))
     {
         MCNativeCharsLowercase(self -> native_chars, self -> char_count);
@@ -4488,7 +4647,7 @@ bool MCStringFold(MCStringRef self, MCStringOptions p_options)
     // capacity stayed, and what was put after the text went behind it)
     self -> capacity = 0;
 
-	__MCStringChanged(self);
+	__MCStringChanged(self, false, false, false);
 	
 	// We always succeed (at the moment)
 	return true;
@@ -4522,7 +4681,9 @@ bool MCStringLowercase(MCStringRef self, MCLocaleRef p_locale)
     self -> char_count = t_lowered_length;
     self -> capacity = 0;
 	
-	__MCStringChanged(self);
+	// (OXT-Beyond: a letter of the other case may have no native character, or be
+	// a letter and an accent.)
+	__MCStringChanged(self, false, false, false);
 	
 	// We always succeed (at the moment)
 	return true;
@@ -4538,6 +4699,12 @@ bool MCStringUppercase(MCStringRef self, MCLocaleRef p_locale)
         if (!__MCStringResolveIndirect(self))
             return false;
     
+    // OXT-Beyond: how the string is held decides here, and that stays. The
+    // capital of a sharp s, of the micro sign and (in ISO 8859-1) of a y with a
+    // diaeresis is not a native character. With one byte for each character the
+    // first two remain what they are, and the y gets the byte that its capital
+    // has in Windows 1252, which is right for the text of a Windows file that
+    // goes back into one. With two bytes each, the string gets what Unicode says.
     if (__MCStringIsNative(self))
     {
         MCNativeCharsUppercase(self -> native_chars, self -> char_count);
@@ -4556,7 +4723,9 @@ bool MCStringUppercase(MCStringRef self, MCLocaleRef p_locale)
     self -> char_count = t_lowered_length;
     self -> capacity = 0;
 	
-	__MCStringChanged(self);
+	// (OXT-Beyond: a letter of the other case may have no native character, or be
+	// a letter and an accent.)
+	__MCStringChanged(self, false, false, false);
 	
 	// We always succeed (at the moment)
 	return true;
@@ -4571,6 +4740,9 @@ bool MCStringAppend(MCStringRef self, MCStringRef p_suffix)
 
     if (__MCStringIsIndirect(p_suffix))
         p_suffix = p_suffix -> string;
+    
+    MCAutoStringRef t_held;
+    __MCStringHoldIfShared(self, p_suffix, t_held);
     
     // Only do the append now if self != suffix.
 	if (self != p_suffix)
@@ -4594,6 +4766,9 @@ bool MCStringAppendSubstring(MCStringRef self, MCStringRef p_suffix, MCRange p_r
   
     if (__MCStringIsIndirect(p_suffix))
         p_suffix = p_suffix -> string;
+    
+    MCAutoStringRef t_held;
+    __MCStringHoldIfShared(self, p_suffix, t_held);
 
 	// Only do the append now if self != suffix.
 	if (self != p_suffix)
@@ -4641,8 +4816,7 @@ bool MCStringAppendNativeChars(MCStringRef self, const char_t *p_chars, uindex_t
 	// Set the NULL
     self -> chars[self -> char_count] = '\0';
 	
-    // Appending native chars cannot change the simple status
-	__MCStringChanged(self);
+	__MCStringChangedAt(self, self -> char_count - p_char_count, p_char_count, __MCStringCanBeNative(self));
     
 	// We succeeded.
 	return true;
@@ -4698,7 +4872,7 @@ bool MCStringAppendChars(MCStringRef self, const unichar_t *p_chars, uindex_t p_
 	// Set the NULL
 	self -> chars[self -> char_count] = '\0';
 	
-	__MCStringChanged(self, false, false, t_can_be_native);
+	__MCStringChangedAt(self, self -> char_count - p_char_count, p_char_count, t_can_be_native);
 	
 	// We succeeded.
 	return true;
@@ -4733,6 +4907,9 @@ bool MCStringPrepend(MCStringRef self, MCStringRef p_prefix)
     if (__MCStringIsIndirect(p_prefix))
         p_prefix = p_prefix -> string;
     
+    MCAutoStringRef t_held;
+    __MCStringHoldIfShared(self, p_prefix, t_held);
+    
  	// Only do the prepend now if self != prefix.
 	if (self != p_prefix)
 	{
@@ -4756,15 +4933,18 @@ bool MCStringPrependSubstring(MCStringRef self, MCStringRef p_prefix, MCRange p_
     if (__MCStringIsIndirect(p_prefix))
         p_prefix = p_prefix -> string;
     
+    MCAutoStringRef t_held;
+    __MCStringHoldIfShared(self, p_prefix, t_held);
+    
     // Only do the prepend now if self != prefix.
 	if (self != p_prefix)
 	{
         __MCStringClampRange(p_prefix, p_range);
         
         if (__MCStringIsNative(p_prefix))
-            return MCStringAppendNativeChars(self, p_prefix -> native_chars + p_range . offset, p_range . length);
+            return MCStringPrependNativeChars(self, p_prefix -> native_chars + p_range . offset, p_range . length);
         
-        return MCStringAppendChars(self, p_prefix -> chars + p_range . offset, p_range . length);
+        return MCStringPrependChars(self, p_prefix -> chars + p_range . offset, p_range . length);
     }
     
     // Otherwise copy substring and prepend.
@@ -4798,8 +4978,7 @@ bool MCStringPrependNativeChars(MCStringRef self, const char_t *p_chars, uindex_
 	for(uindex_t i = 0; i < p_char_count; i++)
 		self -> chars[i] = MCUnicodeCharMapFromNative(p_chars[i]);
 	
-    // Prepending native chars cannot change the simple status
-	__MCStringChanged(self);
+	__MCStringChangedAt(self, 0, p_char_count, __MCStringCanBeNative(self));
 	
 	// We succeeded.
 	return true;
@@ -4854,7 +5033,7 @@ bool MCStringPrependChars(MCStringRef self, const unichar_t *p_chars, uindex_t p
     bool t_can_be_native;
     t_can_be_native = __MCStringCopyChars(self -> chars, p_chars, p_char_count, __MCStringCanBeNative(self));
 	
-	__MCStringChanged(self, false, false, t_can_be_native);
+	__MCStringChangedAt(self, 0, p_char_count, t_can_be_native);
 	
 	// We succeeded.
 	return true;
@@ -4889,6 +5068,9 @@ bool MCStringInsert(MCStringRef self, uindex_t p_at, MCStringRef p_substring)
     if (__MCStringIsIndirect(p_substring))
         p_substring = p_substring -> string;
     
+    MCAutoStringRef t_held;
+    __MCStringHoldIfShared(self, p_substring, t_held);
+    
 	// Only do the insert now if self != substring.
 	if (self != p_substring)
 	{
@@ -4912,9 +5094,14 @@ bool MCStringInsertSubstring(MCStringRef self, uindex_t p_at, MCStringRef p_subs
     if (__MCStringIsIndirect(p_substring))
         p_substring = p_substring -> string;
     
+    MCAutoStringRef t_held;
+    __MCStringHoldIfShared(self, p_substring, t_held);
+    
 	// Only do the insert now if self != substring.
 	if (self != p_substring)
 	{
+        __MCStringClampRange(p_substring, p_range);
+        
         if (__MCStringIsNative(p_substring))
             return MCStringInsertNativeChars(self, p_at, p_substring -> native_chars + p_range . offset, p_range . length);
         
@@ -4954,8 +5141,7 @@ bool MCStringInsertNativeChars(MCStringRef self, uindex_t p_at, const char_t *p_
 	for(uindex_t i = 0; i < p_char_count; i++)
 		self -> chars[p_at + i] = MCUnicodeCharMapFromNative(p_chars[i]);
 	
-    // Inserting native chars cannot change simple status    
-	__MCStringChanged(self);
+	__MCStringChangedAt(self, p_at, p_char_count, __MCStringCanBeNative(self));
 	
 	// We succeeded.
 	return true;
@@ -5011,7 +5197,7 @@ bool MCStringInsertChars(MCStringRef self, uindex_t p_at, const unichar_t *p_cha
 	bool t_can_be_native;
     t_can_be_native = __MCStringCopyChars(self -> chars + p_at, p_chars, p_char_count, __MCStringCanBeNative(self));
 	
-	__MCStringChanged(self, false, false, t_can_be_native);
+	__MCStringChangedAt(self, p_at, p_char_count, t_can_be_native);
 	
 	// We succeeded.
 	return true;
@@ -5055,7 +5241,7 @@ bool MCStringRemove(MCStringRef self, MCRange p_range)
 	__MCStringShrinkAt(self, p_range . offset, p_range . length);
 	
     if (!__MCStringIsNative(self))
-        __MCStringChanged(self, false, false);
+        __MCStringChangedAt(self, p_range . offset, 0, __MCStringCanBeNative(self));
     else
         __MCStringChanged(self, true, true, true);
 	
@@ -5087,8 +5273,9 @@ bool MCStringSubstring(MCStringRef self, MCRange p_range)
     if (p_range . offset + p_range . length != self -> char_count)
         __MCStringShrinkAt(self, p_range . length, self -> char_count - p_range . length);
     
-    // Whatever was known about the string as a number no longer holds.
-    self -> flags &= ~(kMCStringFlagHasNumber | kMCStringFlagIsNotNumber);
+    // What is true of all the characters is true of these, the rest has to be
+    // looked at again.
+    __MCStringChanged(self);
     
 	// We succeeded.
 	return true;
@@ -5134,7 +5321,7 @@ bool MCStringReplaceNativeChars(MCStringRef self, MCRange p_range, const char_t 
 	for(uindex_t i = 0; i < p_char_count; i++)
 		self -> chars[i + p_range . offset] = MCUnicodeCharMapFromNative(p_chars[i]);
     
-    __MCStringChanged(self);
+    __MCStringChangedAt(self, p_range . offset, p_char_count, __MCStringCanBeNative(self));
     
     // We succeeded.
     return true;
@@ -5211,7 +5398,7 @@ bool MCStringReplaceChars(MCStringRef self, MCRange p_range, const unichar_t *p_
     bool t_can_be_native;
     t_can_be_native = __MCStringCopyChars(self -> chars + p_range . offset, p_chars, p_char_count, __MCStringCanBeNative(self));
     
-    __MCStringChanged(self, false, false, t_can_be_native);
+    __MCStringChangedAt(self, p_range . offset, p_char_count, t_can_be_native);
     
     // We succeeded.
     return true;
@@ -5224,6 +5411,9 @@ bool MCStringReplace(MCStringRef self, MCRange p_range, MCStringRef p_replacemen
 
     if (__MCStringIsIndirect(p_replacement))
         p_replacement = p_replacement -> string;
+    
+    MCAutoStringRef t_held;
+    __MCStringHoldIfShared(self, p_replacement, t_held);
     
 	// Only do the replace now if self != substring.
 	if (self != p_replacement)
@@ -5245,22 +5435,80 @@ bool MCStringPad(MCStringRef self, uindex_t p_at, uindex_t p_count, MCStringRef 
 {
 	__MCAssertIsMutableString(self);
 
+    if (p_value != nil && __MCStringIsIndirect(p_value))
+        p_value = p_value -> string;
+    
+    // A text that is padded with itself changes while it is copied from.
+    MCAutoStringRef t_value_copy;
+    if (self == p_value)
+    {
+        if (!MCStringCopy(p_value, &t_value_copy))
+            return false;
+        p_value = *t_value_copy;
+    }
+    
+    MCAutoStringRef t_held;
+    if (p_value != nil)
+        __MCStringHoldIfShared(self, p_value, t_held);
+    
     // Ensure the string is not indirect.
     if (__MCStringIsIndirect(self))
         if (!__MCStringResolveIndirect(self))
             return false;
     
-    if (__MCStringIsIndirect(p_value))
-        p_value = p_value -> string;
+    p_at = MCMin(p_at, self -> char_count);
     
-	if (!__MCStringExpandAt(self, p_at, p_count * (p_value != nil ? p_value -> char_count : 1)))
-		return false;
-
-	if (p_value != nil)
-		for(uindex_t i = 0; i < p_count; i++)
-			MCMemoryCopy(self -> chars + p_at + i * p_value -> char_count, p_value -> chars, p_value -> char_count * sizeof(strchar_t));
-	
-	__MCStringChanged(self);
+    uindex_t t_value_length;
+    t_value_length = p_value != nil ? p_value -> char_count : 1;
+    if (p_count == 0 || t_value_length == 0)
+        return true;
+    if (p_count > INDEX_MAX / t_value_length)
+        return MCErrorThrowOutOfMemory();
+    
+    // A native text stays native if the other one has native characters only,
+    // however that is held. (So it does when the characters are inserted.)
+    MCAutoStringRef t_native_value;
+    if (__MCStringIsNative(self) && p_value != nil && !__MCStringIsNative(p_value))
+    {
+        if (__MCStringHasNativeCharsOnly(p_value))
+        {
+            if (!MCStringNativeCopy(p_value, &t_native_value))
+                return false;
+            p_value = *t_native_value;
+        }
+        else if (!__MCStringUnnativize(self))
+            return false;
+    }
+    
+    if (!__MCStringExpandAt(self, p_at, p_count * t_value_length))
+        return false;
+    
+    if (p_value == nil)
+    {
+        __MCStringChanged(self, false, false, __MCStringIsNative(self));
+        return true;
+    }
+    
+    if (__MCStringIsNative(self))
+    {
+        for(uindex_t i = 0; i < p_count; i++)
+            MCMemoryCopy(self -> native_chars + p_at + i * t_value_length, p_value -> native_chars, t_value_length);
+        __MCStringChanged(self, true, true, true);
+        return true;
+    }
+    
+    bool t_can_be_native;
+    t_can_be_native = __MCStringCanBeNative(self) && __MCStringCanBeNative(p_value);
+    for(uindex_t i = 0; i < p_count; i++)
+    {
+        unichar_t *t_target;
+        t_target = self -> chars + p_at + i * t_value_length;
+        if (__MCStringIsNative(p_value))
+            MCUnicodeCharsMapFromNative(p_value -> native_chars, t_value_length, t_target);
+        else
+            MCMemoryCopy(t_target, p_value -> chars, t_value_length * sizeof(unichar_t));
+    }
+    __MCStringChanged(self, false, false, t_can_be_native);
 	
 	return true;
 }
@@ -5332,57 +5580,32 @@ static void split_find_end_of_element_native(const char_t *sptr, const char_t *e
 	r_end_ptr = eptr;
 }
 
-static void split_find_end_of_element_and_key_native(const char_t *sptr, const char_t *eptr, const char_t *del, uindex_t p_del_length, const char_t *key, uindex_t p_key_length, const char_t*& r_key_ptr, const char_t *& r_end_ptr, MCStringOptions p_options)
+static bool split_is_at_native(const char_t *sptr, const char_t *eptr, const char_t *del, uindex_t p_del_length, MCStringOptions p_options)
 {
 	/* Empty delimiters are never found */
-	if (0 == p_key_length)
-	{
-		split_find_end_of_element_native(sptr, eptr, del, p_del_length,
-		                                 r_end_ptr, p_options);
-		r_key_ptr = r_end_ptr;
-		return;
-	}
+	return p_del_length != 0 &&
+	       (size_t)(eptr - sptr) >= p_del_length &&
+	       __MCNativeOp_SharedPrefix(sptr, (size_t)(eptr - sptr), del, p_del_length, p_options) == p_del_length;
+}
 
-    while(sptr < eptr - p_key_length + 1)
-    {
-        // Compute the length of the shared prefix at the current offset.
-        uindex_t t_prefix_length;
-        t_prefix_length = __MCNativeOp_SharedPrefix(sptr,
-                                                  (size_t)(eptr - sptr),
-                                                  key,
-                                                  p_key_length,
-                                                  p_options);
-        if (t_prefix_length == p_key_length)
-        {
-			r_key_ptr = sptr;
-			break;
-        }
-        
-        if (0 < p_del_length &&
-            sptr < eptr - p_del_length + 1)
-        {
-            t_prefix_length = __MCNativeOp_SharedPrefix(sptr,
-                                                      (size_t)(eptr - sptr),
-                                                      del,
-                                                      p_del_length,
-                                                      p_options);
-            if (t_prefix_length == p_del_length)
-            {
-                r_key_ptr = r_end_ptr = sptr;
-                return;
-            }
-        }
-		sptr += 1;
-	}
-    
-    // key not found
-    if (sptr == eptr - p_key_length + 1)
+static void split_find_end_of_element_and_key_native(const char_t *sptr, const char_t *eptr, const char_t *del, uindex_t p_del_length, const char_t *key, uindex_t p_key_length, const char_t*& r_key_ptr, const char_t *& r_end_ptr, MCStringOptions p_options)
+{
+	for(; sptr < eptr; sptr++)
 	{
-        r_key_ptr = eptr;
-		r_end_ptr = eptr;
+		if (split_is_at_native(sptr, eptr, key, p_key_length, p_options))
+		{
+			r_key_ptr = sptr;
+			split_find_end_of_element_native(sptr, eptr, del, p_del_length, r_end_ptr, p_options);
+			return;
+		}
+		
+		if (split_is_at_native(sptr, eptr, del, p_del_length, p_options))
+			break;
 	}
-    
-	split_find_end_of_element_native(sptr, eptr, del, p_del_length, r_end_ptr, p_options);
+	
+	/* An element without the key's delimiter is a key */
+	r_key_ptr = sptr;
+	r_end_ptr = sptr;
 }
 
 bool MCStringSplitNative(MCStringRef self, MCStringRef p_elem_del, MCStringRef p_key_del, MCStringOptions p_options, MCArrayRef& r_array)
@@ -5431,7 +5654,7 @@ bool MCStringSplitNative(MCStringRef self, MCStringRef p_elem_del, MCStringRef p
 	else
 	{
         if (__MCStringIsIndirect(p_key_del))
-            p_elem_del = p_key_del -> string;
+            p_key_del = p_key_del -> string;
         
 		for(;;)
 		{
@@ -5444,7 +5667,7 @@ bool MCStringSplitNative(MCStringRef self, MCStringRef p_elem_del, MCStringRef p
 			if (!MCNameCreateWithNativeChars(t_sptr, t_key_end - t_sptr, &t_name))
 				return false;
             
-			if (t_key_end <= t_element_end - p_key_del -> char_count)
+			if ((size_t)(t_element_end - t_key_end) >= p_key_del -> char_count)
 				t_key_end += p_key_del -> char_count;
 
 			MCAutoStringRef t_string;
@@ -5635,15 +5858,27 @@ static void split_find_end_of_element(const void *sptr, uindex_t length, bool na
     r_found_length = t_found_range . length;
 }
 
-static void split_find_end_of_element_and_key(const void *sptr, uindex_t length, bool native, const void *p_del, uindex_t p_del_length, bool p_del_native, const void *p_key, uindex_t p_key_length, bool p_key_native, MCStringOptions p_options, uindex_t& r_key_end, uindex_t& r_element_end, uindex_t& r_del_found_length, uindex_t& r_key_found_length)
+// OXT-Beyond: where the key's delimiter comes next, in what is left of the text.
+//   It is kept from one element to the next.
+struct split_next_key_t
 {
-	// Not as fast as it could be...
-	bool t_key_found, t_del_found;
-    MCRange t_key_found_range, t_del_found_range;
+    bool known;
+    bool found;
+    MCRange range;
+};
+
+static void split_find_end_of_element_and_key(const void *sptr, uindex_t length, bool native, const void *p_del, uindex_t p_del_length, bool p_del_native, const void *p_key, uindex_t p_key_length, bool p_key_native, MCStringOptions p_options, split_next_key_t& x_next_key, uindex_t& r_key_end, uindex_t& r_element_end, uindex_t& r_del_found_length, uindex_t& r_key_found_length)
+{
+	bool t_del_found;
+    MCRange t_del_found_range;
     
     t_del_found = MCUnicodeFind(sptr, length, native, p_del, p_del_length, p_del_native, (MCUnicodeCompareOption)p_options, t_del_found_range);
     // SN-2014-07-29: [[ Bug 13018 ]] Use t_key_found_range for the key, not t_del_found_range
-    t_key_found = MCUnicodeFind(sptr, length, native, p_key, p_key_length, p_key_native, (MCUnicodeCompareOption)p_options, t_key_found_range);
+    if (!x_next_key.known)
+    {
+        x_next_key.found = MCUnicodeFind(sptr, length, native, p_key, p_key_length, p_key_native, (MCUnicodeCompareOption)p_options, x_next_key.range);
+        x_next_key.known = true;
+    }
 
 	if (!t_del_found)
 	{
@@ -5657,16 +5892,30 @@ static void split_find_end_of_element_and_key(const void *sptr, uindex_t length,
 	}
 
 	/* Deal with the possibility that the delimiter was found before the key */
-	if (!t_key_found ||
-	    r_element_end < t_key_found_range.offset)
+	if (!x_next_key.found ||
+	    r_element_end < x_next_key.range.offset)
 	{
 		r_key_end = r_element_end;
 		r_key_found_length = 0;
 	}
 	else
 	{
-		r_key_end = t_key_found_range.offset;
-		r_key_found_length = t_key_found_range.length;
+		r_key_end = x_next_key.range.offset;
+		r_key_found_length = x_next_key.range.length;
+	}
+	
+	// What is left of the text begins behind this element. A key's delimiter
+	// that comes later is still the next one there; if there is none at all,
+	// none comes later. To look for it at each element would read the rest of
+	// the text each time that it is far away.
+	uindex_t t_taken;
+	t_taken = r_element_end + r_del_found_length;
+	if (x_next_key.found)
+	{
+		if (x_next_key.range.offset < t_taken)
+			x_next_key.known = false;
+		else
+			x_next_key.range.offset -= t_taken;
 	}
 }
 
@@ -5759,11 +6008,13 @@ bool MCStringSplit(MCStringRef self, MCStringRef p_elem_del, MCStringRef p_key_d
 	else
 	{
         uindex_t t_key_length = __MCStringGetLength(p_key_del);
+        split_next_key_t t_next_key;
+        t_next_key.known = false;
 		for(;;)
 		{
             uindex_t t_found_del_length, t_found_key_length, t_key_end, t_element_end;
 
-            split_find_end_of_element_and_key(t_sptr, t_to_end, self_native, t_echar, t_del_length, del_native, t_kchar, t_key_length, key_native, p_options, t_key_end, t_element_end, t_found_del_length, t_found_key_length);
+            split_find_end_of_element_and_key(t_sptr, t_to_end, self_native, t_echar, t_del_length, del_native, t_kchar, t_key_length, key_native, p_options, t_next_key, t_key_end, t_element_end, t_found_del_length, t_found_key_length);
 			
 			MCAutoStringRef t_key_string;
 			if (!MCStringCopySubstring(self, MCRangeMake(t_offset, t_key_end), &t_key_string))
@@ -5773,7 +6024,7 @@ bool MCStringSplit(MCStringRef self, MCStringRef p_elem_del, MCStringRef p_key_d
             if (!MCNameCreate(*t_key_string, &t_key_name))
                 return false;
 
-			if (t_key_end != t_element_end)
+			if (t_element_end - t_key_end >= t_found_key_length)
 				t_key_end += t_found_key_length;
 
 			MCAutoStringRef t_string;
@@ -5937,9 +6188,6 @@ bool MCStringFindAndReplaceChar(MCStringRef self, codepoint_t p_pattern, codepoi
     //  (x) Normalisation is required and one or both codepoints are composed
     //  (x) Case folding is required and the case mapping is not simple
     //
-    //This can only be true if both
-    // codepoints have the same length when encoded. It also isn't possible if
-    // normalisation is required and one or both codepoints are composed. Another
     if
     (
         // Either character is outside the BMP
@@ -5957,27 +6205,39 @@ bool MCStringFindAndReplaceChar(MCStringRef self, codepoint_t p_pattern, codepoi
         return MCStringFindAndReplace(self, *t_pattern, *t_replacement, p_options);
     }
     
-    bool t_native = __MCStringIsNative(self);
     // The options must be kMCStringOptionCompareExact
-    for (uindex_t i = 0; i < self -> char_count; i++)
+    char_t t_native_replacement;
+    bool t_replacement_is_native;
+    t_replacement_is_native = MCUnicodeCharMapToNative(p_replacement, t_native_replacement);
+    
+    if (__MCStringIsNative(self))
     {
-        if (t_native)
+        // A character that has no native one is not in a native text.
+        char_t t_native_pattern;
+        if (!MCUnicodeCharMapToNative(p_pattern, t_native_pattern))
+            return true;
+        
+        if (t_replacement_is_native)
         {
-            if (self -> native_chars[i] == p_pattern)
-                self -> native_chars[i] = p_replacement;
-
+            for (uindex_t i = 0; i < self -> char_count; i++)
+                if (self -> native_chars[i] == t_native_pattern)
+                    self -> native_chars[i] = t_native_replacement;
+            
+            __MCStringChanged(self, true, true, true);
+            return true;
         }
-        else
-        {
-            if (self -> chars[i] == p_pattern)
-                self -> chars[i] = p_replacement;
-        }
+        
+        if (!__MCStringUnnativize(self))
+            return false;
     }
     
-    // Whatever was known about the string as a number no longer holds.
-    self -> flags &= ~(kMCStringFlagHasNumber | kMCStringFlagIsNotNumber);
+    for (uindex_t i = 0; i < self -> char_count; i++)
+        if (self -> chars[i] == p_pattern)
+            self -> chars[i] = p_replacement;
     
-      return true;
+    __MCStringChanged(self, false, false, __MCStringCanBeNative(self) && t_replacement_is_native);
+    
+    return true;
 }
 
 MC_DLLEXPORT_DEF
@@ -5987,6 +6247,20 @@ bool MCStringFindAndReplace(MCStringRef self, MCStringRef p_pattern, MCStringRef
 	__MCAssertIsString(p_pattern);
 	__MCAssertIsString(p_replacement);
 
+    if (__MCStringIsIndirect(p_pattern))
+        p_pattern = p_pattern -> string;
+    
+    if (__MCStringIsIndirect(p_replacement))
+        p_replacement = p_replacement -> string;
+    
+    // Empty is in no text.
+    if (__MCStringIsEmpty(p_pattern))
+        return true;
+    
+    MCAutoStringRef t_held_pattern, t_held_replacement;
+    __MCStringHoldIfShared(self, p_pattern, t_held_pattern);
+    __MCStringHoldIfShared(self, p_replacement, t_held_replacement);
+    
     // Ensure the string is not indirect.
     if (__MCStringIsIndirect(self))
         if (!__MCStringResolveIndirect(self))
@@ -5994,12 +6268,12 @@ bool MCStringFindAndReplace(MCStringRef self, MCStringRef p_pattern, MCStringRef
     
     if (__MCStringIsNative(self))
     {
-        if (MCStringIsNative(p_pattern))
+        if (__MCStringIsNative(p_pattern))
         {
-            if (MCStringIsNative(p_replacement))
+            if (__MCStringIsNative(p_replacement))
                 return MCStringFindAndReplaceNative(self, p_pattern, p_replacement, p_options);
         }
-        else if (MCStringCantBeEqualToNative(p_pattern, p_options))
+        else if (__MCStringCantBeEqualToNative(p_pattern, p_options))
             return true;
     }
 
@@ -6055,7 +6329,7 @@ bool MCStringFindAndReplace(MCStringRef self, MCStringRef p_pattern, MCStringRef
 				break;
 				
 			// Now copy in replacement.
-            if (MCStringIsNative(p_replacement))
+            if (__MCStringIsNative(p_replacement))
                 MCUnicodeCharsMapFromNative(p_replacement -> native_chars, p_replacement -> char_count, t_output + t_output_length);
             else
                 memcpy(t_output + t_output_length, p_replacement -> chars, p_replacement -> char_count * sizeof(strchar_t));
@@ -6076,7 +6350,7 @@ bool MCStringFindAndReplace(MCStringRef self, MCStringRef p_pattern, MCStringRef
 		self -> char_count = t_output_length;
 		self -> capacity = t_output_capacity - 1;
 		
-		__MCStringChanged(self, false, false, __MCStringCanBeNative(self) && MCStringCanBeNative(p_replacement));
+		__MCStringChanged(self, false, false, __MCStringCanBeNative(self) && __MCStringCanBeNative(p_replacement));
 	}
 	return true;
 }
@@ -6087,7 +6361,15 @@ bool MCStringWildcardMatch(MCStringRef source, MCRange source_range, MCStringRef
 	__MCAssertIsString(source);
 	__MCAssertIsString(pattern);
 
-    bool source_native = MCStringIsNative(source);
+    if (__MCStringIsIndirect(source))
+        source = source -> string;
+    
+    if (__MCStringIsIndirect(pattern))
+        pattern = pattern -> string;
+    
+    __MCStringClampRange(source, source_range);
+    
+    bool source_native = __MCStringIsNative(source);
     
     const void *source_chars;
     if (source_native)
@@ -6095,7 +6377,7 @@ bool MCStringWildcardMatch(MCStringRef source, MCRange source_range, MCStringRef
     else
         source_chars = source -> chars + source_range . offset;
 
-    return MCUnicodeWildcardMatch(source_chars, source_range . length, source_native, pattern -> chars, pattern -> char_count, MCStringIsNative(pattern), (MCUnicodeCompareOption)p_options);
+    return MCUnicodeWildcardMatch(source_chars, source_range . length, source_native, pattern -> chars, pattern -> char_count, __MCStringIsNative(pattern), (MCUnicodeCompareOption)p_options);
 
 }
 
@@ -6290,16 +6572,16 @@ __MCStringNativize(MCStringRef self)
 
 static bool __MCStringNativize(MCStringRef self, uindex_t & r_char_count)
 {
-    if (MCStringIsNative(self))
-	{
-		r_char_count = self -> char_count;
-		return true;
-	}
-    
 	if (__MCStringIsIndirect(self) &&
 	    !__MCStringResolveIndirect(self))
 	{
 		return false;
+	}
+    
+    if (__MCStringIsNative(self))
+	{
+		r_char_count = self -> char_count;
+		return true;
 	}
     
     bool t_not_native;
@@ -6425,14 +6707,14 @@ static bool __MCStringNativize(MCStringRef self, uindex_t & r_char_count)
 
 static bool __MCStringUnnativize(MCStringRef self)
 {    
-    if (!MCStringIsNative(self))
-		return true;
-
 	if (__MCStringIsIndirect(self) &&
 	    !__MCStringResolveIndirect(self))
 	{
 		return false;
 	}
+    
+    if (!__MCStringIsNative(self))
+		return true;
     
     uindex_t t_capacity = self -> capacity != 0 ? self -> capacity : self -> char_count;
     uindex_t t_char_count = self -> char_count;
@@ -6501,11 +6783,35 @@ static void __MCStringChanged(MCStringRef self, uindex_t basic, uindex_t trivial
 {
     MCAssert(!__MCStringIsIndirect(self));
 
-    self -> flags &= ~kMCStringFlagIsChecked;
-    self -> flags &= ~kMCStringFlagHasNumber;
-    self -> flags &= ~kMCStringFlagIsNotNumber;
+    self -> flags &= ~(kMCStringFlagHasLongChar | kMCStringFlagCantBeNative | kMCStringFlagHasNumber | kMCStringFlagIsNotNumber);
+    self -> knowledge . known_at_start = 0;
+    self -> knowledge . known_at_end = 0;
     
     __MCStringSetFlags(self, basic, trivial, native);
+}
+
+static void __MCStringChangedAt(MCStringRef self, uindex_t p_at, uindex_t p_count, bool p_can_be_native)
+{
+    MCAssert(!__MCStringIsIndirect(self) && !__MCStringIsNative(self));
+    MCAssert(p_at <= self -> char_count && p_count <= self -> char_count - p_at);
+    
+    // Among the units before the new ones and among those behind them nothing is
+    // different. (Three of these have two places between them.)
+    uindex_t t_before, t_behind;
+    t_before = p_at;
+    t_behind = self -> char_count - p_at - p_count;
+    
+    // (If the string is known to be trivial, all places are, however many there were.)
+    bool t_was_trivial;
+    t_was_trivial = __MCStringIsKnownToBeTrivial(self);
+    
+    uindex_t t_start, t_end;
+    t_start = MCMin(t_was_trivial ? UINDEX_MAX : __MCStringGetKnownStart(self), t_before == 0 ? 0 : t_before - 1);
+    t_end = MCMin(t_was_trivial ? UINDEX_MAX : __MCStringGetKnownEnd(self), t_behind == 0 ? 0 : t_behind - 1);
+    
+    __MCStringChanged(self, false, false, p_can_be_native);
+    self -> knowledge . known_at_start = t_start;
+    self -> knowledge . known_at_end = t_end;
 }
 
 MC_DLLEXPORT_DEF
@@ -6570,10 +6876,11 @@ bool MCStringIsGraphemeClusterBoundary(MCStringRef self, uindex_t p_index)
     if (__MCStringIsIndirect(self))
         self = self -> string;
     
-    if (__MCStringIsTrivial(self))
+    if (p_index == 0 || p_index >= self -> char_count)
         return true;
     
-    if (p_index == 0 || p_index >= self -> char_count)
+    if (p_index <= __MCStringGetKnownStart(self) ||
+        __MCStringIsPlainBoundaryBehind(self, p_index - 1))
         return true;
     
     // There is not a cluster boundary between the lead and trail of a surrogate
@@ -7168,9 +7475,15 @@ __MCStringCreateWithStrings(MCStringRef& r_string, bool p_has_separator, unichar
         return false;
     }
     
-    // If both sides and the separator can be native, set the flag
+    // If both sides and the separator can be native, set the flag. (OXT-Beyond: and
+    // if not, what is known of the two is known of their characters here.)
     if (t_can_be_native)
-        self->flags |= kMCStringFlagCanBeNative;
+        __MCStringSetFlags(self, true, true, true);
+    else
+    {
+        self->knowledge.known_at_start = __MCStringGetKnownStart(p_one);
+        self->knowledge.known_at_end = __MCStringGetKnownEnd(p_two);
+    }
     
     // Set the output value
     r_string = self;
@@ -7215,22 +7528,45 @@ MCStringCreateWithStringsAndSeparator(MCStringRef& r_string, unichar_t p_separat
     return __MCStringCreateWithStrings(r_string, true, p_separator, p_one, p_two);
 }
 
+typedef bool (*MCUnicodeNormaliser)(const unichar_t *p_in, uindex_t p_in_length,
+                                    unichar_t *&r_out, uindex_t &r_out_length);
+
+static bool __MCStringNormalizedCopy(MCStringRef self, MCUnicodeNormaliser p_normalise, MCStringRef &r_string)
+{
+    uindex_t t_length;
+    t_length = MCStringGetLength(self);
+    
+    // (A native string is held as Unicode from here on. That shows where a
+    // text gives another answer when it is held so, as filter with brackets
+    // does. It has always been so, and scripts may count on it.)
+    const unichar_t *t_chars;
+    if (MCStringIsNative(self))
+        t_chars = MCStringGetCharPtr(self);
+    else
+        t_chars = (__MCStringIsIndirect(self) ? self -> string : self) -> chars;
+    if (t_chars == nil)
+        return false;
+    
+    // Normalise
+    unichar_t *t_norm = nil;
+    uindex_t t_norm_length;
+    if (p_normalise(t_chars, t_length, t_norm, t_norm_length)
+        && MCStringCreateWithCharsAndRelease(t_norm, t_norm_length, r_string))
+        return true;
+    MCMemoryDelete(t_norm);
+    return false;
+}
+
 MC_DLLEXPORT_DEF
 bool MCStringNormalizedCopyNFC(MCStringRef self, MCStringRef &r_string)
 {
 	__MCAssertIsString(self);
 
+    // Native characters are composed ones already.
     if (MCStringIsNative(self))
         return MCStringCopy(self, r_string);
     
-    // Normalise
-    unichar_t *t_norm = nil;
-    uindex_t t_norm_length;
-    if (MCUnicodeNormaliseNFC(self -> chars, self -> char_count, t_norm, t_norm_length)
-        && MCStringCreateWithCharsAndRelease(t_norm, t_norm_length, r_string))
-        return true;
-    MCMemoryDelete(t_norm);
-    return false;
+    return __MCStringNormalizedCopy(self, MCUnicodeNormaliseNFC, r_string);
 }
 
 MC_DLLEXPORT_DEF
@@ -7239,13 +7575,7 @@ bool MCStringNormalizedCopyNFD(MCStringRef self, MCStringRef &r_string)
 	__MCAssertIsString(self);
 
     // AL-2014-06-24: [[ Bug 12656 ]] Native strings can be decomposed into non-native ones.
-    unichar_t *t_norm = nil;
-    uindex_t t_norm_length;
-    if (MCUnicodeNormaliseNFD(MCStringGetCharPtr(self), self -> char_count, t_norm, t_norm_length)
-        && MCStringCreateWithCharsAndRelease(t_norm, t_norm_length, r_string))
-        return true;
-    MCMemoryDelete(t_norm);
-    return false;
+    return __MCStringNormalizedCopy(self, MCUnicodeNormaliseNFD, r_string);
 }
 
 MC_DLLEXPORT_DEF
@@ -7253,18 +7583,14 @@ bool MCStringNormalizedCopyNFKC(MCStringRef self, MCStringRef &r_string)
 {
 	__MCAssertIsString(self);
 
-    // Native strings are already normalized
+    // OXT-Beyond: this form does change some native characters, such as a half,
+    // a superscript two and the micro sign. A native string has always kept
+    // them, and does so still: what they become has characters that are not
+    // native, and a script that writes a file of plain text would lose them.
     if (MCStringIsNative(self))
         return MCStringCopy(self, r_string);
     
-    // Normalise
-    unichar_t *t_norm = nil;
-    uindex_t t_norm_length;
-    if (MCUnicodeNormaliseNFKC(self -> chars, self -> char_count, t_norm, t_norm_length)
-        && MCStringCreateWithCharsAndRelease(t_norm, t_norm_length, r_string))
-        return true;
-    MCMemoryDelete(t_norm);
-    return false;
+    return __MCStringNormalizedCopy(self, MCUnicodeNormaliseNFKC, r_string);
 }
 
 MC_DLLEXPORT_DEF
@@ -7273,14 +7599,7 @@ bool MCStringNormalizedCopyNFKD(MCStringRef self, MCStringRef &r_string)
 	__MCAssertIsString(self);
 
     // AL-2014-06-24: [[ Bug 12656 ]] Native strings can be decomposed into non-native ones.
-    // Normalise
-    unichar_t *t_norm = nil;
-    uindex_t t_norm_length;
-    if (MCUnicodeNormaliseNFKD(MCStringGetCharPtr(self), self -> char_count, t_norm, t_norm_length)
-        && MCStringCreateWithCharsAndRelease(t_norm, t_norm_length, r_string))
-        return true;
-    MCMemoryDelete(t_norm);
-    return false;
+    return __MCStringNormalizedCopy(self, MCUnicodeNormaliseNFKD, r_string);
 }
 
 /////////
@@ -7296,7 +7615,7 @@ bool MCStringSetNumericValue(MCStringRef self, double p_value)
     if (MCStringIsMutable(self))
         return false;
     
-    self -> numeric_value = p_value;
+    self -> knowledge . number = p_value;
     self -> flags |= kMCStringFlagHasNumber;
     
     return true;
@@ -7312,7 +7631,7 @@ bool MCStringGetNumericValue(MCStringRef self, double &r_value)
     
     if ((self -> flags & kMCStringFlagHasNumber) != 0)
     {
-        r_value = self -> numeric_value;
+        r_value = self -> knowledge . number;
         return true;
     }
     else
@@ -7448,56 +7767,6 @@ MCStringNormalizeLineEndings(MCStringRef p_input,
     return true;
 }
 
-static void __MCStringCheck(MCStringRef self)
-{
-    __MCAssertIsString(self);
-    
-    if (__MCStringIsIndirect(self))
-        self = self -> string;
-    
-    if (__MCStringIsChecked(self))
-        return;
-    
-    if (__MCStringCanBeNative(self))
-        return;
-    
-    bool t_can_be_native;
-    t_can_be_native = true;
-    
-    for (uindex_t i = 0; i < self -> char_count; i++)
-    {
-        if (MCStringIsValidSurrogatePair(self, i))
-        {
-            __MCStringSetFlags(self, false, false, false);
-            t_can_be_native = false;
-            break;
-        }
-        
-        // OXT-Beyond: cached on the string, so a boundary under the old
-        // rules and the current ones alike (the legacyCharBreaks can change)
-        if (!MCUnicodeIsGraphemeClusterBoundaryUnderAllRules(self -> chars[i], self -> chars[i + 1]))
-        {
-            __MCStringSetFlags(self, kMCStringFlagNoChange, false, false);
-            t_can_be_native = false;
-            break;
-        }
-        
-        char_t t_native;
-        if (!MCUnicodeCharMapToNative(self -> chars[i], t_native))
-        {
-            t_can_be_native = false;
-            break;
-        }
-    }
-    
-    if (t_can_be_native)
-    {
-        __MCStringSetFlags(self, true, true, true);
-    }
-    
-    self -> flags |= kMCStringFlagIsChecked;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 static bool __MCStringCreateIndirect(__MCString *string, __MCString*& r_string)
@@ -7557,6 +7826,17 @@ static bool __MCStringPassOnBlock(__MCString *self, uindex_t& r_capacity)
     return true;
 }
 
+// 'self' has got the characters of 'other': what is known of them is true of it
+// too. (And what its flags said before no longer is. An empty string shares the
+// characters of the empty string that everybody uses, and that is a native one.)
+// Whether it is added to again and again goes with the characters' block.
+static void __MCStringTakeFlags(__MCString *self, __MCString *other)
+{
+    self -> flags &= ~kMCStringFlagsOfChars;
+    self -> flags |= other -> flags & (kMCStringFlagsOfChars | kMCStringFlagIsGrowing);
+    self -> knowledge = other -> knowledge;
+}
+
 // Creates an immutable string from this one, changing 'self' to indirect.
 static bool __MCStringMakeIndirect(__MCString *self)
 {
@@ -7574,21 +7854,16 @@ static bool __MCStringMakeIndirect(__MCString *self)
 		return false;
     
 	// Share the buffer and assign flags & count
-	t_string -> flags |= self -> flags;
-    t_string -> flags &= ~kMCStringFlagIsMutable;
 	t_string -> char_count = self -> char_count;
 	t_string -> capacity = t_capacity;
     
     if (__MCStringIsNative(self))
         t_string -> native_chars = self -> native_chars;
     else
-    {
         t_string -> chars = self -> chars;
-        t_string -> flags |= kMCStringFlagIsNotNative;
-        // AL-2015-02-05: [[ Bug 14504 ]] Ensure 'CanBeNative' flag is preserved when making a string indirect
-        if (__MCStringCanBeNative(self))
-            t_string -> flags |= kMCStringFlagCanBeNative;
-    }
+    
+    // AL-2015-02-05: [[ Bug 14504 ]] Ensure 'CanBeNative' flag is preserved when making a string indirect
+    __MCStringTakeFlags(t_string, self);
 
 	// 'self' now becomes indirect with a reference to the new string.
 	self -> flags |= kMCStringFlagIsIndirect;
@@ -7607,23 +7882,18 @@ static bool __MCStringResolveIndirect(__MCString *self)
 	t_string = self -> string;
     
 	// If the string only has a single reference, then re-absorb; otherwise
-	// copy.
-	if (self -> string -> references == 1)
+	// copy. (A unique string has to stay what it is while it is there.)
+	if (self -> string -> references == 1 && !MCValueIsUnique(t_string))
 	{
         self -> char_count = t_string -> char_count;
         self -> capacity = t_string -> capacity;
-        self -> flags |= t_string -> flags;
         
         if (__MCStringIsNative(t_string))
             self -> native_chars = t_string -> native_chars;
         else
-        {
             self -> chars = t_string -> chars;
-            self -> flags |= kMCStringFlagIsNotNative;
-            // AL-2015-02-05: [[ Bug 14504 ]] Ensure 'CanBeNative' flag is preserved when making resolving an indirect string.
-            if (__MCStringCanBeNative(t_string))
-                self -> flags |= kMCStringFlagCanBeNative;
-        }
+        
+        __MCStringTakeFlags(self, t_string);
 
 		t_string -> char_count = 0;
 		t_string -> chars = nil;
@@ -7649,28 +7919,31 @@ static bool __MCStringResolveIndirect(__MCString *self)
         {
             if (!__MCStringCloneBuffer(t_string, t_chars, t_char_count))
                 return false;
-            
-            self -> flags |= kMCStringFlagIsNotNative;
-            
-            // AL-2015-02-05: [[ Bug 14504 ]] Ensure 'CanBeNative' flag is preserved when making resolving an indirect string.
-            if (__MCStringCanBeNative(t_string))
-                self -> flags |= kMCStringFlagCanBeNative;
         }
-        
-        // SN-2015-01-13: [[ Bug 14354 ]] We can release now release the string,
-        // and then change the value of the string attributes
-        MCValueRelease(self -> string);
         
         self -> chars = t_chars;
         self -> char_count = t_char_count;
-
         // (OXT-Beyond: a block of its own, made for these characters)
         self -> capacity = 0;
+        
+        __MCStringTakeFlags(self, t_string);
+        
+        // SN-2015-01-13: [[ Bug 14354 ]] We can release now release the string,
+        // and then change the value of the string attributes
+        MCValueRelease(t_string);
 	}
     
 	self -> flags &= ~kMCStringFlagIsIndirect;
     
 	return true;
+}
+
+static void __MCStringHoldIfShared(__MCString *self, __MCString *p_other, MCAutoStringRef& x_held)
+{
+    // With a second reference __MCStringResolveIndirect() copies the characters,
+    // and doesn't take them for 'self'.
+    if (__MCStringIsIndirect(self) && self -> string == p_other)
+        x_held . Reset(p_other);
 }
 
 static bool __MCStringCopyMutable(__MCString *self, __MCString*& r_new_string)
@@ -7696,15 +7969,11 @@ static bool __MCStringCopyMutable(__MCString *self, __MCString*& r_new_string)
         if (__MCStringIsNative(self))
             t_string -> native_chars = self -> native_chars;
         else
-        {
             t_string -> chars = self -> chars;
-            t_string -> flags |= kMCStringFlagIsNotNative;
-            // AL-2015-02-05: [[ Bug 14504 ]] Ensure 'CanBeNative' flag is preserved when making a new direct string.
-            if (__MCStringCanBeNative(self))
-                t_string -> flags |= kMCStringFlagCanBeNative;
-        }
         t_string -> capacity = t_capacity;
-        t_string -> flags |= self -> flags & kMCStringFlagIsGrowing;
+        // OXT-Beyond: all that is known of them. (It was only that they could be
+        //   native ones, and with that known nobody asked again how they join.)
+        __MCStringTakeFlags(t_string, self);
     }
     
     self -> char_count = 0;

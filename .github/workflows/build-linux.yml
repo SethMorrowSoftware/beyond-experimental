@@ -27,7 +27,8 @@
 # 30 days, like the packages; logs for 14.
 #
 # Checks: the build output's files, the glibc floor of every ELF file, the
-# server engine running a script, and the IDE compile check of the
+# server engine running a script, what the engine's source files need of each
+# other (tools/ci/engine_links.py), and the IDE compile check of the
 # checkout's IDE with the new development engine
 # (tools/ci/run_livecode_check.py compile --repo-layout).
 #
@@ -262,12 +263,15 @@ on:
       - 'tools/ci/window-check/mac.txt'
       - 'tools/ci/screen-check/windows.txt'
       - 'tools/ci/screen-check/mac.txt'
+      - 'tools/ci/snapshot-check/windows.txt'
+      - 'tools/ci/snapshot-check/mac*.txt'
       - 'tools/ci/window-frame-check.livecodescript'
       - 'tools/ci/window_frame_check.py'
       - 'tools/ci/dark-switch-check.livecodescript'
       - 'tools/ci/dark_switch_check.py'
       - 'tools/ci/print-appearance-check.livecodescript'
       - 'tools/ci/print_appearance_check.py'
+      - 'tools/ci/windows_screen.py'
   workflow_dispatch:
     inputs:
       no_external_assets:
@@ -770,8 +774,10 @@ jobs:
       # xTalk Builder extensions' build step and its stamp, the IDE's
       # extension folders run from a clone, the server's shell() (its
       # exit code, and no kill of the process group beside an open
-      # process), and that the externals and the database drivers leave
-      # memory when they are closed. The build itself wrote the stamp, the
+      # process), that the externals and the database drivers leave memory
+      # when they are closed, and accents in what the engines give the system
+      # and get from it, with and without a language
+      # (test_linux_system_text.py). The build itself wrote the stamp, the
       # output extensions.gyp names for that step (a build system that
       # records outputs reruns the step when it is missing).
       - name: Tests that run on the build's engine
@@ -785,7 +791,8 @@ jobs:
               tools/ci/tests/test_home_dictionary_startup.py \
               tools/ci/tests/test_server_shell_exit.py \
               tools/ci/tests/test_server_wait.py \
-              tools/ci/tests/test_libraries_unload.py
+              tools/ci/tests/test_libraries_unload.py \
+              tools/ci/tests/test_linux_system_text.py
 
       # The .dbg files, the debug information that
       # tools/extract-debug-symbols.sh splits off every binary (about 160 MB
@@ -849,6 +856,18 @@ jobs:
           retention-days: 30
           # The tarball is compressed already
           compression-level: 0
+
+      # Which of the engine's source files need which others, read from the
+      # objects of this build. Most of the engine is one knot, and what
+      # tools/ci/engine-links-baseline.json lists needs nothing of it (files,
+      # programs, sockets, sound and the clock do not): the step fails when
+      # one of those files needs something of the knot again, and says what.
+      # Two seconds. After the upload, so a failure here still leaves the
+      # build to look at. On x86_64 only: the list comes from that build, and
+      # every processor's is made from the same sources.
+      - name: What the engine's files need of each other
+        if: matrix.arch == 'x86_64'
+        run: python3 tools/ci/engine_links.py check --build build-linux-"$ARCH"/livecode
 
       # The IDE compile check (tools/ci/ide-compile-check.livecodescript,
       # the baseline of tools/ci/ide-compile-baseline.txt plus its Linux
@@ -1018,93 +1037,66 @@ jobs:
           python3 tools/ci/compare_test_output.py release-engine-tests-output.txt engine-tests-output.txt \
             --title "Engine tests: the newest release, then this build"
 
-      # The tests of a fix of a use of freed memory, again under valgrind's
-      # memcheck (tools/ci/memcheck_tests.py): such a use need not crash,
-      # so its test can pass while the engine is still wrong. On
-      # 0.2.7-rc.6.9 memcheck reports an invalid read and an invalid write
-      # in each of these (the Script Editor's Breakpoints pane's crash).
-      # The handler-frames tests grow a running handler's locals with "do"
-      # and pass forty arguments, the cases in which the recycled frame
-      # storage (MCFrameAllocate) is resized or given back to the heap.
-      # The damaged-images tests read pictures that made the readers read
-      # or write past their buffers (a long JPEG cut short, and BMP pixels
-      # past their colours, did so on 0.2.8-dp.4 without crashing; a BMP of
-      # 12 bits a pixel, an XBM with a line of 128 characters, an XWD whose
-      # rows are shorter than its width and one whose name has no end did so
-      # on 0.2.9), and the RLE test keeps an image whose compression read a
-      # byte past its buffer there. The NetPBM test reads a picture with a
-      # comment after each value, which made the reader read a byte past its
-      # buffer.
-      # The deletion-in-messages tests delete the card, group, control or
-      # stack that the engine is busy with, in a message that it sends
-      # meanwhile: 0.2.9 used it all the same, and ended in most of them.
-      # Replacing text in a field asked the field's lines about
-      # blocks of text the replacement had freed (an invalid read on dp.4,
-      # found by an ASan build). And damaged stack files: an empty compact
-      # field text read the field text before it, already freed (the test
-      # passes on #699's engine, and memcheck reports an invalid read), a
-      # card id with the compact bit did so too, a style past its
-      # paragraph read past the field's text, and a stack with no card
-      # was given one from the template card when it was read. And the date
-      # parser read one or two characters past the end of a text that ends
-      # where it looks for more ("1/2", with no year).
-      # And the tests of values that the engine used without having set
-      # them, so that a script got what was in memory, by the compiler and
-      # by what had run before: "repeat" with a count that is no number, a
-      # read of no characters, a paragraph's style, a number property, an
-      # effect or a gradient set to a value that is none of its kind, a
-      # player's constraints, binaryEncode's "u" with no encoding, the
-      # colour of what is in a field whose card has a pattern, and an
-      # "encrypt" that goes wrong. memcheck reports a decision made on such
-      # a value whether or not the answer was right this time; it does so in
-      # each of these on 0.2.9.
+      # A part of the script tests once more, under valgrind's memcheck
+      # (tools/ci/memcheck_tests.py): a use of memory that was freed, or of a
+      # value that was never set, need not crash, so a test can pass while
+      # the engine is wrong. memcheck fails it whether or not the answer was
+      # right this time.
+      #
+      # The folders are those whose tests take a second or two each there,
+      # and the files that are left out take a minute and more: memcheck.yml
+      # runs all the tests every night. The tests that are named one by one,
+      # and some of those in the folders, are those of a fix of such a use:
+      #
+      #   - deletion-in-messages, delete: a card, group, control or stack that
+      #     is deleted while the engine is busy with it, in a message that it
+      #     sends meanwhile. 0.2.9 used it all the same, and ended in most of
+      #     them;
+      #   - handler-frames: the memory of a running handler that grows, or is
+      #     given back;
+      #   - damaged-images, netpbm, rle-images: pictures that are cut short or
+      #     say something wrong of themselves;
+      #   - damaged-stacks, stack-formats: stack files that do;
+      #   - past-the-end: a date that ends where the engine looks for more;
+      #   - replace-in-field: the lines of a field asked about text that the
+      #     replacement had freed;
+      #   - repeat, file-reading, styledText, number-properties,
+      #     effects-gradients, quicktime, filters, owner-patterns, encrypt: a
+      #     value that was never set, so that a script got what was in memory,
+      #     by the compiler and by what had run before. The parser's define
+      #     too: which error it gave was left to that.
       - name: Memory check (valgrind)
         if: matrix.arch == 'x86_64'
         timeout-minutes: 30
         run: |
           apt-get install -y --no-install-recommends valgrind > /dev/null 2>&1 || {
             apt-get update > /dev/null && apt-get install -y --no-install-recommends valgrind > /dev/null; }
-          python3 tools/ci/memcheck_tests.py --bin "linux-$ARCH-bin" --jobs 4 --log memcheck.log \
-            core/execution/deletion-in-messages.livecodescript \
+          OXT_TEST_NO_INTERNET=1 python3 tools/ci/memcheck_tests.py \
+            --bin "linux-$ARCH-bin" --jobs 4 --together 25 --xvfb --log memcheck.log \
+            --without core/array/nested-arrays.livecodescript \
+            --without core/control/compiled-constants.livecodescript \
+            --without core/control/compiled-matrix.livecodescript \
+            --without core/control/fast-paths-matrix.livecodescript \
+            --without core/execution/nesting.livecodescript \
+            --without core/network/socket.livecodescript \
+            --without core/printing/linux-printer.livecodescript \
+            --without core/strings/chars-of-long-texts.livecodescript \
+            --without core/strings/held-in-different-ways.livecodescript \
+            core/array/ core/chunks/ core/constants/ core/control/ core/database/ \
+            core/datetime/ core/execution/ core/filters/ core/graphics/ core/logic/ \
+            core/math/ core/multimedia/ core/network/ core/printing/ core/security/ \
+            core/strings/ parser/ \
             core/interface/delete.livecodescript:TestDeleteGroupOfTarget \
             core/interface/delete.livecodescript:TestDeleteStackOfTarget \
-            core/execution/handler-frames.livecodescript:TestLocalsMadeWhileRunning \
-            core/execution/handler-frames.livecodescript:TestBigFrame \
-            core/graphics/damaged-images.livecodescript:TestJPEGEndingInATableIsRefused \
-            core/graphics/damaged-images.livecodescript:TestLongJPEGEndingInItsPixelsIsRefused \
-            core/graphics/damaged-images.livecodescript:TestBMPPixelsPastItsColoursAreNone \
-            core/graphics/damaged-images.livecodescript:TestXBMEndingEarlyIsNotTaken \
-            core/graphics/damaged-images.livecodescript:TestRLEBMPWithoutColourTableHasNoColours \
-            core/graphics/damaged-images.livecodescript:TestVeryWideBMPLoads \
-            core/graphics/damaged-images.livecodescript:TestGIFWithItsLastBlockTooLongIsRefused \
-            core/graphics/damaged-images.livecodescript:TestGIFEndingInAnExtensionIsRefused \
-            core/graphics/damaged-images.livecodescript:TestBMPOf12BitsAPixelIsBlackPastItsRow \
-            core/graphics/damaged-images.livecodescript:TestXBMWithALineOf128CharactersLoads \
-            core/graphics/damaged-images.livecodescript:TestXWDPixelsThatItDoesNotHoldAreBlack \
-            core/graphics/damaged-images.livecodescript:TestXWDNameWithNoEndIsThatName \
-            core/graphics/netpbm.livecodescript:TestMoreThanTheReaderHoldsAtOnce \
-            core/graphics/rle-images.livecodescript:TestRLEImageEndingInALoneByteKeepsItsPixels \
             core/field/replace-in-field.livecodescript:TestReplaceInField \
             core/files/stack-formats.livecodescript:TestEmptyCompactFieldTextIsEmpty \
             core/files/damaged-stacks.livecodescript:TestCardIdWithTheCompactBitOpens \
             core/files/damaged-stacks.livecodescript:TestTextPastItsParagraphIsCut \
             core/files/damaged-stacks.livecodescript:TestNoCardOpens \
-            core/datetime/past-the-end.livecodescript:TestTextsThatEndEarlyAreDatesAsBefore \
-            core/control/repeat.livecodescript:TestRepeatCountThatIsNoNumber \
             core/files/file-reading.livecodescript:TestReadNothing \
             core/field/styledText.livecodescript:TestStyleValuesThatAreNone \
             core/interface/number-properties.livecodescript:TestObjectPropertiesThatAreNoNumber \
-            core/interface/number-properties.livecodescript:TestTextPropertiesThatAreNoNumber \
-            core/graphics/effects-gradients.livecodescript:TestEffectKeyToAWrongValue \
-            core/graphics/effects-gradients.livecodescript:TestEffectArrayWithAWrongValue \
-            core/graphics/effects-gradients.livecodescript:TestGradientKeyToAWrongValue \
-            core/multimedia/quicktime.livecodescript:TestQuickTimeConstraints \
-            core/filters/filters.livecodescript:TestFiltersConversionWithoutEncoding \
-            core/graphics/owner-patterns.livecodescript:TestFieldUnderAPattern \
-            core/graphics/owner-patterns.livecodescript:TestComboBoxUnderAPattern \
-            core/graphics/owner-patterns.livecodescript:TestPatternsThatAreDrawn \
-            core/security/encrypt.livecodescript:TestEncryptWithTooManyBits \
-            core/security/encrypt.livecodescript:TestEncryptErrorsInTurn
+            core/interface/number-properties.livecodescript:TestTextPropertiesThatAreNoNumber
 
       # The C++ tests on googletest (libcpptest): libFoundation's
       # (libfoundation/test) and the engine's (engine/test: the lexer's
@@ -1819,7 +1811,8 @@ jobs:
           # Yaru's GTK 2 themes, Ubuntu MATE's own among them (and the
           # murrine engine some draw with): the menus' marks under a
           # desktop's own dark themes; python3-xlib:
-          # the clipboard check's clipboard manager; xsettingsd and the
+          # the clipboard check's clipboard manager; python3-gi: the
+          # snapshot check's stand-in for a desktop's portal; xsettingsd and the
           # DejaVu fonts: the HiDPI check's settings manager and its text;
           # gsettings-desktop-schemas (GNOME's color-scheme key): the
           # desktop appearance check; GStreamer's base, good and libav
@@ -1841,9 +1834,10 @@ jobs:
                 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav gstreamer1.0-x
                 xfwm4 openbox mutter metacity xdotool x11-utils imagemagick
                 xserver-xorg-core xserver-xorg-video-dummy x11-xserver-utils
-                gnome-themes-extra gtk2-engines-pixbuf python3-xlib
+                gnome-themes-extra gtk2-engines-pixbuf python3-xlib python3-gi
                 mate-themes ubuntu-mate-themes yaru-theme-gtk gtk2-engines-murrine
-                xsettingsd fonts-dejavu-core gsettings-desktop-schemas gdb)
+                xsettingsd fonts-dejavu-core gsettings-desktop-schemas gdb
+                pulseaudio pulseaudio-utils)
           while read -r soname use deb rpm rest; do
             case $soname in ''|'#'*) continue ;; esac
             if apt-cache show --no-all-versions "${deb}t64" > /dev/null 2>&1; then
@@ -2181,7 +2175,8 @@ jobs:
           # Yaru's GTK 2 themes, Ubuntu MATE's own among them (and the
           # murrine engine some draw with): the menus' marks under a
           # desktop's own dark themes; python3-xlib:
-          # the clipboard check's clipboard manager; xsettingsd and the
+          # the clipboard check's clipboard manager; python3-gi: the
+          # snapshot check's stand-in for a desktop's portal; xsettingsd and the
           # DejaVu fonts: the HiDPI check's settings manager and its text;
           # gsettings-desktop-schemas (GNOME's color-scheme key): the
           # desktop appearance check; GStreamer's base, good and libav
@@ -2203,9 +2198,10 @@ jobs:
                 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav gstreamer1.0-x
                 xfwm4 openbox mutter metacity xdotool x11-utils imagemagick
                 xserver-xorg-core xserver-xorg-video-dummy x11-xserver-utils
-                gnome-themes-extra gtk2-engines-pixbuf python3-xlib
+                gnome-themes-extra gtk2-engines-pixbuf python3-xlib python3-gi
                 mate-themes ubuntu-mate-themes yaru-theme-gtk gtk2-engines-murrine
-                xsettingsd fonts-dejavu-core gsettings-desktop-schemas gdb)
+                xsettingsd fonts-dejavu-core gsettings-desktop-schemas gdb
+                pulseaudio pulseaudio-utils)
           while read -r soname use deb rpm rest; do
             case $soname in ''|'#'*) continue ;; esac
             if apt-cache show --no-all-versions "${deb}t64" > /dev/null 2>&1; then
@@ -2376,10 +2372,10 @@ jobs:
       # the zip's README says (mod_cgi, mod_actions, AddHandler and Action
       # for .lc), each with the same pages: $_GET, $_POST, $_FILES,
       # cookies, headers, include and require, sessions, revDB with SQLite,
-      # revXML and revZip, and the errorMode; and the cookie requests under
-      # Valgrind, which must find no read outside memory (the engine read
-      # past the cookie header and, on Windows, now and then lost a session
-      # id's last character). The runner image has Apache; it and Valgrind
+      # revXML and revZip, and the errorMode; and some requests under
+      # Valgrind, which must report nothing (the engine read past the
+      # cookie header and, on Windows, now and then lost a session id's
+      # last character). The runner image has Apache; it and Valgrind
       # are installed if not, in a step of their own: while 0.2.8-dp.2 was
       # cut (19 Nov 2026), the runner's mirror sent them a few kilobytes a
       # second and the install took the check's 10 minutes.
@@ -2831,6 +2827,18 @@ jobs:
           /usr/bin/python3 tools/ci/screen_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --log "$RUNNER_TEMP/logs/screen-check.log"
 
+      # The pictures that scripts take of the screen, also those where the user
+      # draws the area: which part of which stack each shows, and that nothing
+      # stays behind on the screen (tools/ci/snapshot_check.py,
+      # tools/ci/snapshot-check)
+      - name: Snapshot check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 10
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          /usr/bin/python3 tools/ci/snapshot_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/snapshot-check.log"
+
       # The systemAppearance follows the desktop's light or dark setting
       # (GNOME's color-scheme) only while a script has set the
       # useDesktopAppearance, and systemAppearanceChanged comes once for
@@ -2918,6 +2926,24 @@ jobs:
           /usr/bin/python3 tools/ci/drawing_diff.py check --old "$old" \
             --new "$OXT_ROOT/Runtime/Linux/x86-64/Standalone" --out "$RUNNER_TEMP/logs/drawing-diff" \
             --changed tools/ci/drawing-changed-linux.txt
+
+      # The controls that the desktop's theme draws, and the engine's own in
+      # each lookAndFeel: that release and this build show the same cards with
+      # all of them, in every state that a script and the mouse can put them
+      # in, with each theme of GTK that is installed. No pixel, no click and
+      # nothing that a script reads of them may differ, but for what
+      # tools/ci/theme-changed-linux.txt names, with the reason
+      # (tools/ci/theme_check.py). The pictures of a difference are in the
+      # logs. About three minutes
+      - name: Theme check with the newest release
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 15
+        run: |
+          old=$(find "$RUNNER_TEMP/drawing-base" -type f -name standalone-community | head -n 1)
+          [ -n "$old" ] || { echo "::error::no release to compare the controls with (see the drawing diff)"; exit 1; }
+          /usr/bin/python3 tools/ci/theme_check.py check --old "$old" \
+            --new "$OXT_ROOT/Runtime/Linux/x86-64/Standalone" --out "$RUNNER_TEMP/logs/theme-check" \
+            --changed tools/ci/theme-changed-linux.txt
 
       # A write to a secure socket goes while a read on it waits for the
       # rest of a TLS record: up to 0.2.7 the engine held the write back
@@ -3014,6 +3040,19 @@ jobs:
           case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
           python3 tools/ci/backdrop_focus_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --log "$RUNNER_TEMP/logs/backdrop-focus-check.log" --shots "$RUNNER_TEMP/logs/backdrop-focus-shots"
+
+      # An app with the backdrop shown quits, and the window manager takes
+      # its time: the window that the stacks' group goes by must be there
+      # until it has seen to them (up to 0.2.10 mutter, GNOME's, crashed
+      # about one time in 20, and a Wayland session went with it;
+      # tools/ci/backdrop_quit_check.py)
+      - name: Backdrop quit check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 5
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/backdrop_quit_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/backdrop-quit-check.log"
 
       # A stack's window at the opacity of its blendLevel: set twice with
       # the screen locked, and the IDE's way with the Message Box (made
@@ -3179,6 +3218,18 @@ jobs:
           python3 tools/ci/grab_menu_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --log "$RUNNER_TEMP/logs/grab-menu-check.log" --shots "$RUNNER_TEMP/logs/grab-menu-shots"
 
+      # The menu of a button is open, and a handler of a key or of the mouse
+      # closes the stack, goes to another card or deletes the menu, with the
+      # system's mouse and keyboard: the engine crashed at each of them up to
+      # 0.2.10 (tools/ci/menu_handlers_check.py)
+      - name: Menus and handlers check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 10
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/menu_handlers_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/menu-handlers-check.log"
+
       # Printing to a printer, with stand-ins for lp and lpstat (the engine's
       # own tests of it need a screen), and "answer printer" and "answer page
       # setup", answered with the keyboard: GTK's dialogs start with what the
@@ -3216,6 +3267,44 @@ jobs:
           case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
           python3 tools/ci/field_keys_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --log "$RUNNER_TEMP/logs/field-keys-check.log"
+
+      # What is heard when a script plays an audioClip, of each kind of
+      # file, on a PulseAudio server of the check's own: how long, how high
+      # and how loud. Then the script tests of clips once more with that
+      # server: those that need something to play on skip themselves without
+      # it (tools/ci/sound_check.py)
+      - name: Sound check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 10
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/sound_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/sound-check.log"
+
+      # A shape that is drawn or whose points are dragged with the system's
+      # mouse, while a script changes or deletes it: up to 0.2.10 the engine
+      # could end, or no other window got a click any more
+      # (tools/ci/graphic_mouse_check.py)
+      - name: Graphic mouse check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 5
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/graphic_mouse_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/graphic-mouse-check.log"
+
+      # What the pointer tool moves, sizes, copies or makes with the
+      # system's mouse, while a handler waits, opens a dialog or does
+      # something else in the middle: up to 0.2.10 an object could go on
+      # with the pointer after the button had come up
+      # (tools/ci/pointer_tool_mouse_check.py)
+      - name: Pointer tool mouse check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 5
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/pointer_tool_mouse_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/pointer-tool-mouse-check.log"
 
       # A message that comes up while a script waits "with messages" (a
       # socket's, or one that a click's handler sends) comes at once: up to

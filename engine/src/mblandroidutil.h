@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __MC_MOBILE_ANDROID_UTIL__
 #define __MC_MOBILE_ANDROID_UTIL__
 
@@ -70,20 +74,17 @@ bool MCAndroidCheckPermissionExists(MCStringRef p_permission);
 extern "C" MC_DLLEXPORT
 bool MCAndroidHasPermission(MCStringRef p_permission);
 
-typedef struct _android_device_configuration
-{
-	bool have_orientation_map;
-	int orientation_map[4];
-} MCAndroidDeviceConfiguration;
-
 // this method reads the device configuration file from a standard location
 // within the apk package, containing device specific information not
 // discernable from the standard APIs.  If an entry matches the current
-// device fingerprint, that entry is parsed and stored in the global
-// 'MCandroiddeviceconfiguration'
+// device fingerprint, that entry is parsed and kept
 // currently this contains the screen rotation -> orientation mapping
 // for devices with non-standard orientations
 bool MCAndroidLoadDeviceConfiguration();
+
+// That mapping: the rotation for each of the four orientations. nil on a device with the usual
+// ones
+const int *MCAndroidGetOrientationMap(void);
 
 void MCAndroidInitEngine();
 

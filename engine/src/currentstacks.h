@@ -1,0 +1,93 @@
+/* Copyright (C) 2026 OXT-Beyond contributors.
+
+This file is part of OXT-Beyond.
+
+OXT-Beyond is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License v3 as published by the Free
+Software Foundation.
+
+OXT-Beyond is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
+
+#ifndef __MC_CURRENT_STACKS__
+#define __MC_CURRENT_STACKS__
+
+#include "object.h"
+#include "stack.h"
+
+// The stack that is meant when nothing says which. There are three, and there can be none:
+//
+// The default stack is the one that a script means ("card 2", "go next", "the defaultStack").
+// While a handler runs it is the stack that the handler's object is on, until the script sets
+// another. When no handler runs it is the one that was set for good.
+//
+// The top stack is the one in front of the others ("the topStack"). The list of the open
+// stacks says which that is (MCOpenStacksTop).
+//
+// The focused stack is the one that has the keyboard.
+//
+// None of the three keeps its stack: a stack that has been deleted is not one of them.
+//
+// All of it is on the thread that scripts run on.
+
+////////////////////////////////////////////////////////////////////////////////
+
+MCStack *MCDefaultStackGet(void);
+
+// For now
+void MCDefaultStackSet(MCStack *p_stack);
+
+// For now, and for when no handler runs any more
+void MCDefaultStackSetForGood(MCStack *p_stack);
+
+// Only for when no handler runs any more
+void MCDefaultStackSetForLater(MCStack *p_stack);
+
+// No handler runs any more
+void MCDefaultStackReset(void);
+
+// The default stack at the time this is made, for what sets another for a while. It has to say
+// itself when it gives it back, as it depends on what was done whether a script's own "set the
+// defaultStack" stays.
+//
+// (These are on the stack while handlers call each other. They are one pointer there.)
+class MCDefaultStackBefore
+{
+public:
+	MCDefaultStackBefore(void);
+
+	// It is the default stack again, whatever a script has set. Not when it has been deleted
+	void giveback(void);
+
+	// Only if p_stack is the default stack. If it is not, a script has set another, and that stays
+	void givebackfrom(MCStack *p_stack);
+
+private:
+	MCStackHandle m_stack;
+};
+
+////////////////////////////////////////////////////////////////////////////////
+
+MCStack *MCTopStackGet(void);
+void MCTopStackSet(MCStack *p_stack);
+
+MCStack *MCFocusedStackGet(void);
+void MCFocusedStackSet(MCStack *p_stack);
+
+////////////////////////////////////////////////////////////////////////////////
+
+// This stack is being deleted. If it was one of them, the next one in front is the top stack,
+// and that, or else the home stack, is the default stack
+void MCCurrentStacksForget(MCStack *p_stack);
+
+// There is none (as when the engine starts, and when it starts anew)
+void MCCurrentStacksForgetAll(void);
+
+////////////////////////////////////////////////////////////////////////////////
+
+#endif

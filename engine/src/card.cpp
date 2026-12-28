@@ -35,7 +35,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "cdata.h"
 #include "objptr.h"
 #include "sellst.h"
-#include "stacklst.h"
 #include "undolst.h"
 #include "group.h"
 #include "button.h"
@@ -48,7 +47,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "hndlrlst.h"
 #include "handler.h"
 #include "mcerror.h"
-#include "debug.h"
 #include "dispatch.h"
 #include "field.h"
 #include "scrolbar.h"
@@ -60,10 +58,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "cpalette.h"
 #include "vclip.h"
 #include "redraw.h"
+#include "scrollmessages.h"
 #include "widget.h"
 #include "graphics_util.h"
+#include "controldrag.h"
 
+#include "scriptflow.h"
 #include "globals.h"
+#include "currentstacks.h"
+#include "lockmessages.h"
 #include "inputstate.h"
 #include "templateobjects.h"
 #include "dragdrop.h"
@@ -74,96 +77,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec.h"
 #include "uncaughterror.h"
 
-#include "stackfileformat.h"
 
 MCRectangle MCCard::selrect;
 int2 MCCard::startx;
 int2 MCCard::starty;
 MCObjptr *MCCard::removedcontrol;
-
-#ifdef _MAC_DESKTOP
-extern bool MCosxmenupoppedup;
-#endif
-
-////////////////////////////////////////////////////////////////////////////////
-
-MCPropertyInfo MCCard::kProperties[] =
-{
-	DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_LAYER, InterfaceLayer, MCCard, Layer)
-	DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_NUMBER, InterfaceLayer, MCCard, Layer)
-
-	DEFINE_RW_OBJ_PROPERTY(P_CANT_DELETE, Bool, MCCard, CantDelete)
-	DEFINE_RW_OBJ_PROPERTY(P_DONT_SEARCH, Bool, MCCard, DontSearch)
-	DEFINE_RW_OBJ_PROPERTY(P_MARKED, Bool, MCCard, Marked)
-	DEFINE_RW_OBJ_PROPERTY(P_SHOW_PICT, Bool, MCCard, ShowPict)
-
-	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_LEFT, Int16, MCCard, FormattedLeft)
-	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_TOP, Int16, MCCard, FormattedTop)
-	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_HEIGHT, Int16, MCCard, FormattedHeight)
-	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_WIDTH, Int16, MCCard, FormattedWidth)
-	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_RECT, Rectangle, MCCard, FormattedRect)
-
-	DEFINE_RO_OBJ_PROPERTY(P_BACKGROUND_NAMES, String, MCCard, BackgroundNames)
-	DEFINE_RO_OBJ_PROPERTY(P_BACKGROUND_IDS, String, MCCard, BackgroundIds)
-	DEFINE_RO_OBJ_PROPERTY(P_SHARED_GROUP_NAMES, String, MCCard, SharedGroupNames)
-	DEFINE_RO_OBJ_PROPERTY(P_SHARED_GROUP_IDS, String, MCCard, SharedGroupIds)
-	DEFINE_RO_OBJ_PROPERTY(P_GROUP_IDS, String, MCCard, GroupIds)
-	DEFINE_RO_OBJ_PROPERTY(P_GROUP_NAMES, String, MCCard, GroupNames)
-    // MERG-2015-05-01: [[ ChildControlProps ]] Add ability to list both
-    //   immediate and all descendent controls of a card.
-    DEFINE_RO_OBJ_PART_PROPERTY(P_CONTROL_IDS, String, MCCard, ControlIds)
-	DEFINE_RO_OBJ_PART_PROPERTY(P_CONTROL_NAMES, String, MCCard, ControlNames)
-    DEFINE_RO_OBJ_PROPERTY(P_CHILD_CONTROL_IDS, String, MCCard, ChildControlIds)
-	DEFINE_RO_OBJ_PROPERTY(P_CHILD_CONTROL_NAMES, String, MCCard, ChildControlNames)
-	DEFINE_RO_OBJ_PROPERTY(P_DEFAULT_BUTTON, OptionalString, MCCard, DefaultButton)
-
-	DEFINE_UNAVAILABLE_OBJ_PROPERTY(P_VISIBLE)
-	DEFINE_UNAVAILABLE_OBJ_PROPERTY(P_INVISIBLE)
-	DEFINE_UNAVAILABLE_OBJ_PROPERTY(P_ENABLED)
-	DEFINE_UNAVAILABLE_OBJ_PROPERTY(P_DISABLED)
-	DEFINE_UNAVAILABLE_OBJ_PROPERTY(P_TRAVERSAL_ON)
-	DEFINE_UNAVAILABLE_OBJ_PROPERTY(P_SHADOW)
-	DEFINE_UNAVAILABLE_OBJ_PROPERTY(P_LOCK_LOCATION)
-	DEFINE_UNAVAILABLE_OBJ_PROPERTY(P_TOOL_TIP)
-	// MW-2012-03-13: [[ UnicodeToolTip ]] Cards don't have tooltips.
-	DEFINE_UNAVAILABLE_OBJ_PROPERTY(P_UNICODE_TOOL_TIP)
-
-	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_RECTANGLE, Rectangle, MCObject, Rectangle)
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_RECTANGLE, Rectangle, MCObject, Rectangle)
-
-	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_WIDTH, UInt16, MCObject, Width)
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_WIDTH, UInt16, MCObject, Width)
-	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_HEIGHT, UInt16, MCObject, Height)
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_HEIGHT, UInt16, MCObject, Height)
-
-	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_LEFT, Int16, MCObject, Left)
-	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_RIGHT, Int16, MCObject, Right)
-	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_BOTTOM, Int16, MCObject, Bottom)
-	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_TOP, Int16, MCObject, Top)
-
-	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_TOP_LEFT, Point, MCObject, TopLeft)
-	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_TOP_RIGHT, Point, MCObject, TopRight)	
-	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_BOTTOM_LEFT, Point, MCObject, BottomLeft)
-	DEFINE_RO_OBJ_NON_EFFECTIVE_PROPERTY(P_BOTTOM_RIGHT, Point, MCObject, BottomRight)
-
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_LEFT, Int16, MCObject, Left)
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_RIGHT, Int16, MCObject, Right)
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_BOTTOM, Int16, MCObject, Bottom)
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_TOP, Int16, MCObject, Top)
-
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_TOP_LEFT, Point, MCObject, TopLeft)
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_TOP_RIGHT, Point, MCObject, TopRight)	
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_BOTTOM_LEFT, Point, MCObject, BottomLeft)
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_BOTTOM_RIGHT, Point, MCObject, BottomRight)
-};
-
-MCObjectPropertyTable MCCard::kPropertyTable =
-{
-	&MCObject::kPropertyTable,
-	sizeof(kProperties) / sizeof(kProperties[0]),
-	&kProperties[0],
-	nil,
-};
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -174,6 +92,7 @@ MCCard::MCCard()
 	savedata = NULL;
 	mfocused = kfocused = oldkfocused = NULL;
 	defbutton = odefbutton = NULL;
+	m_places_deleted = 0;
 
 	// MW-2011-09-23: [[ TileCache ]] Make sure the card layer ids are zero.
 	m_bg_layer_id = 0;
@@ -203,6 +122,7 @@ MCCard::MCCard(const MCCard &cref) : MCObject(cref)
 	savedata = NULL;
 	mfocused = kfocused = oldkfocused = NULL;
 	defbutton = odefbutton = NULL;
+	m_places_deleted = 0;
 
 	// MW-2011-09-23: [[ TileCache ]] Make sure the card layer ids are zero.
 	m_bg_layer_id = 0;
@@ -275,6 +195,8 @@ bool MCCard::visit_children(MCObjectVisitorOptions p_options, uint32_t p_part, M
 
 void MCCard::open()
 {
+	MCScrollMessagesWait t_wait;
+
 	clean();
 	MCObject::open();
 	if (objptrs != NULL)
@@ -320,7 +242,7 @@ void MCCard::close()
 		if (!opened)
 			return;
 	}
-	MCSellistClosing t_closing;
+	MCSelectedObjectsClosing t_closing;
 	MCObject::close();
 	if (objptrs != NULL)
 	{
@@ -334,11 +256,13 @@ void MCCard::close()
 		clear();
 	}
 	defbutton = odefbutton = NULL;
-	MCtooltip->clearmatch(this);
+	MCTooltipForgetCard(this);
 }
 
 void MCCard::kfocus()
 {
+	// (A handler of what this sends may delete the card)
+	MCObjectKeeper t_keeper(this);
 	if (oldkfocused != NULL && kfocused == NULL)
 	{
 		kfocused = oldkfocused;
@@ -353,44 +277,108 @@ void MCCard::kfocus()
 		kfocusnext(True);
 }
 
-bool MCCard::movefocus(MCObjptr *p_next)
+bool MCCard::losefocus(void)
 {
-	if (kfocused != p_next)
-	{
-		MCControlHandle t_next = p_next->getref()->GetHandle();
-		oldkfocused = kfocused;
-		kfocused = NULL;
-		if (oldkfocused != NULL)
-		{
-			MCField *t_active = MCField::getactive();
-			if (t_active != nil && oldkfocused->getref() == t_active
-			        && !t_active->getflag(F_LIST_BEHAVIOR))
-				t_active->unselect(False, True);
-			// MW-2014-08-12: [[ Bug 13167 ]] Sync the view focus before the engine state
-			//   (otherwise the engine state can change due to script).
-			MCscreen -> controllostfocus(getstack(), oldkfocused -> getid());
-			// Mark card as unfocused
-			setstate(false, CS_KFOCUSED);
-			oldkfocused->getref()->kunfocus();
-			if (oldkfocused == NULL)
-				return false;
+	oldkfocused = kfocused;
+	kfocused = NULL;
+	if (oldkfocused == NULL)
+		return true;
 
-			// A handler of what this sends may have deleted the next control or the
-			// card, or have moved the control to another layer
-			p_next = t_next ? getobjptrforcontrol(t_next) : NULL;
-			if (kfocused == NULL && p_next == NULL)
+	MCField *t_active = MCField::getactive();
+	if (t_active != nil && oldkfocused->getref() == t_active
+	        && !t_active->getflag(F_LIST_BEHAVIOR))
+		t_active->unselect(False, True);
+	// MW-2014-08-12: [[ Bug 13167 ]] Sync the view focus before the engine state
+	//   (otherwise the engine state can change due to script).
+	MCscreen -> controllostfocus(getstack(), oldkfocused -> getid());
+	// Mark card as unfocused
+	setstate(false, CS_KFOCUSED);
+	oldkfocused->getref()->kunfocus();
+	return oldkfocused != NULL;
+}
+
+bool MCCard::findfocus(MCObjptr *p_place, bool p_forward, Boolean p_from_end, Boolean& r_done)
+{
+	uindex_t t_places = 0;
+	MCObjptr *t_counted = objptrs;
+	do
+	{
+		t_places++;
+		t_counted = t_counted->next();
+	}
+	while (t_counted != objptrs);
+
+	MCObjptr *t_place = p_place;
+	while (t_places-- > 0)
+	{
+		// (Only a group that has the keyboard sends something for this question)
+		MCControlHandle t_control(t_place->getref());
+		MCControlHandle t_after((p_forward ? t_place->next() : t_place->prev())->getref());
+		uint32_t t_places_deleted = m_places_deleted;
+		bool t_takes = p_forward ? t_control->kfocusnext(p_from_end) : t_control->kfocusprev(p_from_end);
+		if (isdeleted())
+			return false;
+		if (m_places_deleted != t_places_deleted)
+			t_place = t_control.IsValid() ? getobjptrforcontrol(t_control) : NULL;
+
+		if (t_takes && t_place != NULL)
+		{
+			MCControlHandle t_target(MCGroup::getfocustarget(t_control));
+			if (kfocused != t_place)
+			{
+				if (!losefocus())
+					return false;
+
+				// A handler of what this sends may have deleted the next control or the
+				// card, or have moved the control to another layer
+				t_place = t_control.IsValid() ? getobjptrforcontrol(t_control) : NULL;
+				if (kfocused == NULL)
+					kfocused = t_place;
+			}
+			if (kfocused != NULL)
+			{
+				// MW-2014-07-29: [[ Bug 13001 ]] Sync the view focus before the engine state
+				//   (otherwise the engine state can change due to script).
+				MCscreen -> controlgainedfocus(getstack(), kfocused -> getid());
+				// Mark card as focused
+				setstate(true, CS_KFOCUSED);
+				kfocused->getref()->kfocus();
+				r_done = True;
+				return true;
+			}
+
+			// (Or have ungrouped it)
+			if (t_target.IsValid() && followfocus(t_target))
+			{
+				r_done = True;
+				return true;
+			}
+		}
+		else if (t_takes && t_control.IsValid())
+		{
+			// (The group had given it already, before a handler ungrouped it)
+			r_done = True;
+			return true;
+		}
+
+		if (t_place != NULL)
+			t_place = p_forward ? t_place->next() : t_place->prev();
+		else
+		{
+			// (The next one has its turn when it is gone)
+			t_place = t_after.IsValid() ? getobjptrforcontrol(t_after) : NULL;
+			if (t_place == NULL)
 				return false;
 		}
-		if (kfocused == NULL)
-			kfocused = p_next;
 	}
-	// MW-2014-07-29: [[ Bug 13001 ]] Sync the view focus before the engine state
-	//   (otherwise the engine state can change due to script).
-	MCscreen -> controlgainedfocus(getstack(), kfocused -> getid());
-	// Mark card as focused
-	setstate(true, CS_KFOCUSED);
-	kfocused->getref()->kfocus();
 	return true;
+}
+
+bool MCCard::followfocus(MCControl *p_control)
+{
+	if (opened && kfocused == NULL)
+		kfocusset(p_control);
+	return kfocused != NULL;
 }
 
 Boolean MCCard::kfocusnext(Boolean top)
@@ -409,19 +397,10 @@ Boolean MCCard::kfocusnext(Boolean top)
 		startptr = kfocused;
 	Boolean done = False;
 	defbutton = NULL;
-	MCObjptr *tptr = startptr;
-	do
-	{
-		if (tptr->getref()->kfocusnext(top))
-		{
-			if (!movefocus(tptr))
-				return False;
-			done = True;
-			break;
-		}
-		tptr = tptr->next();
-	}
-	while (tptr != startptr);
+	// (A handler of what these send may delete the card)
+	MCObjectKeeper t_keeper(this);
+	if (!findfocus(startptr, true, top, done))
+		return False;
 	if (!done && kfocused != NULL)
 		done = kfocused->getref()->kfocusnext(True);
 	if (done && odefbutton != NULL && defbutton != odefbutton)
@@ -447,19 +426,10 @@ Boolean MCCard::kfocusprev(Boolean bottom)
 		startptr = kfocused;
 	Boolean done = False;
 	defbutton = NULL;
-	MCObjptr *tptr = startptr;
-	do
-	{
-		if (tptr->getref()->kfocusprev(bottom))
-		{
-			if (!movefocus(tptr))
-				return False;
-			done = True;
-			break;
-		}
-		tptr = tptr->prev();
-	}
-	while (tptr != startptr);
+	// (A handler of what these send may delete the card)
+	MCObjectKeeper t_keeper(this);
+	if (!findfocus(startptr, false, bottom, done))
+		return False;
 	if (!done && kfocused != NULL)
 		done = kfocused->getref()->kfocusprev(True);
 	if (done && odefbutton != NULL && defbutton != odefbutton)
@@ -489,9 +459,9 @@ void MCCard::kunfocus()
 
 Boolean MCCard::kdown(MCStringRef p_string, KeySym key)
 {
-	MCtooltip->closetip();
+	MCTooltipClose();
 	if (kfocused != NULL && getstack()->gettool(this) == T_BROWSE)
-		return kfocused->getref()->kdown(p_string, key);
+		return MCKeptControl(kfocused->getref())->kdown(p_string, key);
 	if (MCObject::kdown(p_string, key))
 		return True;
 	return False;
@@ -500,7 +470,7 @@ Boolean MCCard::kdown(MCStringRef p_string, KeySym key)
 Boolean MCCard::kup(MCStringRef p_string, KeySym key)
 {
 	if (kfocused != NULL && getstack()->gettool(this) == T_BROWSE)
-		return kfocused->getref()->kup(p_string, key);
+		return MCKeptControl(kfocused->getref())->kup(p_string, key);
 	return MCObject::kup(p_string, key);
 }
 
@@ -514,7 +484,7 @@ void MCCard::mdrag(void)
 
 	if (mfocused != NULL)
 	{
-		mfocused -> getref() -> mdrag();
+		MCKeptControl(mfocused -> getref()) -> mdrag();
 	}
 	else
 	{
@@ -523,6 +493,10 @@ void MCCard::mdrag(void)
 	}
 }
 
+// Tells the controls where the pointer is, from the top one down, until one of them has it.
+// (The caller keeps the card.) A handler of what this sends can change all of it: it may delete
+// the control, move it, put it into a group, leave the card or delete it. So after each control
+// its place is looked for again when a place has gone.
 bool MCCard::mfocus_control(int2 x, int2 y, bool p_check_selected)
 {
     if (objptrs == nil)
@@ -530,20 +504,24 @@ bool MCCard::mfocus_control(int2 x, int2 y, bool p_check_selected)
     
     MCObjptr *tptr = objptrs->prev();
     
-    bool t_freed;
+    // One that had the pointer was gone when it had been told
+    bool t_is_gone = false;
+    
+    bool t_from_top;
     do
     {
-        MCControl *t_tptr_object;
-        t_tptr_object = tptr -> getref();
+        MCControlHandle t_control = tptr -> getref() -> GetHandle();
+        uint32_t t_places_deleted = m_places_deleted;
         
-        t_freed = false;
+        t_from_top = false;
         
         // Check if any group's child is selected and focused
         if (p_check_selected && tptr -> getrefasgroup() != nil)
         {
             if (tptr -> getrefasgroup() -> mfocus_control(x, y, true))
             {
-                mfocused = tptr;
+                if (!isdeleted())
+                    mfocused = t_control . IsValid() ? getobjptrforcontrol(t_control) : nil;
                 return true;
             }
         }
@@ -553,33 +531,35 @@ bool MCCard::mfocus_control(int2 x, int2 y, bool p_check_selected)
         {
             // On the first pass (checking selected objects), just check
             // if the object is selected and the mouse is inside a resize handle.
-            t_focused = t_tptr_object -> getstate(CS_SELECTED)
-                        && t_tptr_object -> sizehandles(x, y) != 0;
+            t_focused = t_control -> getstate(CS_SELECTED)
+                        && t_control -> sizehandles(x, y) != 0;
             
             // Make sure we still call mfocus as it updates the control's stored
             // mouse coordinates
             if (t_focused)
-                t_tptr_object -> mfocus(x, y);
+                MCKeptControl(t_control) -> mfocus(x, y);
         }
         else
         {
-            t_focused = t_tptr_object->mfocus(x, y);
+            t_focused = MCKeptControl(t_control) -> mfocus(x, y);
         }
+        
+        if (isdeleted())
+            return true;
+        
+        if (m_places_deleted != t_places_deleted)
+            tptr = t_control . IsValid() ? getobjptrforcontrol(t_control) : nil;
         
         if (t_focused)
         {
-            // MW-2010-10-28: If mfocus calls relayer, then the objptrs can get changed.
-            //   Reloop to find the correct one.
-            tptr = objptrs -> prev();
-            while(tptr -> getref() != t_tptr_object)
-                tptr = tptr -> prev();
-            
+            // (It is on no place when it is gone, or in a group now. The pointer is over none
+            // then, until it moves)
             Boolean newfocused = tptr != mfocused;
             if (newfocused && mfocused != NULL)
             {
                 MCControl *oldfocused = mfocused->getref();
                 mfocused = tptr;
-                oldfocused->munfocus();
+                MCKeptControl(oldfocused)->munfocus();
                 
                 // (A handler of mouseLeave may delete the card)
                 if (isdeleted())
@@ -598,20 +578,20 @@ bool MCCard::mfocus_control(int2 x, int2 y, bool p_check_selected)
                  mfocused -> getref() -> gettype() != CT_WIDGET))
 #endif
             {
-                mfocused->getref()->enter();
+                MCKeptControl(mfocused->getref())->enter();
                 
                 // MW-2007-10-31: mouseMove sent before mouseEnter - make sure we send an mouseMove
                 //   It is possible for mfocused to become NULL if its deleted in mouseEnter so
                 //   we check first.
                 if (mfocused != NULL && !isdeleted())
-                    mfocused->getref()->mfocus(x, y);
+                    MCKeptControl(mfocused->getref())->mfocus(x, y);
             }
             
             return true;
         }
         
         // Unset previously focused object
-        if (!p_check_selected && tptr == mfocused)
+        if (!p_check_selected && tptr != nil && tptr == mfocused)
         {
             // MW-2012-02-22: [[ Bug 10018 ]] Previously, if a group was hidden and it had
             //   mouse focus, then it wouldn't unmfocus as there was an explicit check to
@@ -623,7 +603,7 @@ bool MCCard::mfocus_control(int2 x, int2 y, bool p_check_selected)
             {
                 MCControl *oldfocused = mfocused->getref();
                 mfocused = NULL;
-                oldfocused->munfocus();
+                MCKeptControl(oldfocused)->munfocus();
             }
             else
             {
@@ -631,21 +611,29 @@ bool MCCard::mfocus_control(int2 x, int2 y, bool p_check_selected)
                 mfocused = nil;
             }
             
-            // A handler of mouseLeave may delete the card, or the last control
-            if (isdeleted() || objptrs == nil)
-                return false;
-            
             // If munfocus calls relayer, then the objptrs can get changed
             // so we need to loop back to the start of the objptrs again
-            t_freed = true;
-            tptr = objptrs->prev();
+            t_from_top = true;
         }
-        else
+        else if (tptr == nil)
         {
-            tptr = tptr->prev();
+            // It has left the card, as a group can when its control has lost the pointer. The
+            // others are told once more, but only once: a handler may make a new one each time.
+            if (t_is_gone)
+                return true;
+            t_is_gone = true;
+            t_from_top = true;
         }
+        
+        // A handler of mouseLeave may delete the card, or the last control
+        if (isdeleted())
+            return true;
+        if (objptrs == nil)
+            return false;
+        
+        tptr = t_from_top ? objptrs -> prev() : tptr -> prev();
     }
-    while (t_freed || tptr != objptrs->prev());
+    while (t_from_top || tptr != objptrs->prev());
     
     return false;
 }
@@ -654,8 +642,13 @@ Boolean MCCard::mfocus(int2 x, int2 y)
 {
 	if (state & CS_MENU_ATTACHED)
 		return MCObject::mfocus(x, y);
+
+	// (A handler of what this sends may delete the card)
+	MCObjectKeeper t_keeper(this);
+
+	MCControlDragSetPointer(this, x, y);
 	if (!mgrabbed)
-		MCtooltip->mousemove(x, y, this);
+		MCTooltipPointerMoved(x, y, this);
 	if (mgrabbed || MCU_point_in_rect(rect, x, y))
 		state |= CS_INSIDE;
 	else
@@ -672,8 +665,10 @@ Boolean MCCard::mfocus(int2 x, int2 y)
 		mfocused = NULL; 
 		return False;
 	}
-	if (mfocused == NULL || !(mgrabbed && mfocused->getref()->mfocus(x, y)))
+	if (mfocused == NULL || !(mgrabbed && MCKeptControl(mfocused->getref())->mfocus(x, y)))
 	{
+		if (isdeleted())
+			return True;
 		if (mfocused == NULL && mgrabbed)
 		{
 			if (state & CS_SIZE)
@@ -682,21 +677,20 @@ Boolean MCCard::mfocus(int2 x, int2 y)
 				
 				MCRectangle oldrect = selrect;
 				selrect = MCU_compute_rect(startx, starty, x, y);
-				MCRectangle drect = MCU_union_rect(oldrect, selrect);
-				if (objptrs != NULL)
+				std::vector<MCControlHandle> t_controls;
+				MCObjptr *optr = objptrs;
+				do
 				{
-					MCObjptr *optr = objptrs;
-					do
-					{
-						MCControl *cptr = optr->getref();
-						updateselection(cptr, oldrect, selrect, drect);
-						optr = optr->next();
-
-					}
-					while (optr != objptrs);
+					if (optr->getref() != nil)
+						t_controls.push_back(optr->getref()->GetHandle());
+					optr = optr->next();
 				}
+				while (optr != objptrs);
+				updateselection(t_controls, oldrect, selrect);
 
 				MCRedrawUnlockScreen();
+				if (isdeleted())
+					return true;
 
                 /* The set of selected controls has changed so dirty the old
                  * rect, and the new. */
@@ -707,8 +701,10 @@ Boolean MCCard::mfocus(int2 x, int2 y)
 			return true;
 		}
 		if (mgrabbed)
-			mfocused->getref()->mfocus(x, y);
+			MCKeptControl(mfocused->getref())->mfocus(x, y);
 		mgrabbed = False;
+		if (isdeleted())
+			return true;
         
         if (mfocus_control(x, y, true))
             return true;
@@ -716,7 +712,7 @@ Boolean MCCard::mfocus(int2 x, int2 y)
         if (mfocus_control(x, y, false))
             return true;
         
-		MCtooltip->cleartip();
+		MCTooltipClear();
 		// MW-2007-07-09: [[ Bug 3726 ]] dragMove is not sent to a card during
 		//   a drag-drop operation.
 		if (MCdispatcher -> isdragtarget())
@@ -731,34 +727,52 @@ Boolean MCCard::mfocus(int2 x, int2 y)
 
 void MCCard::mfocustake(MCControl *target)
 {
-	MCObjptr *newmfocused = objptrs;
-	do
+	// (A handler of mouseLeave may delete the control, or the card, or wait until the button is up)
+	MCObjectKeeper t_keeper(this);
+	MCControlHandle t_target = target->GetHandle();
+
+	MCObjptr *newmfocused = getobjptrforcontrol(target);
+	if (newmfocused == nil || newmfocused != mfocused)
 	{
-		if (newmfocused->getref() == target)
-		{
-			if (newmfocused != mfocused)
-			{
-				munfocus();
-				mfocused = newmfocused;
-			}
-			mfocused->getref()->mfocus(MCInputGetMouseX(), MCInputGetMouseY());
+		munfocus();
+		if (isdeleted() || !t_target.IsValid() || !MCControlDragIsOn())
 			return;
-		}
-		newmfocused = newmfocused->next();
 	}
-	while (newmfocused != objptrs);
-	munfocus();
+	holdmfocus(target);
+	MCKeptControl(target)->mfocus(MCInputGetMouseX(), MCInputGetMouseY());
+}
+
+void MCCard::holdmfocus(MCControl *p_control)
+{
+	MCControl *t_control = p_control;
+	MCObjptr *t_place;
+	while ((t_place = getobjptrforcontrol(t_control)) == nil)
+	{
+		MCObject *t_parent = t_control->getparent();
+		if (t_parent == nil || t_parent->gettype() != CT_GROUP)
+			return;
+		MCGroup *t_group = static_cast<MCGroup *>(t_parent);
+		t_group->holdmfocus(t_control);
+		t_control = t_group;
+	}
+	if (t_place != mfocused)
+	{
+		if (mfocused != NULL && mfocused->getrefasgroup() != nil)
+			mfocused->getrefasgroup()->dropmfocus();
+		mfocused = t_place;
+	}
+	mgrabbed = True;
 }
 
 void MCCard::munfocus()
 {
-	MCtooltip->cleartip();
+	MCTooltipClear();
 	state &= ~CS_INSIDE;
 	if (mfocused != NULL && !mgrabbed)
 	{
 		MCControl *oldfocused = mfocused->getref();
 		mfocused = NULL;
-		oldfocused->munfocus();
+		MCKeptControl(oldfocused)->munfocus();
 	}
 	else
 	{
@@ -773,14 +787,17 @@ Boolean MCCard::mdown(uint2 which)
 {
 	if (state & CS_MENU_ATTACHED)
 		return MCObject::mdown(which);
-	MCtooltip->closetip();
+	MCTooltipClose();
 	MCControl *cptr = NULL;
+
+	// (A handler of what this sends may delete the card)
+	MCObjectKeeper t_keeper(this);
 
 	MCField::forgetclicked();
 	mgrabbed = True;
 	if (mfocused != NULL)
 	{
-		MCControl *oldfocused = mfocused->getref();
+		MCControlHandle oldfocused = mfocused->getref()->GetHandle();
         
         // AL-2013-01-14: [[ Bug 11343 ]] Add timer if the object handles mouseStillDown in the behavior chain.
         // MW-2014-07-29: [[ Bug 13010 ]] Make sure we use the deepest mfocused child.
@@ -789,18 +806,16 @@ Boolean MCCard::mdown(uint2 which)
             t_child_oldfocused -> handlesmessage(MCM_mouse_still_down))
             MCscreen->addtimer(t_child_oldfocused, MCM_idle, MCInterfaceRateSettings() . idle_rate);
 
-		if (!mfocused->getref()->mdown(which)
+		if (!MCKeptControl(mfocused->getref())->mdown(which)
 		        && getstack()->gettool(this) == T_BROWSE)
 		{
             message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
 		}
 		if (!(MCInputGetButtons() & (0x1L << (which - 1))))
 		{
-			Boolean oldstate = MClockmessages;
-			MClockmessages = True;
-			if (!mup(which, false))
-				oldfocused->mup(which, false);
-			MClockmessages = oldstate;
+			MCMessagesLocked t_locked;
+			if (!mup(which, false) && oldfocused.IsValid())
+				MCKeptControl(oldfocused)->mup(which, false);
 		}
 		return True;
 	}
@@ -819,7 +834,6 @@ Boolean MCCard::mdown(uint2 which)
 				// The following we do to ensure that a click on the card unfocuses any browsers
 				// on OS X - what should really happen here is that the *card* should be focused
 				// but things aren't currently engineered this way
-				MCstacks -> ensureinputfocus(getstack() -> getwindow());
 				kunfocus();
 #ifdef _MOBILE
 				// Make sure the IME has gone away on mobile if due to an explicit card
@@ -829,23 +843,21 @@ Boolean MCCard::mdown(uint2 which)
 				message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
 				if (!(MCInputGetButtons() & (0x1L << (which - 1))))
 				{
-					Boolean oldstate = MClockmessages;
-					MClockmessages = True;
+					MCMessagesLocked t_locked;
 					mup(which, false);
-					MClockmessages = oldstate;
 				}
 				break;
 			case T_POINTER:
 				// MW-2010-10-15: [[ Bug 9055 ]] Make sure the card script gets a chance to cancel selection handling
-				if (message_with_valueref_args(MCM_mouse_down, MCSTR("1")) == ES_NORMAL && !MCexitall)
+				if (message_with_valueref_args(MCM_mouse_down, MCSTR("1")) == ES_NORMAL && !MCExitToTop::IsAsked())
 					return True;
 
 				// MW-2010-11-24: [[ Bug 9194 ]] Make sure we reset exitall, otherwise the selectedObjectChanged message
 				//   won't be sent.
-				MCexitall = False;
+				MCExitToTop::SetAsked(false);
 
 				if (!(MCInputGetModifiers() & MS_SHIFT))
-					MCselected->clear(True);
+					MCSelectedObjectsClear(true);
 				state |= CS_SIZE;
 				startx = MCInputGetMouseX();
 				starty = MCInputGetMouseY();
@@ -938,15 +950,28 @@ Boolean MCCard::mup(uint2 which, bool p_release)
 {
 	if (state & CS_MENU_ATTACHED)
 		return MCObject::mup(which, p_release);
+
+	MCControlHandle t_dragged;
+	if (which == Button1)
+		t_dragged = MCControlDragEnd();
+	Boolean t_handled = mup_control(which, p_release);
+	MCControlDragFinish(t_dragged, !t_handled, p_release);
+	return t_handled;
+}
+
+Boolean MCCard::mup_control(uint2 which, bool p_release)
+{
 	if (mfocused != NULL)
 	{
 		mgrabbed = False;
-		return mfocused->getref()->mup(which, p_release);
+		return MCKeptControl(mfocused->getref())->mup(which, p_release);
 	}
 	else
 	{
 		if (state & (CS_INSIDE | CS_SIZE))
 		{
+			// (A handler of what this sends may delete the card)
+			MCObjectKeeper t_keeper(this);
 			switch (which)
 			{
 			case Button1:
@@ -1003,18 +1028,18 @@ Boolean MCCard::doubledown(uint2 which)
 {
 	if (mfocused != NULL)
 	{
+		// (A handler of what this sends may delete the card)
+		MCObjectKeeper t_keeper(this);
 		mgrabbed = True;
-		MCControl *oldfocused = mfocused->getref();
-		if (!mfocused->getref()->doubledown(which)
+		MCControlHandle oldfocused = mfocused->getref()->GetHandle();
+		if (!MCKeptControl(mfocused->getref())->doubledown(which)
 		        && getstack()->gettool(this) == T_BROWSE)
 			message_with_valueref_args(MCM_mouse_double_down, MCSTR("1"));
 		if (!(MCInputGetButtons() & (0x1L << (which - 1))))
 		{
-			Boolean oldstate = MClockmessages;
-			MClockmessages = True;
-			if (!doubleup(which))
-				oldfocused->doubleup(which);
-			MClockmessages = oldstate;
+			MCMessagesLocked t_locked;
+			if (!doubleup(which) && oldfocused.IsValid())
+				MCKeptControl(oldfocused)->doubleup(which);
 		}
 	}
 	else
@@ -1047,7 +1072,7 @@ Boolean MCCard::doubleup(uint2 which)
 	if (mfocused != NULL)
 	{
 		mgrabbed = False;
-		return mfocused->getref()->doubleup(which);
+		return MCKeptControl(mfocused->getref())->doubleup(which);
 	}
 	else
 	{
@@ -1066,7 +1091,7 @@ Boolean MCCard::doubleup(uint2 which)
 					editscript();
 				else
 				{
-					MCselected->replace(this);
+					MCSelectedObjectsReplace(this);
 					message_with_valueref_args(MCM_mouse_double_up, MCSTR("1"));
 				}
 				break;
@@ -1101,7 +1126,7 @@ void MCCard::timer(MCNameRef mptr, MCParameter *params)
 						again = True;
 				}
 			}
-			if (hashandlers & HH_IDLE)
+			if (hasownhandler(HH_IDLE))
 			{
 				if (tool == T_BROWSE)
 				{
@@ -1121,7 +1146,7 @@ void MCCard::timer(MCNameRef mptr, MCParameter *params)
 
 bool MCCard::isdeletable(bool p_check_flag)
 {
-    if (!parent || scriptdepth != 0 ||
+    if (!parent || getscriptdepth() != 0 ||
        (p_check_flag && getflag(F_C_CANT_DELETE)) ||
        getstack() -> isediting())
     {
@@ -1161,7 +1186,7 @@ Boolean MCCard::del(bool p_check_flag)
 	
     clean();
     
-	MCselected->remove(this);
+	MCSelectedObjectsRemove(this);
 	
 	// A handler of these messages may delete the card, or one of those that the
 	// next card gets from removecard
@@ -1176,7 +1201,7 @@ Boolean MCCard::del(bool p_check_flag)
 	if (isdeleted())
 		return False;
 	
-	MCundos->freestate();
+	MCUndoForget();
 	state |= CS_NO_MESSAGES;
 	getstack()->removecard(this);
 	// (It is still open when setcard() is just leaving it, and this happens in
@@ -1185,11 +1210,16 @@ Boolean MCCard::del(bool p_check_flag)
 	state &= ~CS_NO_MESSAGES;
 	if (isdeleted())
 		return False;
+	getstack()->stopeditof(this);
+	if (isdeleted())
+		return False;
 
 	// (They may have deleted some of its controls, too)
 	clean();
 	if (objptrs != NULL)
 	{
+		// (What closes on other cards sends selectedObjectChanged when all of this is done)
+		MCSelectedObjectsClosing t_closing;
 		MCObjptr *optr = objptrs;
 		do
 		{
@@ -1222,6 +1252,8 @@ Boolean MCCard::del(bool p_check_flag)
 		}
 		while (optr != objptrs);
 	}
+	if (isdeleted())
+		return False;
     
     removereferences();
     
@@ -1268,17 +1300,24 @@ struct UpdateDataIdsVisitor: public MCObjectVisitor
 
 void MCCard::paste(void)
 {
-	if (MCdefaultstackptr -> islocked())
+	MCStackHandle t_stack = MCDefaultStackGet() -> GetHandle();
+	if (t_stack -> islocked())
 		return;
 
-	obj_id = getstack() -> newid();
+	// It comes after the card that the stack is at. While a group is edited, the current card is
+	// one that is there for the editing only. (A handler may delete the stack)
+	t_stack -> leaveedit();
+	if (!t_stack . IsValid())
+		return;
+
+	obj_id = t_stack -> newid();
 
 	// Now we have a new id, make sure we update the ids of all attached non-shared
 	// data.
 	UpdateDataIdsVisitor t_visitor(obj_id);
 	visit(VISIT_STYLE_DEPTH_LAST, 0, &t_visitor);	
 
-	setparent(MCdefaultstackptr);
+	setparent(t_stack);
 	if (objptrs != NULL)
 	{
 		MCObjptr *t_objptr;
@@ -1287,14 +1326,17 @@ void MCCard::paste(void)
 		{
 			MCControl *t_control;
 			t_control = t_objptr -> getref();
-			t_control -> setid(MCdefaultstackptr -> newid());
-			MCdefaultstackptr -> appendcontrol(t_control);
+			t_control -> setid(t_stack -> newid());
+			// (Without a parent it could not be deleted, nor could the card and the stack,
+			// until the card opened)
+			t_control -> setparent(this);
+			t_stack -> appendcontrol(t_control);
 			t_objptr -> setref(t_control);
 			t_objptr = t_objptr -> next();
 		}
 		while(t_objptr != objptrs);
 	}
-	MCdefaultstackptr -> appendcard(this);
+	t_stack -> appendcard(this);
 }
 
 Exec_stat MCCard::handle(Handler_type htype, MCNameRef mess, MCParameter *params, MCObject *pass_from)
@@ -1346,8 +1388,8 @@ Exec_stat MCCard::handle(Handler_type htype, MCNameRef mess, MCParameter *params
 		}
 	}
 
-	if (stat == ES_ERROR && !MCerrorptr)
-		MCerrorptr = this;
+	if (stat == ES_ERROR)
+		MCUncaughtErrorLeaves(this);
 
 	return stat;
 }
@@ -1399,14 +1441,16 @@ Exec_stat MCCard::handledynamic(Handler_type htype, MCNameRef mess, MCParameter 
 	if (t_card_passed && stat == ES_NOT_HANDLED)
 		stat = ES_PASS;
 
-	if (stat == ES_ERROR && !MCerrorptr)
-		MCerrorptr = this;
+	if (stat == ES_ERROR)
+		MCUncaughtErrorLeaves(this);
 
 	return stat;
 }
 
 void MCCard::recompute()
 {
+	MCScrollMessagesWait t_wait;
+
 	if (objptrs != NULL)
 	{
 		MCObjptr *optr = objptrs;
@@ -1485,6 +1529,7 @@ void MCCard::kfocusset(MCControl *target)
 {
 	if (objptrs != NULL)
 	{
+		MCObjectKeeper t_keeper(this);
 		MCObjptr *tkfocused = kfocused;
 		if (tkfocused != NULL && tkfocused->getref() != target)
 		{
@@ -1523,6 +1568,10 @@ void MCCard::kfocusset(MCControl *target)
 					odefbutton->setdefault(defbutton == NULL);
 				return;
 			}
+			// (A group takes the keyboard from its controls for this, and a handler of
+			// what they send may delete it, or the card)
+			if (kfocused == NULL || isdeleted())
+				return;
 			kfocused = kfocused->next();
 		}
 		while (kfocused != objptrs);
@@ -1539,10 +1588,10 @@ MCCard *MCCard::clone(Boolean attach, Boolean controls, MCStack *p_parent)
 	MCCard *newcptr = new (nothrow) MCCard(*this);
     if (p_parent == nullptr)
     {
-        p_parent = MCdefaultstackptr;
+        p_parent = MCDefaultStackGet();
     }
 	newcptr->parent = p_parent;
-	Boolean diffstack = getstack() != MCdefaultstackptr;
+	Boolean diffstack = getstack() != MCDefaultStackGet();
 	if (controls)
 	{
 		if (objptrs != NULL)
@@ -1661,6 +1710,8 @@ void MCCard::clonedata(MCCard *source)
 
 void MCCard::replacedata(MCStack *source)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (objptrs != NULL)
 	{
 		MCObjptr *optr = objptrs;
@@ -1718,18 +1769,17 @@ void MCCard::relayercontrol(MCControl *p_source, MCControl *p_target)
 	else
 		t_target_ptr = nil;
 
-	// Get the previous / next ptrs.
-	MCControl *t_previous, *t_next;
-	t_previous = MCControlPreviousByLayer(p_source);
-	t_next = MCControlNextByLayer(p_source);
-
 	// If the source control already precedes the target then we are done.
-	if (t_next == p_target)
+	MCObjptr *t_next_ptr;
+	t_next_ptr = t_source_ptr -> next();
+	if (t_next_ptr == objptrs)
+		t_next_ptr = nil;
+	if (t_next_ptr == t_target_ptr)
 		return;
 
 	// Otherwise, remove the layer.
 	t_source_ptr -> remove(objptrs);
-	layer_removed(p_source, t_previous, t_next);
+	layer_removed(p_source);
 
 	// Now, replace the layer.
 	if (t_target_ptr != nil)
@@ -1741,7 +1791,7 @@ void MCCard::relayercontrol(MCControl *p_source, MCControl *p_target)
 	}
 	else
 		t_source_ptr -> appendto(objptrs);
-	layer_added(p_source, MCControlPreviousByLayer(p_source), MCControlNextByLayer(p_source));
+	layer_added(p_source);
 
 	p_source->layerchanged();
 }
@@ -1751,22 +1801,14 @@ void MCCard::relayercontrol_remove(MCControl *p_control)
 	MCObjptr *t_control_ptr;
 	t_control_ptr = getobjptrforcontrol(p_control);
 	
-	MCControl *t_previous, *t_next;
-	t_previous = MCControlPreviousByLayer(p_control);
-	t_next = MCControlNextByLayer(p_control);
-	
 	// Remove the control from the card's objptr list.
-	t_control_ptr -> remove(objptrs);
-	// make sure this card no longer points to the removed control
-	clearfocus(t_control_ptr, nullptr);
-	
-	delete t_control_ptr;
+	deleteplace(t_control_ptr);
 
 	// Remove the control from the stack's list.
 	getstack() -> removecontrol(p_control);
 
 	// Mark the layer as being removed.
-	layer_removed(p_control, t_previous, t_next);
+	layer_removed(p_control);
 }
 
 void MCCard::relayercontrol_insert(MCControl *p_control, MCControl *p_target)
@@ -1800,7 +1842,7 @@ void MCCard::relayercontrol_insert(MCControl *p_control, MCControl *p_target)
 	}
 	else
 		t_control_ptr -> appendto(objptrs);
-	layer_added(p_control, MCControlPreviousByLayer(p_control), MCControlNextByLayer(p_control));
+	layer_added(p_control);
 
 	p_control->layerchanged();
 }
@@ -1808,6 +1850,9 @@ void MCCard::relayercontrol_insert(MCControl *p_control, MCControl *p_target)
 Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
 {
 	if (!opened || (!MCInterfaceControlSettings() . relayer_grouped_controls && optr->getparent()->gettype() == CT_GROUP) || (optr -> getparent() -> gettype() == CT_CARD && optr -> getparent() != this))
+		return ES_ERROR;
+	// (A group that a handler ungrouped meanwhile belongs to its stack, and is on no card)
+	if (optr->getparent()->gettype() == CT_STACK)
 		return ES_ERROR;
 	// (While a group is edited, this is the card with what is in it. Neither the group
 	// itself can go there nor one that it is in)
@@ -1868,6 +1913,10 @@ Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
 		}
 		optr->setparent(gptr);
 		gptr->computeminrect(False);
+
+		// OXT-Beyond: it is a layer no more, and seen in that of the group
+		optr->layer_resetattrs();
+		optr->layer_redrawall();
 	}
 	else
 	{
@@ -1940,7 +1989,7 @@ Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
                 t_insert_iter->append(newptr);
         }
 
-		layer_added(optr, MCControlPreviousByLayer(optr), MCControlNextByLayer(optr));
+		layer_added(optr);
 	}
 
 	if (oldparent == this)
@@ -1972,6 +2021,115 @@ Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
 		mfocus(MCInputGetMouseX(), MCInputGetMouseY());
 
 	return ES_NORMAL;
+}
+
+// The group with that id, when it is the control or in it
+static MCGroup *findgroup(MCControl *p_control, uint4 p_id)
+{
+	if (p_control->gettype() != CT_GROUP)
+		return nullptr;
+	MCGroup *t_group = static_cast<MCGroup *>(p_control);
+	if (t_group->getid() == p_id)
+		return t_group;
+
+	MCControl *t_controls = t_group->getcontrols();
+	if (t_controls == nullptr)
+		return nullptr;
+	MCControl *t_control = t_controls;
+	do
+	{
+		MCGroup *t_found = findgroup(t_control, p_id);
+		if (t_found != nullptr)
+			return t_found;
+		t_control = t_control->next();
+	}
+	while (t_control != t_controls);
+	return nullptr;
+}
+
+void MCCard::restorecontrol(MCControl *p_control, uint2 p_layer, uint4 p_group)
+{
+	// The one that was before it, and what that is in
+	MCControl *t_previous = nullptr;
+	MCObjptr *t_previous_ptr = nullptr;
+	if (p_layer > 1)
+	{
+		uint2 t_layer = p_layer - 2;
+		MCObjptr *t_ptr = objptrs;
+		do
+		{
+			if (t_ptr->getref() != p_control)
+				t_previous = t_ptr->getref()->findnum(CT_LAYER, t_layer);
+			if (t_previous != nullptr)
+				t_previous_ptr = t_ptr;
+			t_ptr = t_ptr->next();
+		}
+		while (t_previous == nullptr && t_ptr != objptrs);
+	}
+
+	// The group, if it is still on the card. (That is not said by the one before: it can
+	// be the last of a group that the control came after)
+	MCGroup *t_group = nullptr;
+	if (p_group != 0)
+	{
+		MCObjptr *t_ptr = objptrs;
+		do
+		{
+			if (t_ptr->getref() != p_control)
+				t_group = findgroup(t_ptr->getref(), p_group);
+			t_ptr = t_ptr->next();
+		}
+		while (t_group == nullptr && t_ptr != objptrs);
+	}
+
+	// The one that comes after it, or none
+	MCControl *t_next = nullptr;
+	if (t_group != nullptr)
+	{
+		MCControl *t_controls = t_group->getcontrols();
+		if (t_previous == t_group)
+			t_next = t_controls;
+		else if (t_previous != nullptr && t_controls != nullptr)
+		{
+			MCControl *t_control = t_controls;
+			do
+			{
+				if (getstack()->isingroup(t_previous, t_control))
+				{
+					if (t_control->next() != t_controls)
+						t_next = t_control->next();
+					break;
+				}
+				t_control = t_control->next();
+			}
+			while (t_control != t_controls);
+		}
+	}
+	else if (t_previous_ptr != nullptr)
+		t_next = t_previous_ptr->next()->getref();
+	else if (p_layer <= 1)
+		t_next = objptrs->getref();
+
+	if (t_group != nullptr || (t_next != nullptr && t_next != p_control))
+	{
+		relayercontrol_remove(p_control);
+		if (t_group == nullptr)
+			relayercontrol_insert(p_control, t_next);
+		else
+		{
+			t_group->relayercontrol_insert(p_control, t_next);
+			// (A group that is on several cards can be open when this one is not)
+			uint2 t_opened;
+			for (t_opened = opened; t_opened < t_group->getopened(); t_opened++)
+				p_control->open();
+			for (; t_opened > t_group->getopened(); t_opened--)
+				p_control->close();
+		}
+	}
+
+	if (opened && getstack() == MCInputGetMouseStack()
+	        && MCU_point_in_rect(p_control->getrect(), MCInputGetMouseX(), MCInputGetMouseY()))
+		mfocus(MCInputGetMouseX(), MCInputGetMouseY());
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -2638,25 +2796,25 @@ Boolean MCCard::removecontrol(MCControl *cptr, Boolean needredraw, Boolean cf)
 	{
 		if (optr->getref() == cptr)
 		{
+			// (Without cf, clearfocus() is called when the control has its new place. Nothing
+			// is sent before that)
 			if (cf)
 				clearfocus(optr, NULL);
 			else
 				removedcontrol = optr;
 
-			// MW-2011-08-19: [[ Layers ]] Compute the next objptr, or nil if we are at the end.
-			MCControl *t_previous, *t_next;
-			t_previous = MCControlPreviousByLayer(optr->getref());
-			t_next = MCControlNextByLayer(optr->getref());
-
 			// Remove the control from the card and close it.
 			optr->remove(objptrs);
 			delete optr;
+			m_places_deleted++;
             
             // MW-2011-08-19: [[ Layers ]] Notify the stack that a layer has been removed.
-            layer_removed(cptr, t_previous, t_next);
+            layer_removed(cptr);
             
 			if (opened)
 			{
+				// (A handler of selectedObjectChanged may delete the stack)
+				MCObjectKeeper t_keeper(t_stack);
 				cptr->close();
 				cptr->setparent(t_stack);
 			}
@@ -2668,6 +2826,14 @@ Boolean MCCard::removecontrol(MCControl *cptr, Boolean needredraw, Boolean cf)
 	while (optr != objptrs);
 
 	return False;
+}
+
+void MCCard::deleteplace(MCObjptr *p_place)
+{
+	clearfocus(p_place, nil);
+	p_place -> remove(objptrs);
+	delete p_place;
+	m_places_deleted++;
 }
 
 void MCCard::clearfocus(MCObjptr *oldoptr, MCObjptr *newoptr)
@@ -2718,8 +2884,12 @@ MCObjptr *MCCard::newcontrol(MCControl *cptr, Boolean needredraw)
 	newptr->setref(cptr);
 	newptr->appendto(objptrs);
 
+	// OXT-Beyond: 'makegroup' puts a group back to the layer that it has here
+	if (cptr->gettype() == CT_GROUP)
+		static_cast<MCGroup *>(cptr)->savenumber();
+
 	// MW-2011-08-19: [[ Layers ]] Notify the stack that a layer may have ben inserted.
-	layer_added(cptr, MCControlPreviousByLayer(cptr), MCControlNextByLayer(cptr));
+	layer_added(cptr);
 
 	if (opened)
 		cptr->open();
@@ -2770,9 +2940,7 @@ void MCCard::removeid(uint4 controlid)
 	{
 		if (optr->getid() == controlid)
 		{
-			clearfocus(optr, NULL);
-			optr->remove(objptrs);
-			delete optr;
+			deleteplace(optr);
 			return;
 		}
 		optr = optr->next();
@@ -2878,8 +3046,7 @@ void MCCard::clean()
         // If the control has been deleted, remove it from the object list
 		if (!control.IsValid())
 		{
-			tptr->remove(objptrs);
-			delete tptr;
+			deleteplace(tptr);
 			if (objptrs == NULL)
 				break;
 			check = True;
@@ -2986,8 +3153,20 @@ MCRectangle MCCard::computecrect()
 	return minrect;
 }
 
+// The frame that is dragged with the pointer tool had one rect and has another now: these controls
+// of the card, or of a group on it, are selected if they have come into it, and are not any more if
+// they are out of it. A handler of the messages about that can delete them, and when it leaves the
+// card, that is all.
+void MCCard::updateselection(const std::vector<MCControlHandle>& p_controls,
+                             const MCRectangle &oldrect, const MCRectangle &p_selrect)
+{
+	for (size_t i = 0; i < p_controls.size() && opened; i++)
+		if (p_controls[i].IsValid())
+			updateselection(p_controls[i], oldrect, p_selrect);
+}
+
 void MCCard::updateselection(MCControl *cptr, const MCRectangle &oldrect,
-                             const MCRectangle &p_selrect, MCRectangle &drect)
+                             const MCRectangle &p_selrect)
 {
 	// MW-2008-01-30: [[ Bug 5749 ]] Make sure we check to see if the object is
 	//   selectable - this will recurse up the object tree as necessary.
@@ -3003,8 +3182,6 @@ void MCCard::updateselection(MCControl *cptr, const MCRectangle &oldrect,
 
 		if (gptr->getcontrols() != NULL && gptr->getflag(F_VISIBLE) && !gptr->getflag(F_SELECT_GROUP))
 		{
-			cptr = gptr->getcontrols();
-        
 			MCRectangle t_group_rect;
 			t_group_rect = gptr -> getrect();
 			
@@ -3014,16 +3191,19 @@ void MCCard::updateselection(MCControl *cptr, const MCRectangle &oldrect,
 			MCRectangle t_group_selrect;
 			t_group_selrect = MCU_intersect_rect(p_selrect, t_group_rect);
 			
+			std::vector<MCControlHandle> t_controls;
+			cptr = gptr->getcontrols();
 			do
 			{
 			    MCRectangle t_rect;
 			    t_rect = cptr -> getrect();
 			    if (MCU_line_intersect_rect(t_group_rect, t_rect))
-				updateselection(cptr, t_group_oldrect, t_group_selrect, drect);
+					t_controls.push_back(cptr->GetHandle());
 			    
 			    cptr = cptr->next();
 			}
 			while (cptr != gptr->getcontrols());
+			updateselection(t_controls, t_group_oldrect, t_group_selrect);
 		}
 	}
 	else
@@ -3056,14 +3236,12 @@ void MCCard::updateselection(MCControl *cptr, const MCRectangle &oldrect,
 		if (is != was)
 		{
 			if (is)
-				MCselected->add(cptr);
+				MCSelectedObjectsAdd(cptr);
 			else
-				MCselected->remove(cptr);
-
-			drect = MCU_union_rect(drect, cptr->getrect());
+				MCSelectedObjectsRemove(cptr);
 			
 			// MM-2012-11-05: [[ Object selection started/ended message ]]
-			if (!m_selecting_objects)
+			if (!m_selecting_objects && !isdeleted())
 			{
 				m_selecting_objects = true;
 				message(MCM_object_selection_started);
@@ -3282,201 +3460,6 @@ void MCCard::draw(MCDC *dc, const MCRectangle& dirty, bool p_isolated)
     drawselection(dc, dirty);
 }
 
-///////////////////////////////////////////////////////////////////////////////
-//
-//  SAVING AND LOADING
-//
-
-IO_stat MCCard::extendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_length)
-{
-	return defaultextendedload(p_stream, p_version, p_length);
-}
-
-IO_stat MCCard::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
-{
-	return defaultextendedsave(p_stream, p_part, p_version);
-}
-
-IO_stat MCCard::load(IO_handle stream, uint32_t version)
-{
-	IO_stat stat;
-
-	if ((stat = MCObject::load(stream, version)) != IO_NORMAL)
-		return checkloadstat(stat);
-
-//---- 2.7+:
-//  . F_OPAQUE is now valid - default true
-//  . ink is now valid - default GXcopy
-	if (version < kMCStackFileFormatVersion_2_7)
-	{
-		flags |= F_OPAQUE;
-		ink = GXcopy;
-	}
-//---- 2.7+
-
-	rect.y = 0; // in case saved on mac with editMenus false
-	if ((stat = loadpropsets(stream, version)) != IO_NORMAL)
-		return checkloadstat(stat);
-	while (True)
-	{
-		uint1 type;
-		if ((stat = IO_read_uint1(&type, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if (type == OT_PTR)
-		{
-			MCObjptr *newptr = new (nothrow) MCObjptr;
-			if ((stat = newptr->load(stream)) != IO_NORMAL)
-			{
-				delete newptr;
-				return checkloadstat(stat);
-			}
-			newptr->setparent(this);
-			newptr->appendto(objptrs);
-		}
-		else
-		{
-			MCS_seek_cur(stream, -1);
-			break;
-		}
-	}
-	return IO_NORMAL;
-}
-
-IO_stat MCCard::loadobjects(IO_handle stream, uint32_t version)
-{
-	IO_stat stat = IO_NORMAL;
-	
-	if (objptrs != NULL)
-	{
-		MCObjptr *t_objptr;
-		t_objptr = objptrs;
-		do
-		{
-			uint1 t_object_type;
-			if ((stat = IO_read_uint1(&t_object_type, stream)) != IO_NORMAL)
-				return checkloadstat(stat);
-
-			MCControl *t_control;
-			switch(t_object_type)
-			{
-			case OT_GROUP:
-				t_control = new (nothrow) MCGroup;
-			break;
-			case OT_BUTTON:
-				t_control = new (nothrow) MCButton;
-			break;
-			case OT_FIELD:
-				t_control = new (nothrow) MCField;
-			break;
-			case OT_IMAGE:
-				t_control = new (nothrow) MCImage;
-			break;
-			case OT_SCROLLBAR:
-				t_control = new (nothrow) MCScrollbar;
-			break;
-			case OT_GRAPHIC:
-				t_control = new (nothrow) MCGraphic;
-			break;
-			case OT_PLAYER:
-				t_control = new (nothrow) MCPlayer;
-			break;
-			case OT_MCEPS:
-				t_control = new (nothrow) MCEPS;
-			break;
-            case OT_WIDGET:
-                t_control = new (nothrow) MCWidget;
-                break;
-			case OT_MAGNIFY:
-				t_control = new (nothrow) MCMagnify;
-			break;
-			case OT_COLORS:
-				t_control = new (nothrow) MCColors;
-			break;
-			default:
-				return checkloadstat(IO_ERROR);
-			break;
-			}
-
-			if ((stat = t_control -> load(stream, version)) != IO_NORMAL)
-			{
-				delete t_control;
-				return checkloadstat(stat);
-			}
-
-			t_objptr -> setref(t_control);
-
-			t_objptr = t_objptr -> next();
-		}
-		while(t_objptr != objptrs);
-	}
-
-	return checkloadstat(stat);
-}
-
-IO_stat MCCard::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
-{
-	IO_stat stat;
-
-	if ((stat = IO_write_uint1(OT_CARD, stream)) != IO_NORMAL)
-		return stat;
-
-	uint4 t_old_flags;
-//---- 2.7+: 
-//  . F_OPAQUE valid - must be true in older versions
-//  . ink valid - must be GXcopy in older versions
-// OXT-Beyond: the ink is in the file as it is, as it always was. What became
-//   GXcopy was the ink of the card itself, after it had been saved.
-	if (p_version < kMCStackFileFormatVersion_2_7)
-	{
-		t_old_flags = flags;
-		flags |= F_OPAQUE;
-	}
-//---- 2.7+
-
-	if ((stat = MCObject::save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
-		return stat;
-
-//---- 2.7+
-	if (p_version < kMCStackFileFormatVersion_2_7)
-		flags = t_old_flags;
-//---- 2.7+
-
-	if ((stat = savepropsets(stream, p_version)) != IO_NORMAL)
-		return stat;
-	if (objptrs != NULL)
-	{
-		MCObjptr *tptr = objptrs;
-		do
-		{
-			if ((stat = tptr->save(stream, p_part)) != IO_NORMAL)
-				return stat;
-			tptr = tptr->next();
-		}
-		while (tptr != objptrs);
-	}
-	return IO_NORMAL;
-}
-
-IO_stat MCCard::saveobjects(IO_handle p_stream, uint4 p_part, uint32_t p_version)
-{
-	IO_stat t_stat;
-
-	if (objptrs != NULL)
-	{
-		MCObjptr *t_objptr;
-		t_objptr = objptrs;
-		do
-		{
-			if ((t_stat = t_objptr -> getref() -> save(p_stream, p_part, false, p_version)) != IO_NORMAL)
-				return t_stat;
-			t_objptr = t_objptr -> next();
-		}
-		while(t_objptr != objptrs);
-	}
-
-	return IO_NORMAL;
-}
-
 // OK-2009-01-19: Created to ensure MCMouseControl::eval behaves the same as MCProperty::eval where the property
 // is a property of the mouseControl. Will return NULL if no mouseControl exists.
 MCControl *MCCard::getmousecontrol(void)
@@ -3592,4 +3575,3 @@ MCPlatformControlPart MCCard::getcontrolsubpart()
 {
     return kMCPlatformControlPartNone;
 }
-

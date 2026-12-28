@@ -46,7 +46,7 @@ class MCDispatch : public MCObject
 	MCFontlist *fonts;
 	Boolean handling;
 	real8 starttime;
-	MCObject *menu;
+	MCObjectHandle menu;
 	MCStack *panels;
 	char *startdir;
 	char *enginedir;
@@ -74,6 +74,8 @@ public:
 	MCDispatch();
 	// virtual functions from MCObject
 	virtual ~MCDispatch();
+	// The stacks and what else it owns
+	void deletecontents(void);
     
     virtual const MCObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
     
@@ -184,11 +186,11 @@ public:
 	void dodrop(bool p_source);
 
 	void kfocusset(Window w);
-	void property(Window w, Atom atom);
 	void enter(Window w);
     void redraw(Window w, MCRegionRef dirty_region);
+	// Always there, also if the system has no fonts
 	MCFontlist *getfontlist();
-	MCFontStruct *loadfont(MCNameRef fname, uint2 &size, uint2 style, Boolean printer);
+	MCFontStruct *loadfont(MCNameRef fname, uint2 size, uint2 style, Boolean printer);
     MCFontStruct *loadfontwithhandle(MCSysFontHandle, MCNameRef p_name);
 	
 	// This method iterates through all stacks and ensures none have a reference
@@ -202,16 +204,13 @@ public:
 	// environment.
 	bool isolatedsend(const char *p_stack_data, uint32_t p_stack_data_length, MCStringRef p_message, MCParameter *p_parameters);
 
-    // MW-2014-06-24: [[ TransientStack ]] Transient stacks are a generalization of MCtooltip
+    // MW-2014-06-24: [[ TransientStack ]] Transient stacks are a generalization of the tooltip
     //   allowing controls to create popup windows temporarily by deriving from MCStack and then
     //   adding to MCdispatch for the time they are in use.
     bool is_transient_stack(MCStack *stack);
     void add_transient_stack(MCStack *stack);
     void remove_transient_stack(MCStack *stack);
     
-#ifdef _WINDOWS_DESKTOP
-	void freeprinterfonts();
-#endif
 	
 	MCStack *findstackname(MCNameRef);
 	MCStack *findstackid(uint4 fid);
@@ -233,7 +232,7 @@ public:
 	void closemenus();
 	MCObject *getmenu()
 	{
-		return menu;
+		return menu.IsValid() ? menu.Get() : nil;
 	}
 	void appendpanel(MCStack *sptr);
 	void removepanel(MCStack *sptr);
@@ -329,4 +328,20 @@ private:
     // MW-2014-09-30: [[ ScriptOnlyStack ]] Save a stack if it is marked as script-only.
     IO_stat dosavescriptonlystack(MCStack *sptr, const MCStringRef);
 };
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The object that is above all stacks: it has the main stacks that are in memory, and
+// passes on what the system tells their windows. All of the engine reads MCdispatcher.
+// Only the functions here say which one it is.
+extern MCDispatch *const& MCdispatcher;
+
+void MCDispatcherInitialize(void);
+void MCDispatcherOpen(void);
+
+// (The objects that were deleted go in between: the menus of buttons take themselves out
+// of its lists)
+void MCDispatcherClose(void);
+void MCDispatcherDelete(void);
+
 #endif

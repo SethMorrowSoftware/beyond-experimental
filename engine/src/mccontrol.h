@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 //
 // Base class for all control objects
 //
@@ -94,6 +98,15 @@ protected:
     
     bool m_layer_has_clip_rect : 1;
 
+#ifdef _MAC_DESKTOP
+	// Whether a tick is on its way
+	bool m_tick_posted : 1;
+	// The ticks of default buttons and progress bars: the first, when the control is drawn, and
+	// what its timer does at each of them. "again" is whether the control still ticks
+	void posttick(MCNameRef p_message, uint4 p_delay);
+	void tick(MCNameRef p_message, uint4 p_delay, bool p_again);
+#endif
+
 	static int2 defaultmargin;
 	static int2 xoffset;
 	static int2 yoffset;
@@ -128,6 +141,8 @@ public:
 	virtual void paste(void);
 
 	virtual void undo(Ustruct *us);
+	// Where it is on its card: its layer, and the id of the group that it is in, or 0
+	void getplace(uint2& r_layer, uint4& r_group);
 
 	// MW-2011-09-06: [[ Redraw ]] Added 'sprite' option - if true, ink and opacity are not set.
 	virtual void draw(MCDC *dc, const MCRectangle &dirty, bool p_isolated, bool p_sprite) = 0;
@@ -171,6 +186,10 @@ public:
     /* The drawselection method should render any selection / edit related
      * decorations the control currently has. */
 	virtual void drawselection(MCDC *dc, const MCRectangle& p_dirty);
+
+	// OXT-Beyond: The card draws again what drawselection draws, where it is now. To be called
+	// before and after a change of where that is, and when it goes away or comes.
+	virtual void dirtyhandles(void);
     
 	void drawarrow(MCDC *dc, int2 x, int2 y, uint2 size,
 	               Arrow_direction dir, Boolean border, Boolean hilite);
@@ -178,6 +197,7 @@ public:
 	uint2 sizehandles(int2 px, int2 py);
 	void start(Boolean canclone);
 	void end(bool p_send_mouse_up, bool p_release);
+	virtual void letgo(bool p_send_mouse_up, bool p_release);
 	void create(int2 x, int2 y);
 	Boolean moveable();
 	void newmessage();
@@ -190,6 +210,7 @@ public:
 	Boolean sbup(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb);
 	Boolean sbdoubledown(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb);
 	Boolean sbdoubleup(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb);
+	void discardscrollbar(MCScrollbar *&x_scrollbar);
 	Exec_stat setsbprop(Properties which, bool p_enable, int4 tx, int4 ty,
 	                    uint2 &sbw, MCScrollbar *&hsb, MCScrollbar *&vsb,
 	                    Boolean &dirty);
@@ -242,6 +263,14 @@ public:
 	// MW-2011-09-07: [[ Layers ]] Used internally to apply an update to a scrolling layer. If
 	//   'update_card' is true then the dirty rect of the stack will be updated too.
 	void layer_dirtycontentrect(const MCRectangle& content_rect, bool update_card);
+	// OXT-Beyond: Used internally to apply an update of the whole layer.
+	void layer_dirtyall(bool update_card);
+	// OXT-Beyond: Used internally to throw away what is cached of the layer (for a container:
+	//   of the layers in it).
+	void layer_forget(void);
+	// OXT-Beyond: Used internally to find out whether what is cached of the control is kept
+	//   while it is hidden, and shown again with it: that of a sprite is.
+	bool layer_iskept(void);
 
 	// MW-2011-08-24: [[ TileCache ]] Returns the current layer id.
 	uint32_t layer_getid(void) { return m_layer_id; }
@@ -256,6 +285,9 @@ public:
 	MCLayerModeHint layer_geteffectivemode(void) { return layer_computeattrs(false); }
 	// MW-2011-09-07: [[ Layers ]] Returns the content rect of the layer (if scrolling).
 	MCRectangle layer_getcontentrect(void);
+	// OXT-Beyond: Returns the rect whose top-left what is rendered of a sprite is relative to,
+	//   wherever it is on the card.
+	MCRectangle layer_getoriginrect(void);
 
 	// MW-2011-09-21: [[ Layers ]] Returns whether the layer is a sprite or not.
 	bool layer_issprite(void) { return m_layer_is_sprite; }
@@ -274,8 +306,11 @@ public:
     
 	// MW-2011-09-21: [[ Layers ]] Make sure the layerMode attr's are accurate.
 	MCLayerModeHint layer_computeattrs(bool commit);
-	// MW-2011-09-21: [[ Layers ]] Reset the attributes to defaults.
-	void layer_resetattrs(void);
+	// MW-2011-09-21: [[ Layers ]] Reset the attributes to defaults. (OXT-Beyond: also those of
+	//   the controls in a group.)
+	virtual void layer_resetattrs(void);
+	// OXT-Beyond: Take note of a change of something the layerMode attr's depend on.
+	void layer_attrschanged(void) { m_layer_attr_changed = true; }
 
 	static MCControl *getfocused()
 	{
@@ -406,6 +441,30 @@ inline MCControl* MCObjectCast<MCControl>(MCObject* p_object)
     MCAssert(t_type >= CT_FIRST_CONTROL && t_type <= CT_LAST_CONTROL);
     return static_cast<MCControl*> (p_object);
 }
+
+// A control that stays in memory until the function of it that is called is done, as in
+// MCKeptControl(t_control) -> mup(which, false). A handler of what the function sends may
+// delete the control; the function then goes on with one that isdeleted().
+class MCKeptControl
+{
+public:
+	explicit MCKeptControl(MCControl *p_control)
+		: m_keeper(p_control), m_control(p_control)
+	{
+	}
+
+	MCControl *operator -> (void) const
+	{
+		return m_control;
+	}
+
+private:
+	MCKeptControl(const MCKeptControl&);
+	MCKeptControl& operator=(const MCKeptControl&);
+
+	MCObjectKeeper m_keeper;
+	MCControl *m_control;
+};
 
 
 #endif

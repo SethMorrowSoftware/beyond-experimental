@@ -27,13 +27,16 @@
 #include "mcio.h"
 
 #include "globals.h"
+#include "messagepath.h"
+#include "currentstacks.h"
+#include "scriptresult.h"
+#include "scriptcontexts.h"
 #include "scriptpt.h"
 #include "mode.h"
 #include "handler.h"
 #include "osspec.h"
 #include "uidc.h"
 #include "license.h"
-#include "debug.h"
 #include "param.h"
 #include "property.h"
 #include "hndlrlst.h"
@@ -49,6 +52,7 @@
 #include "chunk.h"
 #include "securemode.h"
 #include "dispatch.h"
+#include "callstack.h"
 
 #include "uuid.h"
 
@@ -107,11 +111,11 @@ bool MCEngineAddExtensionFromModule(MCScriptModuleRef p_module)
         MCAutoErrorRef t_error;
         if (MCErrorCatch(&t_error))
         {
-            MCresult -> setvalueref(MCErrorGetMessage(*t_error));
+            MCScriptResultSetValue(MCErrorGetMessage(*t_error));
         }
         else
         {
-            MCresult -> sets("module is not usable");
+            MCScriptResultSet("module is not usable");
         }
         return false;
     }
@@ -122,7 +126,7 @@ bool MCEngineAddExtensionFromModule(MCScriptModuleRef p_module)
     {
         if (!MCScriptCreateInstanceOfModule(p_module, t_instance))
         {
-            MCresult -> sets("could not instantiate module");
+            MCScriptResultSet("could not instantiate module");
             return false;
         }
     }
@@ -449,8 +453,26 @@ Exec_stat MCEngineHandleLibraryMessage(MCNameRef p_message, MCParameter *p_param
     MCLoadedExtension *t_ext;
     t_ext = *(MCLoadedExtension **)MCForeignValueGetContentsPtr(t_ptr);
     
+    // OXT-Beyond: what the handler calls may unload its extension. (The instance holds
+    // the module, and that holds the signature)
+    MCAutoScriptInstanceRef t_instance(t_ext -> instance);
+    MCScriptModuleRef t_module = MCScriptGetModuleOfInstance(*t_instance);
+    
+    MCObject *t_target = nil;
+    if (MCMessagePathGetTarget())
+        t_target = MCMessagePathGetTarget();
+    else if (MCDefaultStackGet() != nil)
+        t_target = MCDefaultStackGet();
+    MCMessageCaller t_caller(t_target);
+    
+    // OXT-Beyond: what goes wrong here is for whoever has sent the message. The
+    // caller may be a script that only waits, and an error that "try" had caught
+    // ended that one
+    MCExecContext& ctxt = t_caller.GetContext();
+    MCExecStatOfOthers t_stat_of_others(ctxt);
+    
     MCTypeInfoRef t_signature;
-    MCScriptQueryHandlerSignatureOfModule(t_ext -> module, p_message, t_signature);
+    MCScriptQueryHandlerSignatureOfModule(t_module, p_message, t_signature);
     
     uindex_t t_arg_count;
     t_arg_count = MCHandlerTypeInfoGetParameterCount(t_signature);
@@ -467,7 +489,7 @@ Exec_stat MCEngineHandleLibraryMessage(MCNameRef p_message, MCParameter *p_param
         // Too few parameters error.
         if (t_param == nil)
         {
-			MCECptr -> LegacyThrow(EE_INVOKE_TOOFEWARGS);
+			ctxt . LegacyThrow(EE_INVOKE_TOOFEWARGS);
             t_success = false;
             break;
         }
@@ -475,7 +497,7 @@ Exec_stat MCEngineHandleLibraryMessage(MCNameRef p_message, MCParameter *p_param
         if (MCHandlerTypeInfoGetParameterMode(t_signature, i) != kMCHandlerTypeFieldModeOut)
         {
             MCValueRef t_value;
-            if (!t_param -> eval_argument(*MCECptr, t_value))
+            if (!t_param -> eval_argument(ctxt, t_value))
             {
                 t_success = false;
                 break;
@@ -484,9 +506,9 @@ Exec_stat MCEngineHandleLibraryMessage(MCNameRef p_message, MCParameter *p_param
             MCTypeInfoRef t_arg_type;
             t_arg_type = MCHandlerTypeInfoGetParameterType(t_signature, i);
             
-            if (!MCExtensionConvertFromScriptType(*MCECptr, t_arg_type, t_value))
+            if (!MCExtensionConvertFromScriptType(ctxt, t_arg_type, t_value))
             {
-                MCECptr->LegacyThrow(EE_INVOKE_TYPEERROR);
+                ctxt . LegacyThrow(EE_INVOKE_TYPEERROR);
                 MCValueRelease(t_value);
                 t_success = false;
                 break;
@@ -512,14 +534,14 @@ Exec_stat MCEngineHandleLibraryMessage(MCNameRef p_message, MCParameter *p_param
 	if (t_success &&
         t_param != nil)
 	{
-		MCECptr -> LegacyThrow(EE_INVOKE_TOOMANYARGS);
+		ctxt . LegacyThrow(EE_INVOKE_TOOMANYARGS);
 		t_success = false;
 	}
 	
     MCValueRef t_result;
     t_result = nil;
     if (t_success &&
-        MCScriptCallHandlerInInstance(t_ext -> instance, p_message, t_arguments . Ptr(), t_arguments . Size(), t_result))
+        MCScriptCallHandlerInInstance(*t_instance, p_message, t_arguments . Ptr(), t_arguments . Size(), t_result))
     {
         t_param = p_parameters;
         for(uindex_t i = 0; i < t_arg_count && t_success; i++)
@@ -530,27 +552,27 @@ Exec_stat MCEngineHandleLibraryMessage(MCNameRef p_message, MCParameter *p_param
             if (t_mode != kMCHandlerTypeFieldModeIn)
             {
                 MCContainer t_container;
-                if (t_param -> evalcontainer(*MCECptr, t_container))
+                if (t_param -> evalcontainer(ctxt, t_container))
                 {
-                    if (!MCExtensionConvertToScriptType(*MCECptr, t_arguments[i]) ||
-                        !t_container.set(*MCECptr, t_arguments[i]))
+                    if (!MCExtensionConvertToScriptType(ctxt, t_arguments[i]) ||
+                        !t_container.set(ctxt, t_arguments[i]))
                         t_success = false;
                 }
                 else
-                    t_param -> set_argument(*MCECptr, t_arguments[i]);
+                    t_param -> set_argument(ctxt, t_arguments[i]);
             }
             
             t_param = t_param -> getnext();
         }
         
         if (t_success &&
-            !MCExtensionConvertToScriptType(*MCECptr, t_result))
+            !MCExtensionConvertToScriptType(ctxt, t_result))
         {
             t_success = false;
         }
         
         if (t_success)
-            MCresult -> setvalueref(t_result);
+            MCScriptResultSetValue(t_result);
         
         if (t_result != nil)
             MCValueRelease(t_result);
@@ -570,14 +592,14 @@ Exec_stat MCEngineHandleLibraryMessage(MCNameRef p_message, MCParameter *p_param
 	// be pending as well (a parameter that couldn't be converted throws one
 	// before the type error): drop it, or the next LCB call would find it
 	// and fail with it.
-	if (MCECptr -> HasError())
+	if (ctxt . HasError())
 	{
 		MCAutoErrorRef t_pending_error;
 		MCErrorCatch(&t_pending_error);
 		return ES_ERROR;
 	}
 	
-    return MCExtensionCatchError(*MCECptr);
+    return MCExtensionCatchError(ctxt);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -654,6 +676,11 @@ static bool MCExtensionThrowTypeConversionError(MCTypeInfoRef p_type, MCValueRef
 //
 bool MCExtensionConvertToScriptType(MCExecContext& ctxt, MCValueRef& x_value)
 {
+    // OXT-Beyond: no room for as many arrays and lists as there are in each other
+    char t_here;
+    if (MCCallStackIsNearlyFull(&t_here))
+        return MCErrorThrowOutOfMemory();
+    
     switch(MCValueGetTypeCode(x_value))
     {
         // These map across with no conversion.
@@ -932,6 +959,11 @@ bool MCExtensionConvertFromScriptType(MCExecContext& ctxt, MCTypeInfoRef p_as_ty
 // array did before; so does one whose keys an edit took out of 1 to N.
 static bool __script_ensure_names_are_strings(MCValueRef p_input, MCValueRef& r_output, bool p_lists, bool p_keep_array)
 {
+    // OXT-Beyond: no room for as many arrays as there are in each other
+    char t_here;
+    if (MCCallStackIsNearlyFull(&t_here))
+        return MCErrorThrowOutOfMemory();
+    
     if (MCValueGetTypeCode(p_input) == kMCValueTypeCodeName)
     {
         r_output = MCValueRetain(MCNameGetString((MCNameRef)p_input));
@@ -1537,6 +1569,7 @@ MCExtensionInitialize(void)
 	MCextensionshandlermap = nil;
 
     MCScriptSetLoadLibraryCallback(MCEngineLoadLibrary);
+    MCScriptSetCallStackCallback(MCCallStackIsNearlyFull);
     
     return MCScriptForEachBuiltinModule([](void *p_context, MCScriptModuleRef p_module) {
         if (MCScriptIsModuleALibrary(p_module) ||

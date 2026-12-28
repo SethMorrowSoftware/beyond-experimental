@@ -2831,6 +2831,17 @@ command revSBOverrideBuiltInInclusion pPlatform, pInclusionType, pInclusion
    delete variable  sBuiltInInclusions[pPlatform][pInclusionType][pInclusion]
 end revSBOverrideBuiltInInclusion
 
+-- OXT-Beyond: whether a build may ask if a library that the platform has
+-- built in is wanted all the same. Only the IDE's own "Save as Standalone
+-- Application..." says so, for the time of its build: the window with the
+-- question was hidden until now, so a script that builds has never been
+-- stopped by it, and is not now
+local sMayAskAboutInclusions
+
+command revSBAskAboutInclusions pMayAsk
+   put pMayAsk is true into sMayAskAboutInclusions
+end revSBAskAboutInclusions
+
 command revSBRemoveInclusions pStack, pPlatform, pConfirm, @xSettings
    local tName, tKey
    repeat for each key tKey in sBuiltInInclusions[pPlatform]
@@ -2838,8 +2849,12 @@ command revSBRemoveInclusions pStack, pPlatform, pConfirm, @xSettings
          
          local tInclude
          put xSettings["overrideInclusions"][tName] into tInclude
-         if pConfirm and xSettings["overrideInclusions"][tName] is empty then
+         -- OXT-Beyond: asked only about a library that was chosen. Without
+         -- an answer it is left out, as it was when nobody saw the question
+         if pConfirm and xSettings["overrideInclusions"][tName] is empty and \
+               sMayAskAboutInclusions is true and lineOffset(tName, xSettings[tKey]) is not 0 then
             local tSilenceWarning
+            put empty into tSilenceWarning
             dispatch "revConfirmInclusion" to stack "revStandaloneSettings" with tName, tInclude, tSilenceWarning
             
             if tSilenceWarning then

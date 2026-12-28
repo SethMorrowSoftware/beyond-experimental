@@ -24,18 +24,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
-#include "mcio.h"
 
-#include "globals.h"
-#include "objectstream.h"
-#include "util.h"
 #include "variable.h"
 #include "mcio.h"
 
-#include "exec.h"
-#include "exec-interface.h"
+#include "exec-array.h"
 
-#include "stackfileformat.h"
 #include "patternmatcher.h"
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -424,6 +418,15 @@ void MCArraysExecSplitByColumn(MCExecContext& ctxt, MCStringRef p_string, MCArra
     uindex_t t_row_index;
     t_row_index = 0;
     
+    // OXT-Beyond: where the next column delimiter is, if there is one. It is looked for
+    // again when it has been passed. That was done for each cell, so where few rows have
+    // one, each row read all of the text up to the next.
+    bool t_column_known, t_column_exists;
+    t_column_known = false;
+    t_column_exists = false;
+    MCRange t_column_found;
+    t_column_found = MCRangeMake(0, 0);
+    
     while (t_success && t_offset < t_length)
     {
         // Find the end of this row
@@ -441,8 +444,15 @@ void MCArraysExecSplitByColumn(MCExecContext& ctxt, MCStringRef p_string, MCArra
         while (t_success && t_cell_offset <= t_row_found . offset)
         {
             // Find the end of this cell
+            if (!t_column_known || (t_column_exists && t_column_found . offset < t_cell_offset))
+            {
+                t_column_exists = MCStringFind(p_string, MCRangeMake(t_cell_offset, UINDEX_MAX), t_column_delim, ctxt . GetStringComparisonType(), &t_column_found);
+                t_column_known = true;
+            }
+            
             MCRange t_cell_found;
-            if (!MCStringFind(p_string, MCRangeMake(t_cell_offset, UINDEX_MAX), t_column_delim, ctxt . GetStringComparisonType(), &t_cell_found) || t_cell_found . offset > t_row_found . offset)
+            t_cell_found = t_column_found;
+            if (!t_column_exists || t_cell_found . offset > t_row_found . offset)
             {
                 t_cell_found . offset = t_row_found . offset;
                 // AL-2014-08-04: [[ Bug 13090 ]] Make sure cell offset is incremented eventually when the delimiter is not found
@@ -596,6 +606,9 @@ static void MCArraysDoUnion(MCExecContext& ctxt, MCValueRef p_dst, MCValueRef p_
         
     }
     
+    if (MCExecIsTooDeep(ctxt))
+        return;
+    
     MCArrayRef t_src_array;
     t_src_array = (MCArrayRef)p_src;
     
@@ -705,6 +718,9 @@ static void MCArraysDoIntersect(MCExecContext& ctxt, MCValueRef p_dst, MCValueRe
         return;
     }
     
+    if (MCExecIsTooDeep(ctxt))
+        return;
+    
     MCArrayRef t_dst_array;
     t_dst_array = (MCArrayRef)p_dst;
     
@@ -780,177 +796,6 @@ void MCArraysExecDifference(MCExecContext& ctxt, MCValueRef p_dst, MCValueRef p_
     MCArraysDoIntersect(ctxt, p_dst, p_src, kMCArrayDoIntersectOpDifference, r_result);
 }
 
-
-////////////////////////////////////////////////////////////////////////////////
-
-void MCArraysEvalArrayEncode(MCExecContext& ctxt, MCArrayRef p_array, MCStringRef p_version, MCDataRef& r_encoding)
-{
-	bool t_success;
-	t_success = true;
-
-	IO_handle t_stream_handle;
-	t_stream_handle = nil;
-	if (t_success)
-	{
-		t_stream_handle = MCS_fakeopenwrite();
-		if (t_stream_handle == nil)
-			t_success = false;
-	}
-
-    // AL-2014-05-15: [[ Bug 12203 ]] Add version parameter to arrayEncode, to allow
-    //  version 7.0 variant to preserve unicode. 
-    // OXT-Beyond: the Parse sets no version when it throws
-    MCInterfaceStackFileVersion t_version;
-    t_version . version = kMCStackFileFormatCurrentVersion;
-    if (p_version != nil)
-        MCInterfaceStackFileVersionParse(ctxt, p_version, t_version);
-    
-    // AL-2014-05-22: [[ Bug 12547 ]] Make arrayEncode encode in 7.0 format by default.
-    bool t_legacy;
-    t_legacy = p_version != nil && t_version . version < kMCStackFileFormatVersion_7_0;
-    
-    if (t_legacy)
-    {
-        MCObjectOutputStream *t_stream;
-        t_stream = nil;
-        if (t_success)
-        {
-            t_stream = new (nothrow) MCObjectOutputStream(t_stream_handle);
-            if (t_stream == nil)
-                t_success = false;
-        }
-        
-        if (t_success)
-        {
-            if (t_stream -> WriteU8(kMCEncodedValueTypeLegacyArray) != IO_NORMAL)
-                t_success = false;
-        }
-        
-        if (t_success)
-            if (MCArraySaveToStreamLegacy(p_array, false, *t_stream) != IO_NORMAL)
-                t_success = false;
-        
-        if (t_success)
-            t_stream -> Flush(true);
-        
-        delete t_stream;
-    }
-    else
-    {
-        if (t_success)
-            if (IO_write_uint1(kMCEncodedValueTypeArray, t_stream_handle) != IO_NORMAL)
-                t_success = false;
-        
-        if (t_success)
-            if (IO_write_valueref_new(p_array, t_stream_handle) != IO_NORMAL)
-                t_success = false;
-    }
-	
-	//////////
-
-	void *t_buffer;
-	size_t t_length;
-	t_buffer = nil;
-	t_length = 0;
-	if (MCS_closetakingbuffer(t_stream_handle, t_buffer, t_length) != IO_NORMAL)
-		t_success = false;
-
-	if (t_success)
-		t_success = MCDataCreateWithBytes((const byte_t *)t_buffer, t_length, r_encoding);
-
-	free(t_buffer);
-
-	if (t_success)
-		return;
-
-	ctxt . Throw();
-}
-
-void MCArraysEvalArrayDecode(MCExecContext& ctxt, MCDataRef p_encoding, MCArrayRef& r_array)
-{
-	bool t_success;
-	t_success = true;
-
-	IO_handle t_stream_handle;
-	t_stream_handle = nil;
-    if (t_success)
-    {
-        t_stream_handle = MCS_fakeopen(MCDataGetBytePtr(p_encoding), MCDataGetLength(p_encoding));
-		if (t_stream_handle == nil)
-			t_success = false;
-	}
-
-    uint8_t t_type;
-	if (t_success)
-		if (IO_read_uint1(&t_type, t_stream_handle) != IO_NORMAL)
-			t_success = false;
-        
-    // AL-2014-05-01: [[ Bug 11989 ]] If the type is 'empty' then just return the empty array.
-	if (t_success && t_type == kMCEncodedValueTypeEmpty)
-    {
-        r_array = MCValueRetain(kMCEmptyArray);
-        return;
-    }
-    
-    // AL-2014-05-15: [[ Bug 12203 ]] Check initial byte for version 7.0 encoded array.
-    bool t_legacy;
-    t_legacy = t_type < kMCEncodedValueTypeArray;
-
-    MCArrayRef t_array = nil;
-	if (t_legacy)
-    {
-        if (t_success)
-            t_success = MCArrayCreateMutable(t_array);
-        
-        if (t_success)
-            if (MCS_putback(t_type, t_stream_handle) != IO_NORMAL)
-                t_success = false;
-        
-        MCObjectInputStream *t_stream;
-        t_stream = nil;
-        if (t_success)
-        {
-            t_stream = new (nothrow) MCObjectInputStream(t_stream_handle, MCDataGetLength(p_encoding), false);
-            if (t_stream == nil)
-                t_success = false;
-        }
-        
-        if (t_success)
-            if (t_stream -> ReadU8(t_type) != IO_NORMAL)
-                t_success = false;
-        
-        if (t_success)
-            if (MCArrayLoadFromStreamLegacy(t_array, *t_stream) != IO_NORMAL)
-                t_success = false;
-        
-        if (t_success)
-        {
-            if (!MCArrayCopyAndRelease(t_array, t_array))
-            {
-                MCValueRelease(t_array);
-                t_success = false;
-            }
-        }
-        
-        delete t_stream;
-    }
-    else
-    {
-        if (t_success)
-            if (IO_read_valueref_new((MCValueRef &)t_array, t_stream_handle) != IO_NORMAL)
-                t_success = false;
-    }
-    
-	MCS_close(t_stream_handle);
-
-	if (t_success)
-	{
-		r_array = t_array;
-		return;
-	}
-
-	ctxt . Throw();
-}
 
 ////////////////////////////////////////////////////////////////////////////////
 

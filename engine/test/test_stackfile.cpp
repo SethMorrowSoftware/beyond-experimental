@@ -31,7 +31,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include <string>
 
 // The readers of stack files (mcio.cpp, objectstream.cpp,
-// objectpropsets.cpp), given damaged ones: those that a mutation fuzzer
+// stackfile-object.cpp), given damaged ones: those that a mutation fuzzer
 // made of small stacks crashed the engine (tests/lcs-input-files/
 // damaged-stacks, whose test, tests/lcs/core/files/damaged-stacks, opens
 // them). Here the readers are given the damage itself, from memory. Each
@@ -49,29 +49,19 @@ enum
 };
 
 // libFoundation started and stopped around each test, as the number tests
-// do: strings, names and arrays need it. The readers turn the file's
-// big-endian numbers round when the engine has said that it runs on a
-// little-endian processor, as it does when it starts (dskmain.cpp)
-extern Boolean MCswapbytes;
-
+// do: strings, names and arrays need it.
 class stackfile : public ::testing::Test
 {
 protected:
 	void SetUp() override
 	{
 		ASSERT_TRUE(MCInitialize());
-		m_swapbytes = MCswapbytes;
-		MCswapbytes = MCSwapInt32HostToNetwork(1) != 1;
 	}
 
 	void TearDown() override
 	{
-		MCswapbytes = m_swapbytes;
 		MCFinalize();
 	}
-
-private:
-	Boolean m_swapbytes;
 };
 
 // The bytes of a stack file, as the engine writes them: big-endian
@@ -457,6 +447,15 @@ TEST_F(stackfile, object_stream)
 // 7.0, and the array custom properties of a stack saved in such a format),
 // whose size MCArrayMeasureForStreamLegacy says beforehand.
 
+// What the array of the format before 7.0 says that it takes, or 0
+static size_t legacy_array_size(MCArrayRef p_array, bool p_nested_only)
+{
+	uint32_t t_size;
+	if (!MCArrayMeasureForStreamLegacy(p_array, p_nested_only, t_size))
+		return 0;
+	return t_size;
+}
+
 // The bytes MCArraySaveToStreamLegacy writes for an array
 static std::string legacy_array_bytes(MCArrayRef p_array, bool p_nested_only)
 {
@@ -581,10 +580,10 @@ TEST_F(stackfile, legacy_array_size_is_what_is_written)
 
 		std::string t_bytes = legacy_array_bytes(*t_outer, false);
 		ASSERT_FALSE(t_bytes.empty());
-		EXPECT_EQ(MCArrayMeasureForStreamLegacy(*t_outer, false), t_bytes.size()) << "value " << i;
+		EXPECT_EQ(legacy_array_size(*t_outer, false), t_bytes.size()) << "value " << i;
 		t_bytes = legacy_array_bytes(*t_outer, true);
 		ASSERT_FALSE(t_bytes.empty());
-		EXPECT_EQ(MCArrayMeasureForStreamLegacy(*t_outer, true), t_bytes.size()) << "nested value " << i;
+		EXPECT_EQ(legacy_array_size(*t_outer, true), t_bytes.size()) << "nested value " << i;
 
 		ASSERT_TRUE(MCArrayStoreValue(*t_all, false, t_keys[i % 6], t_values[i]));
 	}
@@ -599,9 +598,9 @@ TEST_F(stackfile, legacy_array_size_is_what_is_written)
 	ASSERT_TRUE(MCArrayStoreValue(*t_deeper, false, *t_e, *t_all));
 	std::string t_bytes = legacy_array_bytes(*t_deeper, false);
 	ASSERT_FALSE(t_bytes.empty());
-	EXPECT_EQ(MCArrayMeasureForStreamLegacy(*t_deeper, false), t_bytes.size());
+	EXPECT_EQ(legacy_array_size(*t_deeper, false), t_bytes.size());
 	t_bytes = legacy_array_bytes(*t_deeper, true);
-	EXPECT_EQ(MCArrayMeasureForStreamLegacy(*t_deeper, true), t_bytes.size());
+	EXPECT_EQ(legacy_array_size(*t_deeper, true), t_bytes.size());
 
 	// What is written for each is as before: the native characters
 	MCAutoArrayRef t_text;

@@ -1,4 +1,8 @@
 ﻿script "CoreStringFilter"
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 /*
 Copyright (C) 2015 LiveCode Ltd.
 
@@ -217,6 +221,54 @@ on TestBug16584
 	__testBug16584 false, "뤻뤼뤼뤾룜"	
 end TestBug16584
 
+-- With the caseSensitive, a "*" never found an accented letter after it, nor
+-- another character that is not an ASCII one, LiveCode 9.6.3 the same
+on TestFilterWildcardAccentedLetter
+	local tCase, tLetter, tCapital, tLines, tHow
+	put numToCodepoint(0xE9) into tLetter
+	put numToCodepoint(0xC9) into tCapital
+	put "caf" & tLetter & return & "cafe" & return & tLetter & "t" & tLetter & return & "x" into tLines
+	repeat for each item tHow in "native,with a special character,that had one"
+		repeat for each item tCase in "true,false"
+			set the caseSensitive to tCase
+			
+			TestAssertIs "in the middle" && tCase && tHow, _Filtered(tLines, "*" & tLetter & "*", tHow, tCase), "caf" & tLetter & return & tLetter & "t" & tLetter
+			TestAssertIs "at the end" && tCase && tHow, _Filtered(tLines, "*" & tLetter, tHow, tCase), "caf" & tLetter & return & tLetter & "t" & tLetter
+			TestAssertIs "at the start" && tCase && tHow, _Filtered(tLines, tLetter & "*", tHow, tCase), tLetter & "t" & tLetter
+			TestAssertIs "after other characters" && tCase && tHow, _Filtered(tLines, "c*" & tLetter, tHow, tCase), "caf" & tLetter
+			if tCase then
+				TestAssertIs "not the capital" && tHow, _Filtered(tLines, "*" & tCapital & "*", tHow, tCase), empty
+			else if tHow is not "native" or the platform is not among the items of "android,iphone" then
+				-- (on a phone a plain text has the capitals A to Z only, see TestBug15443)
+				TestAssertIs "the capital too" && tHow, _Filtered(tLines, "*" & tCapital & "*", tHow, tCase), "caf" & tLetter & return & tLetter & "t" & tLetter
+			end if
+			
+			TestAssertIs "without" && tCase && tHow, _Filtered(tLines, "*" & tLetter & "*", tHow, tCase, true), "cafe" & return & "x"
+		end repeat
+	end repeat
+end TestFilterWildcardAccentedLetter
+
+private function _Filtered pLines, pPattern, pHow, pCase, pWithout
+	set the caseSensitive to pCase
+	if pHow is not "native" then
+		put return & numToCodepoint(0x3B1) after pLines
+	end if
+	if pHow is "that had one" then
+		delete the last char of pLines
+		delete the last char of pLines
+	end if
+	if pWithout is true then
+		filter lines of pLines without pPattern
+	else
+		filter lines of pLines with pPattern
+	end if
+	-- (the line with the special character itself)
+	if the last line of pLines is numToCodepoint(0x3B1) then
+		put line 1 to -2 of pLines into pLines
+	end if
+	return pLines
+end _Filtered
+
 on TestBug15443
 	local tTest
 	put "NÖJE" into tTest
@@ -231,3 +283,28 @@ on TestFilterExpression
 	filter items of tSource where each begins with "f" into tTest
 	TestAssert "filter items of string", tTest is "foo"
 end TestFilterExpression
+
+-- Each "*" more in a pattern took as many times longer as the line has characters: a
+-- second with six of them and a line of 60 characters, and a week with ten
+on TestFilterWithManyStars
+   local tLines, tText, tPattern, tSpecial, tKind
+   repeat 200 times
+      put "a" after tLines
+   end repeat
+   put tLines & return & tLines & "c" & return & "b" into tLines
+   repeat 12 times
+      put "*a" after tPattern
+   end repeat
+   repeat for each item tKind in "plain,special"
+      if tKind is "special" then put numToCodepoint(0x20AC) into tSpecial
+      put tLines & tSpecial into tText
+      filter lines of tText with tPattern & "*c"
+      TestAssertIs "with," && tKind, tText, line 2 of tLines
+      put tLines & tSpecial into tText
+      filter lines of tText without tPattern & "*c"
+      TestAssertIs "without," && tKind, tText, line 1 of tLines & return & "b" & tSpecial
+      put tLines & tSpecial into tText
+      filter lines of tText with "*[a-b]*?*[!c]*?*[a]*?*[ab]*?*[!b]*?*c"
+      TestAssertIs "with brackets," && tKind, tText, line 2 of tLines
+   end repeat
+end TestFilterWithManyStars

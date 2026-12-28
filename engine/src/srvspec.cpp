@@ -35,12 +35,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "socket.h"
 
 #include "globals.h"
+#include "scriptresult.h"
 #include "text.h"
 #include "textlayout.h"
 
 #include "system.h"
 #include "srvdebug.h"
-#include "srvmain.h"
+#include "srvoutput.h"
 #include "urlresult.h"
 
 #include "mcssl.h"
@@ -52,9 +53,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Boolean tripleclick = False;
-
-uint32_t g_current_background_colour = 0;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -223,7 +221,7 @@ static void url_execute(MCStringRef p_url, MCUrlExecuteCallback p_callback, void
 		curl_easy_setopt(t_url_handle, CURLOPT_ERRORBUFFER, t_error_buffer);
 
 		MCUrlResultClear();
-		MCresult -> clear();
+		MCScriptResultClear();
 		if (curl_easy_perform(t_url_handle) == CURLE_OK)
 		{
 			if (t_is_http)
@@ -235,7 +233,7 @@ static void url_execute(MCStringRef p_url, MCUrlExecuteCallback p_callback, void
 					{
 						static char t_error_str[64];
 						sprintf(t_error_str, "error %ld", t_code);
-						MCresult -> copysvalue(t_error_str);
+						MCScriptResultSet(t_error_str);
 					}
 				}
 				else
@@ -246,7 +244,7 @@ static void url_execute(MCStringRef p_url, MCUrlExecuteCallback p_callback, void
 		{
 			static char t_error_str[CURL_ERROR_SIZE + 64];
 			sprintf(t_error_str, "error %s", t_error_buffer);
-			MCresult -> copysvalue(t_error_str);
+			MCScriptResultSet(t_error_str);
 		}
 	}
 	
@@ -283,7 +281,7 @@ void MCS_geturl(MCObject *p_target, MCStringRef p_url)
 	if (!MCStringIsEmpty(*t_error))
 	{
 		MCUrlResultClear();
-        MCresult -> setvalueref(*t_error);
+        MCScriptResultSetValue(*t_error);
 	}
 }
 
@@ -334,7 +332,7 @@ void MCS_posttourl(MCObject *p_target, MCDataRef p_data, MCStringRef p_url)
 	if (!MCStringIsEmpty(*t_error))
 	{
 		MCUrlResultClear();
-        MCresult -> setvalueref(*t_error);
+        MCScriptResultSetValue(*t_error);
 	}
 }
 
@@ -386,7 +384,7 @@ void MCS_putintourl(MCObject *p_target, MCDataRef p_data, MCStringRef p_url)
 	if (!MCStringIsEmpty(*t_error))
 	{
 		MCUrlResultClear();
-        MCresult -> setvalueref(*t_error);
+        MCScriptResultSetValue(*t_error);
 	}
 }
 
@@ -421,7 +419,7 @@ static const char *url_execute_ftp_delete(void *p_state, CURL *p_curl)
 		{
 			sprintf(t_cmd_string, "%s %s", (t_is_folder ? "RMD" : "DELE"), t_file); 
 			t_command = curl_slist_append(t_command, t_cmd_string);
-			delete t_cmd_string;
+			delete[] t_cmd_string;
 		}
 	}
 	
@@ -449,7 +447,7 @@ void MCS_deleteurl(MCObject *p_target, MCStringRef p_url)
 	if (!MCStringIsEmpty(*t_error))
 	{
 		MCUrlResultClear();
-        MCresult -> setvalueref(*t_error);
+        MCScriptResultSetValue(*t_error);
 	}
 }
 
@@ -462,15 +460,6 @@ void MCS_loadurl(MCObject *p_object, MCStringRef p_url, MCNameRef p_message)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-extern void MCServerPutOutput(MCStringRef data);
-extern void MCServerPutUnicodeOutput(MCDataRef data);
-extern void MCServerPutBinaryOutput(MCDataRef data);
-extern void MCServerPutHeader(MCStringRef data, bool add);
-extern void MCServerPutContent(MCStringRef data);
-extern void MCServerPutUnicodeContent(MCDataRef data);
-extern void MCServerPutMarkup(MCStringRef data);
-extern void MCServerPutUnicodeMarkup(MCDataRef data);
 
 bool MCS_put(MCExecContext &ctxt, MCSPutKind p_kind, MCStringRef p_data_ref)
 {
@@ -524,39 +513,21 @@ bool MCS_put_binary(MCExecContext& ctxt, MCSPutKind p_kind, MCDataRef p_data)
 }
 ////////////////////////////////////////////////////////////////////////////////
 
+// The errorMode: where the errors of a page go.
+static MCSErrorMode s_error_mode = kMCSErrorModeStderr;
+
 void MCS_set_errormode(MCSErrorMode p_mode)
 {
-	MCservererrormode = p_mode;
+	s_error_mode = p_mode;
 }
 
 MCSErrorMode MCS_get_errormode(void)
 {
-	return MCservererrormode;
+	return s_error_mode;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCS_set_outputtextencoding(MCSOutputTextEncoding encoding)
-{
-	MCserveroutputtextencoding = encoding;
-}
-
-MCSOutputTextEncoding MCS_get_outputtextencoding(void)
-{
-	return MCserveroutputtextencoding;
-}
-
-void MCS_set_outputlineendings(MCSOutputLineEndings ending)
-{
-	MCserveroutputlineendings = ending;
-}
-
-MCSOutputLineEndings MCS_get_outputlineendings(void)
-{
-	return MCserveroutputlineendings;
-}
-
-////////////////////////////////////////////////////////////////////////////////
 
 bool MCSystemLaunchUrl(MCStringRef p_url)
 {

@@ -30,6 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "printer.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "engine-settings.h"
 #include "dispatch.h"
 #include "stack.h"
@@ -58,16 +59,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern int32_t g_android_keyboard_type;
-
-////////////////////////////////////////////////////////////////////////////////
-
 void MCQuit(void)
 {
 	// IM-2013-05-01: [[ BZ 10586 ]] send shutdown message when closing due
 	// to unhandled backKey message
-	if (MCdefaultstackptr)
-		MCdefaultstackptr->getcard()->message(MCM_shut_down);
+	if (MCDefaultStackGet() != nil)
+		MCDefaultStackGet()->getcard()->message(MCM_shut_down);
 	MCEngineQuitAndExitHandlers();
 	// IM-2013-05-01: [[ BZ 10586 ]] No longer call finishActivity from here,
 	// instead wait for main loop to terminate in mobile_main()
@@ -329,8 +326,9 @@ uint32_t NativeToUnicode(const char *p_string, uint32_t p_string_length, unichar
 {
 	uint32_t t_to_write = MCU_min(p_string_length, p_buffer_length);
 	if (p_buffer != nil)
+		// (A char has a sign on x86, and a byte of 128 or more has none)
 		for (uint32_t i = 0; i < t_to_write; i++)
-			p_buffer[i] = p_string[i];
+			p_buffer[i] = (uint8_t)p_string[i];
 	else
 		t_to_write = p_string_length;
 
@@ -349,7 +347,8 @@ uint32_t UnicodeToNative(const unichar_t *p_string, uint32_t p_string_length, ch
 				p_buffer[i] = (char) p_string[i];
 		}
 	else
-		t_to_write = p_buffer_length;
+		// (How much room it takes: this said none, and uniDecode with "ANSI" gave nothing)
+		t_to_write = p_string_length;
 
 	return t_to_write;
 }
@@ -523,37 +522,37 @@ public:
 
 void MCAndroidBackPressed()
 {
-    if (!MCdefaultstackptr.IsValid())
+    if (MCDefaultStackGet() == nil)
         return;
     
 	MCMessageEvent *t_event;
 	MCObjectHandle t_handle;
-	t_handle = MCdefaultstackptr->getcurcard()->GetHandle();
+	t_handle = MCDefaultStackGet()->getcurcard()->GetHandle();
 	t_event = MCMessageEvent::create<MCBackPressedEvent>(t_handle, "backKey");
 	MCEventQueuePostCustom(t_event);
 }
 
 void MCAndroidMenuKey()
 {
-    if (!MCdefaultstackptr.IsValid())
+    if (MCDefaultStackGet() == nil)
         return;
     
     MCMessageEvent *t_event;
     MCObjectHandle t_handle;
-    t_handle = MCdefaultstackptr->getcurcard()->GetHandle();
+    t_handle = MCDefaultStackGet()->getcurcard()->GetHandle();
     t_event = MCMessageEvent::create(t_handle, "menuKey");
     MCEventQueuePostCustom(t_event);
 }
 
 void MCAndroidSearchKey()
 {
-    if (!MCdefaultstackptr.IsValid())
+    if (MCDefaultStackGet() == nil)
         return;
     
     //MCLog("MCAndroidSearchKey()", nil);
     MCMessageEvent *t_event;
     MCObjectHandle t_handle;
-    t_handle = MCdefaultstackptr->getcurcard()->GetHandle();
+    t_handle = MCDefaultStackGet()->getcurcard()->GetHandle();
     t_event = MCMessageEvent::create(t_handle, "searchKey");
     MCEventQueuePostCustom(t_event);
 }
@@ -585,9 +584,7 @@ bool MCSystemSetKeyboardType(intenum_t p_type)
 {
     int32_t t_type = MCInterfaceAndroidKeyboardEnumFromMCExecEnum((MCInterfaceKeyboardType)p_type);
     
-    g_android_keyboard_type = t_type;
-    
-	MCAndroidEngineRemoteCall("setTextInputMode", "vi", nil, g_android_keyboard_type);
+	MCAndroidEngineRemoteCall("setTextInputMode", "vi", nil, t_type);
     
     return true;
 }

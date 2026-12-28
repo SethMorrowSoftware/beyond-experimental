@@ -81,8 +81,7 @@ Parse_stat MCClose::parse(MCScriptPoint &sp)
 	initpoint(sp);
 	if (sp.next(type) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_CLOSE_NOTYPE, sp);
+		sp.adderror(PE_CLOSE_NOTYPE);
 		return PS_ERROR;
 	}
 	if (sp.lookup(SP_OPEN, te) != PS_NORMAL)
@@ -98,8 +97,7 @@ Parse_stat MCClose::parse(MCScriptPoint &sp)
 			stack = new (nothrow) MCChunk(False);
 			if (stack->parse(sp, False) != PS_NORMAL)
 			{
-				MCperror->add
-				(PE_CLOSE_BADEXP, sp);
+				sp.adderror(PE_CLOSE_BADEXP);
 				return PS_ERROR;
 			}
 		}
@@ -111,8 +109,7 @@ Parse_stat MCClose::parse(MCScriptPoint &sp)
 		{
 			if (sp.parseexp(False, True, &fname) != PS_NORMAL)
 			{
-				MCperror->add
-				(PE_CLOSE_BADNAME, sp);
+				sp.adderror(PE_CLOSE_BADNAME);
 				return PS_ERROR;
 			}
 		}
@@ -189,13 +186,13 @@ Parse_stat MCEncryptionOp::parse(MCScriptPoint &sp)
 
 	if (sp.parseexp(False, True, &source) != PS_NORMAL)
 	{
-		MCperror->add(PE_ENCRYPTION_BADSOURCE, sp);
+		sp.adderror(PE_ENCRYPTION_BADSOURCE);
 		return PS_ERROR;
 	}
 
 	if (sp.skip_token(SP_ENCRYPTION, TT_UNDEFINED, ENCRT_USING) != PS_NORMAL)
 	{
-		MCperror->add(PE_ENCRYPTION_NOCIPHER, sp);
+		sp.adderror(PE_ENCRYPTION_NOCIPHER);
 		return PS_ERROR;
 	}
 
@@ -208,14 +205,14 @@ Parse_stat MCEncryptionOp::parse(MCScriptPoint &sp)
 		is_rsa = false;
 		if (sp.parseexp(False, True, &ciphername) != PS_NORMAL)
 		{
-			MCperror->add(PE_ENCRYPTION_BADCIPHER, sp);
+			sp.adderror(PE_ENCRYPTION_BADCIPHER);
 			return PS_ERROR;
 		}
 	}
 
 	if (sp.skip_token(SP_REPEAT, TT_UNDEFINED, RF_WITH) != PS_NORMAL)
 	{
-		MCperror->add(PE_ENCRYPTION_NOKEY, sp);
+		sp.adderror(PE_ENCRYPTION_NOKEY);
 		return PS_ERROR;
 	}
 
@@ -227,29 +224,29 @@ Parse_stat MCEncryptionOp::parse(MCScriptPoint &sp)
 			rsa_keytype = RSAKEY_PRIVKEY;
 		else
 		{
-			MCperror->add(PE_ENCRYPTION_BADPARAM, sp);
+			sp.adderror(PE_ENCRYPTION_BADPARAM);
 			return PS_ERROR;
 		}
 		if (sp.skip_token(SP_ENCRYPTION, TT_UNDEFINED, ENCRT_KEY) != PS_NORMAL)
 		{
-			MCperror->add(PE_ENCRYPTION_BADPARAM, sp);
+			sp.adderror(PE_ENCRYPTION_BADPARAM);
 			return PS_ERROR;
 		}
 		if (sp.parseexp(True, False, &rsa_key) != PS_NORMAL)
 		{
-			MCperror->add(PE_ENCRYPTION_BADKEY, sp);
+			sp.adderror(PE_ENCRYPTION_BADKEY);
 			return PS_ERROR;
 		}
 		if (sp.skip_token(SP_FACTOR, TT_BINOP, O_AND) == PS_NORMAL)
 		{
 			if (sp.skip_token(SP_ENCRYPTION, TT_UNDEFINED, ENCRT_PASSPHRASE) != PS_NORMAL)
 			{
-				MCperror->add(PE_ENCRYPTION_BADPARAM, sp);
+				sp.adderror(PE_ENCRYPTION_BADPARAM);
 				return PS_ERROR;
 			}
 			if (sp.parseexp(True, False, &rsa_passphrase) != PS_NORMAL)
 			{
-				MCperror->add(PE_ENCRYPTION_BADKEY, sp);
+				sp.adderror(PE_ENCRYPTION_BADKEY);
 				return PS_ERROR;
 			}
 		}
@@ -266,7 +263,7 @@ Parse_stat MCEncryptionOp::parse(MCScriptPoint &sp)
 
 		if (sp.parseexp(True, False, &keystr) != PS_NORMAL)
 		{
-			MCperror->add(PE_ENCRYPTION_BADKEY, sp);
+			sp.adderror(PE_ENCRYPTION_BADKEY);
 			return PS_ERROR;
 		}
 
@@ -281,13 +278,13 @@ Parse_stat MCEncryptionOp::parse(MCScriptPoint &sp)
 				{
 					if (sp.parseexp(True, False, &salt) != PS_NORMAL)
 					{
-						MCperror->add(PE_ENCRYPTION_BADSALT, sp);
+						sp.adderror(PE_ENCRYPTION_BADSALT);
 						return PS_ERROR;
 					}
 				}
 				else
 				{
-					MCperror->add(PE_ENCRYPTION_BADPARAM, sp);
+					sp.adderror(PE_ENCRYPTION_BADPARAM);
 					return PS_ERROR;
 				}
 
@@ -303,13 +300,13 @@ Parse_stat MCEncryptionOp::parse(MCScriptPoint &sp)
 				{
 					if (sp.parseexp(True, False, &iv) != PS_NORMAL)
 					{
-						MCperror->add(PE_ENCRYPTION_BADIV, sp);
+						sp.adderror(PE_ENCRYPTION_BADIV);
 						return PS_ERROR;
 					}
 				}
 				else
 				{
-					MCperror->add(PE_ENCRYPTION_BADPARAM, sp);
+					sp.adderror(PE_ENCRYPTION_BADPARAM);
 					return PS_ERROR;
 				}
 			}
@@ -319,12 +316,12 @@ Parse_stat MCEncryptionOp::parse(MCScriptPoint &sp)
 		{
 			if (sp.parseexp(False, True, &keylen) != PS_NORMAL)
 			{
-				MCperror->add(PE_ENCRYPTION_BADBIT, sp);
+				sp.adderror(PE_ENCRYPTION_BADBIT);
 				return PS_ERROR;
 			}
 			if (sp.skip_token(SP_ENCRYPTION, TT_UNDEFINED, ENCRT_BIT) != PS_NORMAL)
 			{
-				MCperror->add(PE_ENCRYPTION_NOBIT, sp);
+				sp.adderror(PE_ENCRYPTION_NOBIT);
 				return PS_ERROR;
 			}
 		}
@@ -427,7 +424,7 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
 	initpoint(sp);
 	if (sp.next(type) != PS_NORMAL)
 	{
-		MCperror->add(PE_EXPORT_NOTYPE, sp);
+		sp.adderror(PE_EXPORT_NOTYPE);
 		return PS_ERROR;
 	}
 	if (sp.lookup(SP_EXPORT, te) == PS_NORMAL)
@@ -455,7 +452,7 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
 				image = new (nothrow) MCChunk(False);
 				if (image->parse(sp, False) != PS_NORMAL)
 				{
-					MCperror->add(PE_EXPORT_BADTYPE, sp);
+					sp.adderror(PE_EXPORT_BADTYPE);
 					return PS_ERROR;
 				}
 			}
@@ -467,7 +464,7 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
 		image = new (nothrow) MCChunk(False);
 		if (image->parse(sp, False) != PS_NORMAL)
 		{
-			MCperror->add(PE_EXPORT_BADTYPE, sp);
+			sp.adderror(PE_EXPORT_BADTYPE);
 			return PS_ERROR;
 		}
 	}
@@ -481,7 +478,7 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
 			{
 				if (sp.parseexp(False, True, &exsrect) != PS_NORMAL)
 				{
-					MCperror->add(PE_EXPORT_BADTYPE, sp);
+					sp.adderror(PE_EXPORT_BADTYPE);
 					return PS_ERROR;
 				}
 				t_has_rectangle = true;
@@ -501,7 +498,7 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
 				{
 					if (sp.parseexp(False, True, &exsstack) != PS_NORMAL)
 					{
-						MCperror->add(PE_IMPORT_BADFILENAME, sp);
+						sp.adderror(PE_IMPORT_BADFILENAME);
 						return PS_ERROR;
 					}
 					
@@ -509,7 +506,7 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
 					if (sp.skip_token(SP_EXPORT, TT_UNDEFINED, EX_DISPLAY) == PS_NORMAL)
 						if (sp.parseexp(False, True, &exsdisplay) != PS_NORMAL)
 						{
-							MCperror->add(PE_EXPORT_BADTYPE, sp);
+							sp.adderror(PE_EXPORT_BADTYPE);
 							return PS_ERROR;
 						}
 				}
@@ -519,7 +516,7 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
 					image = new (nothrow) MCChunk(False);
 					if (image -> parse(sp, False) != PS_NORMAL)
 					{
-						MCperror -> add(PE_IMPORT_BADFILENAME, sp);
+						sp.adderror(PE_IMPORT_BADFILENAME);
 						return PS_ERROR;
 					}
 					
@@ -542,7 +539,7 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
                         }
                         else
                         {
-                            MCperror -> add(PE_IMPORT_BADFILENAME, sp);
+                            sp.adderror(PE_IMPORT_BADFILENAME);
                             return PS_ERROR;
                         }
 					}
@@ -555,7 +552,7 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
 			if (sp . skip_token(SP_FACTOR, TT_PROPERTY, P_SIZE) != PS_NORMAL ||
 				sp . parseexp(False, True, &size) != PS_NORMAL)
 			{
-				MCperror -> add(PE_IMPORT_BADFILENAME, sp);
+				sp.adderror(PE_IMPORT_BADFILENAME);
 				return PS_ERROR;
 			}
 		}
@@ -569,7 +566,7 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
         if (sp . skip_token(SP_FACTOR, TT_PROPERTY, P_METADATA) != PS_NORMAL ||
             sp . parseexp(False, True, &metadata) != PS_NORMAL)
         {
-            MCperror -> add(PE_IMPORT_BADFILENAME, sp);
+            sp.adderror(PE_IMPORT_BADFILENAME);
             return PS_ERROR;
         }
         t_is_image = true;
@@ -577,7 +574,7 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
     
 	if (sp.skip_token(SP_FACTOR, TT_TO) != PS_NORMAL)
 	{
-		MCperror->add(PE_EXPORT_NOTO, sp);
+		sp.adderror(PE_EXPORT_NOTO);
 		return PS_ERROR;
 	}
 
@@ -587,7 +584,7 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
         dest = new (nothrow) MCChunk(True);
         if (dest->parse(sp, False) != PS_NORMAL)
         {
-            MCperror->add(PE_EXPORT_NOARRAY, sp);
+            sp.adderror(PE_EXPORT_NOARRAY);
             return PS_ERROR;
         }
         sformat = EX_OBJECT;
@@ -598,7 +595,7 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
         {
             if (sp.parseexp(False, True, &fname) != PS_NORMAL)
             {
-                MCperror->add(PE_EXPORT_BADFILENAME, sp);
+                sp.adderror(PE_EXPORT_BADFILENAME);
                 return PS_ERROR;
             }
         }
@@ -607,7 +604,7 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
             dest = new (nothrow) MCChunk(True);
             if (dest->parse(sp, False) != PS_NORMAL)
             {
-                MCperror->add(PE_EXPORT_NOFILE, sp);
+                sp.adderror(PE_EXPORT_NOFILE);
                 return PS_ERROR;
             }
         }
@@ -616,12 +613,12 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
         {
             if (sp.skip_token(SP_EXPORT, TT_UNDEFINED) != PS_NORMAL)
             {
-                MCperror->add(PE_EXPORT_NOMASK, sp);
+                sp.adderror(PE_EXPORT_NOMASK);
                 return PS_ERROR;
             }
             if (sp.parseexp(False, True, &mname) != PS_NORMAL)
             {
-                MCperror->add(PE_EXPORT_BADMASKNAME, sp);
+                sp.adderror(PE_EXPORT_BADMASKNAME);
                 return PS_ERROR;
             }
         }
@@ -630,7 +627,7 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
         {
             if (sp.next(type) != PS_NORMAL)
             {
-                MCperror->add(PE_EXPORT_BADTYPE, sp);
+                sp.adderror(PE_EXPORT_BADTYPE);
                 return PS_ERROR;
             }
             // OXT-Beyond: "as JPG" is taken as "as JPEG", the same as in
@@ -648,7 +645,7 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
                     te = &kMCExportAsJpgAlias;
                 else
                 {
-                    MCperror->add(PE_EXPORT_BADTYPE, sp);
+                    sp.adderror(PE_EXPORT_BADTYPE);
                     return PS_ERROR;
                 }
             }
@@ -675,7 +672,7 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
                     {
                         if (sp.parseexp(False, True, &palette_color_list) != PS_NORMAL)
                         {
-                            MCperror->add(PE_EXPORT_BADPALETTE, sp);
+                            sp.adderror(PE_EXPORT_BADPALETTE);
                             return PS_ERROR;
                         }
                         palette_type = kMCImagePaletteTypeCustom;
@@ -687,7 +684,7 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
                     {
                         if (sp.skip_token(SP_COMMAND, TT_STATEMENT, S_PALETTE) != PS_NORMAL)
                         {
-                            MCperror->add(PE_EXPORT_BADPALETTE, sp);
+                            sp.adderror(PE_EXPORT_BADPALETTE);
                             return PS_ERROR;
                         }
                         palette_type = kMCImagePaletteTypeWebSafe;
@@ -696,7 +693,7 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
                     {
                         if (sp.skip_token(SP_COMMAND, TT_STATEMENT, S_PALETTE) != PS_NORMAL)
                         {
-                            MCperror->add(PE_EXPORT_BADPALETTE, sp);
+                            sp.adderror(PE_EXPORT_BADPALETTE);
                             return PS_ERROR;
                         }
                         palette_type = kMCImagePaletteTypeOptimal;
@@ -705,20 +702,20 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
                     {
                         if (sp.skip_token(SP_VALIDATION, TT_UNDEFINED, IV_COLOR) != PS_NORMAL)
                         {
-                            MCperror->add(PE_EXPORT_BADPALETTE, sp);
+                            sp.adderror(PE_EXPORT_BADPALETTE);
                             return PS_ERROR;
                         }
                         sp.skip_token(SP_SUGAR, TT_UNDEFINED, SG_OPTIMIZED);
                         if (sp.skip_token(SP_COMMAND, TT_STATEMENT, S_PALETTE) != PS_NORMAL)
                         {
-                            MCperror->add(PE_EXPORT_BADPALETTE, sp);
+                            sp.adderror(PE_EXPORT_BADPALETTE);
                             return PS_ERROR;
                         }
                         palette_type = kMCImagePaletteTypeOptimal;
                     }
                     else
                     {
-                        MCperror->add(PE_EXPORT_BADPALETTE, sp);
+                        sp.adderror(PE_EXPORT_BADPALETTE);
                         return PS_ERROR;
                     }
                 }
@@ -798,6 +795,7 @@ void MCExport::exec_ctxt(MCExecContext &ctxt)
             return;
         }
 	}
+	MCObjectHandle t_there(optr);
 
 	// OXT-Beyond: an audioClip or videoClip named after its own word
 	if ((sformat == EX_AUDIO_CLIP || sformat == EX_VIDEO_CLIP) && optr != NULL)
@@ -866,7 +864,7 @@ void MCExport::exec_ctxt(MCExecContext &ctxt)
     }
 
     // AL-2014-10-27: [[ Bug 13804 ]] Make sure execution stops here if there was an error creating palette settings
-    if (ctxt . HasError())
+    if (ctxt . HasError() || !ctxt . EnsureObjectIsThere(t_there, EE_EXPORT_NOSELECTED))
         return;
     
     bool t_success;
@@ -886,7 +884,8 @@ void MCExport::exec_ctxt(MCExecContext &ctxt)
         t_size_ptr = &t_size;
         
         if (t_success)
-            t_success = ctxt . EvalOptionalExprAsPoint(size, nil, EE_EXPORT_NOSELECTED, t_size_ptr);
+            t_success = ctxt . EvalOptionalExprAsPoint(size, nil, EE_EXPORT_NOSELECTED, t_size_ptr) &&
+                ctxt . EnsureObjectIsThere(t_there, EE_EXPORT_NOSELECTED);
        
         if (t_success)
         {
@@ -1082,13 +1081,16 @@ Parse_stat MCFilter::parse(MCScriptPoint &sp)
 	// Next parse the source container or expression
 	if (t_error == PE_UNDEFINED)
 	{
-		MCerrorlock++;
 		MCScriptPoint tsp(sp);
 		container = new (nothrow) MCChunk(True);
-		if (container->parse(sp, False) != PS_NORMAL)
+		bool t_is_container;
+		{
+			MCErrorsLocked t_locked;
+			t_is_container = container->parse(sp, False) == PS_NORMAL;
+		}
+		if (!t_is_container)
 		{
 			sp = tsp;
-			MCerrorlock--;
 			delete container;
 			container = NULL;
 			if (sp.parseexp(True, True, &source) != PS_NORMAL)
@@ -1096,8 +1098,6 @@ Parse_stat MCFilter::parse(MCScriptPoint &sp)
 				t_error = PE_FILTER_BADDEST;
 			}
         }
-		else
-            MCerrorlock--;
     }
 
 	// Now look for the filter mode
@@ -1153,7 +1153,7 @@ Parse_stat MCFilter::parse(MCScriptPoint &sp)
 	// If we encountered an error, add it to the parse error stack and fail.
 	if (t_error != PE_UNDEFINED)
 	{
-		MCperror->add(t_error, sp);
+		sp.adderror(t_error);
 		return PS_ERROR;
 	}
 
@@ -1300,7 +1300,7 @@ Parse_stat MCImport::parse(MCScriptPoint &sp)
 	initpoint(sp);
 	if (sp.next(type) != PS_NORMAL)
 	{
-		MCperror->add(PE_IMPORT_NOTYPE, sp);
+		sp.adderror(PE_IMPORT_NOTYPE);
 		return PS_ERROR;
 	}
 	if (sp.lookup(SP_EXPORT, te) != PS_NORMAL)
@@ -1309,7 +1309,7 @@ Parse_stat MCImport::parse(MCScriptPoint &sp)
             te -> type != TT_CHUNK ||
             te -> which != CT_WIDGET)
         {
-            MCperror->add(PE_IMPORT_BADTYPE, sp);
+            sp.adderror(PE_IMPORT_BADTYPE);
             return PS_ERROR;
         }
         format = EX_OBJECT;
@@ -1326,7 +1326,7 @@ Parse_stat MCImport::parse(MCScriptPoint &sp)
 			{
 				if (sp.parseexp(False, True, &fname) != PS_NORMAL)
 				{
-					MCperror->add(PE_IMPORT_BADFILENAME, sp);
+					sp.adderror(PE_IMPORT_BADFILENAME);
 					return PS_ERROR;
 				}
 			
@@ -1345,7 +1345,7 @@ Parse_stat MCImport::parse(MCScriptPoint &sp)
 				{
 					if (sp.parseexp(False, True, &mname) != PS_NORMAL)
 					{
-						MCperror->add(PE_IMPORT_BADFILENAME, sp);
+						sp.adderror(PE_IMPORT_BADFILENAME);
 						return PS_ERROR;
 					}
 
@@ -1353,7 +1353,7 @@ Parse_stat MCImport::parse(MCScriptPoint &sp)
 					if (sp.skip_token(SP_EXPORT, TT_UNDEFINED, EX_DISPLAY) == PS_NORMAL)
 						if (sp.parseexp(False, True, &dname) != PS_NORMAL)
 						{
-							MCperror->add(PE_IMPORT_BADFILENAME, sp);
+							sp.adderror(PE_IMPORT_BADFILENAME);
 							return PS_ERROR;
 						}
 				}
@@ -1363,7 +1363,7 @@ Parse_stat MCImport::parse(MCScriptPoint &sp)
 					container = new (nothrow) MCChunk(False);
 					if (container -> parse(sp, False) != PS_NORMAL)
 					{
-						MCperror -> add(PE_IMPORT_BADFILENAME, sp);
+						sp.adderror(PE_IMPORT_BADFILENAME);
 						return PS_ERROR;
 					}
 
@@ -1378,7 +1378,7 @@ Parse_stat MCImport::parse(MCScriptPoint &sp)
 					if (t_need_effects &&
 						sp . skip_token(SP_SUGAR, TT_UNDEFINED, SG_EFFECTS) != PS_NORMAL)
 					{
-						MCperror -> add(PE_IMPORT_BADFILENAME, sp);
+						sp.adderror(PE_IMPORT_BADFILENAME);
 						return PS_ERROR;
 					}
 				}
@@ -1391,7 +1391,7 @@ Parse_stat MCImport::parse(MCScriptPoint &sp)
 			if (sp . skip_token(SP_FACTOR, TT_PROPERTY, P_SIZE) != PS_NORMAL ||
 				sp . parseexp(False, True, &size) != PS_NORMAL)
 			{
-				MCperror -> add(PE_IMPORT_BADFILENAME, sp);
+				sp.adderror(PE_IMPORT_BADFILENAME);
 				return PS_ERROR;
 			}
 		}
@@ -1400,14 +1400,14 @@ Parse_stat MCImport::parse(MCScriptPoint &sp)
     
 	if (sp.skip_token(SP_FACTOR, TT_FROM) != PS_NORMAL)
 	{
-		MCperror->add(PE_IMPORT_NOFROM, sp);
+		sp.adderror(PE_IMPORT_NOFROM);
 		return PS_ERROR;
 	}
     if (sp.skip_token(SP_VALIDATION, TT_UNDEFINED, IV_ARRAY) == PS_NORMAL)
     {
         if (sp.parseexp(False, True, &fname) != PS_NORMAL)
         {
-            MCperror -> add(PE_IMPORT_NOARRAY, sp);
+            sp.adderror(PE_IMPORT_NOARRAY);
             return PS_ERROR;
         }
     }
@@ -1415,24 +1415,24 @@ Parse_stat MCImport::parse(MCScriptPoint &sp)
     {
         if (sp.skip_token(SP_OPEN, TT_UNDEFINED) != PS_NORMAL)
         {
-            MCperror->add(PE_IMPORT_NOFILE, sp);
+            sp.adderror(PE_IMPORT_NOFILE);
             return PS_ERROR;
         }
         if (sp.parseexp(False, True, &fname) != PS_NORMAL)
         {
-            MCperror->add(PE_IMPORT_BADFILENAME, sp);
+            sp.adderror(PE_IMPORT_BADFILENAME);
             return PS_ERROR;
         }
         if (sp.skip_token(SP_REPEAT, TT_UNDEFINED, RF_WITH) == PS_NORMAL)
         {
             if (sp.skip_token(SP_EXPORT, TT_UNDEFINED) != PS_NORMAL)
             {
-                MCperror->add(PE_IMPORT_NOMASK, sp);
+                sp.adderror(PE_IMPORT_NOMASK);
                 return PS_ERROR;
             }
             if (sp.parseexp(False, True, &mname) != PS_NORMAL)
             {
-                MCperror->add(PE_IMPORT_BADMASKNAME, sp);
+                sp.adderror(PE_IMPORT_BADMASKNAME);
                 return PS_ERROR;
             }
         }
@@ -1443,7 +1443,7 @@ Parse_stat MCImport::parse(MCScriptPoint &sp)
 		container = new (nothrow) MCChunk(False);
 		if (container->parse(sp, False) != PS_NORMAL)
 		{
-			MCperror->add(PE_CREATE_BADBGORCARD, sp);
+			sp.adderror(PE_CREATE_BADBGORCARD);
 			return PS_ERROR;
 		}
 	}
@@ -1552,7 +1552,9 @@ void MCImport::exec_ctxt(MCExecContext &ctxt)
 				}
 				MCAutoStringRef t_mask_filename;
 
-                if (!ctxt . EvalOptionalExprAsNullableStringRef(mname, EE_IMPORT_BADNAME, &t_mask_filename))
+                MCObjectHandle t_there(parent);
+                if (!ctxt . EvalOptionalExprAsNullableStringRef(mname, EE_IMPORT_BADNAME, &t_mask_filename) ||
+                    !ctxt . EnsureObjectIsThere(t_there, EE_CREATE_BADBGORCARD))
                     return;
 
 				MCInterfaceExecImportImage(ctxt, *t_filename, *t_mask_filename, parent);
@@ -1575,21 +1577,18 @@ Parse_stat MCKill::parse(MCScriptPoint &sp)
 	{
 		if (sp.parseexp(False, True, &sig) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_KILL_NOPROCESS, sp);
+			sp.adderror(PE_KILL_NOPROCESS);
 			return PS_ERROR;
 		}
 		if (sp.skip_token(SP_OPEN, TT_UNDEFINED, OA_PROCESS) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_KILL_NOPROCESS, sp);
+			sp.adderror(PE_KILL_NOPROCESS);
 			return PS_ERROR;
 		}
 	}
 	if (sp.parseexp(False, True, &pname) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_KILL_BADNAME, sp);
+		sp.adderror(PE_KILL_BADNAME);
 		return PS_ERROR;
 	}
 	return PS_NORMAL;
@@ -1633,23 +1632,23 @@ Parse_stat MCOpen::parse(MCScriptPoint &sp)
 		elevated = True;
 	if (sp.next(type) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_OPEN_NOTYPE, sp);
+		sp.adderror(PE_OPEN_NOTYPE);
 		return PS_ERROR;
 	}
 	if (sp.lookup(SP_OPEN, te) != PS_NORMAL)
 	{
 		sp.backup();
-		MCerrorlock++;
 		go = new (nothrow) MCGo;
-		if (go->parse(sp) != PS_NORMAL)
+		bool t_is_place;
 		{
-			MCerrorlock--;
-			MCperror->add
-			(PE_OPEN_BADTYPE, sp);
+			MCErrorsLocked t_locked;
+			t_is_place = go->parse(sp) == PS_NORMAL;
+		}
+		if (!t_is_place)
+		{
+			sp.adderror(PE_OPEN_BADTYPE);
 			return PS_ERROR;
 		}
-		MCerrorlock--;
 		return PS_NORMAL;
 	}
 	arg = (Open_argument)te->which;
@@ -1660,7 +1659,7 @@ Parse_stat MCOpen::parse(MCScriptPoint &sp)
 			// open printing to <dst> <expr> [ with options <expr> ]
 			if (sp . next(type) != PS_NORMAL)
 			{
-				MCperror -> add(PE_OPENPRINTING_NODST, sp);
+				sp.adderror(PE_OPENPRINTING_NODST);
 				return PS_ERROR;
 			}
 
@@ -1668,7 +1667,7 @@ Parse_stat MCOpen::parse(MCScriptPoint &sp)
 
 			if (sp . parseexp(False, True, &fname) != PS_NORMAL)
 			{
-				MCperror -> add(PE_OPENPRINTING_NOFILENAME, sp);
+				sp.adderror(PE_OPENPRINTING_NOFILENAME);
 				return PS_ERROR;
 			}
 
@@ -1677,7 +1676,7 @@ Parse_stat MCOpen::parse(MCScriptPoint &sp)
 				if (sp . skip_token(SP_SUGAR, TT_UNDEFINED, SG_OPTIONS) != PS_NORMAL ||
 					sp . parseexp(False, True, &options) != PS_NORMAL)
 				{
-					MCperror -> add(PE_OPENPRINTING_BADOPTIONS, sp);
+					sp.adderror(PE_OPENPRINTING_BADOPTIONS);
 					return PS_ERROR;
 				}
 			}
@@ -1699,23 +1698,21 @@ Parse_stat MCOpen::parse(MCScriptPoint &sp)
     {
         if (sp.parseexp(False, True, &(&fromaddress)) != PS_NORMAL)
         {
-            MCperror->add(PE_OPEN_NOFROM, sp);
+            sp.adderror(PE_OPEN_NOFROM);
             return PS_ERROR;
         }
     }
 	sp.skip_token(SP_FACTOR, TT_TO, PT_TO);
 	if (sp.parseexp(False, True, &fname) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_OPEN_BADNAME, sp);
+		sp.adderror(PE_OPEN_BADNAME);
 		return PS_ERROR;
 	}
 	if (sp.skip_token(SP_REPEAT, TT_UNDEFINED, RF_FOR) == PS_NORMAL)
 	{
 		if (sp.next(type) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_OPEN_NOMODE, sp);
+			sp.adderror(PE_OPEN_NOMODE);
 			return PS_ERROR;
 		}
 
@@ -1727,26 +1724,26 @@ Parse_stat MCOpen::parse(MCScriptPoint &sp)
             // Look for an encoding at first
             if (sp.backup() != PS_NORMAL || sp.parseexp(True, True, &encoding) != PS_NORMAL)
             {
-                MCperror -> add(PE_OPEN_BADENCODING, sp);
+                sp.adderror(PE_OPEN_BADENCODING);
                 return PS_ERROR;
             }
             
             if (sp.next(type) != PS_NORMAL)
             {
-                MCperror -> add(PE_OPEN_BADMODE, sp);
+                sp.adderror(PE_OPEN_BADMODE);
                 return PS_ERROR;
             }
         }
         
         if (sp.lookup(SP_MODE, te) != PS_NORMAL)
         {
-            MCperror -> add(PE_OPEN_BADMODE, sp);
+            sp.adderror(PE_OPEN_BADMODE);
             return PS_ERROR;
         }
         
         if (encoding != NULL && te->which == OM_BINARY)
         {
-            MCperror->add(PE_OPEN_BADBINARYENCODING, sp);
+            sp.adderror(PE_OPEN_BADBINARYENCODING);
             return PS_ERROR;
         }
 
@@ -1756,15 +1753,13 @@ Parse_stat MCOpen::parse(MCScriptPoint &sp)
             textmode = te->which == OM_TEXT;
 			if (sp.next(type) != PS_NORMAL)
 			{
-				MCperror->add
-				(PE_OPEN_NOMODE, sp);
+				sp.adderror(PE_OPEN_NOMODE);
 				return PS_ERROR;
             }
 
 			if (sp.lookup(SP_MODE, te) != PS_NORMAL)
 			{
-				MCperror->add
-				(PE_OPEN_BADMODE, sp);
+				sp.adderror(PE_OPEN_BADMODE);
 				return PS_ERROR;
 			}
         }
@@ -1776,8 +1771,7 @@ Parse_stat MCOpen::parse(MCScriptPoint &sp)
 		sp.skip_token(SP_SUGAR, TT_CHUNK, CT_UNDEFINED); // message
 		if (sp.parseexp(False, True, &message) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_OPEN_BADMESSAGE, sp);
+			sp.adderror(PE_OPEN_BADMESSAGE);
 			return PS_ERROR;
 		}
 	}
@@ -1785,8 +1779,7 @@ Parse_stat MCOpen::parse(MCScriptPoint &sp)
 	{
 		if (sp.skip_token(SP_SSL, TT_UNDEFINED, SSL_VERIFICATION) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_OPEN_BADMESSAGE, sp);
+			sp.adderror(PE_OPEN_BADMESSAGE);
 		}
 		
 		// MM-2014-06-13: [[ Bug 12567 ]] Added new "with verification for <host>" variant.
@@ -1794,12 +1787,12 @@ Parse_stat MCOpen::parse(MCScriptPoint &sp)
 		{
 			if (sp . skip_token(SP_SUGAR, TT_UNDEFINED, SG_HOST) != PS_NORMAL)
 			{
-				MCperror -> add(PE_OPEN_NOHOST, sp);
+				sp.adderror(PE_OPEN_NOHOST);
 				return PS_ERROR;
 			}			
 			if (sp . parseexp(False, True, &verifyhostname) != PS_NORMAL)
 			{
-				MCperror -> add(PE_OPEN_BADHOST, sp);
+				sp.adderror(PE_OPEN_BADHOST);
 				return PS_ERROR;
 			}
 		}	
@@ -1810,7 +1803,7 @@ Parse_stat MCOpen::parse(MCScriptPoint &sp)
 		if (sp.skip_token(SP_SSL, TT_UNDEFINED, SSL_VERIFICATION) == PS_NORMAL)
 			secureverify = False;
 		else
-			MCperror->add (PE_OPEN_BADMESSAGE, sp);
+			sp.adderror(PE_OPEN_BADMESSAGE);
 	}
 	return PS_NORMAL;
 }
@@ -1980,20 +1973,17 @@ Parse_stat MCRead::parse(MCScriptPoint &sp)
 
 	if (sp.skip_token(SP_FACTOR, TT_FROM) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_READ_NOFROM, sp);
+		sp.adderror(PE_READ_NOFROM);
 		return PS_ERROR;
 	}
 	if (sp.next(type) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_READ_NOTYPE, sp);
+		sp.adderror(PE_READ_NOTYPE);
 		return PS_ERROR;
 	}
 	if (sp.lookup(SP_OPEN, te) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_READ_BADTYPE, sp);
+		sp.adderror(PE_READ_BADTYPE);
 		return PS_ERROR;
 	}
 	arg = (Open_argument)te->which;
@@ -2001,28 +1991,24 @@ Parse_stat MCRead::parse(MCScriptPoint &sp)
 	{
 		if (sp.parseexp(False, True, &fname) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_READ_BADNAME, sp);
+			sp.adderror(PE_READ_BADNAME);
 			return PS_ERROR;
 		}
 	}
 	if (sp.skip_token(SP_FACTOR, TT_PREP, PT_AT) == PS_NORMAL)
 		if (sp.parseexp(False, True, &at) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_READ_BADAT, sp);
+			sp.adderror(PE_READ_BADAT);
 			return PS_ERROR;
 		}
 	if (sp.next(type) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_READ_NOCOND, sp);
+		sp.adderror(PE_READ_NOCOND);
 		return PS_ERROR;
 	}
 	if (sp.lookup(SP_REPEAT, te) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_READ_NOTCOND, sp);
+		sp.adderror(PE_READ_NOTCOND);
 		return PS_ERROR;
 	}
 	if (te->which == RF_WITH)
@@ -2030,8 +2016,7 @@ Parse_stat MCRead::parse(MCScriptPoint &sp)
 		sp.skip_token(SP_SHOW, TT_UNDEFINED, SO_MESSAGE);
 		if (sp.parseexp(False, True, &at) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_READ_BADMESS, sp);
+			sp.adderror(PE_READ_BADMESS);
 			return PS_ERROR;
 		}
 		if (arg == OA_SOCKET)
@@ -2046,8 +2031,7 @@ Parse_stat MCRead::parse(MCScriptPoint &sp)
 	else
 		if (sp.parseexp(False, True, &stop) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_READ_BADCOND, sp);
+			sp.adderror(PE_READ_BADCOND);
 			return PS_ERROR;
 		}
 	if (cond == RF_FOR)
@@ -2060,16 +2044,14 @@ Parse_stat MCRead::parse(MCScriptPoint &sp)
 		}
 	if (gettime(sp, &maxwait, timeunits) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_WAIT_BADCOND, sp);
+		sp.adderror(PE_WAIT_BADCOND);
 		return PS_ERROR;
 	}
 	if (sp.skip_token(SP_REPEAT, TT_UNDEFINED, RF_WITH) == PS_NORMAL
 	        && sp.skip_token(SP_SHOW, TT_UNDEFINED, SO_MESSAGE) == PS_NORMAL)
 		if (sp.parseexp(False, True, &at) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_READ_BADMESS, sp);
+			sp.adderror(PE_READ_BADMESS);
 			return PS_ERROR;
 		}
 	return PS_NORMAL;
@@ -2144,10 +2126,7 @@ void MCRead::exec_ctxt(MCExecContext& ctxt)
         {
             uint4 size;
             if (!ctxt . EvalExprAsUInt(stop, EE_READ_NONUMBER, size))
-            {
-                MCshellfd = -1;
                 return;
-            }
             
             switch (arg)
             {
@@ -2182,10 +2161,7 @@ void MCRead::exec_ctxt(MCExecContext& ctxt)
         {
             MCAutoStringRef t_sentinel;
             if (!ctxt . EvalOptionalExprAsNullableStringRef(stop, EE_READ_NOCHARACTER, &t_sentinel))
-            {
-                MCshellfd = -1;
                 return;
-            }
         
             switch (arg)
             {
@@ -2217,7 +2193,6 @@ void MCRead::exec_ctxt(MCExecContext& ctxt)
             break;
 		default:
         ctxt . LegacyThrow(EE_READ_BADCOND);
-		MCshellfd = -1;
 		return;
 	}
 }
@@ -2237,46 +2212,39 @@ Parse_stat MCSeek::parse(MCScriptPoint &sp)
 
 	if (sp.next(type) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_SEEK_NOMODE, sp);
+		sp.adderror(PE_SEEK_NOMODE);
 		return PS_ERROR;
 	}
 	if (sp.lookup(SP_FACTOR, te) != PS_NORMAL
 	        || (te->type != TT_TO && te->type != TT_FROM))
 	{
-		MCperror->add
-		(PE_SEEK_BADMODE, sp);
+		sp.adderror(PE_SEEK_BADMODE);
 		return PS_ERROR;
 	}
 	mode = (Preposition_type)te->which;
 	if (sp.parseexp(False, True, &where) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_SEEK_BADWHERE, sp);
+		sp.adderror(PE_SEEK_BADWHERE);
 		return PS_ERROR;
 	}
 	if (sp.skip_token(SP_FACTOR, TT_IN) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_SEEK_NOIN, sp);
+		sp.adderror(PE_SEEK_NOIN);
 		return PS_ERROR;
 	}
 	if (sp.next(type) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_SEEK_NOTYPE, sp);
+		sp.adderror(PE_SEEK_NOTYPE);
 		return PS_ERROR;
 	}
 	if (sp.lookup(SP_OPEN, te) != PS_NORMAL || te->which != OA_FILE)
 	{
-		MCperror->add
-		(PE_SEEK_BADTYPE, sp);
+		sp.adderror(PE_SEEK_BADTYPE);
 		return PS_ERROR;
 	}
 	if (sp.parseexp(False, True, &fname) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_SEEK_BADNAME, sp);
+		sp.adderror(PE_SEEK_BADNAME);
 		return PS_ERROR;
 	}
 	return PS_NORMAL;
@@ -2324,26 +2292,22 @@ Parse_stat MCWrite::parse(MCScriptPoint &sp)
 	initpoint(sp);
 	if (sp.parseexp(False, True, &source) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_WRITE_BADEXP, sp);
+		sp.adderror(PE_WRITE_BADEXP);
 		return PS_ERROR;
 	}
 	if (sp.skip_token(SP_FACTOR, TT_TO) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_WRITE_NOTO, sp);
+		sp.adderror(PE_WRITE_NOTO);
 		return PS_ERROR;
 	}
 	if (sp.next(type) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_WRITE_NOTYPE, sp);
+		sp.adderror(PE_WRITE_NOTYPE);
 		return PS_ERROR;
 	}
 	if (sp.lookup(SP_OPEN, te) != PS_NORMAL)
 	{
-		MCperror->add
-		(PE_WRITE_BADTYPE, sp);
+		sp.adderror(PE_WRITE_BADTYPE);
 		return PS_ERROR;
 	}
 	arg = (Open_argument)te->which;
@@ -2351,8 +2315,7 @@ Parse_stat MCWrite::parse(MCScriptPoint &sp)
 	{
 		if (sp.parseexp(False, True, &fname) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_WRITE_BADNAME, sp);
+			sp.adderror(PE_WRITE_BADNAME);
 			return PS_ERROR;
 		}
 	}
@@ -2362,8 +2325,7 @@ Parse_stat MCWrite::parse(MCScriptPoint &sp)
 	{
 		if (sp.parseexp(False, True, &at) != PS_NORMAL)
 		{
-			MCperror->add
-			(PE_WRITE_BADAT, sp);
+			sp.adderror(PE_WRITE_BADAT);
 			return PS_ERROR;
 		}
 	}
@@ -2470,14 +2432,14 @@ Parse_stat MCSecure::parse(MCScriptPoint &sp)
 	Symbol_type type;
 	if (sp . next(type) != PS_NORMAL)
 	{
-		MCperror -> add(PE_SECURE_NOSOCKET, sp);
+		sp.adderror(PE_SECURE_NOSOCKET);
 		return PS_ERROR;
 	}
 	
 	const LT *te;
 	if (sp . lookup(SP_OPEN, te) != PS_NORMAL)
 	{
-		MCperror -> add(PE_SECURE_NOSOCKET, sp);
+		sp.adderror(PE_SECURE_NOSOCKET);
 		return PS_ERROR;
 	}
 	
@@ -2485,13 +2447,13 @@ Parse_stat MCSecure::parse(MCScriptPoint &sp)
 	t_open_arg = (Open_argument) te -> which;
 	if (t_open_arg != OA_SOCKET)
 	{
-		MCperror -> add(PE_SECURE_NOSOCKET, sp);
+		sp.adderror(PE_SECURE_NOSOCKET);
 		return PS_ERROR;
 	}
 	
 	if (sp . parseexp(False, True, &m_sock_name) != PS_NORMAL)
 	{
-		MCperror -> add(PE_SECURE_BADNAME, sp);
+		sp.adderror(PE_SECURE_BADNAME);
 		return PS_ERROR;
 	}
 	
@@ -2499,7 +2461,7 @@ Parse_stat MCSecure::parse(MCScriptPoint &sp)
 	{
 		if (sp . skip_token(SP_SSL, TT_UNDEFINED, SSL_VERIFICATION) != PS_NORMAL)
 		{
-			MCperror -> add(PE_SECURE_BADMESSAGE, sp);
+			sp.adderror(PE_SECURE_BADMESSAGE);
 			return PS_ERROR;
 		}
 		
@@ -2510,12 +2472,12 @@ Parse_stat MCSecure::parse(MCScriptPoint &sp)
 		{
 			if (sp . skip_token(SP_SUGAR, TT_UNDEFINED, SG_HOST) != PS_NORMAL)
 			{
-				MCperror -> add(PE_SECURE_NOHOST, sp);
+				sp.adderror(PE_SECURE_NOHOST);
 				return PS_ERROR;
 			}			
 			if (sp . parseexp(False, True, &m_verify_host_name) != PS_NORMAL)
 			{
-				MCperror -> add(PE_SECURE_BADHOST, sp);
+				sp.adderror(PE_SECURE_BADHOST);
 				return PS_ERROR;
 			}
 		}	
@@ -2527,7 +2489,7 @@ Parse_stat MCSecure::parse(MCScriptPoint &sp)
 			secureverify = False;
 		else
 		{
-			MCperror -> add(PE_SECURE_BADMESSAGE, sp);
+			sp.adderror(PE_SECURE_BADMESSAGE);
 			return PS_ERROR;
 		}
 	}

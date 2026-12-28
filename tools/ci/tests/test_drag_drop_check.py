@@ -132,7 +132,7 @@ class ScriptTest(unittest.TestCase):
         with open(ddc.SCRIPTS, encoding='utf-8') as f:
             script = f.read()
         for _, _, message, _, _ in ddc.SCRIPTED:
-            self.assertRegex(script, r'(?m)^on %s\n(   .*\n)*?   doIt "%s"\n' % (message, message))
+            self.assertRegex(script, r'(?m)^on %s\n(   .*\n)*?   +doIt "%s"\n' % (message, message))
         for line in ('READY', 'DONE', 'LEFT'):
             self.assertRegex(script, r'logLine "%s"' % line)
         for name in re.findall(r'\$(OXT_\w+)', script):

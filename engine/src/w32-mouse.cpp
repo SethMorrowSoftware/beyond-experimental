@@ -37,19 +37,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 
 #include "globals.h"
+#include "lockmessages.h"
 #include "inputstate.h"
 #include "interface-settings.h"
 
 #include "w32dc.h"
 
 #define LEAVE_CHECK_INTERVAL 500
-
-Boolean tripleclick;
-
-Boolean MCScreenDC::istripleclick()
-{
-	return tripleclick;
-}
 
 void MCScreenDC::platform_querymouse(int2 &x, int2 &y)
 {
@@ -149,9 +143,9 @@ bool MCScreenDC::HandleSetCursor(const MSG& p_message)
 	}
 	if (MCInputGetMouseStack() != omousestack)
 	{
-		if (omousestack != NULL && omousestack != MCtracestackptr)
+		if (omousestack != NULL && omousestack != MCDebugger::GetTraceStack())
 			omousestack->munfocus();
-		if (MCInputGetMouseStack() && MCInputGetMouseStack() != MCtracestackptr)
+		if (MCInputGetMouseStack() && MCInputGetMouseStack() != MCDebugger::GetTraceStack())
 			MCInputGetMouseStack()->enter();
 	}
 	return true;
@@ -169,11 +163,11 @@ void MCScreenDC::HandleCaptureChanged(const MSG& p_message)
 	{
 		if (m_mouse.lastdown != 0)
 			sptr->mup(m_mouse.lastdown, false);
-		Boolean oldlock = MClockmessages;
-		MClockmessages = True;
-		sptr->kdown(MCSTR("\x1B"), XK_Escape);
-		sptr->kup(MCSTR("\x1B"), XK_Escape);
-		MClockmessages = oldlock;
+		{
+			MCMessagesLocked t_locked;
+			sptr->kdown(MCSTR("\x1B"), XK_Escape);
+			sptr->kup(MCSTR("\x1B"), XK_Escape);
+		}
 		sptr->munfocus();
 		setgrabbed(False);
 		m_event.handled = True;
@@ -188,11 +182,11 @@ void MCScreenDC::HandleCancelMode(const MSG& p_message)
 		return;
 
 	MCWindowsDrawable t_window(p_message.hwnd);
-	Boolean oldlock = MClockmessages;
-	MClockmessages = True;
-	MCdispatcher->wkdown(&t_window, MCSTR("\x1B"), XK_Escape);
-	MCdispatcher->wkup(&t_window, MCSTR("\x1B"), XK_Escape);
-	MClockmessages = oldlock;
+	{
+		MCMessagesLocked t_locked;
+		MCdispatcher->wkdown(&t_window, MCSTR("\x1B"), XK_Escape);
+		MCdispatcher->wkup(&t_window, MCSTR("\x1B"), XK_Escape);
+	}
 	m_event.handled = True;
 	setgrabbed(False);
 	MCInputSetMouseLoc(-1, -1); // prevent button msg from reopening menu
@@ -267,7 +261,7 @@ void MCScreenDC::HandleLeaveCheck(void)
 		        || !MCU_point_in_rect(t_rect,
 		                              (int2)p.x, (int2)p.y))
 		{
-			if (MCInputGetMouseStack() != MCtracestackptr)
+			if (MCInputGetMouseStack() != MCDebugger::GetTraceStack())
 				MCInputGetMouseStack()->munfocus();
 		}
 		else
@@ -405,9 +399,9 @@ void MCScreenDC::HandleButton(const MSG& p_message)
 		{
 			MCPoint t_mouseloc;
 			t_mouseloc = mouse_loc(p_message);
-			tripleclick = m_mouse.doubleclick == button && MCInputGetEventTime() - m_mouse.clicktime < MCInterfacePointerSettings() . double_time
+			MCInputSetTripleClick(m_mouse.doubleclick == button && MCInputGetEventTime() - m_mouse.clicktime < MCInterfacePointerSettings() . double_time
 			        && MCU_abs(MCInputGetClickX() - t_mouseloc.x) < MCInterfacePointerSettings() . double_delta
-			        && MCU_abs(MCInputGetClickY() - t_mouseloc.y) < MCInterfacePointerSettings() . double_delta;
+			        && MCU_abs(MCInputGetClickY() - t_mouseloc.y) < MCInterfacePointerSettings() . double_delta);
 			m_mouse.doubleclick = 0;
 			// IM-2013-09-23: [[ FullscreenMode ]] Update clickloc with MCscreen getters & setters
 			MCscreen->setclickloc(MCInputGetMouseStack(), t_mouseloc);

@@ -6,3 +6,25 @@
 # has: they can go then.
 
 screen/text-emoji-*   emoji are in their own colours and as large as the text beside them
+
+# tests/lcs/core/field/listStyle.livecodescript
+measured/field-lists/formattedText   the labels of a list in the text are the ones that the field shows
+
+# tests/lcs/core/field/right-to-left-places.livecodescript compares them with
+# where the field draws the text
+measured/text-arabic-*/*Rects   text from right to left is measured where it is drawn
+measured/text-hebrew-*/*Rects   text from right to left is measured where it is drawn
+measured/text-mixed-*/*Rects    text from right to left is measured where it is drawn
+measured/text-nofont-*/*Rects   text from right to left is measured where it is drawn
+measured/field-bidi/*Rects      text from right to left is measured where it is drawn
+
+# What is printed looks as it does on the screen (engine/test/test_printed_drawing.cpp
+# and test_printer_drawing.cpp compare the two)
+effect-*        nothing of the inside of a shape shows outside the line around it
+gradient-*      nothing of the inside of a shape shows outside the line around it
+ink-*           the same, and an ink changes only where its object is
+stroke-arrows   the ends of a line that has arrows are its own
+text-*-box*     the corners of a box are corners
+field-table     words that begin between two points stand where they do on the screen
+field-tabs      words that begin between two points stand where they do on the screen
+pdf-pictures    an image that is partly clear has its own colours, not darker ones

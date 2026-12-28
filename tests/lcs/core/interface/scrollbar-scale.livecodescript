@@ -199,3 +199,51 @@ on TestDesktopVerticalSliderAsBefore
    TestAssert "a vertical slider in the Windows look is drawn as before", \
          item 4 of line 1 of tResults > item 3 of line 1 of tResults div 4
 end TestDesktopVerticalSliderAsBefore
+
+-- The picture of a slider that lies or stands, with the thumb in its middle. pSteps: what
+-- is set after its range, <thumbSize>,<lineIncrement>,<pageIncrement> (empty: not set)
+private function _PictureOf pVertical, pFrom, pTo, pSteps
+   local tPixels
+   create scrollbar "S"
+   set the style of scrollbar "S" to "scale"
+   set the showValue of scrollbar "S" to false
+   if pVertical then set the rect of scrollbar "S" to 0,0,40,200
+   else set the rect of scrollbar "S" to 0,0,200,40
+   set the startValue of scrollbar "S" to pFrom
+   set the endValue of scrollbar "S" to pTo
+   if item 1 of pSteps is not empty then set the thumbSize of scrollbar "S" to item 1 of pSteps
+   if item 2 of pSteps is not empty then set the lineIncrement of scrollbar "S" to item 2 of pSteps
+   if item 3 of pSteps is not empty then set the pageIncrement of scrollbar "S" to item 3 of pSteps
+   set the thumbPosition of scrollbar "S" to (pFrom + pTo) / 2
+   put _Pixels("S") into tPixels
+   delete scrollbar "S"
+   -- (begins with a letter, so that it is not compared as a number)
+   return "x" & tPixels["image"] & tPixels["alpha"]
+end _PictureOf
+
+-- A slider that runs from 100 to 0 had a black bar in place of its marks, and so had one
+-- whose page is less than a line. (The marks are in the Windows look: a slider that lies,
+-- and in a browser one that stands too.)
+on TestMarksOfASliderThatRunsBackwards
+   local tLook, tVertical, tSteps, tHow, tNoMarks
+   put the lookAndFeel into tLook
+   if the platform is not "HTML5" then set the lookAndFeel to "Windows 95"
+   create stack "ScaleTest"
+   set the defaultStack to "ScaleTest"
+   repeat for each item tVertical in "false,true"
+      put "standing" && tVertical & ", thumbSize, lineIncrement and pageIncrement" into tHow
+      put _PictureOf(tVertical, 0, 100, "10,5,5") into tNoMarks
+      repeat for each word tSteps in "10,5,20 10,, 10,5, ,1,11"
+         TestAssert tHow && tSteps & ": as the one from 0 to 100", \
+               _PictureOf(tVertical, 100, 0, tSteps) is _PictureOf(tVertical, 0, 100, tSteps)
+         if the platform is "HTML5" or not tVertical then
+            TestAssert tHow && tSteps & ": it has marks", \
+                  _PictureOf(tVertical, 100, 0, tSteps) is not tNoMarks
+         end if
+      end repeat
+      TestAssert tHow && "10,20,5: no marks between the ends", \
+            _PictureOf(tVertical, 0, 100, "10,20,5") is tNoMarks
+   end repeat
+   delete stack "ScaleTest"
+   if the platform is not "HTML5" then set the lookAndFeel to tLook
+end TestMarksOfASliderThatRunsBackwards

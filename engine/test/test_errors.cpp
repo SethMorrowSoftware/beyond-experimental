@@ -29,6 +29,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 
 #include "globals.h"
+#include "scriptresult.h"
 #include "mcerror.h"
 #include "object.h"
 #include "param.h"
@@ -113,21 +114,19 @@ protected:
 			MCuppercasingtable = s_upper;
 #endif
 		m_screen = MCscreen;
-		m_undos = MCundos;
-		m_result = MCresult;
 		m_execution = MCeerror;
 		m_parsing = MCperror;
 		m_has_ui = MCStartupHasUI();
 		m_error_dialog = MCM_error_dialog;
-		MCundos = new MCUndolist;
-		ASSERT_TRUE(MCVariable::createwithname(MCNAME("result"), MCresult));
+		MCUndoInitialize();
+		ASSERT_TRUE(MCScriptResultInitialize());
 		MCeerror = new MCError;
 		MCperror = new MCError;
 		MCStartupSetEnginePath(MCSTR("engine"));
 		MCStartupSetHasUI(true);
 		MCM_error_dialog = MCNAME("errorDialog");
 		MCDeletedObjectsSetup();
-		MCscreen = new MCUIDC;
+		MCScreenReplace(new MCUIDC);
 		m_a = new Listener(MCNAME("a"), m_log);
 		m_b = new Listener(MCNAME("b"), m_log);
 	}
@@ -136,17 +135,15 @@ protected:
 	{
 		delete m_a;
 		delete m_b;
-		MCerrorptr = nil;
-		MCerrorlockptr = nil;
+		MCErrorsSetObject(nil);
+		MCErrorDialogsSetReceiver(nil);
 		MCDeletedObjectsTeardown();
 		delete MCscreen;
 		delete MCeerror;
 		delete MCperror;
-		delete MCresult;
-		delete MCundos;
-		MCscreen = m_screen;
-		MCundos = m_undos;
-		MCresult = m_result;
+		MCScriptResultFinalize();
+		MCUndoFinalize();
+		MCScreenReplace(m_screen);
 		MCeerror = m_execution;
 		MCperror = m_parsing;
 		MCStartupFinalize();
@@ -177,8 +174,6 @@ protected:
 
 private:
 	MCUIDC *m_screen;
-	MCUndolist *m_undos;
-	MCVariable *m_result;
 	MCError *m_execution;
 	MCError *m_parsing;
 	bool m_has_ui;
@@ -224,10 +219,10 @@ TEST_F(errors, its_owner_has_the_script_that_its_place_is_in)
 	EXPECT_EQ(t_error.geterrorowner(), nullptr);
 	t_error.add(153, 7, 3);
 	EXPECT_EQ(t_error.geterrorowner(), nullptr);
-	t_error.adderrorowner(m_a);
+	t_error.adderrorowner(m_a->GetHandle());
 	// (the one that called it)
 	t_error.add(241, 9, 1);
-	t_error.adderrorowner(m_b);
+	t_error.adderrorowner(m_b->GetHandle());
 	EXPECT_EQ(t_error.geterrorowner(), m_a);
 
 	MCError t_copy;
@@ -237,7 +232,7 @@ TEST_F(errors, its_owner_has_the_script_that_its_place_is_in)
 	// Another place is another's
 	t_error.seterrorloc(3, 1);
 	EXPECT_EQ(t_error.geterrorowner(), nullptr);
-	t_error.adderrorowner(m_b);
+	t_error.adderrorowner(m_b->GetHandle());
 	EXPECT_EQ(t_error.geterrorowner(), m_b);
 	t_error.clear();
 	EXPECT_EQ(t_error.geterrorowner(), nullptr);
@@ -248,12 +243,12 @@ TEST_F(errors, an_owner_that_is_no_more_is_none)
 	MCError t_error;
 	Listener *t_deleted = new Listener(MCNAME("c"), m_log);
 	t_error.add(153, 7, 3);
-	t_error.adderrorowner(t_deleted);
+	t_error.adderrorowner(t_deleted->GetHandle());
 	delete t_deleted;
 	EXPECT_EQ(t_error.geterrorowner(), nullptr);
 	// ...and the one that called it does not have the line
 	t_error.add(241, 9, 1);
-	t_error.adderrorowner(m_a);
+	t_error.adderrorowner(m_a->GetHandle());
 	EXPECT_EQ(t_error.geterrorowner(), nullptr);
 }
 
@@ -281,26 +276,75 @@ TEST_F(errors, nothing_is_added_while_errors_are_locked)
 {
 	// ("there is a", say, looks for something and wants no word of it)
 	MCError t_error;
-	MCerrorlock++;
-	t_error.add(153, 2, 1);
-	MCerrorlock--;
+	{
+		MCErrorsLocked t_locked;
+		EXPECT_TRUE(MCErrorsLocked::Any());
+		t_error.add(153, 2, 1);
+		{
+			MCErrorsLocked t_inner;
+			EXPECT_EQ(2, MCErrorsLocked::Count());
+		}
+		t_error.add(154, 2, 1);
+	}
+	EXPECT_FALSE(MCErrorsLocked::Any());
 	EXPECT_TRUE(t_error.isclear());
 	t_error.add(77, 3, 1);
 	EXPECT_EQ(text_of(t_error), "77,3,1");
 }
 
+// The debugger has shown an error: the handlers that it ends add nothing to it, until no
+// script runs any more. A script that waits meanwhile has its own count
+TEST_F(errors, stay_locked_until_no_script_runs)
+{
+	MCErrorsLocked::StayLocked();
+	{
+		MCErrorsLocked t_locked;
+	}
+	EXPECT_TRUE(MCErrorsLocked::Any());
+
+	MCSaveprops t_props;
+	MCU_saveprops(t_props);
+	MCU_resetprops(False);
+	EXPECT_FALSE(MCErrorsLocked::Any());
+	MCU_restoreprops(t_props);
+	EXPECT_EQ(1, MCErrorsLocked::Count());
+
+	MCU_resetprops(False);
+	EXPECT_FALSE(MCErrorsLocked::Any());
+}
+
+// While "do in" and "value" run what they were given, the debugger does not stop at its errors
+TEST_F(errors, dialogs_are_as_they_were_after_a_lock)
+{
+	EXPECT_FALSE(MCErrorDialogsAreLocked());
+	{
+		MCErrorDialogsLocked t_locked;
+		EXPECT_TRUE(MCErrorDialogsAreLocked());
+		MCErrorDialogsSetLocked(false);
+	}
+	EXPECT_FALSE(MCErrorDialogsAreLocked());
+
+	MCErrorDialogsSetLocked(true);
+	{
+		MCErrorDialogsLocked t_locked;
+	}
+	EXPECT_TRUE(MCErrorDialogsAreLocked());
+
+	MCU_resetprops(False);
+	EXPECT_FALSE(MCErrorDialogsAreLocked());
+}
+
 TEST_F(errors, nobody_owns_one_that_is_locked)
 {
 	MCError t_error;
-	MCerrorlock++;
+	MCErrorsLocked t_locked;
 	t_error.add(153, 2, 1);
-	t_error.adderrorowner(m_a);
+	t_error.adderrorowner(m_a->GetHandle());
 	EXPECT_EQ(t_error.geterrorowner(), nullptr);
 	// ...but a throw is written down all the same
 	t_error.copystringref(MCSTR("mine"), True);
-	t_error.adderrorowner(m_a);
+	t_error.adderrorowner(m_a->GetHandle());
 	EXPECT_EQ(t_error.geterrorowner(), m_a);
-	MCerrorlock--;
 }
 
 TEST_F(errors, what_is_thrown_stays_as_it_is)
@@ -334,21 +378,48 @@ TEST_F(errors, a_copy_is_the_same_and_its_own)
 TEST_F(errors, the_object_goes_with_the_error)
 {
 	MCError t_other;
-	MCerrorptr = m_a;
+	MCErrorsSetObject(m_a->GetHandle());
 	t_other.clear();
 	MCperror->clear();
-	EXPECT_TRUE(MCerrorptr == m_a);
+	EXPECT_TRUE(MCErrorsGetObject() == m_a);
 	MCeerror->clear();
-	EXPECT_FALSE(MCerrorptr.IsValid());
+	EXPECT_TRUE(MCErrorsGetObject() == nil);
+}
+
+// While the debugger has a script, and while a message that waited is handled, these are
+// put aside. (An object that was deleted meanwhile was put back all the same)
+TEST_F(errors, an_object_that_is_gone_does_not_come_back)
+{
+	MCErrorsSetObject(m_a->GetHandle());
+	MCErrorDialogsSetReceiver(m_b->GetHandle());
+	{
+		MCSaveprops t_props;
+		MCU_saveprops(t_props);
+		MCU_resetprops(False);
+		EXPECT_TRUE(MCErrorDialogsGetReceiver() == nil);
+		MCU_restoreprops(t_props);
+		EXPECT_TRUE(MCErrorsGetObject() == m_a);
+		EXPECT_TRUE(MCErrorDialogsGetReceiver() == m_b);
+	}
+
+	MCSaveprops t_props;
+	MCU_saveprops(t_props);
+	delete m_a;
+	m_a = nullptr;
+	delete m_b;
+	m_b = nullptr;
+	MCU_restoreprops(t_props);
+	EXPECT_TRUE(MCErrorsGetObject() == nil);
+	EXPECT_TRUE(MCErrorDialogsGetReceiver() == nil);
 }
 
 TEST_F(errors, are_told_to_the_object_that_has_the_script)
 {
 	MCeerror->add(153, 2, 1);
-	MCerrorptr = m_a;
+	MCErrorsSetObject(m_a->GetHandle());
 	MCUncaughtErrorSendDialog(m_b);
 	EXPECT_TRUE(MCeerror->isclear());
-	EXPECT_FALSE(MCerrorptr.IsValid());
+	EXPECT_TRUE(MCErrorsGetObject() == nil);
 	EXPECT_EQ(told(), Log({"a: errorDialog [153,2,1]"}));
 
 	// ...or to the one whose message it was
@@ -361,7 +432,7 @@ TEST_F(errors, of_a_text_that_does_not_compile_come_with_what_is_wrong_with_it)
 {
 	MCeerror->add(161, 2, 1, "put (");
 	MCperror->add(114, 1, 5);
-	MCerrorptr = m_a;
+	MCErrorsSetObject(m_a->GetHandle());
 	MCUncaughtErrorSendDialog(m_b);
 	EXPECT_TRUE(MCperror->isclear());
 	EXPECT_EQ(told(), Log({"a: errorDialog [161,2,1,put (] [114,1,5\n1,0,0,the templateControl]"}));
@@ -375,8 +446,8 @@ TEST_F(errors, of_a_text_that_does_not_compile_come_with_what_is_wrong_with_it)
 TEST_F(errors, are_told_to_who_locked_the_error_dialogs)
 {
 	MCeerror->add(153, 2, 1);
-	MCerrorptr = m_a;
-	MCerrorlockptr = m_b;
+	MCErrorsSetObject(m_a->GetHandle());
+	MCErrorDialogsSetReceiver(m_b->GetHandle());
 	MCUncaughtErrorSendDialog(m_a);
 	EXPECT_EQ(told(), Log({"b: errorDialog [153,2,1]"}));
 }
@@ -415,9 +486,9 @@ TEST_F(errors, without_windows_name_the_object_that_has_the_script)
 {
 	MCStartupSetHasUI(false);
 	MCeerror->add(153, 9, 1);
-	MCeerror->adderrorowner(m_b);
+	MCeerror->adderrorowner(m_b->GetHandle());
 	MCeerror->add(241, 2, 7);
-	MCeerror->adderrorowner(m_a);
+	MCeerror->adderrorowner(m_a->GetHandle());
 	testing::internal::CaptureStderr();
 	MCUncaughtErrorOfMessage(m_a, false);
 	EXPECT_EQ(testing::internal::GetCapturedStderr(),
@@ -445,9 +516,10 @@ TEST_F(errors, of_a_script_that_does_not_compile_are_written_without_windows)
 	MCUncaughtErrorOfScript(m_a, 5, 3);
 	// Whoever locks errors looks for something, and wants no word of it
 	MCStartupSetHasUI(false);
-	MCerrorlock++;
-	MCUncaughtErrorOfScript(m_a, 5, 3);
-	MCerrorlock--;
+	{
+		MCErrorsLocked t_locked;
+		MCUncaughtErrorOfScript(m_a, 5, 3);
+	}
 	EXPECT_EQ(testing::internal::GetCapturedStderr(), "");
 
 	testing::internal::CaptureStderr();
@@ -477,13 +549,13 @@ TEST_F(errors, of_errorDialog_are_told_to_nobody)
 	// That would never end
 	MCeerror->add(153, 2, 1);
 	MCperror->add(114, 1, 5);
-	MCerrorptr = m_a;
+	MCErrorsSetObject(m_a->GetHandle());
 	MCUncaughtErrorOfPendingMessage(m_a, MCNAME("ERRORDIALOG"));
 	EXPECT_EQ(told(), Log());
 	// ...and nothing of it is in the next
 	EXPECT_TRUE(MCeerror->isclear());
 	EXPECT_TRUE(MCperror->isclear());
-	EXPECT_FALSE(MCerrorptr.IsValid());
+	EXPECT_TRUE(MCErrorsGetObject() == nil);
 }
 
 TEST_F(errors, of_idle_are_told_once)

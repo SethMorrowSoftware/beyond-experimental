@@ -25,12 +25,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
-#include "mcio.h"
 
-#include "globals.h"
 #include "osspec.h"
 
-#include "exec.h"
+#include "exec-logic.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -94,6 +92,70 @@ bool MCLogicIsNumberLessThanOrEqualTo(real64_t p_left, real64_t p_right)
     return MCLogicCompareNumbers(p_left, p_right) <= 0;
 }
 
+static bool MCLogicIsEqualTo(MCExecContext& ctxt, MCValueRef p_left, MCValueRef p_right, bool& r_result);
+
+static bool MCLogicIsFilledArray(MCValueRef p_value)
+{
+	return MCValueGetTypeCode(p_value) == kMCValueTypeCodeArray && !MCArrayIsEmpty((MCArrayRef)p_value);
+}
+
+// OXT-Beyond: Arrays in two arrays are compared after them, not while they are: arrays in each
+//   other can be more than fit on the stack one in the other.
+static bool MCLogicArraysAreEqual(MCExecContext& ctxt, MCArrayRef p_left, MCArrayRef p_right, bool& r_result)
+{
+	struct Pair
+	{
+		MCArrayRef left;
+		MCArrayRef right;
+	};
+	MCAutoArray<Pair> t_nested;
+
+	Pair t_pair = {p_left, p_right};
+	do
+	{
+		if (MCArrayGetCount(t_pair . left) != MCArrayGetCount(t_pair . right))
+		{
+			r_result = false;
+			return true;
+		}
+
+		MCNameRef t_key;
+		MCValueRef t_value;
+		uintptr_t t_iterator;
+		t_iterator = 0;
+		while(MCArrayIterate(t_pair . left, t_iterator, t_key, t_value))
+		{
+			bool t_result;
+			t_result = false;
+
+			MCValueRef t_other_value;
+			if (MCArrayFetchValue(t_pair . right, ctxt . GetCaseSensitive(), t_key, t_other_value))
+			{
+				if (t_value != t_other_value && MCLogicIsFilledArray(t_value) && MCLogicIsFilledArray(t_other_value))
+				{
+					Pair t_other_pair = {(MCArrayRef)t_value, (MCArrayRef)t_other_value};
+					if (!t_nested . Push(t_other_pair))
+						return false;
+					continue;
+				}
+
+				if (!MCLogicIsEqualTo(ctxt, t_value, t_other_value, t_result))
+					t_result = false;
+			}
+
+			if (!t_result)
+			{
+				r_result = false;
+				return true;
+			}
+		}
+	}
+	while(t_nested . Pop(t_pair));
+
+	r_result = true;
+	return true;
+}
+
 static bool MCLogicIsEqualTo(MCExecContext& ctxt, MCValueRef p_left, MCValueRef p_right, bool& r_result)
 {    
 	// If the two value ptrs are the same, we are done.
@@ -104,8 +166,8 @@ static bool MCLogicIsEqualTo(MCExecContext& ctxt, MCValueRef p_left, MCValueRef 
 	}
     
 	bool t_left_array, t_right_array;
-	t_left_array = MCValueGetTypeCode(p_left) == kMCValueTypeCodeArray && !MCArrayIsEmpty((MCArrayRef)p_left);
-	t_right_array = MCValueGetTypeCode(p_right) == kMCValueTypeCodeArray &&	!MCArrayIsEmpty((MCArrayRef)p_right);
+	t_left_array = MCLogicIsFilledArray(p_left);
+	t_right_array = MCLogicIsFilledArray(p_right);
 	
 	// MW-2012-12-11: [[ ArrayComp ]] If both are arrays and non-empty then
 	//   compare as arrays; otherwise if either is an array they become empty
@@ -120,35 +182,7 @@ static bool MCLogicIsEqualTo(MCExecContext& ctxt, MCValueRef p_left, MCValueRef 
 	// If both are arrays, then compare them as that.
 	if (t_left_array)
 	{
-		if (MCArrayGetCount((MCArrayRef)p_left) != MCArrayGetCount((MCArrayRef)p_right))
-		{
-			r_result = false;
-			return true;
-		}
-
-		MCNameRef t_key;
-		MCValueRef t_value;
-		uintptr_t t_iterator;
-		t_iterator = 0;
-		while(MCArrayIterate((MCArrayRef)p_left, t_iterator, t_key, t_value))
-		{
-			MCValueRef t_other_value;
-			if (MCArrayFetchValue((MCArrayRef)p_right, ctxt . GetCaseSensitive(), t_key, t_other_value))
-			{
-				bool t_result;
-				if (MCLogicIsEqualTo(ctxt, t_value, t_other_value, t_result))
-				{
-					if (t_result)
-						continue;
-				}
-			}
-            
-            r_result = false;
-            return true;
-		}
-
-		r_result = true;
-		return true;
+		return MCLogicArraysAreEqual(ctxt, (MCArrayRef)p_left, (MCArrayRef)p_right, r_result);
 	}
     
 	// MW-2014-01-28: Only compare as numbers if both values are non-empty.
@@ -343,6 +377,158 @@ void MCLogicEvalIsNotABoolean(MCExecContext& ctxt, MCValueRef p_value, bool& r_r
 {
 	MCLogicEvalIsABoolean(ctxt, p_value, r_result);
 	r_result = !r_result;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+void MCGraphicsEvalIsAColor(MCExecContext& ctxt, MCValueRef p_value, bool& r_result)
+{
+	MCColor t_color;
+	if (ctxt . TryToConvertToLegacyColor(p_value, r_result, t_color))
+		return;
+		
+	ctxt . Throw();
+	
+	/*MCAutoStringRef t_string;
+	MCColor t_color;
+	r_result = ctxt.ConvertToString(p_value, &t_string) && MCStringGetLength(*t_string) > 0 &&
+		MCscreen->parsecolor(*t_string, t_color);*/
+}
+
+void MCGraphicsEvalIsNotAColor(MCExecContext& ctxt, MCValueRef p_value, bool& r_result)
+{
+	MCGraphicsEvalIsAColor(ctxt, p_value, r_result);
+	r_result = !r_result;
+}
+
+void MCGraphicsEvalIsAPoint(MCExecContext& ctxt, MCValueRef p_value, bool& r_result)
+{
+	MCPoint t_point;
+	if (ctxt . TryToConvertToLegacyPoint(p_value, r_result, t_point))
+		return;
+		
+	ctxt . Throw();
+	
+	/*MCAutoStringRef t_string;
+	int16_t t_int16;
+	r_result = ctxt.ConvertToString(p_value, &t_string) && MCU_stoi2x2(*t_string, t_int16, t_int16);*/
+}
+
+void MCGraphicsEvalIsNotAPoint(MCExecContext& ctxt, MCValueRef p_value, bool& r_result)
+{
+	MCGraphicsEvalIsAPoint(ctxt, p_value, r_result);
+	r_result = !r_result;
+}
+
+void MCGraphicsEvalIsARectangle(MCExecContext& ctxt, MCValueRef p_value, bool& r_result)
+{
+	MCRectangle t_rectangle;
+	if (ctxt . TryToConvertToLegacyRectangle(p_value, r_result, t_rectangle))
+		return;
+		
+	ctxt . Throw();
+
+	/*MCAutoStringRef t_string;
+	int16_t t_int16;
+	r_result = ctxt.ConvertToString(p_value, &t_string) && MCU_stoi2x4(*t_string, t_int16, t_int16, t_int16, t_int16);*/
+}
+
+void MCGraphicsEvalIsNotARectangle(MCExecContext& ctxt, MCValueRef p_value, bool& r_result)
+{
+	MCGraphicsEvalIsARectangle(ctxt, p_value, r_result);
+	r_result = !r_result;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+void MCGraphicsEvalIsWithin(MCExecContext& ctxt, MCPoint p_point, MCRectangle p_rect, bool& r_result)
+{
+	r_result = p_point . x >= p_rect . x && p_point . x < p_rect . x + p_rect . width &&
+		p_point . y >= p_rect . y && p_point . y < p_rect . y + p_rect . height;
+}
+
+void MCGraphicsEvalIsNotWithin(MCExecContext& ctxt, MCPoint p_point, MCRectangle p_rect, bool& r_result)
+{
+	MCGraphicsEvalIsWithin(ctxt, p_point, p_rect, r_result);
+	r_result = !r_result;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+void MCEngineEvalIsStrictlyNothing(MCExecContext& ctxt, MCValueRef value, bool& r_result)
+{
+    r_result = MCValueGetTypeCode(value) == kMCValueTypeCodeNull;
+}
+
+void MCEngineEvalIsNotStrictlyNothing(MCExecContext& ctxt, MCValueRef value, bool& r_result)
+{
+    r_result = MCValueGetTypeCode(value) != kMCValueTypeCodeNull;
+}
+
+void MCEngineEvalIsStrictlyABoolean(MCExecContext& ctxt, MCValueRef value, bool& r_result)
+{
+    r_result = MCValueGetTypeCode(value) == kMCValueTypeCodeBoolean;
+}
+
+void MCEngineEvalIsNotStrictlyABoolean(MCExecContext& ctxt, MCValueRef value, bool& r_result)
+{
+    r_result = MCValueGetTypeCode(value) != kMCValueTypeCodeBoolean;
+}
+
+void MCEngineEvalIsStrictlyAnInteger(MCExecContext& ctxt, MCValueRef value, bool& r_result)
+{
+    r_result = MCValueGetTypeCode(value) == kMCValueTypeCodeNumber &&
+                MCNumberIsInteger((MCNumberRef)value);
+}
+
+void MCEngineEvalIsNotStrictlyAnInteger(MCExecContext& ctxt, MCValueRef value, bool& r_result)
+{
+    r_result = !(MCValueGetTypeCode(value) == kMCValueTypeCodeNumber &&
+                 MCNumberIsInteger((MCNumberRef)value));
+}
+
+void MCEngineEvalIsStrictlyAReal(MCExecContext& ctxt, MCValueRef value, bool& r_result)
+{
+    r_result = MCValueGetTypeCode(value) == kMCValueTypeCodeNumber &&
+                MCNumberIsReal((MCNumberRef)value);
+}
+
+void MCEngineEvalIsNotStrictlyAReal(MCExecContext& ctxt, MCValueRef value, bool& r_result)
+{
+    r_result = !(MCValueGetTypeCode(value) == kMCValueTypeCodeNumber &&
+                 MCNumberIsReal((MCNumberRef)value));
+}
+
+void MCEngineEvalIsStrictlyAString(MCExecContext& ctxt, MCValueRef value, bool& r_result)
+{
+    r_result = MCValueGetTypeCode(value) == kMCValueTypeCodeString ||
+                MCValueGetTypeCode(value) == kMCValueTypeCodeName;
+}
+
+void MCEngineEvalIsNotStrictlyAString(MCExecContext& ctxt, MCValueRef value, bool& r_result)
+{
+    r_result = !(MCValueGetTypeCode(value) == kMCValueTypeCodeString ||
+                 MCValueGetTypeCode(value) == kMCValueTypeCodeName);
+}
+
+void MCEngineEvalIsStrictlyABinaryString(MCExecContext& ctxt, MCValueRef value, bool& r_result)
+{
+    r_result = MCValueGetTypeCode(value) == kMCValueTypeCodeData;
+}
+
+void MCEngineEvalIsNotStrictlyABinaryString(MCExecContext& ctxt, MCValueRef value, bool& r_result)
+{
+    r_result = MCValueGetTypeCode(value) != kMCValueTypeCodeData;
+}
+
+void MCEngineEvalIsStrictlyAnArray(MCExecContext& ctxt, MCValueRef value, bool& r_result)
+{
+    r_result = MCValueGetTypeCode(value) == kMCValueTypeCodeArray;
+}
+
+void MCEngineEvalIsNotStrictlyAnArray(MCExecContext& ctxt, MCValueRef value, bool& r_result)
+{
+    r_result = MCValueGetTypeCode(value) != kMCValueTypeCodeArray;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

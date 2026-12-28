@@ -31,6 +31,7 @@
 #include "object.h"
 #include "stack.h"
 #include "exec.h"
+#include "scriptcontexts.h"
 #include "chunk.h"
 #include "scriptpt.h"
 #include "param.h"
@@ -38,6 +39,8 @@
 #include "redraw.h"
 #include "eventqueue.h"
 #include "globals.h"
+#include "scriptresult.h"
+#include "currentstacks.h"
 #include "inputstate.h"
 #include "hndlrlst.h"
 
@@ -47,6 +50,7 @@
 #include "module-engine.h"
 #include "widget.h"
 #include "libscript/script.h"
+#include "widget-ref.h"
 #include "filepath.h"
 #include "osspec.h"
 #include "mcerror.h"
@@ -223,12 +227,12 @@ void MCEngineScriptObjectAllowAccess(void)
 MCValueRef
 MCEngineEvalScriptResult (MCExecContext& ctxt)
 {
-	if (MCresult->isclear())
+	if (MCScriptResultIsClear())
 	{
 		return nil;
 	}
 
-	MCAutoValueRef t_result(MCresult->getvalueref());
+	MCAutoValueRef t_result(MCScriptResultGet());
 	if (!MCExtensionConvertFromScriptType(ctxt, kMCAnyTypeInfo,
 	                                      InOut(t_result)))
 	{
@@ -246,7 +250,7 @@ extern "C" MC_DLLEXPORT_DEF MCScriptObjectRef MCEngineExecResolveScriptObject(MC
         return nil;
     }
     
-    MCExecContext ctxt(MCdefaultstackptr, nil, nil);
+    MCExecContext ctxt(MCDefaultStackGet(), nil, nil);
     
 	// Create a script point with the value we are taking the id from.
     MCScriptPoint sp(p_object_id);
@@ -268,15 +272,16 @@ extern "C" MC_DLLEXPORT_DEF MCScriptObjectRef MCEngineExecResolveScriptObject(MC
     Symbol_type t_next_type;
     MCObject *t_object;
     uint32_t t_part_id;
-	MCerrorlock++;
-    if (t_chunk -> parse(sp, False) != PS_NORMAL ||
-        sp.next(t_next_type) != PS_EOF ||
-        t_chunk -> getobj(ctxt, t_object, t_part_id, False) != ES_NORMAL)
     {
-        t_object = nil;
-        t_part_id = 0;
+        MCErrorsLocked t_locked;
+        if (t_chunk -> parse(sp, False) != PS_NORMAL ||
+            sp.next(t_next_type) != PS_EOF ||
+            t_chunk -> getobj(ctxt, t_object, t_part_id, False) != ES_NORMAL)
+        {
+            t_object = nil;
+            t_part_id = 0;
+        }
     }
-    MCerrorlock--;
     
     // We can get rid of the chunk now.
     delete t_chunk;
@@ -404,7 +409,7 @@ extern "C" MC_DLLEXPORT_DEF void MCEngineExecGetPropertyOfScriptObject(MCStringR
         return;
     }
 	
-    MCExecContext ctxt(MCdefaultstackptr, nil, nil);
+    MCExecContext ctxt(MCDefaultStackGet(), nil, nil);
 
     // AL-2015-07-24: [[ Bug 15630 ]] Syntax binding dictates value returned as out parameter rather than directly
 	r_value = MCEngineGetPropertyOfObject(ctxt, p_property, t_object, t_part_id);
@@ -468,7 +473,7 @@ extern "C" MC_DLLEXPORT_DEF void MCEngineExecSetPropertyOfScriptObject(MCValueRe
 	if (!MCEngineEvalObjectOfScriptObject(p_object, t_object, t_part_id))
 		return;
 	
-    MCExecContext ctxt(MCdefaultstackptr, nil, nil);
+    MCExecContext ctxt(MCDefaultStackGet(), nil, nil);
 
 	MCEngineSetPropertyOfObject(ctxt, p_property, t_object, t_part_id, p_value);
 }
@@ -589,7 +594,7 @@ MCValueRef MCEngineDoSendToObjectWithArguments(bool p_is_function, MCStringRef p
     if (!MCNameCreate(p_message, &t_message_as_name))
         return nil;
     
-    MCExecContext ctxt(MCdefaultstackptr, nil, nil);
+    MCExecContext ctxt(MCDefaultStackGet(), nil, nil);
     MCAutoCustomPointer<MCParameter, MCEngineFreeScriptParameters> t_params;
     t_params = nil;
     
@@ -598,7 +603,7 @@ MCValueRef MCEngineDoSendToObjectWithArguments(bool p_is_function, MCStringRef p
     
 	/* Clear any existing value from the result to enable testing
 	 * whether dispatching generated a result. */
-	MCresult->clear();
+	MCScriptResultClear();
 
     Exec_stat t_stat;
     t_stat = p_object -> dispatch(!p_is_function ? HT_MESSAGE : HT_FUNCTION, *t_message_as_name, *t_params);
@@ -634,19 +639,18 @@ extern "C" MC_DLLEXPORT_DEF MCValueRef MCEngineExecSendToScriptObject(bool p_is_
     return MCEngineExecSendToScriptObjectWithArguments(p_is_function, p_message, p_object, kMCEmptyProperList);
 }
 
-extern MCWidgetRef MCcurrentwidget;
 extern void MCWidgetExecPostToParentWithArguments(MCStringRef p_message, MCProperListRef p_arguments);
 
 MCObject* MCEngineCurrentContextObject(void)
 {
     MCObject *t_object = nullptr;
-    if (MCcurrentwidget)
+    if (MCWidgetGetCurrent())
     {
-        t_object = MCWidgetGetHost(MCcurrentwidget);
+        t_object = MCWidgetGetHost(MCWidgetGetCurrent());
     }
-    else if (MCdefaultstackptr)
+    else if (MCDefaultStackGet() != nil)
     {
-        t_object = MCdefaultstackptr->getcurcard();
+        t_object = MCDefaultStackGet()->getcurcard();
     }
     
     if (t_object == nullptr)
@@ -681,7 +685,7 @@ void MCEngineDoPostToObjectWithArguments(MCStringRef p_message, MCObject *p_obje
     if (!MCNameCreate(p_message, &t_message_as_name))
         return;
     
-    MCExecContext ctxt(MCdefaultstackptr, nil, nil);
+    MCExecContext ctxt(MCDefaultStackGet(), nil, nil);
     MCParameter *t_params;
     MCValueRef t_result;
     t_params = nil;
@@ -715,7 +719,7 @@ extern "C" MC_DLLEXPORT_DEF void MCEngineExecPostToScriptObject(MCStringRef p_me
 
 extern "C" MC_DLLEXPORT_DEF void MCEngineExecPostWithArguments(MCStringRef p_message, MCProperListRef p_arguments)
 {
-    if (MCcurrentwidget && !MCWidgetIsRoot(MCcurrentwidget))
+    if (MCWidgetGetCurrent() && !MCWidgetIsRoot(MCWidgetGetCurrent()))
     {
         MCWidgetExecPostToParentWithArguments(p_message, p_arguments);
         return;
@@ -746,10 +750,18 @@ extern "C" MC_DLLEXPORT_DEF void MCEngineEvalMessageWasNotHandled(bool& r_not_ha
     r_not_handled = !t_handled;
 }
 
-extern MCExecContext *MCECptr;
 extern "C" MC_DLLEXPORT_DEF void MCEngineEvalCaller(MCScriptObjectRef& r_script_object)
 {
-    if (!MCEngineScriptObjectCreate(MCECptr->GetObject(), 0, r_script_object))
+    // OXT-Beyond: nobody has called the handler of a widget that draws itself,
+    // for example. The engine crashed
+    MCExecContext *t_caller = MCScriptCaller::Get();
+    if (t_caller == nil || t_caller->GetObject() == nil)
+    {
+        MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", MCSTR("no script has called this handler"), nil);
+        return;
+    }
+
+    if (!MCEngineScriptObjectCreate(t_caller->GetObject(), 0, r_script_object))
         return;
 }
 ////////////////////////////////////////////////////////////////////////////////
@@ -922,7 +934,7 @@ public:
     
     void Dispatch(void)
     {
-        MCdefaultstackptr -> getcard() -> message_with_valueref_args(MCNAME("logChanged"), s_log_buffer);
+        MCDefaultStackGet() -> getcard() -> message_with_valueref_args(MCNAME("logChanged"), s_log_buffer);
         MCStringRemove(s_log_buffer, MCRangeMake(0, MCStringGetLength(s_log_buffer)));
         s_log_update_pending = false;
     }
@@ -1047,13 +1059,12 @@ extern "C" MC_DLLEXPORT_DEF void MCEngineRunloopBreakWait()
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern MCExecContext *MCECptr;
-
 extern "C" MC_DLLEXPORT_DEF void
 MCEngineEvalTheColumnDelimiter(MCStringRef& r_del)
 {
+    MCExecContext *t_caller = MCScriptCaller::Get();
     MCStringRef t_del =
-        MCECptr != nil ? MCECptr->GetColumnDelimiter() : MCSTR("\t");
+        t_caller != nil ? t_caller->GetColumnDelimiter() : MCSTR("\t");
 
     r_del = MCValueRetain(t_del);
 }
@@ -1061,8 +1072,9 @@ MCEngineEvalTheColumnDelimiter(MCStringRef& r_del)
 extern "C" MC_DLLEXPORT_DEF void
 MCEngineEvalTheRowDelimiter(MCStringRef& r_del)
 {
+    MCExecContext *t_caller = MCScriptCaller::Get();
     MCStringRef t_del =
-        MCECptr != nil ? MCECptr->GetRowDelimiter() : MCSTR("\n");
+        t_caller != nil ? t_caller->GetRowDelimiter() : MCSTR("\n");
     
     r_del = MCValueRetain(t_del);
 }
@@ -1070,8 +1082,9 @@ MCEngineEvalTheRowDelimiter(MCStringRef& r_del)
 extern "C" MC_DLLEXPORT_DEF void
 MCEngineEvalTheLineDelimiter(MCStringRef& r_del)
 {
+    MCExecContext *t_caller = MCScriptCaller::Get();
     MCStringRef t_del =
-            MCECptr != nil ? MCECptr->GetLineDelimiter() : MCSTR("\n");
+            t_caller != nil ? t_caller->GetLineDelimiter() : MCSTR("\n");
 
     r_del = MCValueRetain(t_del);
 }
@@ -1079,8 +1092,9 @@ MCEngineEvalTheLineDelimiter(MCStringRef& r_del)
 extern "C" MC_DLLEXPORT_DEF void
 MCEngineEvalTheItemDelimiter(MCStringRef& r_del)
 {
+    MCExecContext *t_caller = MCScriptCaller::Get();
     MCStringRef t_del =
-            MCECptr != nil ? MCECptr->GetItemDelimiter() : MCSTR(",");
+            t_caller != nil ? t_caller->GetItemDelimiter() : MCSTR(",");
     
     r_del = MCValueRetain(t_del);
 }

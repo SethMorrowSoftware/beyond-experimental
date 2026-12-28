@@ -14,9 +14,16 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "gtest/gtest.h"
 
 #include "foundation-system.h"
+#include "foundation-auto.h"
+
+#include <string>
 
 static const char *kNonExistantLibrary = "libihopethisdoesntexist.badextension";
 
@@ -101,6 +108,15 @@ test_lookup_existing_symbol(const char *p_lib, const char *p_symbol)
             MCSLibraryLookupSymbol(*t_library,
                                    MCSTR(p_symbol));
     ASSERT_NE(t_symbol,
+              nullptr);
+    
+    // The same name with something behind a NUL is not the name of it.
+    std::string t_bytes = std::string(p_symbol) + '\0' + "more";
+    MCAutoStringRef t_longer_name;
+    ASSERT_TRUE(MCStringCreateWithNativeChars(reinterpret_cast<const char_t *>(t_bytes.data()),
+                                              uindex_t(t_bytes.size()),
+                                              &t_longer_name));
+    EXPECT_EQ(MCSLibraryLookupSymbol(*t_library, *t_longer_name),
               nullptr);
 }
 

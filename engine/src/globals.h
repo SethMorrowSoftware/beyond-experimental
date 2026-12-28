@@ -18,9 +18,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-//
-// globals for MetaCard
-//
+// How the engine starts and ends, and what is hooked into it. (Its shared variables,
+// 306 of them, were here once. Each has an owner now.)
 #ifndef __MC_GLOBALS__
 #define __MC_GLOBALS__
 
@@ -30,7 +29,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "imagelist.h"
 #include "parsedef.h"
 #include "sysdefs.h"
-#include "mcsemaphore.h"
 
 #include "object.h"
 #include "card.h"
@@ -41,82 +39,18 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "image.h"
 #include "magnify.h"
 #include "field.h"
-#include "tooltip.h"
 #include "actions.h"
 
 #include "foundation-locale.h"
-
-typedef struct _Streamnode Streamnode;
-
-////////////////////////////////////////////////////////////////////////////////
-//
-//  GLOBAL VARIABLES
-//
-
-
-extern uint2 MCsiguser1;
-extern uint2 MCsiguser2;
-extern int4 MCshellfd;
-
-extern Boolean MCswapbytes;
-
-extern MCUndolist *MCundos;
-extern MCSellist *MCselected;
-extern MCStacklist *MCstacks;
-extern MCStacklist *MCtodestroy;
-extern MCDispatch *MCdispatcher;
-extern MCStackHandle MCtopstackptr;
-extern MCStackHandle MCdefaultstackptr;
-extern MCStackHandle MCstaticdefaultstackptr;
-extern MCStackHandle MCfocusedstackptr;
-extern MCObjectPartHandle MCtargetptr;
-extern MCCardHandle MCdynamiccard;
-extern Boolean MCdynamicpath;
-extern MCObjectHandle MCerrorptr;
-extern MCObjectHandle MCerrorlockptr;
-
-extern MCTooltipHandle MCtooltip;
-
-extern MCUIDC *MCscreen;
-
-extern Boolean MCalarm;
-
-extern MCError *MCperror;
-extern MCError *MCeerror;
-extern MCVariable *MCmb;
-extern MCVariable *MCeach;
-extern MCVariable *MCresult;
-extern MCExecResultMode MCresultmode;
-extern MCVariable *MCglobals;
-extern Boolean MCexitall;
-
-// global properties
-
-extern MCSemaphore MCtrylock;
-extern MCSemaphore MCerrorlock;
-extern Boolean MClockerrors;
-extern Boolean MClockmessages;
-
-// OXT-Beyond: whether the compile step gives common statements their fast
-// paths, which reach the result today's code gives by a shorter road, and
-// only while the guards they check as they run hold (cmdsm.cpp,
-// exec-keywords.cpp, keywords.cpp, variable.cpp). True unless the
-// environment variable OXT_FAST_PATHS is 0 when the engine starts, so that
-// any script can be run both ways and the results compared.
-extern bool MCfastpaths;
-
-// Locales
-extern MCLocaleRef kMCBasicLocale;
-extern MCLocaleRef kMCSystemLocale;
-
-// A callback to invoke to fetch the current mainwindow to use for modal dialog
-// parenting.
-typedef void *(*MCMainWindowCallback)(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 //
 //  LIFECYCLE
 //
+
+// A callback to invoke to fetch the current mainwindow to use for modal dialog
+// parenting.
+typedef void *(*MCMainWindowCallback)(void);
 
 struct X_init_options
 {
@@ -208,7 +142,7 @@ bool MCHookForEach(MCHookType type, MCHookForEachCallback callback, void *contex
 //  GLOBAL HANDLERS
 //
 
-bool MCIsGlobalHandler(MCNameRef name);
+// (Whether there is one is asked in scriptcalls.h)
 bool MCRunGlobalHandler(MCNameRef message, MCParameter *parameters, Exec_stat& r_result);
 
 ////////////////////////////////////////////////////////////////////////////////

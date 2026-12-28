@@ -54,4 +54,14 @@ public:
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// How many seconds the engine waits at a time for whatever comes next
+// (MCUIDC::wait). In a page nothing has to be done in between.
+#if defined(__EMSCRIPTEN__)
+const double kMCMaxWait = HUGE_VAL;
+#else
+const double kMCMaxWait = 60.0;
+#endif
+
+////////////////////////////////////////////////////////////////////////////////
+
 #endif

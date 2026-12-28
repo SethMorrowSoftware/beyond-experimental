@@ -42,7 +42,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "hc.h"
 #include "util.h"
 #include "param.h"
-#include "debug.h"
 #include "statemnt.h"
 #include "funcs.h"
 #include "magnify.h"
@@ -52,6 +51,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "property.h"
 #include "internal.h"
 #include "globals.h"
+#include "messagepath.h"
+#include "scriptresult.h"
+#include "currentstacks.h"
 #include "engine-settings.h"
 #include "startup.h"
 #include "templateobjects.h"
@@ -66,7 +68,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 
 #if defined(_MAC_DESKTOP)
-#include "osxprefix.h"
+#include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #include <sys/mman.h>
@@ -291,13 +293,13 @@ public:
 				/* UNCHECKED */ MCS_loadbinaryfile(*t_payload_file, &t_payload_dataref);
 				if (MCDataGetLength(*t_payload_dataref) == 0)
 				{
-					MCresult -> sets("could not load payload");
+					MCScriptResultSet("could not load payload");
 					return;
 				}
 
 				if (!MCMemoryAllocate(MCDataGetLength(*t_payload_dataref), s_payload_data))
 				{
-					MCresult -> sets("out of memory while loading payload");
+					MCScriptResultSet("out of memory while loading payload");
 					return;
 				}
 
@@ -306,7 +308,7 @@ public:
 				t_payload_data = s_payload_data;
 				t_payload_size = MCDataGetLength(*t_payload_dataref);
 #else
-				MCresult -> sets("could not find payload");
+				MCScriptResultSet("could not find payload");
 				return;
 #endif
 			}
@@ -528,7 +530,7 @@ public:
 
 		if (sp . parseexp(False, True, &m_item_expr) != PS_NORMAL)
 		{
-			MCperror -> add(PE_PUT_BADEXP, sp);
+			sp.adderror(PE_PUT_BADEXP);
 			return PS_ERROR;
 		}
 
@@ -593,14 +595,14 @@ public:
 
 		if (sp . parseexp(False, True, &m_item_expr) != PS_NORMAL)
 		{
-			MCperror -> add(PE_PUT_BADEXP, sp);
+			sp.adderror(PE_PUT_BADEXP);
 			return PS_ERROR;
 		}
 
 		if (sp . skip_token(SP_FACTOR, TT_TO, PT_TO) == PS_NORMAL &&
 			sp . parseexp(False, True, &m_file_expr) != PS_NORMAL)
 		{
-			MCperror -> add(PE_PUT_BADEXP, sp);
+			sp.adderror(PE_PUT_BADEXP);
 			return PS_ERROR;
 		}
 
@@ -620,7 +622,7 @@ public:
 		if (s_payload_minizip != nil)
 		{
 			ExtractContext t_context;
-			t_context . target = MCtargetptr;
+			t_context . target = MCMessagePathGetTarget();
 			t_context . name = *t_item;
             if (!ctxt.GetIt()->evalcontainer(ctxt, t_context.var))
                 return;
@@ -981,7 +983,7 @@ public:
         if (!ctxt . EvalExprAsStringRef(m_key, EE_INTERNAL_DELETE_BADKEY, &t_string))
             return;
         
-        MCresult -> setvalueref(MCSystemCanDeleteKey(*t_string) == true ? kMCTrue : kMCFalse);
+        MCScriptResultSetValue(MCSystemCanDeleteKey(*t_string) == true ? kMCTrue : kMCFalse);
 
 		return;
 	}
@@ -1020,7 +1022,7 @@ public:
         if (!ctxt . EvalExprAsStringRef(m_file, EE_INTERNAL_DELETE_BADFILENAME, &t_string))
             return;
 
-        MCresult -> setvalueref(MCSystemCanDeleteFile(*t_string) == true ? kMCTrue : kMCFalse);
+        MCScriptResultSetValue(MCSystemCanDeleteFile(*t_string) == true ? kMCTrue : kMCFalse);
         
 		return;
 	}
@@ -1161,7 +1163,7 @@ bool MCStandaloneCapsuleCallback(void *p_self, const uint8_t *p_digest, MCCapsul
 	// If we've already seen the epilogue, we are done.
 	if (self -> done)
 	{
-		MCresult -> sets("unexpected data encountered");
+		MCScriptResultSet("unexpected data encountered");
 		return false;
 	}
 
@@ -1176,7 +1178,7 @@ bool MCStandaloneCapsuleCallback(void *p_self, const uint8_t *p_digest, MCCapsul
 		MCCapsulePrologueSection t_prologue;
 		if (IO_read(&t_prologue, sizeof(t_prologue), p_stream) != IO_NORMAL)
 		{
-			MCresult -> sets("failed to read project prologue");
+			MCScriptResultSet("failed to read project prologue");
 			return false;
 		}
 	}
@@ -1185,37 +1187,37 @@ bool MCStandaloneCapsuleCallback(void *p_self, const uint8_t *p_digest, MCCapsul
 	case kMCCapsuleSectionTypeMainStack:
 		if (MCdispatcher -> readstartupstack(p_stream, self -> stack) != IO_NORMAL)
 		{
-			MCresult -> sets("failed to read project stack");
+			MCScriptResultSet("failed to read project stack");
 			return false;
 		}
             
         // MW-2012-10-25: [[ Bug ]] Make sure we set these to the main stack so that
         //   the startup script and such work.
-        MCstaticdefaultstackptr = MCdefaultstackptr = self -> stack;
+        MCDefaultStackSetForGood(self -> stack);
 	break;
             
     case kMCCapsuleSectionTypeScriptOnlyMainStack:
         if (MCdispatcher -> readscriptonlystartupstack(p_stream, p_length, self -> stack) != IO_NORMAL)
         {
-            MCresult -> sets("failed to read project stack");
+            MCScriptResultSet("failed to read project stack");
             return false;
         }
         
         // MW-2012-10-25: [[ Bug ]] Make sure we set these to the main stack so that
         //   the startup script and such work.
-        MCstaticdefaultstackptr = MCdefaultstackptr = self -> stack;
+        MCDefaultStackSetForGood(self -> stack);
         break;
 
 	case kMCCapsuleSectionTypeDigest:
 		uint8_t t_read_digest[16];
 		if (IO_read(t_read_digest, 16, p_stream) != IO_NORMAL)
 		{
-			MCresult -> sets("failed to read project checksum");
+			MCScriptResultSet("failed to read project checksum");
 			return false;
 		}
 		if (memcmp(t_read_digest, p_digest, 16) != 0)
 		{
-			MCresult -> sets("project checksum mismatch");
+			MCScriptResultSet("project checksum mismatch");
 			return false;
 		}
 		break;
@@ -1226,7 +1228,7 @@ bool MCStandaloneCapsuleCallback(void *p_self, const uint8_t *p_digest, MCCapsul
         t_script = new (nothrow) char[p_length];
         if (IO_read(t_script, p_length, p_stream) != IO_NORMAL)
         {
-            MCresult -> sets("failed to read startup script");
+            MCScriptResultSet("failed to read startup script");
             return false;
         }
             
@@ -1249,7 +1251,7 @@ bool MCStandaloneCapsuleCallback(void *p_self, const uint8_t *p_digest, MCCapsul
                                                  p_stream, nullptr,
                                                  t_aux_stack, t_result) != IO_NORMAL)
         {
-            MCresult -> sets("failed to read auxillary stack");
+            MCScriptResultSet("failed to read auxillary stack");
             return false;
         }
         MCdispatcher -> processstack(kMCEmptyString, t_aux_stack);
@@ -1268,7 +1270,7 @@ bool MCStandaloneCapsuleCallback(void *p_self, const uint8_t *p_digest, MCCapsul
                                                            t_result)
             != IO_NORMAL)
         {
-            MCresult -> sets("failed to read auxillary stack");
+            MCScriptResultSet("failed to read auxillary stack");
             return false;
         }
         MCdispatcher -> processstack(kMCEmptyString, t_aux_stack);
@@ -1283,14 +1285,14 @@ bool MCStandaloneCapsuleCallback(void *p_self, const uint8_t *p_digest, MCCapsul
         if (IO_read(&t_class, 1, p_stream) != IO_NORMAL ||
             (p_length > 1 && IO_read_valueref_new(&t_addons, p_stream) != IO_NORMAL))
 		{
-			MCresult -> sets("failed to read license");
+			MCScriptResultSet("failed to read license");
 			return false;
 		}
 	}
 		break;
 			
 	default:
-		MCresult -> sets("unrecognized section encountered");
+		MCScriptResultSet("unrecognized section encountered");
 		return false;
 	}
 	
@@ -1339,7 +1341,7 @@ IO_stat MCDispatch::startup(void)
 		t_stream = MCS_open(getenv("TEST_STACK"), IO_READ_MODE, False, False, 0);
 		if (MCdispatcher -> readstartupstack(t_stream, t_stack) != IO_NORMAL)
 		{
-			MCresult -> sets("failed to read installer stack");
+			MCScriptResultSet("failed to read installer stack");
 			return IO_ERROR;
 		}
 		MCS_close(t_stream);
@@ -1347,7 +1349,7 @@ IO_stat MCDispatch::startup(void)
 		MCAutoStringRef t_path;
 		/* UNCHECKED */ MCStringCreateWithCString(openpath, &t_path);
 		MCStartupSetEnginePath(*t_path);
-		MCdefaultstackptr = MCstaticdefaultstackptr = t_stack;
+		MCDefaultStackSetForGood(t_stack);
 		
 		t_stack -> extraopen(false);
 		
@@ -1361,7 +1363,7 @@ IO_stat MCDispatch::startup(void)
 
 		return IO_NORMAL;
 #else
-		MCresult -> sets("installer corrupted");
+		MCScriptResultSet("installer corrupted");
 		return IO_ERROR;
 #endif
 	}
@@ -1409,7 +1411,7 @@ IO_stat MCDispatch::startup(void)
 		return IO_ERROR;
 	}
 
-	MCdefaultstackptr = MCstaticdefaultstackptr = t_info . stack;
+	MCDefaultStackSetForGood(t_info . stack);
 	MCCapsuleClose(t_capsule);
 
 	t_info . stack -> extraopen(false);
@@ -1483,23 +1485,6 @@ void MCStack::mode_constrain(MCRectangle& rect)
 {
 }
 
-#ifdef _WINDOWS
-// A stack that has never been opened has no window, and without a user
-// interface (-ui) no stack has one; callers (players, native layers, launch)
-// get nil instead of a crash.
-MCSysWindowHandle MCStack::getrealwindow(void)
-{
-	if (window == nil)
-		return nil;
-	return window->handle.window;
-}
-
-MCSysWindowHandle MCStack::getqtwindow(void)
-{
-	return getrealwindow();
-}
-
-#endif
 
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1513,7 +1498,7 @@ IO_stat MCModeCheckSaveStack(MCStack *sptr, const MCStringRef filename)
 {
 	if (sptr == MCdispatcher -> getstacks())
 	{
-		MCresult->sets("can't save into installer");
+		MCScriptResultSet("can't save into installer");
 		return IO_ERROR;
 	}
 
@@ -1585,29 +1570,17 @@ bool MCModeCanSetObjectScript(uint4 obj_id)
 	return obj_id != 0;
 }
 
-// In standalone mode, we must check the old CANT_STANDALONE flag.
-bool MCModeShouldCheckCantStandalone(void)
-{
-	return true;
-}
-
 // The standalone mode causes a relaunch message.
 bool MCModeHandleRelaunch(MCStringRef &r_id)
 {
 #ifdef _WINDOWS
 	bool t_do_relaunch;
-    t_do_relaunch = MCdefaultstackptr -> handlesmessage(MCM_relaunch) == True;
-    /* UNCHECKED */ MCStringCopy(MCNameGetString(MCdefaultstackptr -> getname()), r_id);
+    t_do_relaunch = MCDefaultStackGet() -> handlesmessage(MCM_relaunch) == True;
+    /* UNCHECKED */ MCStringCopy(MCNameGetString(MCDefaultStackGet() -> getname()), r_id);
     return t_do_relaunch;
 #else
 	return false;
 #endif
-}
-
-// The standalone mode's startup stack depends on whether it has a stack embedded.
-const char *MCModeGetStartupStack(void)
-{
-	return NULL;
 }
 
 bool MCModeCanLoadHome(void)
@@ -1627,7 +1600,7 @@ MCExpression *MCModeNewFunction(int2 which)
 
 MCObject *MCModeGetU3MessageTarget(void)
 {
-	return MCdefaultstackptr -> getcard();
+	return MCDefaultStackGet() -> getcard();
 }
 
 bool MCModeShouldQueueOpeningStacks(void)
@@ -1635,38 +1608,17 @@ bool MCModeShouldQueueOpeningStacks(void)
 	return MCscreen == NULL;
 }
 
-bool MCModeShouldPreprocessOpeningStacks(void)
-{
-	return false;
-}
-
 Window MCModeGetParentWindow(void)
 {
 	Window t_window;
-	t_window = MCdefaultstackptr -> getwindow();
-	if (t_window == NULL && MCtopstackptr)
-		t_window = MCtopstackptr -> getwindow();
+	t_window = MCDefaultStackGet() -> getwindow();
+	if (t_window == NULL && MCTopStackGet() != nil)
+		t_window = MCTopStackGet() -> getwindow();
 	return t_window;
-}
-
-bool MCModeCanAccessDomain(MCStringRef p_name)
-{
-	return false;
 }
 
 void MCModeQueueEvents(void)
 {
-}
-
-Exec_stat MCModeExecuteScriptInBrowser(MCStringRef p_script)
-{
-	MCeerror -> add(EE_ENVDO_NOTSUPPORTED, 0, 0);
-	return ES_ERROR;
-}
-
-bool MCModeMakeLocalWindows(void)
-{
-	return true;
 }
 
 void MCModeActivateIme(MCStack *p_stack, bool p_activate)
@@ -1680,19 +1632,6 @@ void MCModeConfigureIme(MCStack *p_stack, bool p_enabled, int32_t x, int32_t y)
 		MCscreen -> clearIME(p_stack -> getwindow());
     else
         MCscreen -> configureIME(x, y);
-}
-
-void MCModeShowToolTip(int32_t x, int32_t y, uint32_t text_size, uint32_t bg_color, MCStringRef text_font, MCStringRef message)
-{
-}
-
-void MCModeHideToolTip(void)
-{
-}
-
-void MCModeResetCursors(void)
-{
-	MCscreen -> resetcursors();
 }
 
 bool MCModeCollectEntropy(void)
@@ -1728,97 +1667,6 @@ void MCModeFinalize(void)
 //
 //  Implementation of remote dialog methods
 //
-
-void MCRemoteFileDialog(MCStringRef p_title, MCStringRef p_prompt, MCStringRef *p_types, uint32_t p_type_count, MCStringRef p_initial_folder, MCStringRef p_initial_file, bool p_save, bool p_files, MCStringRef &r_value)
-{
-}
-
-void MCRemoteColorDialog(MCStringRef p_title, uint32_t p_red, uint32_t p_green, uint32_t p_blue, bool& r_chosen, MCColor& r_chosen_color)
-{
-}
-
-void MCRemoteFolderDialog(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_initial, MCStringRef &r_value)
-{
-}
-
-void MCRemotePrintSetupDialog(MCDataRef p_config_data, MCDataRef &r_reply_data, uint32_t &r_result)
-{
-}
-
-void MCRemotePageSetupDialog(MCDataRef p_config_data, MCDataRef &r_reply_data, uint32_t &r_result)
-{
-}
-
-////////////////////////////////////////////////////////////////////////////////
-//
-//  Implementation of Windows-specific mode hooks for INSTALLER mode.
-//
-
-#ifdef TARGET_PLATFORM_WINDOWS
-
-typedef BOOL (WINAPI *AttachConsolePtr)(DWORD id);
-void MCModePreMain(void)
-{
-	// Attaching to the console makes Windows replace the standard handles that
-	// the engine inherited without STARTF_USESTDHANDLES, as cmd.exe passes
-	// them, with the console's: output redirected to a file or a pipe
-	// (standalone.exe > log.txt, or shell() in another program) went to the
-	// console instead, and input from a file was not read. Such handles are
-	// put back after attaching.
-	static const DWORD kStdHandleIds[3] = { STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE };
-	HANDLE t_redirected[3];
-	for (int i = 0; i < 3; i++)
-	{
-		HANDLE t_handle = GetStdHandle(kStdHandleIds[i]);
-		DWORD t_type = FILE_TYPE_UNKNOWN;
-		if (t_handle != NULL && t_handle != INVALID_HANDLE_VALUE)
-			t_type = GetFileType(t_handle);
-		t_redirected[i] = (t_type == FILE_TYPE_DISK || t_type == FILE_TYPE_PIPE) ? t_handle : NULL;
-	}
-
-	HMODULE t_kernel;
-	t_kernel = LoadLibraryA("kernel32.dll");
-	if (t_kernel != nil)
-	{
-		void *t_attach_console;
-		t_attach_console = GetProcAddress(t_kernel, "AttachConsole");
-		if (t_attach_console != nil)
-		{
-			if (((AttachConsolePtr)t_attach_console)(-1))
-			{
-				for (int i = 0; i < 3; i++)
-					if (t_redirected[i] != NULL)
-						SetStdHandle(kStdHandleIds[i], t_redirected[i]);
-			}
-			return;
-		}
-	}
-}
-
-void MCModeSetupCrashReporting(void)
-{
-}
-
-bool MCModeHandleMessage(LPARAM lparam)
-{
-	return false;
-}
-
-#endif
-
-////////////////////////////////////////////////////////////////////////////////
-//
-//  Implementation of Mac OS X-specific mode hooks for INSTALLER mode.
-//
-
-#ifdef _MACOSX
-
-bool MCModePreWaitNextEvent(Boolean anyevent)
-{
-	return false;
-}
-
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////
 //

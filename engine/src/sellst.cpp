@@ -40,774 +40,658 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "stacklst.h"
 #include "variable.h"
+#include "graphics_util.h"
 
 #include "globals.h"
+#include "scriptresult.h"
 #include "clipboard.h"
+#include "controldrag.h"
 
+#include <algorithm>
+#include <vector>
 
-class MCSellist::MCSelnode : public MCDLlist
+////////////////////////////////////////////////////////////////////////////////
+
+typedef std::vector<MCObjectHandle> Objects;
+
+static Objects s_objects;
+static bool s_kept;
+
+// How many cards and groups are closing, and what was selected in them
+static uindex_t s_closing;
+static Objects s_closed;
+
+// The drag: where it began, and where the pointer was last
+static MCPoint s_move_start;
+static MCPoint s_move_last;
+static bool s_move_with_copies;
+
+void MCSelectedObjectsInitialize(void)
 {
-public:
-    
-    MCSelnode(MCObjectHandle object);
-    ~MCSelnode();
-    
-    MCDLlistAdaptorFunctions(MCSelnode);
-    
-    MCObjectHandle m_ref;
-};
-
-
-MCSellist::MCSelnode::MCSelnode(MCObjectHandle object) :
-  m_ref(object)
-{
-	if (m_ref)
-		m_ref->select();
+	s_objects . clear();
+	s_kept = false;
+	s_closing = 0;
+	s_closed . clear();
+	s_move_start = s_move_last = MCPointMake(0, 0);
+	s_move_with_copies = false;
 }
 
-MCSellist::MCSelnode::~MCSelnode()
+void MCSelectedObjectsFinalize(void)
 {
-	if (m_ref)
-		m_ref->deselect();
+	s_kept = false;
+	MCSelectedObjectsClear(false);
+	s_closed . clear();
 }
 
-MCSellist::MCSellist() :
-  m_owner(nil),
-  objects(nil),
-  curobject(nil),
-  startx(0), starty(0),
-  lastx(0), lasty(0),
-  locked(false),
-  dropclone(false),
-  m_closing(0)
+////////////////////////////////////////////////////////////////////////////////
+
+// Takes out those that have been deleted
+static void forgetdeleted(void)
 {
+	s_objects . erase(std::remove_if(s_objects . begin(), s_objects . end(),
+	                                 [](const MCObjectHandle& p_object) { return !p_object . IsValid(); }),
+	                  s_objects . end());
 }
 
-MCSellist::~MCSellist()
+// Where an object is the first time, or the end
+static Objects::iterator find(MCObject *p_object)
 {
-	clear(False);
+	return std::find_if(s_objects . begin(), s_objects . end(),
+	                    [=](const MCObjectHandle& p_other) { return p_other . IsBoundTo(p_object); });
 }
 
-MCObjectHandle MCSellist::getfirst()
+static size_t count(MCObject *p_object)
 {
-	if (objects != nil)
-	{
-		curobject = objects;
-		return curobject->m_ref;
-	}
-	else
-		return nil;
+	return std::count_if(s_objects . begin(), s_objects . end(),
+	                     [=](const MCObjectHandle& p_other) { return p_other . IsBoundTo(p_object); });
 }
 
-bool MCSellist::getids(MCListRef& r_list)
+// The controls among them: not a card or a stack, which are not dragged when a handler selects
+// them meanwhile
+static Objects controls(void)
+{
+	forgetdeleted();
+	Objects t_controls;
+	for (size_t i = 0; i < s_objects . size(); i++)
+		if (s_objects[i] -> gettype() >= CT_GROUP)
+			t_controls . push_back(s_objects[i]);
+	return t_controls;
+}
+
+// Takes the first one out and gives it to the caller
+static MCObjectHandle takefirst(void)
+{
+	MCObjectHandle t_object = s_objects . front();
+	s_objects . erase(s_objects . begin());
+	return t_object;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+MCObject *MCSelectedObjectsGetFirst(void)
+{
+	forgetdeleted();
+	return s_objects . empty() ? nil : s_objects . front() . Get();
+}
+
+bool MCSelectedObjectsGetIds(MCListRef& r_ids)
 {
 	MCAutoListRef t_list;
 	if (!MCListCreateMutable('\n', &t_list))
 		return false;
 
-	if (objects != nil)
+	forgetdeleted();
+	for (size_t i = 0; i < s_objects . size(); i++)
 	{
-		MCSelnode *tptr = objects;
-		do
-		{
-			MCAutoValueRef t_string;
-            if (tptr->m_ref)
-            {
-                if (!tptr->m_ref->names(P_LONG_ID, &t_string))
-                    return false;
-                if (!MCListAppend(*t_list, *t_string))
-                    return false;
-            }
-			tptr = tptr->next();
-		}
-		while (tptr != objects);
+		MCAutoValueRef t_id;
+		if (!s_objects[i] -> names(P_LONG_ID, &t_id) ||
+			!MCListAppend(*t_list, *t_id))
+			return false;
 	}
 
-	return MCListCopy(*t_list, r_list);
+	return MCListCopy(*t_list, r_ids);
 }
 
-void MCSellist::Clean()
+////////////////////////////////////////////////////////////////////////////////
+
+void MCSelectedObjectsClear(bool p_send_message)
 {
-	if (objects == nil)
+	if (s_kept)
 		return;
 
-	// Remove any dead objects from the selected list
-	MCSelnode* t_cursor = objects;
-	bool t_continue = true;
-
-	while (t_continue && objects != nil)
+	MCObjectHandle t_object;
+	while (!s_objects . empty())
 	{
-		// If the next object wraps around then we've reached the end of the list
-		MCSelnode* t_next = t_cursor->next();
-		t_continue = t_next != objects;
-		if (!t_cursor->m_ref)
-		{
-			t_cursor->remove(objects);
-			delete t_cursor;
-		}
-
-		t_cursor = t_next;
+		t_object = takefirst();
+		if (t_object . IsValid())
+			t_object -> deselect();
 	}
+
+	if (p_send_message && t_object . IsValid())
+		t_object -> message(MCM_selected_object_changed);
 }
 
-void MCSellist::clear(Boolean message)
+void MCSelectedObjectsReplace(MCObject *p_object)
 {
-	if (locked)
+	MCSelectedObjectsClear(false);
+	MCSelectedObjectsAdd(p_object);
+}
+
+static void add(MCObject *p_object, bool p_send_message)
+{
+	if (p_object -> isdeleted())
 		return;
-    
-	MCObjectHandle optr = nil;
-	while (objects != nil)
-	{
-		MCSelnode *nodeptr = objects->remove(objects);
-		optr = nodeptr->m_ref;
-		delete nodeptr;
-	}
-    
-	if (message && optr)
-		optr->message(MCM_selected_object_changed);
-}
 
-void MCSellist::top(MCObject *objptr)
-{
-	Clean();
-    
-    if (objects != nil)
-	{
-		MCSelnode *tptr = objects;
-		do
-		{
-			if (tptr->m_ref == objptr)
-			{
-				tptr->remove(objects);
-				break;
-			}
-			tptr = tptr->next();
-		}
-		while (tptr != objects);
-		tptr->insertto(objects);
-	}
-}
+	forgetdeleted();
+	if (!s_objects . empty() &&
+		(p_object -> getstack() != s_objects . front() -> getstack() ||
+		 s_objects . front() -> gettype() < CT_GROUP))
+		MCSelectedObjectsClear(false);
 
-void MCSellist::replace(MCObject *objptr)
-{
-	clear(False);
-	add(objptr);
-}
-
-void MCSellist::add(MCObject *objptr, bool p_sendmessage)
-{
-    // Ensure that the top object in the list isn't dead as we need to check its
-    // type before adding a new object
-    Clean();
-    
-    if (objects != NULL && (objptr->getstack() != objects->m_ref->getstack()
-	                        || objects->m_ref->gettype() < CT_GROUP))
-		clear(False);
-    
+	// (A handler of what these send may delete the object)
+	MCObjectHandle t_object = p_object -> GetHandle();
 	if (MCField *t_field = MCField::getactive())
-		t_field->unselect(True, True);
-    
-	MCSelnode *nodeptr = new (nothrow) MCSelnode(objptr->GetHandle());
-
-	nodeptr->appendto(objects);
-    
-	if (p_sendmessage)
-		objptr->message(MCM_selected_object_changed);
-}
-
-void MCSellist::remove(MCObject *objptr, bool p_sendmessage)
-{
-    // Remove any dead objects before removing objptr
-    Clean();
-
-	if (objects != NULL)
-	{
-		MCSelnode *tptr = objects;
-		do
-		{
-			if (tptr->m_ref == objptr)
-			{
-				tptr->remove(objects);
-				if (p_sendmessage)
-					tptr->m_ref->message(MCM_selected_object_changed);
-				delete tptr;
-				return;
-			}
-			tptr = tptr->next();
-		}
-		while (tptr != objects);
-	}
-}
-
-void MCSellist::removeclosed(MCObject *objptr)
-{
-	if (m_closing == 0 || objptr->isdeleted())
-		remove(objptr);
-	else
-		m_closed.push_back(objptr->GetHandle());
-}
-
-void MCSellist::beginclosing(void)
-{
-	m_closing++;
-}
-
-void MCSellist::endclosing(void)
-{
-	if (--m_closing > 0 || m_closed.empty())
+		t_field -> unselect(True, True);
+	if (t_object . IsValid())
+		t_object -> select();
+	if (!t_object . IsValid())
 		return;
-	
+
+	s_objects . push_back(t_object);
+
+	if (p_send_message)
+		t_object -> message(MCM_selected_object_changed);
+}
+
+void MCSelectedObjectsAdd(MCObject *p_object)
+{
+	add(p_object, true);
+}
+
+void MCSelectedObjectsRemove(MCObject *p_object)
+{
+	forgetdeleted();
+
+	Objects::iterator t_place = find(p_object);
+	if (t_place == s_objects . end())
+		return;
+
+	MCObjectHandle t_object = *t_place;
+	s_objects . erase(t_place);
+
+	// It still says that it is selected while it is told. (A handler may select it
+	// again, and then it is)
+	size_t t_times = count(p_object);
+	t_object -> message(MCM_selected_object_changed);
+	if (t_object . IsValid() && count(p_object) <= t_times)
+		t_object -> deselect();
+}
+
+void MCSelectedObjectsBringToFront(MCObject *p_object)
+{
+	forgetdeleted();
+
+	Objects::iterator t_place = find(p_object);
+	if (t_place != s_objects . end())
+		std::rotate(s_objects . begin(), t_place, t_place + 1);
+}
+
+void MCSelectedObjectsSetKept(bool p_kept)
+{
+	s_kept = p_kept;
+}
+
+void MCSelectedObjectsRedraw(void)
+{
+	forgetdeleted();
+	for (size_t i = 0; i < s_objects . size(); i++)
+	{
+		// MW-2012-09-19: [[ Bug 10182 ]] Cards and stacks can be in the list
+		//   so make sure we treat those differently from controls!
+		if (s_objects[i] -> gettype() <= CT_CARD)
+			s_objects[i] -> getstack() -> dirtyall();
+		else
+			s_objects[i] . GetAs<MCControl>() -> layer_redrawall();
+	}
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+void MCSelectedObjectsRemoveClosed(MCObject *p_object)
+{
+	if (s_closing == 0 || p_object -> isdeleted())
+		MCSelectedObjectsRemove(p_object);
+	else
+		s_closed . push_back(p_object -> GetHandle());
+}
+
+MCSelectedObjectsClosing::MCSelectedObjectsClosing(void)
+{
+	s_closing++;
+}
+
+MCSelectedObjectsClosing::~MCSelectedObjectsClosing(void)
+{
+	if (--s_closing > 0 || s_closed . empty())
+		return;
+
 	// (A handler of the message may close another card)
-	std::vector<MCObjectHandle> t_closed;
-	t_closed.swap(m_closed);
-	for (size_t i = 0; i < t_closed.size(); i++)
-		if (t_closed[i].IsValid())
-			remove(t_closed[i].Get());
+	Objects t_closed;
+	t_closed . swap(s_closed);
+	for (size_t i = 0; i < t_closed . size(); i++)
+		if (t_closed[i] . IsValid())
+			MCSelectedObjectsRemove(t_closed[i] . Get());
 }
 
-MCSellistClosing::MCSellistClosing(void)
-	: m_list(MCselected)
-{
-	if (m_list != nil)
-		m_list->beginclosing();
-}
+////////////////////////////////////////////////////////////////////////////////
 
-MCSellistClosing::~MCSellistClosing(void)
+// Puts them in the order of their layers
+static void sortbylayer(void)
 {
-	if (m_list != nil)
-		m_list->endclosing();
-}
+	forgetdeleted();
+	if (s_objects . empty())
+		return;
 
-void MCSellist::sort()
-{
-    // Remove all dead objects from the list before sorting
-    Clean();
-    
-    MCSelnode *optr = objects;
-	MCAutoArrayZeroedNonPod<MCSortnode> items;
-	uint4 nitems = 0;
-	MCCard *cptr = optr->m_ref->getcard();
-	do
+	MCCard *t_card = s_objects . front() -> getcard();
+	std::vector< std::pair<uint2, MCObjectHandle> > t_sorted;
+	for (size_t i = 0; i < s_objects . size(); i++)
 	{
-		items.Extend(nitems + 1);
-		items[nitems].data = (void *)optr;
-		uint2 num = 0;
-		cptr->count(CT_LAYER, CT_UNDEFINED, optr->m_ref, num, True);
-		/* UNCHECKED */ MCNumberCreateWithUnsignedInteger(num, items[nitems].nvalue);
-		nitems++;
-		optr = optr->next();
+		uint2 t_layer = 0;
+		t_card -> count(CT_LAYER, CT_UNDEFINED, s_objects[i], t_layer, True);
+		t_sorted . push_back(std::make_pair(t_layer, s_objects[i]));
 	}
-	while (optr != objects);
-	if (nitems > 1)
+
+	std::stable_sort(t_sorted . begin(), t_sorted . end(),
+	                 [](const std::pair<uint2, MCObjectHandle>& p_left, const std::pair<uint2, MCObjectHandle>& p_right)
+	                 { return p_left . first < p_right . first; });
+
+	for (size_t i = 0; i < s_objects . size(); i++)
+		s_objects[i] = t_sorted[i] . second;
+}
+
+// Makes a copy of each, and the copies are what is selected then. Gives the copy of an object,
+// or nil. (A handler of the messages may delete any of them)
+static MCControl *copyall(MCControl *p_object)
+{
+	sortbylayer();
+	Objects t_objects = controls();
+	MCSelectedObjectsClear(false);
+
+	MCControlHandle t_copy_of_object;
+	for (size_t i = 0; i < t_objects . size(); i++)
 	{
-        extern void MCStringsSort(MCSortnode *p_items, uint4 nitems, Sort_type p_dir, Sort_type p_form, MCStringOptions p_options);
-		MCStringsSort(items.Ptr(), nitems, ST_ASCENDING, ST_NUMERIC, kMCStringOptionCompareExact);
-		uint4 i;
-		MCSelnode *newobjects = NULL;
-		for (i = 0 ; i < nitems ; i++)
+		if (!t_objects[i] . IsValid())
+			continue;
+
+		MCControl *t_copy = t_objects[i] . GetAs<MCControl>() -> clone(True, OP_NONE, false);
+		if (t_copy -> isdeleted() || !t_objects[i] . IsValid())
+			continue;
+		if (t_objects[i] . IsBoundTo(p_object))
+			t_copy_of_object = t_copy -> GetHandle();
+		t_objects[i] -> deselect();
+		add(t_copy, false);
+	}
+
+	if (t_copy_of_object . IsValid())
+		t_copy_of_object -> message(MCM_selected_object_changed);
+	return t_copy_of_object . IsValid() ? t_copy_of_object . Get() : nil;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+Exec_stat MCSelectedObjectsGroup(uint2 p_line, uint2 p_pos, MCGroup*& r_group)
+{
+	forgetdeleted();
+
+	r_group = nil;
+	MCScriptResultClear();
+	if (s_objects . empty() ||
+		s_objects . front() -> gettype() > CT_LAST_CONTROL ||
+		s_objects . front() -> gettype() < CT_GROUP)
+		return ES_NORMAL;
+
+	MCObject *t_parent = s_objects . front() -> getparent();
+	// (a template object: select the templateButton)
+	if (t_parent == nil)
+	{
+		MCeerror -> add(EE_GROUP_NOTGROUPABLE, p_line, p_pos);
+		return ES_ERROR;
+	}
+	for (size_t i = 0; i < s_objects . size(); i++)
+	{
+		// MERG-2013-05-07: [[ Bug 10863 ]] If grouping a shared group, throw
+		//   an error.
+		if (s_objects[i] -> gettype() == CT_GROUP && s_objects[i] . GetAs<MCGroup>() -> isshared())
 		{
-			optr = (MCSelnode *)items[i].data;
-			optr->remove(objects);
-			optr->appendto(newobjects);
-		}
-		objects = newobjects;
-	}
-}
-
-uint32_t MCSellist::count()
-{
-	uint32_t t_count = 0;
-	MCSelnode *t_node = objects;
-	if (t_node != nil)
-	{
-		do
-		{
-            // Only count non-zombie objects
-            if (t_node->m_ref)
-                t_count++;
-            
-			t_node = t_node->next();
-		} while (t_node != objects);
-	}
-
-	return t_count;
-}
-
-MCControl *MCSellist::clone(MCObject *target)
-{
-    // Remove any dead objects before trying to clone them
-    Clean();
-    
-    MCObjectHandle *t_selobj_handles = nil;
-	uint32_t t_selobj_count;
-	t_selobj_count = count();
-
-	/* UNCHECKED */ MCMemoryNewArrayInit(t_selobj_count, t_selobj_handles);
-	sort();
-
-	MCSelnode *t_node = objects;
-	for (uint32_t i = 0; i < t_selobj_count; i++)
-	{
-		t_selobj_handles[i] = t_node->m_ref;
-		t_node = t_node->next();
-	}
-
-	clear(false);
-
-	MCControlHandle t_newtarget = nil;
-	for (uint32_t i = 0; i < t_selobj_count; i++)
-	{
-		if (t_selobj_handles[i].IsValid())
-		{
-			MCControl *t_control = t_selobj_handles[i].GetAs<MCControl>();
-			MCControl *t_clone = t_control->clone(True, OP_NONE, false);
-			// (A handler of the message about it may have deleted it, and the other)
-			if (t_clone->isdeleted() || !t_selobj_handles[i])
-				continue;
-			t_clone->select();
-			if (t_control == target)
-				t_newtarget = t_clone->GetHandle();
-			t_control->deselect();
-			add(t_clone, false);
-		}
-	}
-	
-	MCControl *t_result;
-	t_result = nil;
-	if (t_newtarget.IsValid())
-	{
-        t_newtarget->message(MCM_selected_object_changed);
-        
-        // Note that t_newtarget->Get() can change while executing the above message
-        // hence we re-evaluate here.
-        t_result = t_newtarget;
-	}
-	
-	// MW-2010-05-06: Make sure we clean up the temp array
-	MCMemoryDeleteArray(t_selobj_handles, t_selobj_count);
-
-	return t_result;
-}
-
-Exec_stat MCSellist::group(uint2 line, uint2 pos, MCGroup*& r_group_ptr)
-{
-    // Remove dead objects before trying to group them
-    Clean();
-    
-    MCresult->clear(False);
-	if (objects != nil && objects->m_ref->gettype() <= CT_LAST_CONTROL
-	        && objects->m_ref->gettype() >= CT_GROUP)
-	{
-		MCObject *parent = objects->m_ref->getparent();
-		// (a template object: select the templateButton)
-		if (parent == nil)
-		{
-			MCeerror->add(EE_GROUP_NOTGROUPABLE, line, pos);
+			MCeerror -> add(EE_GROUP_NOBG, p_line, p_pos);
 			return ES_ERROR;
 		}
-		MCSelnode *tptr = objects;
-		do
+
+		// MERG-2013-05-07: [[ Bug 10863 ]] If the parent of all the objects
+		//   isn't the same, throw an error.
+		if (s_objects[i] -> getparent() != t_parent)
 		{
-			// MERG-2013-05-07: [[ Bug 10863 ]] If grouping a shared group, throw
-			//   an error.
-            if (tptr->m_ref->gettype() == CT_GROUP && tptr->m_ref.GetAs<MCGroup>()->isshared())
-            {
-                MCeerror->add(EE_GROUP_NOBG, line, pos);
-				return ES_ERROR;
-            }
-			
-			// MERG-2013-05-07: [[ Bug 10863 ]] If the parent of all the objects
-			//   isn't the same, throw an error.
-			if (tptr->m_ref->getparent() != parent)
-			{
-                MCeerror->add(EE_GROUP_DIFFERENTPARENT, line, pos);
-				return ES_ERROR;
-            }
-			
-			tptr = tptr->next();
+			MCeerror -> add(EE_GROUP_DIFFERENTPARENT, p_line, p_pos);
+			return ES_ERROR;
 		}
-		while (tptr != objects);
-        
-		sort();
-		MCControl *controls = NULL;
-		while (objects != NULL)
+	}
+
+	sortbylayer();
+	MCControl *t_controls = NULL;
+	while (!s_objects . empty())
+	{
+		MCControl *t_control = takefirst() . GetAs<MCControl>();
+		t_control -> deselect();
+		// (One that was selected twice is there already)
+		if (t_control -> getparent() != t_parent)
+			continue;
+		if (t_parent -> gettype() == CT_CARD)
 		{
-			tptr = objects->remove(objects);
-			MCControl *cptr = tptr->m_ref.GetAs<MCControl>();
-			delete tptr;
-			// (One that was selected twice is there already)
-			if (cptr->getparent() != parent)
+			MCCard *t_card = static_cast<MCCard *>(t_parent);
+			if (!t_card -> removecontrol(t_control, False, True))
 				continue;
-			if (parent->gettype() == CT_CARD)
-			{
-				MCCard *card = (MCCard *)parent;
-				if (!card->removecontrol(cptr, False, True))
-					continue;
-				card->getstack()->removecontrol(cptr);
-			}
-			else
-			{
-				MCGroup *group = (MCGroup *)parent;
-				group->removecontrol(cptr, True);
-			}
-			cptr->appendto(controls);
-		}
-		MCGroup *gptr = MCGroup::takeungroupedornew();
-		gptr->makegroup(controls, parent);
-
-		if (!gptr->isdeleted())
-			objects = new (nothrow) MCSelnode(MCObjectHandle(gptr));
-		gptr->message(MCM_selected_object_changed);
-		
-		r_group_ptr = gptr;
-	}
-	else
-	{
-		r_group_ptr = nil;
-	}
-	
-    return ES_NORMAL;
-}
-
-bool MCSellist::clipboard(bool p_is_cut)
-{
-    // Remove any dead objects before trying to put them on the clipboard
-    Clean();
-    
-    if (objects != NULL)
-	{
-		// First we construct the pickle of the list of selected objects
-		MCPickleContext *t_context;
-		
-        // AL-2014-02-14: [[ UnicodeFileFormat ]] When pickling for the clipboard, make sure it
-        //   includes 2.7, 5.5 and 7.0 stackfile formats.
-		t_context = MCObject::startpickling(true);
-
-		MCSelnode *t_node;
-		t_node = objects;
-
-		// OK-2008-08-06: [[Bug 6794]] - If no objects were copied because the stack was password protected,
-		// then don't write anything to the clipboard. Otherwise the MCClipboard function returns "objects",
-		// yet the clipboardData["objects"] will be empty.
-		bool t_objects_were_copied;
-		t_objects_were_copied = false;
-
-		do
-		{
-			if (!t_node -> m_ref -> getstack() -> iskeyed())
-				MCresult -> sets("can't cut object (stack is password protected)");
-			else
-			{
-				MCObject::continuepickling(t_context, t_node -> m_ref, t_node -> m_ref -> getcard() -> getid());
-				t_objects_were_copied = true;
-			}
-
-			t_node = t_node -> next();
-		}
-		while(t_node != objects);
-
-		bool t_success;
-		t_success = true;
-
-		MCAutoDataRef t_pickle;
-		MCObject::stoppickling(t_context, &t_pickle);
-		if (*t_pickle == nil)
-			t_success = false;
-
-		// OK-2008-08-06: [[Bug 6794]] - Return here before writing to the clipboard to preserve the message in the result.
-		if (!t_objects_were_copied)
-			return false;
-
-		// Now attempt to write it to the clipboard, whose current contents it
-        // replaces
-        MCClipboard::AutoLock t_lock(MCClipboard::GetSystemClipboard(), true);
-        MCClipboard::GetSystemClipboard()->Clear();
-        
-        // Add the serialised objects to the clipboard
-        if (t_success)
-            t_success = MCClipboard::GetSystemClipboard()->AddLiveCodeObjects(*t_pickle);
-    
-		// If we are pasting just one object and it is an image, add it to the
-        // clipboard as an image, too, so that other applications can paste it.
-		if (t_success)
-			if (objects == objects -> next() && objects -> m_ref -> gettype() == CT_IMAGE)
-			{
-                // Failure to add the image to the clipboard is ignored as
-                // (while sub-optimal), the paste was mostly successful.
-                MCAutoDataRef t_data;
-                objects->m_ref.GetAs<MCImage>()->getclipboardtext(&t_data);
-				if (*t_data != nil)
-                    MCClipboard::GetSystemClipboard()->AddImage(*t_data);
-			}
-		
-        // Ensure out changes to the clipboard get pushed out to the OS
-        //
-        // OXT-Beyond: what is cut has to be there before it goes
-        if (!t_lock.Unlock())
-            t_success = false;
-
-		// If we succeeded remove the objects if its a cut operation
-		if (t_success)
-		{
-			if (p_is_cut)
-			{
-				MCStackHandle t_stack = objects->m_ref->getstack();
-				while (objects != NULL)
-				{
-					MCSelnode *tptr = objects->remove(objects);
-					
-					// MW-2008-06-12: [[ Bug 6466 ]] Make sure we don't still delete an
-					//   object if the stack is protected.
-					// (A handler of the message of another may have deleted it)
-					if (tptr -> m_ref && tptr -> m_ref -> getstack() -> iskeyed())
-					{
-                        // Because we need to manipulate the object after it has
-                        // been 'deleted', take a strong reference to the object
-                        // here
-                        MCObject* t_obj = tptr->m_ref;
-                        
-                        if (t_obj->del(true))
-                        {
-                            if (t_obj->gettype() == CT_STACK)
-                                MCtodestroy -> remove(MCObjectCast<MCStack>(t_obj));
-							t_obj->scheduledelete();
-                        }
-					}
-
-					delete tptr;
-				}
-				if (t_stack)
-					t_stack->message(MCM_selected_object_changed);
-			}
+			t_card -> getstack() -> removecontrol(t_control);
 		}
 		else
-			MCresult -> sets("can't write to clipboard");
+			static_cast<MCGroup *>(t_parent) -> removecontrol(t_control, True);
+		t_control -> appendto(t_controls);
+	}
+	MCGroup *t_group = MCGroup::takeungroupedornew();
+	t_group -> makegroup(t_controls, t_parent);
 
+	if (!t_group -> isdeleted())
+	{
+		// (A handler of newGroup may have selected something)
+		MCSelectedObjectsClear(false);
+		t_group -> select();
+		s_objects . push_back(MCObjectHandle(t_group));
+	}
+	t_group -> message(MCM_selected_object_changed);
+
+	r_group = t_group;
+	return ES_NORMAL;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+// Puts them on the clipboard, and with p_cut deletes them then. False when nothing was
+// selected or can be copied
+static bool toclipboard(bool p_cut)
+{
+	forgetdeleted();
+	if (s_objects . empty())
+		return false;
+
+	// First we construct the pickle of the list of selected objects
+	//
+	// AL-2014-02-14: [[ UnicodeFileFormat ]] When pickling for the clipboard, make sure it
+	//   includes 2.7, 5.5 and 7.0 stackfile formats.
+	MCPickleContext *t_context = MCObject::startpickling(true);
+
+	// OK-2008-08-06: [[Bug 6794]] - If no objects were copied because the stack was password protected,
+	// then don't write anything to the clipboard. Otherwise the MCClipboard function returns "objects",
+	// yet the clipboardData["objects"] will be empty.
+	bool t_objects_were_copied = false;
+	for (size_t i = 0; i < s_objects . size(); i++)
+	{
+		if (!s_objects[i] -> getstack() -> iskeyed())
+			MCScriptResultSet("can't cut object (stack is password protected)");
+		else
+		{
+			MCObject::continuepickling(t_context, s_objects[i], s_objects[i] -> getcard() -> getid());
+			t_objects_were_copied = true;
+		}
+	}
+
+	MCAutoDataRef t_pickle;
+	MCObject::stoppickling(t_context, &t_pickle);
+	bool t_success = *t_pickle != nil;
+
+	// OK-2008-08-06: [[Bug 6794]] - Return here before writing to the clipboard to preserve the message in the result.
+	if (!t_objects_were_copied)
+		return false;
+
+	// Now attempt to write it to the clipboard, whose current contents it
+	// replaces
+	MCClipboard::AutoLock t_lock(MCClipboard::GetSystemClipboard(), true);
+	MCClipboard::GetSystemClipboard() -> Clear();
+
+	// Add the serialised objects to the clipboard
+	if (t_success)
+		t_success = MCClipboard::GetSystemClipboard() -> AddLiveCodeObjects(*t_pickle);
+
+	// If we are pasting just one object and it is an image, add it to the
+	// clipboard as an image, too, so that other applications can paste it.
+	if (t_success && s_objects . size() == 1 && s_objects . front() -> gettype() == CT_IMAGE)
+	{
+		// Failure to add the image to the clipboard is ignored as
+		// (while sub-optimal), the paste was mostly successful.
+		MCAutoDataRef t_data;
+		s_objects . front() . GetAs<MCImage>() -> getclipboardtext(&t_data);
+		if (*t_data != nil)
+			MCClipboard::GetSystemClipboard() -> AddImage(*t_data);
+	}
+
+	// Ensure out changes to the clipboard get pushed out to the OS
+	//
+	// OXT-Beyond: what is cut has to be there before it goes
+	if (!t_lock . Unlock())
+		t_success = false;
+
+	if (!t_success)
+	{
+		MCScriptResultSet("can't write to clipboard");
 		return true;
 	}
 
-	return false;
-}
+	// If we succeeded remove the objects if its a cut operation
+	if (!p_cut || s_objects . empty())
+		return true;
 
-Boolean MCSellist::usercopy()
-{
-    MCerrorlock++;
-    Boolean t_stat = clipboard(false);
-    MCerrorlock--;
-    return t_stat;
-}
-
-Boolean MCSellist::usercut()
-{
-    MCerrorlock++;
-    Boolean t_stat = clipboard(true);
-    MCerrorlock--;
-    return t_stat;
-}
-
-Boolean MCSellist::userdel()
-{
-    MCerrorlock++;
-    Boolean t_stat = del();
-    MCerrorlock--;
-    return t_stat;
-}
-
-Boolean MCSellist::copy()
-{
-	return clipboard(false);
-}
-
-Boolean MCSellist::cut()
-{
-	return clipboard(true);
-}
-
-Boolean MCSellist::del()
-{
-    if (!IsDeletable())
-        return False;
- 
-	if (nullptr == objects)
-        return False;
-
-    MCundos->freestate();
-    
-    MCStackHandle t_stack = objects->m_ref->getstack();
-    while (objects != NULL)
-    {
-        MCSelnode *tptr = objects->remove(objects);
-        // (A handler of the message of another may have deleted it)
-        if (tptr->m_ref && tptr->m_ref->gettype() >= CT_GROUP)
-        {
-            MCControl *cptr = tptr->m_ref.GetAs<MCControl>();
-            uint2 num = 0;
-            cptr->getcard()->count(CT_LAYER, CT_UNDEFINED, cptr, num, True);
-            
-            bool t_del;
-            if (cptr->gettype() == CT_WIDGET)
-            {
-                t_del = static_cast<MCWidget*>(cptr)->delforundo(true);
-            }
-            else
-            {
-                t_del = cptr->del(true);
-            }
-
-            if (t_del)
-            {
-                Ustruct *us = new (nothrow) Ustruct;
-                us->type = UT_DELETE;
-                us->ud.layer = num;
-                MCundos->savestate(cptr, us);
-                
-                tptr->m_ref = nil;
-            }
-            
-            /* No scheduledelete() as the undo record now owns it */
-        }
-        delete tptr;
-    }
-    if (t_stack)
-        t_stack->message(MCM_selected_object_changed);
-    return True;
-}
-
-bool MCSellist::IsDeletable()
-{
-    if (nullptr == objects)
-        return false;
-    
-    // Clear all deleted objects first
-    Clean();
-    if (nullptr == objects)
-        return false;
-
-    MCSelnode *t_object = objects;
-    do
-    {
-        if (!t_object->m_ref->isdeletable(true))
-            return false;
-        
-        t_object = t_object->next();
-    }
-    while (t_object != objects);
-
-    return true;
-}
-
-void MCSellist::startmove(int2 x, int2 y, Boolean canclone)
-{
-	if (objects == NULL)
-		return;
-	dropclone = canclone;
-	lastx = startx = x;
-	lasty = starty = y;
-}
-
-void MCSellist::continuemove(int2 x, int2 y)
-{
-	if (objects == NULL)
-		return;
-
-	MCSelnode *tptr = objects;
-	int2 dx = lastx - startx;
-	int2 dy = lasty - starty;
-	do
+	MCStackHandle t_stack = s_objects . front() -> getstack() -> GetHandle();
+	while (!s_objects . empty())
 	{
-		if (tptr->m_ref)
+		// MW-2008-06-12: [[ Bug 6466 ]] Make sure we don't still delete an
+		//   object if the stack is protected.
+		// (A handler of the message of another may have deleted it)
+		MCObjectHandle t_handle = takefirst();
+		if (!t_handle . IsValid())
+			continue;
+		MCObject *t_object = t_handle . Get();
+		if (t_object -> getstack() -> iskeyed() && t_object -> del(true))
+			t_object -> scheduledelete();
+		if (t_handle . IsValid())
+			t_handle -> deselect();
+	}
+	if (t_stack . IsValid())
+		t_stack -> message(MCM_selected_object_changed);
+	return true;
+}
+
+bool MCSelectedObjectsCopy(void)
+{
+	return toclipboard(false);
+}
+
+bool MCSelectedObjectsCut(void)
+{
+	return toclipboard(true);
+}
+
+// Whether all of them can be deleted. (If not, why is in MCeerror)
+static bool aredeletable(void)
+{
+	for (size_t i = 0; i < s_objects . size(); i++)
+		if (!s_objects[i] -> isdeletable(true))
+			return false;
+	return true;
+}
+
+bool MCSelectedObjectsDelete(void)
+{
+	forgetdeleted();
+	if (s_objects . empty() || !aredeletable())
+		return false;
+
+	MCUndoForget();
+
+	MCStackHandle t_stack = s_objects . front() -> getstack() -> GetHandle();
+	while (!s_objects . empty())
+	{
+		// (A handler of the message of another may have deleted it)
+		MCObjectHandle t_object = takefirst();
+		if (!t_object . IsValid())
+			continue;
+		if (t_object -> gettype() < CT_GROUP)
 		{
-			MCControl *cptr = tptr->m_ref.GetAs<MCControl>();
-			MCRectangle trect = cptr->getrect();
-			MCRectangle t_startrect = trect;
-			t_startrect.x -= dx;
-			t_startrect.y -= dy;
-			trect.x = t_startrect.x + (x - startx);
-			trect.y = t_startrect.y + (y - starty);
-			if (tptr == objects)
+			t_object -> deselect();
+			continue;
+		}
+
+		MCControl *t_control = t_object . GetAs<MCControl>();
+		uint2 t_layer;
+		uint4 t_group;
+		t_control -> getplace(t_layer, t_group);
+
+		bool t_deleted;
+		if (t_control -> gettype() == CT_WIDGET)
+			t_deleted = static_cast<MCWidget *>(t_control) -> delforundo(true);
+		else
+			t_deleted = t_control -> del(true);
+
+		if (t_deleted)
+		{
+			// (No scheduledelete() as the undo record now owns it)
+			Ustruct *t_state = new (nothrow) Ustruct(UT_DELETE);
+			t_state -> ud . place . layer = t_layer;
+			t_state -> ud . place . group = t_group;
+			MCUndoSave(t_control, t_state);
+		}
+		else if (t_object . IsValid())
+			t_object -> deselect();
+	}
+	if (t_stack . IsValid())
+		t_stack -> message(MCM_selected_object_changed);
+	return true;
+}
+
+bool MCSelectedObjectsCopyByKey(void)
+{
+	MCErrorsLocked t_locked;
+	return MCSelectedObjectsCopy();
+}
+
+bool MCSelectedObjectsCutByKey(void)
+{
+	MCErrorsLocked t_locked;
+	return MCSelectedObjectsCut();
+}
+
+bool MCSelectedObjectsDeleteByKey(void)
+{
+	MCErrorsLocked t_locked;
+	return MCSelectedObjectsDelete();
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+// Makes a copy of each, and the pointer drags the copies from here on
+static void dragcopies(MCControl *p_first, int2 p_x, int2 p_y)
+{
+	// A handler of what the copies send may wait. The pointer goes on then, or the button comes up
+	MCControlDragPause(p_x, p_y);
+	MCControlHandle t_copy(copyall(p_first));
+	if (t_copy . IsValid())
+		t_copy -> setflag(False, F_LOCK_LOCATION);
+	MCControlDragCopy(t_copy);
+	if (!t_copy . IsValid())
+		return;
+
+	MCPoint t_pointer = MCControlDragGetPointer();
+	MCSelectedObjectsContinueMove(t_pointer . x, t_pointer . y);
+	if (!MCControlDragIsOn())
+		MCControlDragFinish(t_copy, false, false);
+}
+
+void MCSelectedObjectsStartMove(int2 p_x, int2 p_y, bool p_with_copies)
+{
+	s_move_with_copies = p_with_copies;
+	s_move_start = s_move_last = MCPointMake(p_x, p_y);
+}
+
+void MCSelectedObjectsContinueMove(int2 p_x, int2 p_y)
+{
+	// (What a widget does as it moves may delete another)
+	Objects t_objects = controls();
+	if (t_objects . empty())
+	{
+		// What a handler selects from here on begins to move here
+		s_move_start = s_move_last = MCPointMake(p_x, p_y);
+		return;
+	}
+
+	int2 t_moved_x = s_move_last . x - s_move_start . x;
+	int2 t_moved_y = s_move_last . y - s_move_start . y;
+	for (size_t i = 0; i < t_objects . size(); i++)
+	{
+		if (!t_objects[i] . IsValid())
+			continue;
+
+		MCControl *t_control = t_objects[i] . GetAs<MCControl>();
+		MCRectangle t_start_rect = t_control -> getrect();
+		t_start_rect . x -= t_moved_x;
+		t_start_rect . y -= t_moved_y;
+		MCRectangle t_rect = t_start_rect;
+		t_rect . x += p_x - s_move_start . x;
+		t_rect . y += p_y - s_move_start . y;
+
+		// The first one snaps to the grid, and the others keep their distance to it
+		if (i == 0)
+		{
+			MCU_snap(t_rect . x);
+			MCU_snap(t_rect . y);
+			if (s_move_with_copies &&
+				(t_rect . x != t_control -> getrect() . x || t_rect . y != t_control -> getrect() . y))
 			{
-				MCU_snap(trect.x);
-				MCU_snap(trect.y);
-				if (dropclone && (trect.x != cptr->getrect().x
-								|| trect.y != cptr->getrect().y))
-				{
-					dropclone = False;
-					MCControl *control = clone(cptr);
-					control->setflag(False, F_LOCK_LOCATION);
-					control->mfocustake(control);
-					cptr->setstate(False, CS_MOVE);
-					cptr->setstate(False, CS_MFOCUSED);
-					control->setstate(True, CS_MFOCUSED);
-					control->setstate(True, CS_MOVE);
-					continuemove(x, y);
-					return;
-				}
-				x = startx + (trect.x - t_startrect.x);
-				y = starty + (trect.y - t_startrect.y);
+				s_move_with_copies = false;
+				dragcopies(t_control, p_x, p_y);
+				return;
 			}
-			if (cptr->moveable())
-			{
-				// IM-2016-09-27: [[ Bug 17779 ]] Change to always calling layer_setrect, which invalidates selection handles if required.
-				cptr->layer_setrect(trect, false);
-				cptr->resizeparent();
-			}
+			p_x = s_move_start . x + (t_rect . x - t_start_rect . x);
+			p_y = s_move_start . y + (t_rect . y - t_start_rect . y);
 		}
-		tptr = tptr->next();
-	}
-	while (tptr != objects);
-	lastx = x;
-	lasty = y;
-}
-
-Boolean MCSellist::endmove()
-{
-	if (objects == NULL)
-		return False;
-    
-	if (startx == lastx && starty == lasty)
-		return False;
-    
-	MCundos->freestate();
-	MCSelnode *tptr = objects;
-	do
-	{
-		if (tptr->m_ref)
+		if (t_control -> moveable())
 		{
-			MCControl *cptr = tptr->m_ref.GetAs<MCControl>();
-			Ustruct *us = new (nothrow) Ustruct;
-			us->type = UT_MOVE;
-			us->ud.deltas.x = lastx - startx;
-			us->ud.deltas.y = lasty - starty;
-			MCundos->savestate(cptr, us);
+			// IM-2016-09-27: [[ Bug 17779 ]] Change to always calling layer_setrect, which invalidates selection handles if required.
+			t_control -> layer_setrect(t_rect, false);
+			if (t_objects[i] . IsValid())
+				t_control -> resizeparent();
 		}
-		tptr = tptr->next();
 	}
-	while (tptr != objects);
-	return True;
+	s_move_last = MCPointMake(p_x, p_y);
 }
 
-void MCSellist::redraw()
+bool MCSelectedObjectsEndMove(void)
 {
-	if (objects == NULL)
-		return;
+	int2 t_moved_x = s_move_last . x - s_move_start . x;
+	int2 t_moved_y = s_move_last . y - s_move_start . y;
 
-	// MW-2011-08-19: [[ Layers ]] Invalidate each object.
-	MCSelnode *tptr = objects;
-	do
+	// (A handler of undoChanged may select something else)
+	Objects t_moved = controls();
+	if (t_moved . empty() || (t_moved_x == 0 && t_moved_y == 0))
+		return false;
+
+	MCUndoForget();
+	for (size_t i = 0; i < t_moved . size(); i++)
 	{
-		if (tptr->m_ref)
-		{
-			MCControl *cptr = tptr->m_ref.GetAs<MCControl>();
-
-			// MW-2012-09-19: [[ Bug 10182 ]] Cards and stacks can be in the list
-			//   so make sure we treat those differently from controls!
-			if (cptr -> gettype() <= CT_CARD)
-				cptr -> getstack() -> dirtyall();
-			else
-			cptr -> layer_redrawall();
-		}
-
-		tptr = tptr->next();
+		if (!t_moved[i] . IsValid())
+			continue;
+		Ustruct *t_state = new (nothrow) Ustruct(UT_MOVE);
+		t_state -> ud . deltas . x = t_moved_x;
+		t_state -> ud . deltas . y = t_moved_y;
+		MCUndoSave(t_moved[i], t_state);
 	}
-	while (tptr != objects);
+	return true;
 }
+
+////////////////////////////////////////////////////////////////////////////////

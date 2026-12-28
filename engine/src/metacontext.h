@@ -37,12 +37,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //   the mark trys to do nothing that the target device will not support
 // begincomposite:
 //   This should return a raster context covering the rectangle passed in. This
-//   context is used to:
-//     1) compute a clipping mask for final output to the target device
-//     2) render all pixels affected by the mark
+//   context is used to render all pixels affected by the mark
 // endcomposite:
-//   This should take the raster context and clip region and render the image
-//   to the target device within the clip.
+//   This should take the raster context and render the image to the target
+//   device. It is called when begincomposite was successful.
 //
 // At present, a platform specific implementation of the MCPrinter will create
 // a derived meta-context when 'beginrendering' is called, executing the contents
@@ -83,7 +81,8 @@ public:
 	
 	template<typename T> T *allocate(uint4 size)
 	{
-		size = (size + 3) & ~3;
+		// (what is here has pointers and real8s in it, whose place is a multiple of eight)
+		size = (size + 7) & ~7;
 		
 		if (f_chunks == NULL || f_chunks -> remaining < size)
 			if (!extend(size))
@@ -131,6 +130,14 @@ private:
 };
 
 struct MCMarkImage;
+
+// The dashes of a line: how long each is, and where in them it begins
+struct MCMarkDashes
+{
+	uint1 *data;
+	uint2 length;
+	uint2 offset;
+};
 
 class MCMetaContext: public MCContext
 {
@@ -195,7 +202,6 @@ public:
 	void fillpath(MCPath *path, bool p_evenodd = true);
 
 	void draweps(real8 sx, real8 sy, int2 angle, real8 xscale, real8 yscale, int2 tx, int2 ty, const char *prolog, const char *psprolog, uint4 psprologlength, const char *ps, uint4 length, const char *fontname, uint2 fontsize, uint2 fontstyle, MCFontStruct *font, const MCRectangle& trect);
-	void drawpict(uint1 *data, uint4 length, bool embed, const MCRectangle& drect, const MCRectangle& crect);
 	void drawimage(const MCImageDescriptor& p_image, int2 sx, int2 sy, uint2 sw, uint2 sh, int2 dx, int2 dy);
 
 	void drawlink(MCStringRef link, const MCRectangle& region);
@@ -209,9 +215,6 @@ public:
 	
 	MCGAffineTransform getdevicetransform(void) { return MCGAffineTransformMakeIdentity(); }
 
-	void clear(const MCRectangle *rect);
-	MCRegionRef computemaskregion(void);
-	
 	uint2 getdepth(void) const;
 	const MCColor& getblack(void) const;
 	const MCColor& getwhite(void) const;
@@ -236,17 +239,20 @@ protected:
 	// supported by the target device.
 	virtual bool begincomposite(const MCRectangle &p_region, MCGContextRef &r_context) = 0;
 
-	// Render the offscreen buffer to the target device using the passed
-	// clip region.
-	virtual void endcomposite(MCRegionRef p_clip_region) = 0;
+	// Render the offscreen buffer to the target device.
+	virtual void endcomposite(void) = 0;
+
+	// Return 'true' if what is under a picture can be seen through the pixels of
+	// it that are partly clear.
+	virtual bool cancompositeclear(void) = 0;
 
 private:
-	uint1 f_quality;
 	uint1 f_function;
 	uint1 f_opacity;
 	MCRectangle f_clip;
-	MCFontStruct *f_font;
 	MCMarkStroke *f_stroke;
+	// What setdashes was given, for the lines that have dashes (setlineatts)
+	MCMarkDashes f_dashes;
 	MCMarkFill *f_fill_foreground;
 	MCMarkFill *f_fill_background;
     // SN-2014-08-25: [[ Bug 13187 ]] MarkImage added to save the image to be drawn
@@ -256,11 +262,20 @@ private:
 	bool f_fill_background_used;
 	
 	MCMarkState *f_state_stack;
+
+	// Whether what is executed is in a group that comes onto the page as a whole
+	bool f_in_layer;
 	
-	// IM-2014-06-03: [[ GraphicsPerformance ]] Minimal implementation of save() & restore()
-	MCRectangle *m_clip_stack;
-	uint32_t m_clip_stack_size;
-	uint32_t m_clip_stack_index;
+	// What save() keeps for restore(): the clip, and what is filled with (NULL if nothing
+	// has said it yet)
+	struct Saved
+	{
+		MCRectangle clip;
+		const MCMarkFill *fill;
+	};
+	Saved *m_saved_stack;
+	uint32_t m_saved_stack_size;
+	uint32_t m_saved_stack_index;
 	
 	heap_t f_heap;
 
@@ -269,10 +284,18 @@ private:
 	void new_fill_foreground(void);
 	void new_fill_background(void);
 	void new_stroke(void);
+	void set_fill_foreground_style(uint2 style, MCPatternRef pattern, int2 x, int2 y);
+
+	static bool is_layer(const MCMark *group_mark);
+	bool canexecute(MCMark *mark);
+	bool canexecutelayer(MCMark *group_mark);
+	void mixmark(MCMark *mark);
+	void executelinks(MCMark *mark);
 	
 	void rectangle_mark(bool p_stroke, bool p_fill, const MCRectangle& rect, bool inside);
 	void round_rectangle_mark(bool p_stroke, bool p_fill, const MCRectangle& rect, uint2 radius, bool inside);
 	void polygon_mark(bool p_stroke, bool p_fill, MCPoint *p_vertices, uint2 p_arity, bool p_closed);
+	void dot_mark(const MCPoint& p_point);
 	void arc_mark(bool p_stroke, bool p_fill, const MCRectangle& p_bounds, uint2 p_start, uint2 p_angle, bool p_complete, bool inside);
 	void path_mark(bool stroke, bool fill, MCPath *path, bool evenodd);
 };
@@ -288,8 +311,6 @@ enum MCMarkType
 	MARK_TYPE_ROUND_RECTANGLE,
 	MARK_TYPE_ARC,
 	MARK_TYPE_IMAGE,
-	MARK_TYPE_METAFILE,
-	MARK_TYPE_EPS,
 	MARK_TYPE_THEME,
 	MARK_TYPE_GROUP,
 	MARK_TYPE_LINK,
@@ -345,30 +366,32 @@ struct MCMarkImage
 
 	// The place to render the top-left of the src rect
 	int2 dx, dy;
-    
+
+	// OXT-Beyond: how many pixels of the image there are for a point, across and down. (Where
+	// nothing has set it, that is 0.)
+	MCGFloat xscale(void) const { return descriptor . x_scale == 0 ? 1 : descriptor . x_scale; }
+	MCGFloat yscale(void) const { return descriptor . y_scale == 0 ? 1 : descriptor . y_scale; }
+
     // SN-2014-08-25: [[ Bug 13187 ]] Added to allow listing of MarkImages
     MCMarkImage *previous;
-};
-
-struct MCMarkMetafile
-{
-	bool embedded;
-	void *data;
-	uint4 data_length;
-	MCRectangle src_area;
-	MCRectangle dst_area;
 };
 
 struct MCMarkText
 {
 	MCMarkFill *background;
     MCFontRef font;
-	MCPoint position;
+	// OXT-Beyond: a text can begin between two points, as on the screen
+	struct
+	{
+		coord_t x;
+		coord_t y;
+	} position;
 	void *data;
 	uint2 length;
 	bool unicode_override;
-	// OXT-Beyond: the direction that drawtext was given, which was dropped
+	// OXT-Beyond: how drawtext was asked to draw it, which was dropped
 	bool right_to_left;
+	bool can_break;
 };
 
 struct MCMarkTheme
@@ -395,12 +418,8 @@ struct MCMarkStroke
 	uint2 width;
 	uint2 cap;
 	uint2 join;
-	struct
-	{
-		uint1 *data;
-		uint2 length;
-		uint2 offset;
-	} dash;
+	// (without any, the line is a solid one)
+	MCMarkDashes dash;
 	real8 miter_limit;
 };
 
@@ -426,7 +445,8 @@ struct MCMarkPath
 {
 	uint32_t command_count;
 	uint1 *commands;
-	uint32_t ordinate_count;
+	// (two ordinates each)
+	uint32_t point_count;
 	int4 *ordinates;
 	bool evenodd;
 };
@@ -457,7 +477,6 @@ struct MCMark
 		MCMarkRoundRectangle round_rectangle;
 		MCMarkArc arc;
 		MCMarkImage image;
-		MCMarkMetafile metafile;
 		MCMarkText text;
 		MCMarkTheme theme;
 		MCMarkGroup group;

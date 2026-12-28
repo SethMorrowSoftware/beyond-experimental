@@ -37,7 +37,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "templateobjects.h"
 #include "interface-settings.h"
 #include "mctheme.h"
-#include "mode.h"
 #include "font.h"
 #include "exec.h"
 
@@ -76,8 +75,6 @@ MCTooltip::~MCTooltip()
 
 void MCTooltip::close(void)
 {
-	if (!MCModeMakeLocalWindows())
-		MCModeHideToolTip();
 	MCStack::close();
 }
 
@@ -176,19 +173,6 @@ void MCTooltip::opentip()
 	trect . height = MCTooltipCursorClearance(MCscreen -> getcursorextentbelowhotspot(), trect . height);
 
 	parent = MCdispatcher;
-
-	if (!MCModeMakeLocalWindows())
-	{
-		MCColor t_color;
-		MCscreen -> parsecolor(TOOLTIP_BACKGROUND_COLOR, t_color, nil);
-		MCModeShowToolTip(trect . x, trect . y + trect . height,
-				TOOLTIP_TEXT_SIZE, (t_color . red >> 8) | (t_color . green & 0xFF00) | ((t_color . blue & 0xFF00) << 8), MCSTR(TOOLTIP_TEXT_FONT),
-				tip);
-		MCscreen->addtimer(this, MCM_internal2, TOOLTIP_DURATION);
-		openrect(trect, WM_TOOLTIP, NULL, WP_DEFAULT,OP_NONE);
-		state |= CS_NO_FOCUS;
-		return;
-	}
 
 	minheight = minwidth = 1;
     
@@ -327,4 +311,54 @@ MCPlatformControlType MCTooltip::getcontroltype()
         return t_type;
     else
         return kMCPlatformControlTypeTooltip;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+static MCTooltip *s_tooltip = nil;
+
+void MCTooltipInitialize(void)
+{
+	s_tooltip = new (nothrow) MCTooltip;
+	if (s_tooltip != nil)
+		MCdispatcher -> add_transient_stack(s_tooltip);
+}
+
+void MCTooltipFinalize(void)
+{
+	if (s_tooltip == nil)
+		return;
+	MCdispatcher -> remove_transient_stack(s_tooltip);
+	delete s_tooltip;
+	s_tooltip = nil;
+}
+
+void MCTooltipSetText(MCStringRef p_text)
+{
+	if (s_tooltip != nil)
+		s_tooltip -> settip(p_text);
+}
+
+void MCTooltipClear(void)
+{
+	if (s_tooltip != nil)
+		s_tooltip -> cleartip();
+}
+
+void MCTooltipClose(void)
+{
+	if (s_tooltip != nil)
+		s_tooltip -> closetip();
+}
+
+void MCTooltipPointerMoved(int2 p_x, int2 p_y, MCCard *p_card)
+{
+	if (s_tooltip != nil)
+		s_tooltip -> mousemove(p_x, p_y, p_card);
+}
+
+void MCTooltipForgetCard(MCCard *p_card)
+{
+	if (s_tooltip != nil)
+		s_tooltip -> clearmatch(p_card);
 }

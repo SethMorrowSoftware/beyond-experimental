@@ -44,6 +44,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parentscript.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "inputstate.h"
 #include "clipboard.h"
 #include "templateobjects.h"
@@ -54,7 +55,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphicscontext.h"
 #include "graphics_util.h"
 #include "widget.h"
-#include "graphic.h"
 
 #include "exec.h"
 #include "uncaughterror.h"
@@ -68,36 +68,6 @@ int2 MCControl::defaultmargin = 4;
 int2 MCControl::xoffset;
 int2 MCControl::yoffset;
 double MCControl::aspect;
-
-////////////////////////////////////////////////////////////////////////////////
-
-MCPropertyInfo MCControl::kProperties[] =
-{
-	DEFINE_RW_OBJ_PROPERTY(P_LEFT_MARGIN, Int16, MCControl, LeftMargin)
-	DEFINE_RW_OBJ_PROPERTY(P_RIGHT_MARGIN, Int16, MCControl, RightMargin)
-	DEFINE_RW_OBJ_PROPERTY(P_TOP_MARGIN, Int16, MCControl, TopMargin)
-	DEFINE_RW_OBJ_PROPERTY(P_BOTTOM_MARGIN, Int16, MCControl, BottomMargin)
-    DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_MARGINS, InterfaceMargins, MCControl, Margins)
-	DEFINE_RW_OBJ_PROPERTY(P_TOOL_TIP, String, MCControl, ToolTip)
-	DEFINE_RW_OBJ_PROPERTY(P_UNICODE_TOOL_TIP, BinaryString, MCControl, UnicodeToolTip)
-    DEFINE_RW_OBJ_PROPERTY(P_LAYER_CLIP_RECT, OptionalRectangle, MCControl, LayerClipRect)
-	DEFINE_RW_OBJ_NON_EFFECTIVE_ENUM_PROPERTY(P_LAYER_MODE, InterfaceLayerMode, MCControl, LayerMode)
-	DEFINE_RO_OBJ_EFFECTIVE_ENUM_PROPERTY(P_LAYER_MODE, InterfaceLayerMode, MCControl, LayerMode)
-    
-    DEFINE_RW_OBJ_RECORD_PROPERTY(P_BITMAP_EFFECT_DROP_SHADOW, MCControl, DropShadow)
-    DEFINE_RW_OBJ_RECORD_PROPERTY(P_BITMAP_EFFECT_OUTER_GLOW, MCControl, OuterGlow)
-    DEFINE_RW_OBJ_RECORD_PROPERTY(P_BITMAP_EFFECT_INNER_GLOW, MCControl, InnerGlow)
-    DEFINE_RW_OBJ_RECORD_PROPERTY(P_BITMAP_EFFECT_COLOR_OVERLAY, MCControl, ColorOverlay)
-    DEFINE_RW_OBJ_RECORD_PROPERTY(P_BITMAP_EFFECT_INNER_SHADOW, MCControl, InnerShadow)
-};
-
-MCObjectPropertyTable MCControl::kPropertyTable =
-{
-	&MCObject::kPropertyTable,
-	sizeof(kProperties) / sizeof(kProperties[0]),
-	&kProperties[0],
-	nil,
-};
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -120,6 +90,9 @@ MCControl::MCControl()
 	m_layer_mode_hint = kMCLayerModeHintStatic;
     m_layer_has_clip_rect = false;
     m_layer_clip_rect = kMCEmptyRectangle;
+#ifdef _MAC_DESKTOP
+	m_tick_posted = false;
+#endif
 }
 
 MCControl::MCControl(const MCControl &cref) : MCObject(cref)
@@ -144,6 +117,9 @@ MCControl::MCControl(const MCControl &cref) : MCObject(cref)
 	m_layer_mode_hint = cref . m_layer_mode_hint;
     m_layer_has_clip_rect = cref.m_layer_has_clip_rect;
     m_layer_clip_rect = cref.m_layer_clip_rect;
+#ifdef _MAC_DESKTOP
+	m_tick_posted = false;
+#endif
 }
 
 MCControl::~MCControl()
@@ -260,7 +236,7 @@ Boolean MCControl::mfocus(int2 x, int2 y)
 	{
 		mx = x;
 		my = y;
-		MCselected->continuemove(x, y);
+		MCSelectedObjectsContinueMove(x, y);
 		// MM-2012-09-05: [[ Property Listener ]] Moving object using IDE. Make sure location property is flagged as changed.
 		signallisteners(P_LOCATION);
 		message_with_args(MCM_mouse_move, x, y);
@@ -422,7 +398,7 @@ void MCControl::timer(MCNameRef mptr, MCParameter *params)
 				else
 					again = True;
 			}
-			if (hashandlers & HH_IDLE)
+			if (hasownhandler(HH_IDLE))
 			{
 				if (message(MCM_idle) == ES_ERROR)
 					MCUncaughtErrorOfRepeatedMessage(this);
@@ -437,12 +413,44 @@ void MCControl::timer(MCNameRef mptr, MCParameter *params)
 		MCObject::timer(mptr, params);
 }
 
+#ifdef _MAC_DESKTOP
+// Before OS X 10.10 a default button pulsed and a progress bar moved. For that they were
+// drawn again at every tick of a timer, which is not done any more. The ticks are still
+// there for as long as the control can be seen: each one ends a "wait for messages", and a
+// script may need that without knowing it
+void MCControl::posttick(MCNameRef p_message, uint4 p_delay)
+{
+	if (m_tick_posted)
+		return;
+	m_tick_posted = true;
+	MCscreen -> addtimer(this, p_message, p_delay);
+}
+
+void MCControl::tick(MCNameRef p_message, uint4 p_delay, bool p_again)
+{
+	m_tick_posted = false;
+	if (opened == 0 || !p_again || !isvisible())
+		return;
+	if (getstack() -> isvisible() && !getstack() -> isiconic())
+		posttick(p_message, p_delay);
+	else
+		// (the ticks go on when the control is drawn again)
+		layer_redrawall();
+}
+#endif
+
 uint2 MCControl::gettransient() const
 {
 	if (state & CS_KFOCUSED && MCThemeGetLook() == LF_MOTIF
 	        && !(extraflags & EF_NO_FOCUS_BORDER))
 		return MCfocuswidth;
 	return 0;
+}
+
+void MCControl::dirtyhandles(void)
+{
+	if (getselected())
+		getcard()->dirtyselection(rect);
 }
 
 void MCControl::select()
@@ -506,7 +514,10 @@ Boolean MCControl::del(bool p_check_flag)
 		break;
 	}
 
-	if (isdeleted())
+	// (A handler of these may have started to edit the group, too)
+	if (gettype() == CT_GROUP && !isdeleted())
+		getstack()->stopeditof(this);
+	if (!t_deletion.takes())
 		return False;
 
 	// A shared group is on more cards than its parent, and that need not be the
@@ -514,6 +525,8 @@ Boolean MCControl::del(bool p_check_flag)
 	// to close it, and none of them may keep it.
 	if (gettype() == CT_GROUP)
 	{
+		// (What closes with them sends selectedObjectChanged when all of this is done)
+		MCSelectedObjectsClosing t_closing;
 		MCStack *t_stack = getstack();
 		if (static_cast<MCGroup *>(this)->isshared())
 		{
@@ -524,10 +537,13 @@ Boolean MCControl::del(bool p_check_flag)
 		// (The same goes for those that are in it)
 		t_stack->removecontentsfromcards(static_cast<MCGroup *>(this));
 	}
+	if (isdeleted())
+		return False;
 
 	// IM-2016-10-05: [[ Bug 17008 ]] Dirty selection handles when object deleted
-	if (getselected())
-		getcard()->dirtyselection(rect);
+	// OXT-Beyond: (also those of an editMode, and of what is in a group)
+	if (opened)
+		dirtyhandles();
 
     // IM-2012-05-16 [[ BZ 10212 ]] deleting the dragtarget control in response
     // to a 'dragdrop' message would leave the drag pointing to the deleted
@@ -544,12 +560,17 @@ Boolean MCControl::del(bool p_check_flag)
         case CT_CARD:
             if (!parent.GetAs<MCCard>()->removecontrol(this, False, True))
 				return False;
+            // (A handler of selectedObjectChanged may have deleted it)
+            if (isdeleted())
+				return False;
             removereferences();
 			getstack()->removecontrol(this);
 			break;
         
         case CT_GROUP:
 			parent.GetAs<MCGroup>()->removecontrol(this, True);
+            if (isdeleted())
+				return False;
             removereferences();
 			break;
 
@@ -564,10 +585,10 @@ Boolean MCControl::del(bool p_check_flag)
 
 void MCControl::paste(void)
 {
-	if (MCdefaultstackptr->getmode() != WM_TOP_LEVEL)
+	if (MCDefaultStackGet()->getmode() != WM_TOP_LEVEL)
 		return;
 
-	parent = MCdefaultstackptr->getchild(CT_THIS, kMCEmptyString, CT_CARD);
+	parent = MCDefaultStackGet()->getchild(CT_THIS, kMCEmptyString, CT_CARD);
 	MCCard *cptr = parent.GetAs<MCCard>();
 	obj_id = 0;
 	//newcontrol->resetfontindex(oldstack);
@@ -578,8 +599,7 @@ void MCControl::paste(void)
 	if (!isdeleted() && getstack()->gettool(this) == T_POINTER && opened)
 	{
 		state |= CS_SELECTED;
-		MCselected->clear(False);
-		MCselected->add(this);
+		MCSelectedObjectsReplace(this);
 		// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 		layer_redrawall();
 	}
@@ -623,6 +643,13 @@ private:
     MCObject *m_new_parent;
 };
 
+void MCControl::getplace(uint2& r_layer, uint4& r_group)
+{
+	r_layer = 0;
+	getcard()->count(CT_LAYER, CT_UNDEFINED, this, r_layer, True);
+	r_group = parent->gettype() == CT_GROUP ? parent->getid() : 0;
+}
+
 void MCControl::undo(Ustruct *us)
 {
 	MCRectangle newrect = rect;
@@ -650,21 +677,18 @@ void MCControl::undo(Ustruct *us)
              * reparenting as we go. */
             MCRereferenceChildrenVisitor::Visit(this);
             
+			MCObjectKeeper t_keeper(this);
 			card->newcontrol(this, False);
-			bool oldrlg = MCInterfaceControlSettings() . relayer_grouped_controls;
-			MCInterfaceChangeRelayerGroupedControls(true);
-			card->relayer(this, us->ud.layer);
-			MCInterfaceChangeRelayerGroupedControls(oldrlg);
-			Boolean oldlock = MClockmessages;
-			MClockmessages = True;
-			MCselected->add(this);
-			MClockmessages = oldlock;
-			MCscreen->delaymessage(this, MCM_selected_object_changed);
+			card->restorecontrol(this, us->ud.place.layer, us->ud.place.group);
+			// (Those that come back together are selected then)
 			us->type = UT_REPLACE;
 		}
 		return;
 	case UT_REPLACE:
 		{
+			uint2 t_layer;
+			uint4 t_group;
+			getplace(t_layer, t_group);
 			Boolean t_deleted;
 			if (gettype() == CT_WIDGET)
 				t_deleted = static_cast<MCWidget*>(this)->delforundo(true);
@@ -672,7 +696,11 @@ void MCControl::undo(Ustruct *us)
 				t_deleted = del(true);
 			// Only then the control is the record's
 			if (t_deleted)
+			{
 				us->type = UT_DELETE;
+				us->ud.place.layer = t_layer;
+				us->ud.place.group = t_group;
+			}
 		}
 		return;
 	default:
@@ -690,11 +718,6 @@ void MCControl::undo(Ustruct *us)
 void MCControl::draw(MCDC *dc, const MCRectangle &dirty, bool p_isolated, bool p_sprite)
 {
 	fprintf(stderr, "Control: ERROR tried to draw control id %d\n", obj_id);
-}
-
-IO_stat MCControl::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
-{
-	return MCObject::save(stream, p_part, p_force_ext, p_version);
 }
 
 Boolean MCControl::kfocusset(MCControl *target)
@@ -1176,348 +1199,6 @@ void MCControl::drawarrow(MCDC *dc, int2 x, int2 y, uint2 size,
 	}
 }
 
-void MCControl::continuesize(int2 x, int2 y)
-{
-	MCRectangle newrect = rect;
-	if (state & CS_SIZEL)
-	{
-		int2 rx = newrect.x + newrect.width;
-		newrect.x = x - xoffset;
-		MCU_snap(newrect.x);
-		if (newrect.x > rx)
-			newrect.x = rx;
-		newrect.width = rx - newrect.x;
-	}
-	else
-		if (state & CS_SIZER)
-		{
-			int2 rx = x + xoffset;
-			MCU_snap(rx);
-			if (rx - newrect.x < 0)
-				newrect.width = 0;
-			else
-				newrect.width = rx - newrect.x;
-		}
-	if (state & CS_SIZET)
-	{
-		int2 ly = newrect.y + newrect.height;
-		newrect.y = y - yoffset;
-		MCU_snap(newrect.y);
-		if (newrect.y > ly)
-			newrect.y = ly;
-		newrect.height = ly - newrect.y;
-	}
-	else
-		if (state & CS_SIZEB)
-		{
-			int2 ly = y + yoffset;
-			MCU_snap(ly);
-			if (ly - newrect.y < 0)
-				newrect.height = 0;
-			else
-				newrect.height = ly - newrect.y;
-		}
-	if (MCInputGetModifiers() & MS_SHIFT)
-	{
-		double newaspect, newwidth;
-        newwidth = newrect.width != 0 ? (double)newrect.width : 1;
-        newaspect = newrect.height / newwidth;
-
-		if (aspect < newaspect)
-		{
-			int2 newheight;
-			newheight = (int2)(newrect.width * aspect);
-			if (state & CS_SIZET)
-				newrect.y += newrect.height - newheight;
-			newrect.height = newheight;
-		}
-		else
-		{
-			int2 t_newwidth;
-			t_newwidth = (int2)(newrect.height / aspect);
-			if (state & CS_SIZEL)
-				newrect.x += newrect.width - t_newwidth;
-			newrect.width = t_newwidth;
-		}
-	}
-	else if (MCInputGetModifiers() & MS_MOD1)
-	{
-		if (newrect.height > newrect.width)
-		{
-			if (state & CS_SIZET)
-				newrect.y += newrect.height - newrect.width;
-			newrect.height = newrect.width;
-		}
-		else
-		{
-			if (state & CS_SIZEL)
-				newrect.x += newrect.width - newrect.height;
-			newrect.width = newrect.height;
-		}
-	}
-	mx = x;
-	my = y;
-	if (mx < newrect.x && state & CS_SIZER)
-	{
-		state &= ~CS_SIZER;
-		state |= CS_SIZEL;
-		fliph();
-	}
-	else
-		if (mx > newrect.x + newrect.width && state & CS_SIZEL)
-		{
-			state &= ~CS_SIZEL;
-			state |= CS_SIZER;
-			fliph();
-		}
-	if (my < newrect.y && state & CS_SIZEB)
-	{
-		state &= ~CS_SIZEB;
-		state |= CS_SIZET;
-		flipv();
-	}
-	else
-		if (my > newrect.y + newrect.height && state & CS_SIZET)
-		{
-			state &= ~CS_SIZET;
-			state |= CS_SIZEB;
-			flipv();
-		}
-	if (MCInterfacePaintToolSettings() . centered)
-	{
-		// OXT-Beyond: the same sums in whole numbers with a sign. A handle
-		// dragged past the middle in one move (a fast drag across a small
-		// control) made the width or height less than nothing, which wrapped
-		// round to about 65,500 pixels; the control now closes up at its
-		// middle there, and a drag on from it grows it the other way, as a
-		// drag past the other side does without the centered.
-		int4 t_x, t_y, t_width, t_height;
-		t_x = newrect.x;
-		t_width = newrect.width;
-		if (rect.x == newrect.x)
-			t_x += rect.width - newrect.width;
-		t_width += rect.x - t_x;
-		if (t_width < 0)
-		{
-			t_x = rect.x + rect.width / 2;
-			t_width = 0;
-		}
-		t_y = newrect.y;
-		t_height = newrect.height;
-		if (rect.y == newrect.y)
-			t_y += rect.height - newrect.height;
-		t_height += rect.y - t_y;
-		if (t_height < 0)
-		{
-			t_y = rect.y + rect.height / 2;
-			t_height = 0;
-		}
-		newrect.x = t_x;
-		newrect.width = t_width;
-		newrect.y = t_y;
-		newrect.height = t_height;
-	}
-
-	// MW-2011-08-18: [[ Layers ]] Set the rect.
-	layer_setrect(newrect, true);
-	
-	// MW-2011-10-03: [[ Scrolling ]] Make sure the parent is notified.
-	resizeparent();
-}
-
-#define SIZE_HANDLE_HIT_TOLERANCE 1
-
-uint2 MCControl::sizehandles(int2 px, int2 py)
-{
-	uint2 newstate = 0;
-	if (!(flags & F_LOCK_LOCATION))
-	{
-		MCRectangle rects[8];
-		sizerects(rect, rects);
-		int2 i;
-		for (i = 7 ; i >= 0 ; i--)
-        {
-            // Be more forgiving about handle hit detection
-            rects[i] = MCU_reduce_rect(rects[i], -SIZE_HANDLE_HIT_TOLERANCE);
-			if (MCU_point_in_rect(rects[i], px, py))
-			{
-				if (i < 3)
-				{
-					newstate |= CS_SIZET;
-					yoffset = py - rect.y;
-				}
-				else
-					if (i > 4)
-					{
-						newstate |= CS_SIZEB;
-						yoffset = rect.y + rect.height - py;
-					}
-				if (i == 0 || i == 3 || i == 5)
-				{
-					newstate |= CS_SIZEL;
-					xoffset = px - rect.x;
-				}
-				else
-					if (i == 2 || i == 4 || i == 7)
-					{
-						newstate |= CS_SIZER;
-						xoffset = rect.x + rect.width - px;
-					}
-				break;
-			}
-        }
-	}
-	return newstate;
-}
-
-void MCControl::start(Boolean canclone)
-{
-	if (message_with_valueref_args(MCM_mouse_down, MCSTR("1")) == ES_NORMAL && !MCexitall)
-		return;
-	MCexitall = False;
-	getstack()->kfocusset(NULL);
-	kunfocus();
-	
-	state |= sizehandles(mx, my);
-	if (!(state & CS_SELECTED))
-	{
-		if (MCInputGetModifiers() & MS_SHIFT)
-			MCselected->add(this);
-		else
-			MCselected->replace(this);
-	}
-	else
-	{
-		if (MCInputGetModifiers() & MS_SHIFT && sizehandles(mx, my) == 0)
-		{
-			MCselected->remove(this);
-			return;
-		}
-		else
-		{
-			MCselected->top(this);
-		}
-	}
-	if (MCInputGetButtons() == 0)
-	{
-		state &= ~(CS_MOVE | CS_SIZE | CS_CREATE);
-	}
-	else
-	{
-		if (canclone)
-		{
-			if (!(state & CS_SIZE))
-			{
-				state |= CS_MOVE;
-				Boolean hascontrol = IsMacLF()
-				                     ? (MCInputGetModifiers() & MS_MOD1) != 0
-				                     : (MCInputGetModifiers() & MS_CONTROL) != 0;
-				Boolean noshift = IsMacLF()
-				                  ? !(MCInputGetModifiers() & (MS_SHIFT | MS_CONTROL))
-				                  : !(MCInputGetModifiers() & (MS_SHIFT | MS_MOD1));
-				MCselected->startmove(mx, my, canclone && hascontrol
-				                      && noshift && !(state & CS_SIZE));
-			}
-			else
-			{
-				Ustruct *us = new (nothrow) Ustruct;
-				us->type = UT_SIZE;
-				us->ud.rect = rect;
-				MCundos->freestate();
-				MCundos->savestate(this, us);
-				aspect = rect . height / (double)rect . width;
-			}
-		}
-	}
-	
-	// MM-2012-11-06: [[ Property Listener ]]
-	if (state & CS_SIZE)
-		signallistenerswithmessage(kMCPropertyChangedMessageTypeResizeControlStarted);
-}
-
-// MW-2010-10-15: [[ Bug 9055 ]] 'end' is invoked in cases where we don't want to send
-//   mouseUp, the new parameter controls this (default 'true').
-void MCControl::end(bool p_send_mouse_up, bool p_release)
-{
-	// OXT-Beyond: a graphic resized by hand keeps room for its line. A
-	// horizontal or vertical line's rect is as thick as its stroke, and a
-	// drag of a handle across it left it with no height (or width): the
-	// rect clips the stroke, so the line was not drawn at all and could not
-	// be found to be picked again (micmac, openxtalk.org p=27021). When the
-	// drag ends, a graphic thinner than its line needs (the rect the engine
-	// gives a line whose points are all on one row: its line size, its
-	// arrows, its caps) grows to that, about its own middle, in a direction
-	// that was being dragged only, and before resizeControl is sent. The
-	// drag itself is unchanged (its handles, shift, the centered, a drag
-	// past the other side), and so is setting the rect from a script.
-	if ((state & CS_SIZE) != 0 && gettype() == CT_GRAPHIC)
-	{
-		MCRectangle t_min;
-		if (static_cast<MCGraphic *>(this) -> getminresize(t_min))
-		{
-			MCRectangle t_rect = rect;
-			if ((state & (CS_SIZET | CS_SIZEB)) != 0 && t_rect.height < t_min.height)
-			{
-				t_rect.y -= (t_min.height - t_rect.height) / 2;
-				t_rect.height = t_min.height;
-			}
-			if ((state & (CS_SIZEL | CS_SIZER)) != 0 && t_rect.width < t_min.width)
-			{
-				t_rect.x -= (t_min.width - t_rect.width) / 2;
-				t_rect.width = t_min.width;
-			}
-			if (!MCU_equal_rect(t_rect, rect))
-			{
-				layer_setrect(t_rect, true);
-				resizeparent();
-			}
-		}
-	}
-
-	uint4 oldstate = state;
-	state &= ~(CS_MOVE | CS_SIZE | CS_CREATE);
-	if (oldstate & CS_MOVE)
-	{
-		if (MCselected->endmove())
-			message(MCM_move_control);
-	}
-	else if (oldstate & CS_CREATE)
-		newmessage();
-	else if (oldstate & CS_SIZE)
-		message(MCM_resize_control);
-
-	// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
-	layer_redrawall();
-	
-	if (p_send_mouse_up)
-    {
-		if (p_release)
-            message_with_valueref_args(MCM_mouse_release, MCSTR("1"));
-        else
-            message_with_valueref_args(MCM_mouse_up, MCSTR("1"));
-    }
-	
-	// MM-2012-11-06: [[ Property Listener ]]
-	if (oldstate & CS_SIZE)
-		signallistenerswithmessage(kMCPropertyChangedMessageTypeResizeControlEnded);
-}
-
-void MCControl::create(int2 x, int2 y)
-{
-	MCU_snap(x);
-	MCU_snap(y);
-	MCRectangle trect;
-	trect.x = x;
-	trect.y = y;
-	trect.width = trect.height = MCminsize;
-	setrect(trect);
-	mx = x + MCminsize - 1;
-	my = y + MCminsize - 1;
-	state |= CS_MFOCUSED | CS_CREATE;
-	start(False);
-	mfocus(x, y);
-}
-
 Boolean MCControl::moveable()
 {
 	return !(flags & F_LOCK_LOCATION);
@@ -1584,10 +1265,10 @@ void MCControl::enter()
     {
         return;
     }
-    if (handlesmessage(MCM_mouse_within) && !(hashandlers & HH_IDLE))
+    if (handlesmessage(MCM_mouse_within) && !hasownhandler(HH_IDLE))
 		MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
 	if (getstack()->gettool(this) == T_BROWSE)
-		MCtooltip->settip(tooltip);
+		MCTooltipSetText(tooltip);
 	focused = this;
 }
 
@@ -1626,6 +1307,8 @@ Boolean MCControl::sbfocus(int2 x, int2 y, MCScrollbar *hsb, MCScrollbar *vsb)
 {
 	if (state & (CS_HSCROLL | CS_VSCROLL))
 	{
+		// OXT-Beyond: a handler of scrollbarDrag can delete it
+		MCObjectKeeper t_keeper(this);
 		if (state & CS_HSCROLL && hsb != nil)
 			hsb->mfocus(x, y);
 		else if (vsb != nil)
@@ -1678,6 +1361,7 @@ Boolean MCControl::sbfocus(int2 x, int2 y, MCScrollbar *hsb, MCScrollbar *vsb)
 
 Boolean MCControl::sbdown(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb)
 {
+	MCObjectKeeper t_keeper(this);
 	if (flags & F_HSCROLLBAR && MCU_point_in_rect(hsb->getrect(), mx, my))
 	{
 		state |= CS_HSCROLL;
@@ -1701,6 +1385,7 @@ Boolean MCControl::sbdown(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb)
 //   a crash.
 Boolean MCControl::sbup(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb)
 {
+	MCObjectKeeper t_keeper(this);
 	if (state & CS_HSCROLL)
 	{
 		state &= ~CS_HSCROLL;
@@ -1723,6 +1408,7 @@ Boolean MCControl::sbup(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb)
 Boolean MCControl::sbdoubledown(uint2 which, MCScrollbar *hsb,
                                 MCScrollbar *vsb)
 {
+	MCObjectKeeper t_keeper(this);
 	if (flags & F_HSCROLLBAR
 	        && MCU_point_in_rect(hsb->getrect(), mx, my))
 	{
@@ -1744,6 +1430,7 @@ Boolean MCControl::sbdoubledown(uint2 which, MCScrollbar *hsb,
 
 Boolean MCControl::sbdoubleup(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb)
 {
+	MCObjectKeeper t_keeper(this);
 	if (state & CS_HSCROLL)
 	{
 		state &= ~CS_HSCROLL;
@@ -1761,6 +1448,22 @@ Boolean MCControl::sbdoubleup(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb)
 		return True;
 	}
 	return False;
+}
+
+// OXT-Beyond: takes away the scrollbar of a field or a group. A script can do that in a
+//   handler of the message that this very scrollbar sends when the mouse moves it. It was
+//   freed at once then, which ended the engine. Now that is as with any other object that a
+//   script deletes, and who still needs it can keep it (MCObjectKeeper)
+void MCControl::discardscrollbar(MCScrollbar *&x_scrollbar)
+{
+	if (x_scrollbar == nullptr)
+		return;
+
+	while (x_scrollbar->getopened() != 0)
+		x_scrollbar->close();
+	x_scrollbar->removereferences();
+	x_scrollbar->scheduledelete();
+	x_scrollbar = nullptr;
 }
 
 Exec_stat MCControl::setsbprop(Properties which, bool p_enable,
@@ -1807,8 +1510,7 @@ Exec_stat MCControl::setsbprop(Properties which, bool p_enable,
 			{
 				// PM-2015-07-16: [[ Bug 11569 ]] Unset CS_HSCROLL when the hscrollBar of a control is set to false
 			    state &= ~CS_HSCROLL;
-				delete hsb;
-				hsb = NULL;
+				discardscrollbar(hsb);
 				if (opened)
 					setsbrects();
 			}
@@ -1850,8 +1552,7 @@ Exec_stat MCControl::setsbprop(Properties which, bool p_enable,
 			{
 				// PM-2015-07-16: [[ Bug 11569 ]] Unset CS_VSCROLL when the vscrollBar of a control is set to false
 				state &= ~CS_VSCROLL;
-				delete vsb;
-				vsb = NULL;
+				discardscrollbar(vsb);
 				if (opened)
 					setsbrects();
 			}
@@ -1894,8 +1595,10 @@ void MCControl::drawfocus(MCDC *dc, const MCRectangle &dirty)
 		return;
 	MCRectangle trect;
 	trect = MCU_reduce_rect(rect, -MCfocuswidth);
+	// (A theme draws it inside of a control that has nothing beyond its rect drawn again, as
+	// an image: around it, it would stay on the screen when the focus has gone)
 	if (MCThemeGetCurrent() == NULL ||
-		!MCThemeGetCurrent() -> drawfocusborder(dc, dirty, trect))
+		!MCThemeGetCurrent() -> drawfocusborder(dc, dirty, gettransient() == 0 ? rect : trect))
 	{
 		setforeground(dc, DI_FOCUS, False, True);
 		if (IsMacEmulatedLF())

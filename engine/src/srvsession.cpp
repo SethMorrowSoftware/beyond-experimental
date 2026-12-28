@@ -32,7 +32,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "variable.h"
 
 
-#include "srvmain.h"
+#include "srvoutput.h"
 #include "srvsession.h"
 
 typedef struct
@@ -47,7 +47,6 @@ typedef struct
 ////////////////////////////////////////////////////////////////////////////////
 
 extern bool MCSystemLockFile(IO_handle p_file, bool p_shared, bool p_wait);
-bool MCServerSetSessionCookie(MCStringRef p_name, MCStringRef p_value, uint32_t p_expires);
 // OXT-Beyond: lets the file's owner alone read and write it, where the
 // system has file modes
 extern void MCSystemMakeFilePrivate(IO_handle p_file);

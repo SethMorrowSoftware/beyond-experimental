@@ -1663,8 +1663,7 @@ private command csPlace
    local tScreen
    put the screenRect into tScreen
    set the rect of me to 0, 0, kWidth, kHeight
-   set the loc of me to (item 1 of tScreen + item 3 of tScreen) div 2, \
-         max(item 2 of tScreen + kHeight div 2 + 30, (item 2 of tScreen + item 4 of tScreen) div 2 - 20)
+   set the topLeft of me to (item 1 of tScreen + item 3 of tScreen - the width of me) div 2, lkMiddleTop(the height of me, 20)
 end csPlace
 
 ################################################################################
@@ -1928,9 +1927,9 @@ private command csBuildSide
    put lkBox("searchBg", lkR(14, 80, kSide - 14, 114), lkColor("side2"), 17, empty) into tObj
    lkBorder tObj, lkColor("sideLine")
    get lkIcon("searchIcon", "search", lkColor("sideMuted"), "27,89,43,105", empty)
-   get lkLabel("searchHint", lkR(52, 88, kSide - 44, 106), "Search the stacks", 13, lkColor("sideMuted"), empty)
+   get lkLabel("searchHint", lkSearchLine(the rect of tObj), "Search the stacks", 13, lkColor("sideMuted"), empty)
    set the dontWrap of field "searchHint" to true
-   put lkInput("search", lkR(52, 88, kSide - 44, 106), empty, 13, empty) into tObj
+   put lkInput("search", lkSearchLine(the rect of tObj), empty, 13, empty) into tObj
    set the textColor of tObj to "255,255,255"
    set the hiliteColor of tObj to lkColor("sideLine")
    get lkGroup("searchClear", lkR(kSide - 42, 85, kSide - 18, 109), empty)

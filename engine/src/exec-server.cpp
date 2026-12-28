@@ -25,10 +25,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 #include "filedefs.h"
 #include "osspec.h"
-#include "globals.h"
+#include "scriptflow.h"
 #include "exec.h"
 
+#include "srvsession.h"
+
 #ifdef _SERVER
+#include "srvoutput.h"
 #include "srvscript.h"
 #endif
 
@@ -93,7 +96,7 @@ static MCExecEnumTypeInfo _kMCServerOutputTextEncodingTypeInfo =
 
 // OXT-Beyond: the sessionCookieSameSite. Empty, the default, sends no
 // SameSite attribute. The values are those of MCServerCookieSameSite
-// (srvmain.h), which only the server engine includes.
+// (srvoutput.h), which only the server engine includes.
 static MCExecEnumTypeElementInfo _kMCServerSessionCookieSameSiteTypeElementInfo[] =
 {
 	{ "", 0, false },
@@ -179,7 +182,7 @@ void MCServerExecInclude(MCExecContext& ctxt, MCStringRef p_filename, bool p_is_
 void MCServerExecEcho(MCExecContext& ctxt, MCStringRef p_data)
 {
     if (!MCS_put(ctxt, kMCSPutOutput, p_data))
-		MCexitall = True;
+		MCExitToTop::SetAsked(true);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -224,7 +227,6 @@ void MCServerExecPutMarkupUnicode(MCExecContext& ctxt, MCDataRef p_value)
 		ctxt . LegacyThrow(EE_PUT_CANTSETINTO);
 }
 
-bool MCServerSetCookie(MCStringRef p_name, MCStringRef p_value, uint32_t p_expires, MCStringRef p_path, MCStringRef p_domain, bool p_secure, bool p_http_only);
 void MCServerExecPutCookie(MCExecContext& ctxt, MCStringRef p_name, MCStringRef p_value, uinteger_t p_expires, MCStringRef p_path, MCStringRef p_domain, bool p_is_secure, bool p_http_only)
 {
 #ifdef _SERVER
@@ -324,45 +326,44 @@ void MCServerSetSessionId(MCExecContext& ctxt, MCStringRef p_value)
 
 // OXT-Beyond: the sessionCookieSecure and the sessionCookieSameSite. Like the
 // other session properties they can be read and set in every engine, and
-// only the server engine has a session cookie to give them to.
-#ifdef _SERVER
-extern bool MCsessioncookiesecure;
-extern intenum_t MCsessioncookiesamesite;
-extern bool MCsessionstrictmode;
-#else
-static bool MCsessioncookiesecure = false;
-static intenum_t MCsessioncookiesamesite = 0;
-static bool MCsessionstrictmode = false;
-#endif
+// only the server engine has a session cookie to give them to. All are off
+// unless a script sets them, so sessions and their cookie are LiveCode's
+// until then.
+static MCServerSessionSettings s_session_settings = {false, 0, false};
+
+const MCServerSessionSettings &MCServerGetSessionSettings(void)
+{
+	return s_session_settings;
+}
 
 void MCServerGetSessionCookieSecure(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCsessioncookiesecure;
+	r_value = s_session_settings . cookie_secure;
 }
 
 void MCServerSetSessionCookieSecure(MCExecContext& ctxt, bool p_value)
 {
-	MCsessioncookiesecure = p_value;
+	s_session_settings . cookie_secure = p_value;
 }
 
 void MCServerGetSessionCookieSameSite(MCExecContext& ctxt, intenum_t& r_value)
 {
-	r_value = MCsessioncookiesamesite;
+	r_value = s_session_settings . cookie_same_site;
 }
 
 void MCServerSetSessionCookieSameSite(MCExecContext& ctxt, intenum_t p_value)
 {
-	MCsessioncookiesamesite = p_value;
+	s_session_settings . cookie_same_site = p_value;
 }
 
 // OXT-Beyond: the sessionStrictMode (MCSessionStart), read and set as the
 // two above are.
 void MCServerGetSessionStrictMode(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCsessionstrictmode;
+	r_value = s_session_settings . strict_mode;
 }
 
 void MCServerSetSessionStrictMode(MCExecContext& ctxt, bool p_value)
 {
-	MCsessionstrictmode = p_value;
+	s_session_settings . strict_mode = p_value;
 }

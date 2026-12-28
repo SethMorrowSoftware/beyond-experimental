@@ -309,7 +309,9 @@ bool MCProperListMutableCopy(MCProperListRef self, MCProperListRef& r_new_list)
 MC_DLLEXPORT_DEF
 bool MCProperListMutableCopyAndRelease(MCProperListRef self, MCProperListRef& r_new_list)
 {
-	if (self -> references == 1)
+	// (A unique value is one that others may get at any time, so it can't be the
+	// one that changes.)
+	if (self -> references == 1 && !MCValueIsUnique(self))
 	{
 		if (!MCProperListIsMutable(self))
 			self -> flags |= kMCProperListFlagIsMutable;
@@ -384,11 +386,14 @@ bool MCProperListPushElementOntoFront(MCProperListRef self, const MCValueRef p_v
 MC_DLLEXPORT_DEF
 bool MCProperListAppendList(MCProperListRef self, MCProperListRef p_value)
 {
-    if (MCProperListIsIndirect(p_value))
-        p_value = p_value -> contents;
-    
+    // (OXT-Beyond: asked before its contents are taken: they are self's own too,
+    // which gives them up before it adds to them)
     if (p_value != self)
+    {
+        if (MCProperListIsIndirect(p_value))
+            p_value = p_value -> contents;
         return MCProperListPushElementsOntoBack(self, p_value -> list, p_value -> length);
+    }
     
     MCAutoProperListRef t_list;
 	if (!MCProperListCopy(p_value, &t_list))
@@ -424,11 +429,12 @@ bool MCProperListInsertElement(MCProperListRef self, MCValueRef p_value, index_t
 MC_DLLEXPORT_DEF
 bool MCProperListInsertList(MCProperListRef self, MCProperListRef p_value, index_t p_index)
 {
-    if (MCProperListIsIndirect(p_value))
-        p_value = p_value -> contents;
-    
     if (p_value != self)
+    {
+        if (MCProperListIsIndirect(p_value))
+            p_value = p_value -> contents;
         return MCProperListInsertElements(self, p_value -> list, p_value -> length, p_index);
+    }
     
     MCAutoProperListRef t_list;
 	if (!MCProperListCopy(p_value, &t_list))
@@ -820,6 +826,10 @@ bool MCProperListSort(MCProperListRef self, bool p_reverse, MCProperListQuickSor
             return false;
 
     qsort(self -> list, self -> length, sizeof(MCValueRef), (int (*)(const void *, const void *))p_callback);
+    
+    // (OXT-Beyond: nothing was done with p_reverse)
+    if (p_reverse)
+        MCInplaceReverse(self -> list, self -> length);
 
     return true;
 }
@@ -880,11 +890,13 @@ bool MCProperListStableSort(MCProperListRef self, bool p_reverse, MCProperListCo
         if (!__MCProperListResolveIndirect(self))
             return false;
     
-    MCValueRef *t_temp_array = new (nothrow) MCValueRef[t_item_count];
+    MCAutoArray<MCValueRef> t_temp_array;
+    if (!t_temp_array . New(t_item_count))
+        return false;
     
-    MCProperListDoStableSort(self -> list, t_item_count, t_temp_array, p_reverse, p_callback, context);
-    
-    delete[] t_temp_array;
+    MCValueRef *t_temp;
+    t_temp = t_temp_array . Ptr();
+    MCProperListDoStableSort(self -> list, t_item_count, t_temp, p_reverse, p_callback, context);
     
     return true;
 }
@@ -1049,14 +1061,14 @@ bool MCProperListConvertToArray(MCProperListRef p_list, MCArrayRef& r_array)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void __MCProperListDestroy(__MCProperList *self)
+void __MCProperListDestroy(__MCProperList *self, __MCNestedValues& x_nested)
 {
 	if (__MCProperListIsIndirect(self))
-		MCValueRelease(self -> contents);
+		x_nested . Release(self -> contents);
 	else
 	{
 		for(uindex_t i = 0; i < self -> length; i++)
-			MCValueRelease(self -> list[i]);
+			x_nested . Release(self -> list[i]);
 
 		MCMemoryDeleteArray(self -> list);
 	}
@@ -1064,7 +1076,8 @@ void __MCProperListDestroy(__MCProperList *self)
 
 hash_t __MCProperListHash(__MCProperList *self)
 {
-	return (hash_t)self -> length;
+	// (OXT-Beyond: also of one that shares its contents with a copy)
+	return (hash_t)MCProperListGetLength(self);
 }
 
 bool __MCProperListIsEqualTo(__MCProperList *self, __MCProperList *other_self)
@@ -1156,7 +1169,9 @@ static bool __MCProperListExpandAt(MCProperListRef self, uindex_t p_at, uindex_t
     if (!MCMemoryResizeArray(self -> length + p_count, self -> list, self -> length))
         return false;
     
-    MCMemoryMove(self -> list + p_at + p_count, self -> list + p_at, (t_old_length - p_at) * sizeof(MCValueRef));
+    // (an empty list has no memory, and nothing may not be moved)
+    if (t_old_length != p_at)
+        MCMemoryMove(self -> list + p_at + p_count, self -> list + p_at, (t_old_length - p_at) * sizeof(MCValueRef));
     
     return true;
 }
@@ -1165,7 +1180,9 @@ static bool __MCProperListShrinkAt(MCProperListRef self, uindex_t p_at, uindex_t
 {
     MCAssert(!MCProperListIsIndirect(self));
     
-    MCMemoryMove(self -> list + p_at, self -> list + p_at + p_count, (self -> length - (p_at + p_count)) * sizeof(MCValueRef));
+    // (as above)
+    if (self -> length != p_at + p_count)
+        MCMemoryMove(self -> list + p_at, self -> list + p_at + p_count, (self -> length - (p_at + p_count)) * sizeof(MCValueRef));
     
     if (!MCMemoryResizeArray(self -> length - p_count, self -> list, self -> length))
         return false;
@@ -1194,13 +1211,19 @@ static bool __MCProperListIsIndirect(__MCProperList *self)
 
 static bool __MCProperListMakeContentsImmutable(__MCProperList *self)
 {
+	__MCMutableValues t_mutable;
+	return __MCProperListMakeContentsImmutable(self, t_mutable) && t_mutable . Finish();
+}
+
+bool __MCProperListMakeContentsImmutable(__MCProperList *self, __MCMutableValues& x_mutable)
+{
 	for(uindex_t i = 0; i < self -> length; i++)
 	{
-        __MCValue *t_new_value;
-        if (!__MCValueImmutableCopy((__MCValue *)self -> list[i], true, t_new_value))
+        __MCValue *t_value = (__MCValue *)self -> list[i];
+        if (!x_mutable . Add(t_value))
             return false;
 
-        self -> list[i] = t_new_value;
+        self -> list[i] = t_value;
 	}
 
 	return true;
@@ -1238,8 +1261,8 @@ static bool __MCProperListResolveIndirect(__MCProperList *self)
 	t_contents = self -> contents;
 
 	// If the contents only has a single reference, then re-absorb; otherwise
-	// copy.
-	if (self -> contents -> references == 1)
+	// copy. (A unique value has to stay what it is while it is there.)
+	if (self -> contents -> references == 1 && !MCValueIsUnique(t_contents))
 	{
 		self -> length = t_contents -> length;
 		self -> list = t_contents -> list;

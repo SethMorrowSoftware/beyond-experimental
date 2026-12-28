@@ -128,8 +128,9 @@ class Pages(Work):
 
     def test_the_colour_behind_text_may_be_as_large_as_the_text(self):
         # Windows' printer draws it so, and the rectangle of a graphic with other words
-        def behind(width, height, colour='1 .86 .47'):
-            return ('%s rg 72 90 m %d 90 l %d %d l 72 %d l h f\n' % (colour, 72 + width, 72 + width, 90 + height, 90 + height)).encode()
+        def behind(width, height, colour='1 .86 .47', left=72):
+            right, bottom = left + width, 90 + height
+            return ('%s rg %g 90 m %g 90 l %g %d l %g %d l h f\n' % (colour, left, right, right, bottom, left, bottom)).encode()
         old = self.run_of(behind(60, 20) + box(1, 2, 3, 4) + text(72, 90, 12, 'case 4'))
         smaller = self.run_of(behind(53, 18) + box(1, 2, 3, 4) + text(72, 90, 11, 'case 4'))
         entries = ('printed/*', 'its size'), ('behind-text/printed/case-004', 'as large as the text')
@@ -141,9 +142,81 @@ class Pages(Work):
         # where the text alone differs the entry is not needed
         self.assertEqual(self.compare(old, self.run_of(behind(60, 20) + box(1, 2, 3, 4) + text(72, 90, 11, 'case 4')),
                                       *entries)[0][0], 'changed page')
+        # it begins where the text does, which can be between two points
+        found = self.compare(old, self.run_of(behind(60, 18, left=73.2) + box(1, 2, 3, 4) + text(72.9, 90, 11, 'case 4')),
+                             *entries)
+        self.assertEqual(found, [('changed colour', 'printed/case-004', 'as large as the text')])
         for page in (behind(53, 18, '0 0 1') + box(1, 2, 3, 4), box(1, 2, 3, 4) + behind(53, 18), box(1, 2, 3, 4),
-                     behind(53, 18) + box(1, 2, 3, 5), behind(61, 18) + box(1, 2, 3, 4)):
+                     behind(53, 18) + box(1, 2, 3, 5), behind(62, 18) + box(1, 2, 3, 4), behind(53, 21) + box(1, 2, 3, 4),
+                     behind(53, 18, left=71.5) + box(1, 2, 3, 4), behind(53, 18, left=73.6) + box(1, 2, 3, 4)):
             self.assertEqual(self.compare(old, self.run_of(page + text(72, 90, 11, 'case 4')), *entries)[0][0], 'page')
+
+    def test_a_page_says_what_else_differs_where_its_text_may(self):
+        old = self.run_of(text(72, 90, 11, 'case 4') + box(1, 2, 3, 4) + box(5, 6, 7, 8))
+        new = self.run_of(text(72, 90, 12, 'case 4') + box(1, 2, 3, 4) + box(5, 6, 7, 9))
+        found = self.compare(old, new, ('printed/*', 'its size'))
+        self.assertEqual([x[:2] for x in found], [('page', 'printed/case-004')])
+        self.assertIn('[9.333333, 10.666667]', found[0][2])
+        self.assertIn('[9.333333, 12.0]', found[0][2])
+
+    # The line of a border as the engine has it drawn: how it is set, its corners and its end
+    LINE = '0.000000 RG\n0 J\n%d j\n%s M\n1.333 w\n%s\n%s\nQ\n'
+    CORNERS = '508.670013 110.000000 m\n508.670013 200.000000 l\n20.670000 200.000000 l\n20.670000 110.000000 l\nh'
+
+    def line(self, limit, path=CORNERS, join=0, how='S'):
+        return (('q\n' + self.LINE) % (join, limit, path, how)).encode() + text(72, 90, 12, 'case 4')
+
+    def test_how_far_a_corner_may_reach_counts_where_it_does(self):
+        def alike(one, other):
+            return self.compare(self.run_of(one), self.run_of(other)) == []
+        self.assertTrue(alike(self.line('10.000000'), self.line('2.000000')))
+        self.assertTrue(alike(self.line('10.000000', how='s'), self.line('1.500000', how='s')))
+        # a right angle is cut off below the root of 2, and a sharper one before
+        self.assertFalse(alike(self.line('10.000000'), self.line('1.400000')))
+        sharp = '0 0 m\n100 10 l\n0 20 l'
+        self.assertFalse(alike(self.line('11.000000', sharp), self.line('10.000000', sharp)))
+        self.assertTrue(alike(self.line('11.000000', sharp), self.line('10.100000', sharp)))
+        # the corner where the line ends is one if it is closed there
+        corner = '100 10 m\n0 20 l\n0 0 l'
+        self.assertTrue(alike(self.line('11.000000', corner), self.line('10.000000', corner)))
+        for path, how in ((corner + '\nh', 'S'), (corner + '\n100 10 l\nh', 'S'), (corner, 's')):
+            self.assertFalse(alike(self.line('11.000000', path, how=how), self.line('10.000000', path, how=how)))
+        # one that is round or cut off anyway does not reach anywhere
+        self.assertTrue(alike(self.line('11.000000', sharp, join=1), self.line('10.000000', sharp, join=1)))
+        # and nobody knows it of a curve
+        curve = '0 0 m\n10 0 20 10 20 20 c'
+        self.assertFalse(alike(self.line('11.000000', curve), self.line('10.000000', curve)))
+
+    def test_a_miter_limit_holds_until_there_is_another(self):
+        def without(drawing):
+            return drawing_diff_printer.without_idle_limits(drawing)
+        sharp, flat = b' 0 0 m 100 10 l 0 20 l S', b' 0 0 m 100 0 l 100 9 l S'
+        self.assertEqual(without(b'2 M 1 w' + flat), b' 1 w' + flat)
+        self.assertEqual(without(b'1 w 2 M' + flat + sharp), b'1 w 2 M' + flat + sharp)
+        self.assertEqual(without(b'2 M q 3 M' + flat + b' Q' + sharp), b'2 M q' + flat + b' Q' + sharp)
+        self.assertEqual(without(b'q 2 M Q' + sharp), b'q Q' + sharp)
+        self.assertEqual(without(b'2 M 0 0 9 9 re f'), b' 0 0 9 9 re f')
+        words = text(72, 90, 12, 'words') + box(1, 2, 3, 4)
+        self.assertEqual(without(words), words)
+
+    def test_what_is_drawn_may_differ_where_it_was_changed(self):
+        # the engine draws lines and shapes another way, on the pages that are named
+        old = self.run_of(box(1, 2, 3, 4) + text(72, 90, 11, 'case 4'))
+        entries = ('printed/*', 'its size'), ('drawn/printed/case-004', 'a line has its ends')
+        for page in (box(1, 2, 3, 5) + text(72, 90, 12, 'case 4'), text(72, 90, 11, 'case 4')):
+            found = self.compare(old, self.run_of(page), *entries)
+            self.assertEqual(found, [('changed drawing', 'printed/case-004', 'a line has its ends')])
+            self.assertEqual(drawing_diff_printer.failing(found), [])
+            for some in entries[:1], entries[1:]:
+                self.assertEqual(self.compare(old, self.run_of(page), *some)[0][0], 'page')
+        # where the text alone differs the entry is not needed
+        self.assertEqual(self.compare(old, self.run_of(box(1, 2, 3, 4) + text(72, 90, 12, 'case 4')), *entries)[0][0],
+                         'changed page')
+        # and what the page says of itself is none of it
+        old = drawing_diff_printer.read_printed(old)
+        says, drawing = old['printed/case-004']
+        new = dict(old, **{'printed/case-004': (says.replace(b'612', b'595'), box(1, 2, 3, 5) + drawing)})
+        self.assertEqual(drawing_diff_printer.compare(old, new, entries)[0][0], 'page')
 
     def test_what_a_page_paints_but_for_its_text(self):
         def painted(drawing):

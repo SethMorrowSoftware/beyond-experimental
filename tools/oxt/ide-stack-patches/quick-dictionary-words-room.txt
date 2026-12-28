@@ -1,0 +1,80 @@
+# OXT-Beyond: "Expression" in the Quick Dictionary's list of what to look
+# through lost its last letter on Linux, on a Mac and in the web IDE. The
+# words on the left are one point smaller now (Windows' own size there),
+# and the check boxes reach to the list of the results.
+file: Plugins/Quick Dictionary.livecode
+object: group id 2514 of card id 1002 of stack "Quick Dictionary"
+property: textSize
+from:
+to: 12
+object: group id 5886 of card id 1002 of stack "Quick Dictionary"
+property: textSize
+from:
+to: 12
+property: rect
+from: 2,111,96,443
+to: 2,111,99,443
+object: button id 1330 of card id 1002 of stack "Quick Dictionary"
+property: rect
+from: 6,115,91,135
+to: 6,115,95,135
+object: button id 1332 of card id 1002 of stack "Quick Dictionary"
+property: rect
+from: 6,136,91,156
+to: 6,136,95,156
+object: button id 1333 of card id 1002 of stack "Quick Dictionary"
+property: rect
+from: 6,155,92,178
+to: 6,155,95,178
+object: button id 1334 of card id 1002 of stack "Quick Dictionary"
+property: rect
+from: 6,178,91,198
+to: 6,178,95,198
+object: button id 1335 of card id 1002 of stack "Quick Dictionary"
+property: rect
+from: 6,198,91,218
+to: 6,198,95,218
+object: button id 1336 of card id 1002 of stack "Quick Dictionary"
+property: rect
+from: 6,219,91,239
+to: 6,219,95,239
+object: button id 1337 of card id 1002 of stack "Quick Dictionary"
+property: rect
+from: 6,239,91,259
+to: 6,239,95,259
+object: button id 1338 of card id 1002 of stack "Quick Dictionary"
+property: rect
+from: 6,259,91,279
+to: 6,259,95,279
+object: button id 1339 of card id 1002 of stack "Quick Dictionary"
+property: rect
+from: 6,279,91,299
+to: 6,279,95,299
+object: button id 1340 of card id 1002 of stack "Quick Dictionary"
+property: rect
+from: 6,299,91,319
+to: 6,299,95,319
+object: button id 1341 of card id 1002 of stack "Quick Dictionary"
+property: rect
+from: 6,319,91,339
+to: 6,319,95,339
+object: button id 1342 of card id 1002 of stack "Quick Dictionary"
+property: rect
+from: 6,339,91,359
+to: 6,339,95,359
+object: button id 1343 of card id 1002 of stack "Quick Dictionary"
+property: rect
+from: 6,359,91,379
+to: 6,359,95,379
+object: button id 1344 of card id 1002 of stack "Quick Dictionary"
+property: rect
+from: 6,379,91,399
+to: 6,379,95,399
+object: button id 1345 of card id 1002 of stack "Quick Dictionary"
+property: rect
+from: 6,399,91,419
+to: 6,399,95,419
+object: button id 1346 of card id 1002 of stack "Quick Dictionary"
+property: rect
+from: 6,419,91,439
+to: 6,419,95,439

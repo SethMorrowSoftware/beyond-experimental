@@ -44,7 +44,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "handler.h"
 #include "util.h"
 #include "globals.h"
+#include "scriptresult.h"
+#include "currentstacks.h"
 #include "startup.h"
+#include "alarm.h"
+#include "usersignals.h"
 #include "engine-settings.h"
 #include "exec.h"
 //#include "ports.cpp"
@@ -99,9 +103,6 @@ extern "C" void __attribute__ ((noreturn)) __stack_chk_fail (void)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-// MW-2005-02-22: Make global for now so socket_io.cpp can access it
-real8 curtime;
 
 static Boolean alarmpending;
 
@@ -263,7 +264,7 @@ static void print_crash_message(int p_signal)
 // So the handler only makes a note of the signal. The engine answers it itself,
 // where a script may run: in the loops that wait for events (MCUIDC::siguser),
 // those of the GTK dialogs too, and between two statements of a script
-// (MCActionsRunAfterStatement, globals.h).
+// (MCActionsRunAfterStatement, actions.h).
 //
 // Getting there can take long. A statement can, the display can have stopped
 // answering, a library can wait for something else. After a time the signal is
@@ -337,10 +338,10 @@ static bool ask_to_end(void)
 {
     // Before there is a default stack (the engine is starting) there is
     // nothing to ask
-    if (!MCdefaultstackptr)
+    if (MCDefaultStackGet() == nil)
         return true;
 
-    switch (MCdefaultstackptr->getcard()->message(MCM_shut_down_request))
+    switch (MCDefaultStackGet()->getcard()->message(MCM_shut_down_request))
     {
     case ES_NORMAL:
         return false;
@@ -348,7 +349,7 @@ static bool ask_to_end(void)
         // (whether a handler passed it: the same for every MCHandler)
         if (MCHandler(HT_MESSAGE).getpass())
         {
-            MCdefaultstackptr->getcard()->message(MCM_shut_down);
+            MCDefaultStackGet()->getcard()->message(MCM_shut_down);
             MCEngineQuit();
             return false;
         }
@@ -402,21 +403,12 @@ static void answer_end_signal(void)
 
     // The script that goes on when the engine does may look at the result next,
     // which the engine's own messages clear
-    MCAutoValueRef t_result;
-    MCExecResultMode t_result_mode = MCresultmode;
-    if (MCresult != nullptr)
-        /* UNCHECKED */ MCresult->copyasvalueref(&t_result);
+    MCScriptResultKeeper t_result;
 
     s_term_answering = 1;
     if (ask_to_end())
         end_on_signal(SIGTERM);
     s_term_answering = 0;
-
-    if (*t_result != nullptr)
-    {
-        /* UNCHECKED */ MCresult->setvalueref(*t_result);
-        MCresultmode = t_result_mode;
-    }
 
     pthread_sigmask(SIG_SETMASK, &t_before, NULL);
 }
@@ -563,10 +555,10 @@ static void handle_signal(int sig, siginfo_t *, void *p_context)
     switch (sig)
     {
     case SIGUSR1:
-        MCsiguser1++;
+        MCUserSignalCame(1);
         break;
     case SIGUSR2:
-        MCsiguser2++;
+        MCUserSignalCame(2);
         break;
     case SIGTERM:
         note_end_signal(sig);
@@ -626,7 +618,7 @@ static void handle_signal(int sig, siginfo_t *, void *p_context)
         }
         break;
     case SIGALRM:
-        MCalarm = True;
+        MCAlarmGoesOff();
         check_end_signal(p_context);
 #ifdef NOITIMERS
 
@@ -867,8 +859,7 @@ public:
         // OXT-Beyond: in 64 bits on 32-bit Linux too (sysunxdate.cpp), so
         // that the seconds and timers go on past 19 January 2038; the same
         // gettimeofday as before on 64-bit Linux
-        curtime = MCS_unixnow();
-        return curtime;
+        return MCS_unixnow();
     }
 
     virtual bool GetVersion(MCStringRef& r_string)
@@ -1147,7 +1138,7 @@ public:
     virtual void LaunchDocument(MCStringRef p_document)
     {
 #ifdef _LINUX_SERVER
-        MCresult -> sets("not supported");
+        MCScriptResultSet("not supported");
 #else
         const char * p_mime_type;
         GList * p_args = NULL;
@@ -1170,7 +1161,7 @@ public:
                 }
             }
             else
-                MCresult -> sets("not supported");
+                MCScriptResultSet("not supported");
         }
         else
         {
@@ -1182,7 +1173,7 @@ public:
     virtual void LaunchUrl(MCStringRef p_document)
     {
 #ifdef _LINUX_SERVER
-        MCresult->setvalueref(MCSTR("no association"));
+        MCScriptResultSetValue(MCSTR("no association"));
         return;
 #else
         GError *err = NULL;
@@ -1191,29 +1182,29 @@ public:
             MCAutoStringRefAsSysString t_document_sys;
             /* UNCHECKED */ t_document_sys.Lock(p_document);
             if (!gnome_url_show(*t_document_sys, &err))
-                MCresult -> sets(err->message);
+                MCScriptResultSet(err->message);
         }
         else
         {
             MCAutoStringRefAsSysString t_document_sys;
             if (!t_document_sys.Lock(p_document))
             {
-                MCresult->sets("not supported");
+                MCScriptResultSet("not supported");
                 return;
             }
             // (a bare path that is there comes without %XX, see
             // MCFilesExecLaunchUrl)
             if (MCLinuxOpenWithDesktop(*t_document_sys))
-                MCresult->clear();
+                MCScriptResultClear();
             else
-                MCresult->sets("not supported");
+                MCScriptResultSet("not supported");
         }
 #endif
     }
 
     virtual void DoAlternateLanguage(MCStringRef p_script, MCStringRef p_language)
     {
-        MCresult->sets("alternate language not found");
+        MCScriptResultSet("alternate language not found");
     }
 
     virtual bool AlternateLanguages(MCListRef& r_list)
@@ -1226,11 +1217,11 @@ public:
     {
         MCAutoListRef t_list;
 
-        MCresult->clear();
-        MCdefaultstackptr->domess(MCSTR(DNS_SCRIPT));
+        MCScriptResultClear();
+        MCDefaultStackGet()->domess(MCSTR(DNS_SCRIPT));
 
         return MCListCreateMutable('\n', &t_list) &&
-            MCListAppend(*t_list, MCresult->getvalueref()) &&
+            MCListAppend(*t_list, MCScriptResultGet()) &&
             MCListCopy(*t_list, r_list);
     }
     

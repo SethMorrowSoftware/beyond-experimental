@@ -79,15 +79,17 @@ class TheEngine(unittest.TestCase):
         self.assertEqual(files['src/dskmain.cpp']['platforms']['linux'],
                          ['kernel'])
 
-    def test_globals_know_who_uses_them(self):
-        self.assertGreater(len(self.map['globals']['MCscreen']['files']), 50)
+    def test_nothing_is_shared_by_all(self):
+        # each variable that was has an owner: a file that keeps it, with
+        # functions that say what may be asked and done
+        self.assertEqual(self.map['globals'], {})
 
     def test_it_leaves_the_tree_as_it_was(self):
         self.assertFalse(self.changed)
 
     def test_the_report_names_every_part(self):
         text = engine_map.markdown(self.map)
-        for part in ('Core - Language', 'Desktop - Windows', 'MCscreen'):
+        for part in ('Core - Language', 'Desktop - Windows', '0 variables in globals.h'):
             self.assertIn(part, text)
 
 
@@ -130,6 +132,21 @@ class SmallTree(unittest.TestCase):
             ['src/a.cpp', 'src/lnxdc.cpp'])
         self.assertEqual(found['platform'],
                          ['src/a.cpp: w32dc.h', 'src/a.cpp: windows.h'])
+
+    def test_the_script_language_includes_the_rest(self):
+        found = self.make(
+            {'src/exec-math.cpp': '#include "util.h"\n#include "exec-math.h"\n'
+                                  '#include "field.h"\n',
+             'src/exec-math.h': '#include "exec-context.h"\n',
+             'src/exec-context.h': '#include "stack.h"\n',
+             # the rest includes what it likes
+             'src/exec.h': '#include "field.h"\n#include "exec-math.h"\n',
+             'src/exec-text.cpp': '#include "field.h"\n',
+             'src/field.h': '', 'src/stack.h': '', 'src/util.h': ''},
+            ['src/exec-math.cpp', 'src/exec-text.cpp'])
+        self.assertEqual(found['language'],
+                         ['src/exec-context.h: stack.h',
+                          'src/exec-math.cpp: field.h'])
 
     def test_a_cycle(self):
         found = self.make({'src/a.h': '#include "b.h"\n',

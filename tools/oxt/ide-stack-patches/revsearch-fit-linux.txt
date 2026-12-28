@@ -6,8 +6,9 @@
 # tour's step search measures every button and label of the palette). The
 # button is wider, the label and the field start further right (the field
 # is 23 pixels narrower), and the two check boxes reach as far as their
-# words need, "Custom" to the next check box on its line. (The group
-# "Options" is widened by revsearch-cards-only-width.txt.)
+# words need, "Custom" to the next check box on its line, and are high
+# enough for the tails of their letters (revsearch-words-room.txt).
+# (The group "Options" is widened by revsearch-cards-only-width.txt.)
 file: Toolset/palettes/revsearch.rev
 object: button "Remove from List" of card 1
 property: rect
@@ -24,8 +25,8 @@ to: 230,509,351,530
 object: button "Custom Properties" of card 1
 property: rect
 from: 267,156,335,172
-to: 267,156,342,172
+to: 267,154,342,174
 object: button "Obey dontSearch properties" of card 1
 property: rect
 from: 21,156,221,172
-to: 21,156,240,172
+to: 21,154,240,174

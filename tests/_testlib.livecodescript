@@ -787,6 +787,14 @@ on TestSkipIfNot pRequirement, pOptions
    end if
 end TestSkipIfNot
 
+-- OXT-Beyond: a test of hundreds of cases runs all of them on a computer.
+-- A phone, which takes half a second for each, runs one in pEvery of them:
+-- pCase is the case's number, from 1. (With no divisor in common with the
+-- number of things that are combined, each of these has its turn)
+function TestTakesCase pCase, pEvery
+   return pCase mod pEvery is 1 or not __MeetsRequirements("mobile")
+end TestTakesCase
+
 private function __MeetsRequirements pRequirement, pOptions
    switch pRequirement
       case "ide"

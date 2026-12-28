@@ -32,4 +32,16 @@ enum
 
 ////////////////////////////////////////////////////////////////////////////////
 
+#if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
+// What Windows tells of a socket comes as a message to this window. It is there from the first
+// socket on.
+HWND MCWindowsGetSocketWindow(void);
+
+// An engine without windows has this in its place. It is set when there is something for one of
+// the sockets, and ends the sleep of such an engine (MCWindowsWait, dskw32wait.h).
+HANDLE MCWindowsGetSocketEvent(void);
+#endif
+
+////////////////////////////////////////////////////////////////////////////////
+
 #endif
