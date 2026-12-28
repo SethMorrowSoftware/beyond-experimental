@@ -85,7 +85,8 @@ prepare leaves out with this engine). A failure not in it fails
 the check; baseline entries that passed are reported, so that they can be
 removed, and --update-baseline rewrites the baseline with the failures,
 keeping the comments of the entries that it had. The output says of each
-failure in the baseline the first line it gave. The results go to
+failure in the baseline the first line it gave, and of a new one what it
+said, once as it happens and again at the end. The results go to
 --results (default <work>/android-tests-<engine>.json), the log of every
 failed test's output and what the device said as the app stopped to --log
 (default <work>/android-tests-<engine>.log), with the tests run again and
@@ -916,6 +917,11 @@ def run_command(args):
             ident = 'lcs: ' + idents[line - 1] if 0 < line <= len(idents) else 'line %d' % line
             log('%-5s %s%s' % (result[0].upper(), ident[len('lcs: '):],
                                ' (in the baseline)' if result[0] == 'fail' and ident in known else ''))
+            # what a new failure said, at once: a run that is cut off (its
+            # step's time limit, a push) never comes to the list at its end
+            if result[0] == 'fail' and ident not in known:
+                for x in result[4][:10] + result[3][:20]:
+                    log('        %s' % x)
         # the tests the baseline lists, whose stops the restart limit does
         # not count
         expected = set(n for n, name in enumerate(idents, 1) if 'lcs: ' + name in known)

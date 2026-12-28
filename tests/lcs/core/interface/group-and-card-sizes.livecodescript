@@ -45,12 +45,18 @@ private command __AssertFormatted pWhat, pOf, pRect
 end __AssertFormatted
 
 on TestCard
+   local tMiddle
    __AssertFormatted "the rect of all controls", the long id of card 1 of stack "GroupAndCardSizes", "20,30,250,160"
    set the visible of field "B" of card 1 of stack "GroupAndCardSizes" to false
    __AssertFormatted "of those that are visible", the long id of card 1 of stack "GroupAndCardSizes", "20,30,120,60"
    set the defaultStack to "GroupAndCardSizes"
    create card "Empty"
-   __AssertFormatted "of none, the middle", the long id of card "Empty", "200,150,200,150"
+   put "200,150" into tMiddle
+   -- (On a phone a stack is as large as the screen, whatever its rect was set to)
+   if the platform is among the items of "android,iphone" then
+      put the width of stack "GroupAndCardSizes" div 2 & "," & the height of stack "GroupAndCardSizes" div 2 into tMiddle
+   end if
+   __AssertFormatted "of none, the middle", the long id of card "Empty", tMiddle & "," & tMiddle
 end TestCard
 
 on TestGroup

@@ -358,6 +358,8 @@ on TestDeleteOneOfThem
 end TestDeleteOneOfThem
 
 on TestCutAndPaste
+   -- (The engine keeps nothing on a clipboard on Android)
+   TestSkipIf "platform", "android"
    _Make
    lock the clipboard
    select button "c" and button "a"

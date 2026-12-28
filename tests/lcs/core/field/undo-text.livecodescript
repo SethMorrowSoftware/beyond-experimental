@@ -203,6 +203,8 @@ on TestUndoTextOfAFieldWithAutoTab
 end TestUndoTextOfAFieldWithAutoTab
 
 on TestUndoTextPasted
+   -- (The engine keeps nothing on a clipboard on Android)
+   TestSkipIf "platform", "android"
    local tBefore, tSelected
    lock the clipboard
    set the clipboardData["text"] to "PASTED" & return & "TEXT"

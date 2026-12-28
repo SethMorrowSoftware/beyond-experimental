@@ -259,7 +259,7 @@ end TestScrollbarDragGoesToAnotherCard
 -- htmlText while somebody did that)
 on TestScrollbarDragChangesTheText
    TestSkipIfNot "wait"
-   local tWay, tWhat
+   local tWay, tWhat, tCase
    repeat for each line tWhat in \
          "set the text of field 'Text' to 'a b'" & return & \
          "put empty into field 'Text'" & return & \
@@ -270,6 +270,10 @@ on TestScrollbarDragChangesTheText
          "select char 3 to 20 of field 'Text'"
       replace "'" with quote in tWhat
       repeat for each item tWay in kWays
+         add 1 to tCase
+         if not TestTakesCase(tCase, 11) then
+            next repeat
+         end if
          _Scroll tWay, tWhat
          TestAssert "   and does so with" && tWhat && "then", there is a field "Text" of card 1 of stack "Scrolled"
          _Remove

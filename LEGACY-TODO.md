@@ -617,7 +617,7 @@ Work left for later. 405 notes, by part of the repository:
 ### TODO: tests (10)
 
 - [tests/_compilertestrunner.livecodescript:183](tests/_compilertestrunner.livecodescript#L183) `TODO the marker position should come from the position`
-- [tests/_testlib.livecodescript:871](tests/_testlib.livecodescript#L871) `TODO: make externals tests work in standalone test builder`
+- [tests/_testlib.livecodescript:879](tests/_testlib.livecodescript#L879) `TODO: make externals tests work in standalone test builder`
 - [tests/lcb/stdlib/char.lcb:281](tests/lcb/stdlib/char.lcb#L281) `test diagnostic "TODO 'y' is not in 'xyz'"`
 - [tests/lcb/stdlib/sort.lcb:42](tests/lcb/stdlib/sort.lcb#L42) `TODO allow generation of *any* codepoint`
 - [tests/lcb/stdlib/string.lcb:96](tests/lcb/stdlib/string.lcb#L96) `test diagnostic "TODO case sensitivity options"`

@@ -2549,12 +2549,26 @@ does). `compare` says which tests fail with the second engine and pass
 with the first, and which the other way round; it decides nothing
 unless `--strict`.
 
-The "Script tests on the emulator" job of the "Android engine" workflow
-([`android-engine.yml`](.github/workflows/android-engine.yml)) runs it
-on an Android 13 emulator with each engine, after the build jobs, and
-keeps both results and logs as `android-script-tests`. The "Runtimes
-asset" workflow does not wait for it: it is evidence about the engine,
-not a gate on the asset.
+The "Script tests on the emulator" jobs of the "Android engine" workflow
+([`android-engine.yml`](.github/workflows/android-engine.yml)) run it
+after the build jobs, each on an Android 13 emulator of its own: one with
+LiveCode 9.6.3's engine and one with the engine built here. Each keeps its
+result and logs as `android-script-tests-<engine>`, and a third job
+compares the two, which decides nothing. The "Runtimes asset" workflow does
+not wait for them: they are evidence about the engine, not a gate on the
+asset.
+
+A test that fails says why in the job's log as soon as it has failed. To
+look at a few tests again without the rest, start the workflow by hand
+("Run workflow") on the branch, with a part of their names as `filter`,
+and with the id of an earlier run whose engine will do as `engine_run`:
+nothing is built then.
+
+An emulator is about fifteen times slower than a computer in the tests that
+make many stacks, and a test is stopped after 60 seconds. A test that goes
+through hundreds of cases therefore asks `TestTakesCase`
+(`tests/_testlib.livecodescript`) before each one: a computer runs all of
+them, and a phone one in several.
 
 ### IDE screenshots
 

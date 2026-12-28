@@ -31,6 +31,9 @@ local sMessage, sWhat
 -- Settings that are not the stack's
 local sSettings
 
+-- How many cases there were (a phone takes one in eleven: TestTakesCase)
+local sCases
+
 on Told pMessage, pId
    if there is a control id pId of card 1 of stack "Mouse Messages" then
       put pMessage && the short name of control id pId of card 1 of stack "Mouse Messages" & "; " after sTold
@@ -310,8 +313,11 @@ private command _CheckHandlers pTool, pMessage
    repeat for each line tHandled in _Handled()
       repeat for each line tPlaces in "a,b" & return & "g1,g2" & return & "g1,card" & return & "n1,n3"
          repeat for each item tWaits in "false,true"
-            _Do pTool, pMessage, tHandled, tPlaces, tWaits
-            _CheckTheMouse tHandled & ", when the mouse goes to" && tPlaces
+            add 1 to sCases
+            if TestTakesCase(sCases, 11) then
+               _Do pTool, pMessage, tHandled, tPlaces, tWaits
+               _CheckTheMouse tHandled & ", when the mouse goes to" && tPlaces
+            end if
          end repeat
       end repeat
    end repeat
