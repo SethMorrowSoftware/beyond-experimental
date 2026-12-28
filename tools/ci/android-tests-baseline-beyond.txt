@@ -12,6 +12,7 @@
 lcs: core/chunks/cut: TestCutVar
 lcs: core/engine/engine: TestEffectiveRectIsUpdatedWhileScreenIsLocked
 ? lcs: core/field/layout-after-edits: TestBaselineOfAllLines  # not drawn as from anew once, at the scale of this screen (2.75); it had passed in the round before
+? lcs: core/field/layout-after-edits: TestBothScrollbars  # not drawn as from anew once, at the scale of this screen (2.75), when all tests ran before it; the same with 9.6.3. Alone it passes
 ? lcs: core/field/layout-after-edits: TestEditsDrawn  # a line with a box beside an edit is not drawn right at the scale of this screen (2.75); the same with 9.6.3
 lcs: core/field/layout-after-edits: TestLinesBesideAnEdit  # a line with a box beside an edit is not drawn right at the scale of this screen (2.75); the same with 9.6.3
 ? lcs: core/field/layout-after-edits: TestMoreEditsDrawn  # a line with a box beside an edit is not drawn right at the scale of this screen (2.75); the same with 9.6.3

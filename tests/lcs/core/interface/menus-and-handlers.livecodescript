@@ -323,8 +323,12 @@ on TestAHandlerWhileACommandOpensAPopupMenu
       if tDeed is "leaves the card and comes back" then
          TestAssertIs tWhat & ": the menu opens", the menuObject, _Pop()
          set the defaultStack to kStack
-         -- (far from the menu, which is larger on a phone, as the stack is)
-         click at the width of stack kStack - 20, the height of stack kStack - 20
+         -- (On a phone it stays open after a click of a script that is elsewhere)
+         if the platform is among the items of "android,iphone" then
+            type numToChar(27)
+         else
+            click at 280,180
+         end if
       end if
       TestAssertIs tWhat & ": no menu is open", the menuObject, empty
       
