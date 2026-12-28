@@ -26,6 +26,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 
+#include "currentstacks.h"
+#include "engine-settings.h"
 #include "stack.h"
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -135,4 +137,16 @@ Window MCStack::getparentwindow()
 		return nil;
 	
 	return t_parent->getwindow();
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+// (engine-settings.h) What a person presses stops a script, unless the current stack says that it
+// cannot be stopped (cantAbort)
+bool MCEngineInterruptScript(void)
+{
+	if (MCEngineScriptSettings() . allow_interrupts && MCDefaultStackGet() != nil && !MCDefaultStackGet() -> cantabort())
+		return true;
+	MCEngineSetIsInterrupted(true);
+	return false;
 }

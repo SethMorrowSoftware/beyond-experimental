@@ -72,15 +72,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// (engine-settings.h)
-bool MCEngineInterruptScript(void)
-{
-	if (MCEngineScriptSettings() . allow_interrupts && MCDefaultStackGet() != nil && !MCDefaultStackGet() -> cantabort())
-		return true;
-	MCEngineSetIsInterrupted(true);
-	return false;
-}
-
 void MCEngineQuitAndExitHandlers(void)
 {
 	MCEngineQuit();
