@@ -699,10 +699,13 @@ class Windows(Input):
         self.clear()
         luck = LUCK if self.platform == 'linux' and 'leave' not in actions else ()
         out = []
+        sized = False
         for action in actions:
             word, _, rest = action.partition(' ')
             if action == 'look':
-                out.append([line for line in self.look() if not line.startswith(luck)])
+                some = [line for line in self.look() if not line.startswith(luck)]
+                out.append(as_one(some) if sized else some)
+                sized = False
             elif word == 'do':
                 self.do(rest)
             elif word == 'busy':
@@ -718,10 +721,35 @@ class Windows(Input):
                 out.append(self.quit(rest))
             else:
                 self.act(action)
+                sized = word == 'size' and self.platform == 'linux'
         lines = []
         for number, some in enumerate(out):
             lines += (['--'] if number else []) + (some or ['nothing is different'])
         return lines
+
+
+RESIZED = re.compile(r'resizeStack\((\d+,\d+),(\d+,\d+)\) of (.*)')
+
+
+def as_one(lines):
+    """The steps while a user resizes a window, as one from the first size to the last, where the
+    first one was: how many there are, and of which sizes, depends on the speed of the computer.
+    That is so above all where the window manager gives a window a size that it may not have and
+    the engine puts it back, with each step of the mouse. A step that does not begin where the
+    one before it ended stays one of its own."""
+    out, at = [], {}
+    for line in lines:
+        step = RESIZED.fullmatch(line)
+        if step:
+            now, before, stack = step.groups()
+            if stack in at and at[stack][1] == before:
+                place, _, first = at[stack]
+                at[stack] = (place, now, first)
+                out[place] = 'resizeStack(%s,%s) of %s' % (now, first, stack)
+                continue
+            at[stack] = (len(out), now, before)
+        out.append(line)
+    return out
 
 
 def may_be(line):
@@ -833,7 +861,7 @@ def recorded(once):
 
 def also(kind, engine):
     """What the file is named after that has what comes otherwise in this engine, if it is one
-    that uses GTK 3: another number of steps while a user resizes a window"""
+    that uses GTK 3 and there is something"""
     return kind.replace('linux-', 'linux-gtk3-') if kind.startswith('linux-') and input_check.uses_gtk3(engine) else None
 
 

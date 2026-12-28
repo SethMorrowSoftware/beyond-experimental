@@ -2858,18 +2858,14 @@ a user resizes it
   --
   suspendStack of Main
   focusOut of Main
-  resizeStack(330,220,300,200) of Main
-  resizeStack(345,230,330,220) of Main
-  resizeStack(360,240,345,230) of Main
+  resizeStack(360,240,300,200) of Main
   resumeStack of Main
   a script sees Main: 360x240 at 200,150, frame 1,20,1,5, mode 1
   the window of Main: 360x240 at 200,150, frame 1,20,1,5, normal, border, handles, title, menu, minimize box, maximize box, can be sized, can be moved, can be minimized, can be maximized, can be closed, placed by the user, active, from 32x32 to 65535x65535
   --
   suspendStack of Main
   focusOut of Main
-  resizeStack(310,210,360,240) of Main
-  resizeStack(285,195,310,210) of Main
-  resizeStack(260,180,285,195) of Main
+  resizeStack(260,180,360,240) of Main
   resumeStack of Main
   a script sees Main: 260x180 at 200,150, frame 1,20,1,5, mode 1
   the window of Main: 260x180 at 200,150, frame 1,20,1,5, normal, border, handles, title, menu, minimize box, maximize box, can be sized, can be moved, can be minimized, can be maximized, can be closed, placed by the user, active, from 32x32 to 65535x65535
@@ -2886,17 +2882,8 @@ a user resizes it further than it may be
   --
   suspendStack of Main
   focusOut of Main
-  resizeStack(225,245,300,200) of Main
-  resizeStack(250,220,225,245) of Main
-  ? resizeStack(187,267,250,220) of Main
-  ? resizeStack(250,267,250,220) of Main
-  ? resizeStack(187,267,250,267) of Main
-  resizeStack(250,220,187,267) of Main
-  resizeStack(150,290,250,220) of Main
-  resizeStack(250,220,150,290) of Main
+  resizeStack(250,220,300,200) of Main
   resumeStack of Main
-  resizeStack(150,290,250,220) of Main
-  resizeStack(250,220,150,290) of Main
   a script sees Main: 250x220 at 200,150, frame 1,20,1,5, mode 1
   the window of Main: 250x220 at 200,150, frame 1,20,1,5, normal, border, handles, title, menu, minimize box, maximize box, can be sized, can be moved, can be minimized, can be maximized, can be closed, placed by the user, active, from 32x32 to 65535x65535
 
