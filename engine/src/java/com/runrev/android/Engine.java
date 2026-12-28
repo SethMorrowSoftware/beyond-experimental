@@ -1789,6 +1789,34 @@ public class Engine extends View implements EngineApi
 			doProcess(false);
 	}
 
+	// OXT-Beyond: the bars of the system that lie below the keyboard have another
+	// height, and this view has the size it had: the stack's height without the
+	// keyboard is another one. (Seen on Android 16, as a foldable was opened while
+	// the keyboard showed: its bar at the bottom came after the window.) What the
+	// window has is known once it is laid out, so the view looks then.
+	void barsBelowKeyboardChanged()
+	{
+		post(new SizeWithOtherBars());
+	}
+
+	// A turn that is on its way brings a size of its own
+	void sizeWithOtherBars()
+	{
+		if (!m_orientation_sizechange && getWidth() > 0 && getHeight() > 0)
+			onSizeChanged(getWidth(), getHeight(), getWidth(), getHeight());
+	}
+
+	// It has a name and asks for nothing private: what javac numbers in this class
+	// keeps its numbers, which android_java.py compares with the released ones
+	class SizeWithOtherBars implements Runnable
+	{
+		@Override
+		public void run()
+		{
+			sizeWithOtherBars();
+		}
+	}
+
 	@Override
 	protected void onAttachedToWindow()
 	{

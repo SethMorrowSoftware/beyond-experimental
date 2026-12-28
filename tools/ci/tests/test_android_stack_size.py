@@ -169,6 +169,15 @@ class StackSizes(unittest.TestCase):
         self.assertEqual(self.sizes(True, *steps)[2:], [view(self.OPENED, 0, 184)] + [view(self.OPENED)] * 3)
         self.assertEqual(self.sizes(False, *steps)[-1], view(self.OPENED))
 
+    def test_a_bar_below_the_keyboard_changes(self):
+        # the keyboard reaches as high as before, so the view has the size it
+        # had, and what the keyboard takes of it is another height (seen on
+        # Android 16, as a foldable was opened while the keyboard showed)
+        steps = (('turn', self.PHONE), ('size', self.PHONE, KEYBOARD), ('size', self.OPENED, 700, 184),
+                 ('size', self.OPENED, 684), ('size', self.OPENED))
+        self.assertEqual(view(self.OPENED, 700, 184), view(self.OPENED, 684))
+        self.assertEqual(self.sizes(True, *steps)[2:], [view(self.OPENED, 0, 184)] + [view(self.OPENED)] * 2)
+
     def test_the_bars_change(self):
         # the navigation bar becomes a line, and a bar again
         low, high = (('size', self.PHONE, 0, bars) for bars in (100, BARS))
@@ -229,6 +238,26 @@ class StackSizeInTheEngine(unittest.TestCase):
         # and what the stack got is what the next size is compared with
         self.assertLess(code.index('if (t_rect == null) return; m_stack_size.set(t_rect.width(), t_rect.height(), '
                                    't_window_width, t_window_height, t_guessed);'), code.index('doReconfigure('))
+
+    def test_a_bar_below_the_keyboard_is_told(self):
+        # such a change gives the view no other size, so Android calls no
+        # onSizeChanged: the activity, which hears of the insets, says so, and
+        # the view looks again once it is laid out
+        def code(name):
+            with open(os.path.join(JAVA, name), encoding='utf-8') as f:
+                return ' '.join(re.sub(r'//[^\n]*', '', f.read()).split())
+        self.assertIn('boolean t_bars_below = t_keyboard_height != s_keyboard_height && '
+                      'p_view.getPaddingBottom() == t_bars.bottom; s_keyboard_height = t_keyboard_height; '
+                      'p_view.setPadding(t_bars.left, t_bars.top, t_bars.right, t_bars.bottom); '
+                      'if (t_bars_below && s_main_view != null) s_main_view.barsBelowKeyboardChanged();',
+                      code('LiveCodeActivity.java'))
+        engine = code('Engine.java')
+        self.assertIn('void barsBelowKeyboardChanged() { post(new SizeWithOtherBars()); }', engine)
+        self.assertIn('void sizeWithOtherBars() { '
+                      'if (!m_orientation_sizechange && getWidth() > 0 && getHeight() > 0) '
+                      'onSizeChanged(getWidth(), getHeight(), getWidth(), getHeight()); }', engine)
+        self.assertIn('class SizeWithOtherBars implements Runnable { @Override public void run() { '
+                      'sizeWithOtherBars(); } }', engine)
 
     def test_it_is_built(self):
         with open(os.path.join(ROOT, 'engine', 'engine-sources.gypi'), encoding='utf-8') as f:

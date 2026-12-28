@@ -311,7 +311,9 @@ WINDOW_SIZES_PADDING = (
     'adds to the height of a new window while the keyboard shows (Engine.onSizeChanged); the padding is as before')
 WINDOW_SIZES_KEEP_OUT = {
     'code com/runrev/android/LiveCodeActivity$SystemBarsPadding.onApplyWindowInsets:(Landroid/view/View;'
-    'Landroid/view/WindowInsets;)Landroid/view/WindowInsets;': WINDOW_SIZES_PADDING,
+    'Landroid/view/WindowInsets;)Landroid/view/WindowInsets;':
+        WINDOW_SIZES_PADDING + '. Where the bars below the keyboard change and the padding does not, which gives '
+        'the engine\'s view no new size, it tells that view so (Engine.barsBelowKeyboardChanged)',
 }
 WINDOW_SIZES_EDGE_TO_EDGE = {
     'code com/runrev/android/LiveCodeActivity$EdgeToEdge.onApplyWindowInsets:(Landroid/view/View;'

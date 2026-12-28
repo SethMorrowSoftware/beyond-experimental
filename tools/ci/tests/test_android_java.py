@@ -2348,14 +2348,17 @@ class OneSystem(unittest.TestCase):
         self.assertIn('s_main_layout.setOnApplyWindowInsetsListener(new SystemBarsPadding(this));', activity)
         pad = re.search(r'(?s)public WindowInsets onApplyWindowInsets\(View p_view, WindowInsets p_insets\)\n'
                         r'        {\n(.*?)\n        }\n', activity).group(1)
-        self.assertEqual(pad.split(), (
+        self.assertEqual(re.sub(r'//[^\n]*', '', pad).split(), (
             'int t_types = WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout(); '
             'if ((m_activity.getWindow().getAttributes().softInputMode & '
             'WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST) == WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE) '
             't_types |= WindowInsets.Type.ime(); '
             'Insets t_bars = p_insets.getInsets(t_types); '
-            's_keyboard_height = t_bars.bottom - p_insets.getInsets(t_types & ~WindowInsets.Type.ime()).bottom; '
+            'int t_keyboard_height = t_bars.bottom - p_insets.getInsets(t_types & ~WindowInsets.Type.ime()).bottom; '
+            'boolean t_bars_below = t_keyboard_height != s_keyboard_height && p_view.getPaddingBottom() == t_bars.bottom; '
+            's_keyboard_height = t_keyboard_height; '
             'p_view.setPadding(t_bars.left, t_bars.top, t_bars.right, t_bars.bottom); '
+            'if (t_bars_below && s_main_view != null) s_main_view.barsBelowKeyboardChanged(); '
             'return WindowInsets.CONSUMED;').split())
         # the window resizes for the keyboard unless the stack says "pan"
         self.assertIn('getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);', activity)
