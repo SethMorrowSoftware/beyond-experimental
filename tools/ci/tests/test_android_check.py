@@ -5888,6 +5888,11 @@ class OneSystem(unittest.TestCase):
         self.assertLess(workflow.index('shell cmd audio set-enable-hardening enable'), workflow.index('sound-$target/'))
         # the tablet has settled before the first of them
         self.assertLess(workflow.index('--awake --settle'), workflow.index('android_check.py device'))
+        # and Android's hint for an app in the middle of a tablet, which lies
+        # over the app until it is tapped, is off for all of them
+        hint = workflow.index('shell cmd window set-letterbox-style --isEducationEnabled false')
+        self.assertLess(workflow.index('- name: Wait for the tablet'), hint)
+        self.assertLess(hint, workflow.index('android_check.py device'))
         # it has room for them, and each step tries its own whatever became of
         # the others, and fails when one of its two does
         self.assertIn("sed -i '/^hw.ramSize=/d; /^disk.dataPartition.size=/d'", workflow)

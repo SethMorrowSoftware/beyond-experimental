@@ -220,7 +220,11 @@ jobs:
           "$PY" tools/ci/android_check.py verify --work "$WORK/java-37" --sdk "$SDK" --jdk "$JDK" \
             --builds debug --target 37
 
-      # --awake and --settle, as android.yml waits for its Android 16
+      # --awake and --settle, as android.yml waits for its Android 16.
+      # Android shows a hint over the first apps that it stands in the middle
+      # of a tablet ("See and do more"), until it is tapped, and the picture of
+      # the screen has the app darkened below it: it is switched off. And for
+      # the log, how this tablet places such an app (its aspect ratio)
       - name: Wait for the tablet
         id: tablet
         timeout-minutes: 25
@@ -228,6 +232,8 @@ jobs:
           "$PY" tools/ci/android_check.py boot --serial emulator-5554 --sdk "$SDK" \
             --log "$WORK/emulator-api37.log" --minutes 15 --awake --settle
           "$SDK/platform-tools/adb" -s emulator-5554 shell df -h /data
+          "$SDK/platform-tools/adb" -s emulator-5554 shell cmd window set-letterbox-style --isEducationEnabled false
+          "$SDK/platform-tools/adb" -s emulator-5554 shell cmd window get-letterbox-style
 
       # From here on each step runs whatever became of the others: they try
       # different things, and one run is to say how each of them is
