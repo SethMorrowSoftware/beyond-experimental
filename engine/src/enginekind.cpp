@@ -25,6 +25,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 
+#include "internal.h"
 #include "mcstring.h"
 #include "mode.h"
 #include "osspec.h"
@@ -266,6 +267,13 @@ void MCModeGetResourcesFolder(MCStringRef &r_resources_folder)
     r_resources_folder = MCValueRetain(kMCEmptyString);
 }
 
+// The internal verb table used by the '_internal' command: none but those that every kind has
+// (internal.cpp)
+MCInternalVerbInfo MCinternalverbs[] =
+{
+	{ nil, nil, nil }
+};
+
 #elif defined(MODE_STANDALONE)
 
 // In standalone mode, the environment depends on various command-line/runtime
@@ -357,6 +365,13 @@ void MCModeGetResourcesFolder(MCStringRef &r_resources_folder)
 {
     MCS_getresourcesfolder(true, r_resources_folder);
 }
+
+// The internal verb table used by the '_internal' command: none but those that every kind has
+// (internal.cpp)
+MCInternalVerbInfo MCinternalverbs[] =
+{
+	{ nil, nil, nil }
+};
 
 #else
 #error "Which kind of the engine is this?"

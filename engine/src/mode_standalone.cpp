@@ -1090,14 +1090,3 @@ void MCModeFinalize(void)
 //
 //  Implementation of remote dialog methods
 //
-
-////////////////////////////////////////////////////////////////////////////////
-//
-// Implementation of internal verbs
-//
-
-// The internal verb table used by the '_internal' command
-MCInternalVerbInfo MCinternalverbs[] =
-{
-	{ nil, nil, nil }
-};
