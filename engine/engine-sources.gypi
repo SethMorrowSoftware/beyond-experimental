@@ -812,6 +812,7 @@
 			'src/areachoice.cpp',
 			'src/clickcounter.cpp',
 			'src/clipboard.cpp',
+			'src/clipboardlock.cpp',
 			'src/systemclipboards.cpp',
 			'src/clipboardformats.cpp',
 			'src/em-clipboard.cpp',

@@ -45,40 +45,6 @@ bool MCClipboard::IsOwned() const
     return m_clipboard->IsOwned();
 }
 
-bool MCClipboard::Lock(bool p_skip_pull) const
-{
-    // Increase the lock count. If it moves from zero to one, update the
-    // contents of this clipboard.
-    //
-    // TODO: atomic operations
-    if (m_lock_count++ == 0 && !p_skip_pull)
-    {
-        return PullUpdates();
-    }
-    
-    return true;
-}
-
-bool MCClipboard::Unlock() const
-{
-    MCAssert(m_lock_count > 0);
-    // Decrement the lock count. If it moves from one to zero, push any changes
-    // out to the underlying OS clipboard.
-    //
-    // TODO: atomic operations
-    if (--m_lock_count == 0)
-    {
-        return PushUpdates();
-    }
-    
-    return true;
-}
-
-bool MCClipboard::IsLocked() const
-{
-    return m_lock_count != 0;
-}
-
 void MCClipboard::Clear()
 {
     // Clear the private data
@@ -94,23 +60,6 @@ void MCClipboard::ReleaseData()
     // Clear any external data on the clipboard
     if (m_clipboard->IsExternalData())
         m_clipboard->Clear();
-}
-
-bool MCClipboard::PullUpdates() const
-{
-    // If ownership has changed, the private clipboard data needs to be cleared
-	if (!this->IsDragboard() && !m_clipboard->IsOwned())
-		const_cast<MCClipboard*>(this)->ClearPrivateData();
-	
-	// Pass on the request
-    return m_clipboard->PullUpdates();
-}
-
-bool MCClipboard::PushUpdates() const
-{
-    // Pass on the request. (It is the underlying clipboard that knows whether
-    // it has been changed: its items are changed without this one, too.)
-    return m_clipboard->PushUpdates();
 }
 
 void MCClipboard::FlushData()
@@ -1158,11 +1107,6 @@ bool MCClipboard::CopyAsPrivateData(MCDataRef& r_data) const
     
     r_data = MCValueRetain(*m_private_data);
     return true;
-}
-
-void MCClipboard::ClearPrivateData()
-{
-    m_private_data.Reset();
 }
 
 // Wrapper for MCStringIsEqualTo that handles NULL parameters
