@@ -300,11 +300,16 @@ end TestResetWhileOneIsMade
 
 on TestResetWithAMessageOnItsWay
    global gTemplateBack
+   local tEnd
    set the defaultStack to "TemplateObjectsTest"
    put empty into gTemplateBack
    __Mark "Button", "sent"
    send "global gTemplateBack;put the uMark of me into gTemplateBack" to the templateButton in 5 milliseconds
-   wait 20 milliseconds with messages
+   -- (a slow phone takes its time)
+   put the milliseconds + 5000 into tEnd
+   repeat until gTemplateBack is not empty or the milliseconds > tEnd
+      wait 10 milliseconds with messages
+   end repeat
    TestAssertIs "it gets a message", gTemplateBack, "sent"
 
    put empty into gTemplateBack
