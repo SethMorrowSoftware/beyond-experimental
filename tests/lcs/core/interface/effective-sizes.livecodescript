@@ -72,8 +72,14 @@ end __EffectiveFormsOf
 
 -- A stack without a window has no frame
 on TestStackWithoutAWindow
+   local tRect
    __Make
-   TestAssertIs "the effective forms", __EffectiveFormsOf("stack 'EffectiveSizes'"), __FormsOf("100,120,400,320")
+   put "100,120,400,320" into tRect
+   -- (On a phone a stack is as large as the screen, whatever its rect was set to)
+   if the platform is among the items of "android,iphone" then
+      put the rect of stack "EffectiveSizes" into tRect
+   end if
+   TestAssertIs "the effective forms", __EffectiveFormsOf("stack 'EffectiveSizes'"), __FormsOf(tRect)
 end TestStackWithoutAWindow
 
 on TestStackInAWindow

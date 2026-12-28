@@ -667,6 +667,8 @@ class Results(unittest.TestCase):
                                               'lcs: x: TestThree': 'pass'})
         text = out.getvalue()
         self.assertIn('  NEW   lcs: x: TestOne\n        not ok - test 1\n          | not ok - test 1\n', text)
+        # and it says so at once
+        self.assertIn('FAIL  x: TestOne\n        not ok - test 1\nFAIL  x: TestTwo (in the baseline)\nPASS', text)
         self.assertIn('FIXED lcs: x: TestThree', text)
         # a failure in the baseline says why in a line; a new one has its
         # lines under NEW, and is not said twice
@@ -1401,30 +1403,56 @@ class Workflow(unittest.TestCase):
         self.assertEqual(order.index('Make the four folders one runtime') - 1,
                          order.index('Download an earlier run\'s runtime'))
 
-    def test_both_engines_are_built(self):
-        run = self.steps['Build the tests\' standalone with each engine']['run']
-        self.assertIn('for engine in 9.6.3 beyond', run)
-        # each for its engine, without the tests its baseline leaves out
-        self.assertIn('android_tests.py prepare --work "$WORK/tests-$engine" --ide "$IDE" --engine "$engine"', run)
+    def test_each_engine_has_a_job_of_its_own(self):
+        # (one emulator after the other took longer than a step may)
+        self.assertEqual(self.job['strategy'], {'fail-fast': False, 'matrix': {'engine': list(at.ENGINES)}})
+        self.assertEqual(self.job['env']['ENGINE'], '${{ matrix.engine }}')
+        self.assertIn('${{ matrix.engine }}', self.job['name'])
+        self.assertIn('${{ matrix.engine }}', self.steps['Upload the results and logs']['with']['name'])
+
+    def test_the_tests_are_built_for_the_engine(self):
+        step = self.steps['Build the tests\' standalone']
+        run = step['run']
+        # without the tests its baseline leaves out
+        self.assertIn('android_tests.py prepare --work "$WORK/tests-$ENGINE" --ide "$IDE" --engine "$ENGINE"', run)
         self.assertIn('--probe tests', run)
         self.assertIn('--builds debug', run)
-        self.assertIn('flag=(--android-engine beyond)', run)
+        self.assertIn('[ "$ENGINE" = beyond ] && flag=(--android-engine beyond)', run)
+        # started by hand, some of them
+        self.assertEqual(step['env'], {'FILTER': '${{ inputs.filter }}'})
+        self.assertIn('${FILTER:+--filter "$FILTER"}', run)
         self.assertIn('overlay --root "$WORK/ide" --beyond "$WORK/engine"',
                       self.steps['Unpack the IDE, and put this builder and the runtime into it']['run'])
 
-    def test_both_engines_run_then_compare(self):
-        run = self.steps['Run the tests with each engine']['run']
-        self.assertIn('--engine 9.6.3', run)
-        self.assertIn('--engine beyond', run)
-        self.assertIn('--check-engine "$WORK/engine"', run)
+    def test_the_engine_runs_them(self):
+        run = self.steps['Run the tests']['run']
+        self.assertIn('--engine "$ENGINE"', run)
+        self.assertIn('[ "$ENGINE" = beyond ] && flag=(--check-engine "$WORK/engine")', run)
         # each run shows that the tests whose lines the log lost can be
         # run again
-        self.assertEqual(run.count('--again-check'), 2)
-        self.assertLess(run.index('--engine 9.6.3'), run.index('--engine beyond'))
-        self.assertLess(run.index('--engine beyond'), run.index('android_tests.py compare'))
-        # neither run stops the other or the comparison
-        self.assertEqual(run.count('|| status=1'), 2)
-        self.assertTrue(run.rstrip().endswith('exit $status'))
+        self.assertIn('--again-check', run)
+        self.assertNotIn('||', run)
+
+    def test_the_engines_are_compared(self):
+        job = self.wf['jobs']['compare']
+        self.assertEqual(job['needs'], 'tests')
+        # when one of them failed too
+        self.assertEqual(job['if'], "${{ !cancelled() && needs.tests.result != 'skipped' }}")
+        steps = dict((s.get('name'), s) for s in job['steps'])
+        self.assertEqual(steps['Download the results']['with']['pattern'], 'android-script-tests-*')
+        run = steps['Compare them']['run']
+        self.assertIn('android-tests-9.6.3.json', run)
+        self.assertIn('android-tests-beyond.json', run)
+        self.assertIn('android_tests.py compare --old "$old" --new "$new"', run)
+
+    def test_by_hand(self):
+        inputs = (self.wf.get('on') or self.wf[True])['workflow_dispatch']['inputs']
+        self.assertEqual({name: x['default'] for name, x in inputs.items()}, {'engine_run': '', 'filter': ''})
+        # never a part of a command, which it could change
+        self.assertEqual(self.text.count('${{ inputs.'), 2)
+        for job in self.wf['jobs'].values():
+            for step in job['steps']:
+                self.assertNotIn('inputs.', step.get('run', ''))
 
     def test_the_emulator_is_awake_and_settled(self):
         run = self.steps['Wait for the emulator']['run']

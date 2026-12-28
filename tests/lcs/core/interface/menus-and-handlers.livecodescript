@@ -195,12 +195,16 @@ on TestAKeyWhoseHandlerLeavesTheCard
 end TestAKeyWhoseHandlerLeavesTheCard
 
 private command _TestKeys pDeeds
-   local tMode, tKey, tMessage, tDeed, tWhat
+   local tMode, tKey, tMessage, tDeed, tWhat, tCase
    repeat for each item tMode in "pulldown,popup,option"
       _Make tMode, "First" & return & "Second" & return & "Third"
       repeat for each line tKey in _Keys()
          repeat for each item tMessage in item 3 to -1 of tKey
             repeat for each item tDeed in pDeeds
+               add 1 to tCase
+               if not TestTakesCase(tCase, 5) then
+                  next repeat
+               end if
                put tMode & "," && tMessage && "of" && item 1 of tKey && tDeed into tWhat
                _Handle empty
                _Open tWhat

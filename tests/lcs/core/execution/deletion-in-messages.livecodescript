@@ -1089,6 +1089,10 @@ on TestEditAGroupAgainWhenTheEditingStops
          "focusIn>go card 'two'>one+own+shared two+shared three+shared four at two" & return & \
          "focusIn>sort cards by the number of this card is 1>two+shared three+shared four one+own+shared at two"
       put item 2 of tCase into tStatement
+      -- (The engine keeps nothing on a clipboard on Android)
+      if tStatement ends with "|paste" and the platform is "android" then
+         next repeat
+      end if
       _Check item 1 of tCase & ":" && tStatement, "stack 'test'", \
             "local sIsDone|on" && item 1 of tCase & "|if sIsDone then pass" && item 1 of tCase & "|put true into sIsDone|start editing group 'own' of card 'one' of stack 'test'|WAIT|end" && item 1 of tCase, \
             "lock messages|create field 'typed' in group 'own' of card 'one'|" & kEdit & "select text of field 'typed' of this card|unlock messages|" & tStatement & "|_CheckNotEdited", \

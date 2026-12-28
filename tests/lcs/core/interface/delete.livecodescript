@@ -193,6 +193,8 @@ end TestDeleteStackOfTarget
 -- A card that came from the clipboard into a stack that is not open: neither it, nor
 -- the stack could be deleted before the card had been opened once
 on TestDeletePastedCard
+	-- (The engine keeps nothing on a clipboard on Android)
+	TestSkipIf "platform", "android"
 	local tWhat, tHasBeen, tError
 	repeat for each item tWhat in "button,card,stack"
 		create stack "Pasted From"

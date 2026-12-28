@@ -23,6 +23,7 @@ main built from the same engine sources.
   python3 tools/ci/android_runs.py gate --event NAME --repo OWNER/NAME
       --sha SHA [--pr N] [--before SHA] [--output FILE] [--summary FILE]
       [--head-repo OWNER/NAME --branch NAME --run ID --attempt N]
+      [--engine-run ID]
 
 The workflow starts for any change but the documentation's, the
 installers', the changelog's and the other workflows' (its paths), and
@@ -56,6 +57,11 @@ in main, builds and runs nothing when the last finished round of the pull
 request tested the same change to them and passed (kept_result.py, whose
 rule this is, and which says what it leaves untested; since 2026-12-25).
 A run started again by hand (--attempt 2 and on) keeps no result.
+
+A run started by hand can name the run whose engine it takes (--engine-run,
+the workflow's input engine_run). Then the script tests run alone, on any
+commit, half an hour after a repair to one of them rather than after the
+hour that the engine takes.
 
 The decision is written to --output (GitHub's step outputs): engine=true
 or false, tests=true or false, engine_run=<run id> or empty, and said in
@@ -288,7 +294,22 @@ def last_round_stands(args, api, repo=REPO):
     return bool(run), why
 
 
+def summarise(path, why):
+    if path:
+        with open(path, 'a', encoding='utf-8') as f:
+            f.write('### What this run builds and runs\n\n')
+            for line in why:
+                f.write('- %s\n' % line)
+            f.write('\n')
+
+
 def gate(args, api=gh_api):
+    if args.event == 'workflow_dispatch' and args.engine_run:
+        why = 'started by hand: the script tests run with the engine of run %s, and nothing is built' % args.engine_run
+        log(why)
+        write(args.output, False, True, args.engine_run)
+        summarise(args.summary, [why])
+        return 0
     if args.event == 'workflow_dispatch':
         engine, tests, why = True, True, ['started by hand: the engine is built and everything runs']
     else:
@@ -317,13 +338,15 @@ def gate(args, api=gh_api):
     for line in why:
         log(line)
     write(args.output, engine, tests, run)
-    if args.summary:
-        with open(args.summary, 'a', encoding='utf-8') as f:
-            f.write('### What this run builds and runs\n\n')
-            for line in why:
-                f.write('- %s\n' % line)
-            f.write('\n')
+    summarise(args.summary, why)
     return 0
+
+
+def run_id(text):
+    """A run's id, or empty for none."""
+    if text and not text.isdigit():
+        raise argparse.ArgumentTypeError('%r is not the number of a run' % text)
+    return text
 
 
 def main(argv=None):
@@ -339,6 +362,8 @@ def main(argv=None):
     g.add_argument('--branch', help='the pull request\'s branch; without it no earlier result is kept')
     g.add_argument('--run', type=int, help='this run\'s id')
     g.add_argument('--attempt', type=int, default=1, help='github.run_attempt')
+    g.add_argument('--engine-run', type=run_id, default='',
+                   help='started by hand: the run whose engine the script tests take; without it the engine is built')
     g.add_argument('--output', help='the step\'s outputs file ($GITHUB_OUTPUT)')
     g.add_argument('--summary', help='the job\'s summary ($GITHUB_STEP_SUMMARY)')
     args = ap.parse_args(argv)

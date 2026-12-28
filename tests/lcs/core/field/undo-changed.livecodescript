@@ -60,7 +60,13 @@ private command _Do pWhat
    end switch
 end _Do
 
-constant kWhat = "one line,two lines,a joined line,typing,typing over lines,a return over lines,lines pasted over lines,lines cut"
+-- (The engine keeps nothing on a clipboard on Android, so nothing is pasted there)
+private function _What
+   if the platform is "android" then
+      return "one line,two lines,a joined line,typing,typing over lines,a return over lines,lines cut"
+   end if
+   return "one line,two lines,a joined line,typing,typing over lines,a return over lines,lines pasted over lines,lines cut"
+end _What
 
 private command _Make pHandler
    create stack "Undo Changed"
@@ -81,7 +87,9 @@ private command _Make pHandler
          "   end if" & return & \
          "end undoChanged"
    lock the clipboard
-   set the clipboardData["text"] to "PASTED" & return & "TEXT"
+   if "lines pasted over lines" is among the items of _What() then
+      set the clipboardData["text"] to "PASTED" & return & "TEXT"
+   end if
 end _Make
 
 private command _Remove
@@ -105,7 +113,7 @@ end TestTeardown
 on TestUndoChangedGoesToAnotherCard
    TestSkipIfNot "wait"
    local tWhat
-   repeat for each item tWhat in kWhat
+   repeat for each item tWhat in _What()
       _Make "go card 2 of stack" && quote & "Undo Changed" & quote
       _Do tWhat
       TestAssertIs "the card can be left in undoChanged of" && tWhat, the number of this card, 2
@@ -118,7 +126,7 @@ end TestUndoChangedGoesToAnotherCard
 on TestUndoChangedClosesTheStack
    TestSkipIfNot "wait"
    local tWhat
-   repeat for each item tWhat in kWhat
+   repeat for each item tWhat in _What()
       _Make "close stack" && quote & "Undo Changed" & quote
       _Do tWhat
       TestAssert "the stack can be closed in undoChanged of" && tWhat, "Undo Changed" is not among the lines of the openStacks
@@ -131,7 +139,7 @@ end TestUndoChangedClosesTheStack
 on TestUndoChangedDeletesTheField
    TestSkipIfNot "wait"
    local tWhat
-   repeat for each item tWhat in kWhat
+   repeat for each item tWhat in _What()
       _Make "delete field" && quote & "Text" & quote
       _Do tWhat
       TestAssert "the field can be deleted in undoChanged of" && tWhat, there is no field "Text"
@@ -144,7 +152,7 @@ end TestUndoChangedDeletesTheField
 on TestUndoChangedDeletesTheCard
    TestSkipIfNot "wait"
    local tWhat
-   repeat for each item tWhat in kWhat
+   repeat for each item tWhat in _What()
       _Make "delete card 1 of stack" && quote & "Undo Changed" & quote
       _Do tWhat
       TestAssertIs "the card can be deleted in undoChanged of" && tWhat, the number of cards, 1
@@ -170,7 +178,7 @@ end TestUndoChangedUndoes
 on TestUndoChangedSelectsSomethingElse
    TestSkipIfNot "wait"
    local tWhat, tAfter
-   repeat for each item tWhat in kWhat
+   repeat for each item tWhat in _What()
       _Make "select char 2 to 9 of field" && quote & "Text" & quote
       _Do tWhat
       put _Text() into tAfter
@@ -199,7 +207,7 @@ end TestUndoChangedSelectsSomethingElse
 on TestUndoChangedIsSentOnce
    TestSkipIfNot "wait"
    local tWhat
-   repeat for each item tWhat in kWhat
+   repeat for each item tWhat in _What()
       _Make "set the uText of stack" && quote & "Undo Changed" & quote && "to the text of field" && quote & "Text" & quote
       _Do tWhat
       TestAssertIs "undoChanged is sent once for" && tWhat, the uDone of stack "Undo Changed", 1
@@ -220,7 +228,7 @@ on TestUndoTextThatHasBecomeShorter
    TestSkipIfNot "wait"
    local tWhat, tText
    repeat for each item tText in "x,,"
-      repeat for each item tWhat in kWhat
+      repeat for each item tWhat in _What()
          _Make ""
          set the script of field "Text" of stack "Undo Changed" to \
                "on textChanged" & return & \

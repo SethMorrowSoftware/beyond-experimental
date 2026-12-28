@@ -155,14 +155,18 @@ void MCAndroidSystem::LaunchUrl(MCStringRef p_url)
         MCScriptResultSet("no association");
 }
 
+// OXT-Beyond: Android has none, and says so as Linux does. Before, `do ... as`
+// did nothing and left the result as it was, and `the alternateLanguages` threw
+// an error.
 void MCAndroidSystem::DoAlternateLanguage(MCStringRef p_script, MCStringRef p_language)
 {
-    return;
+    MCScriptResultSet("alternate language not found");
 }
 
 bool MCAndroidSystem::AlternateLanguages(MCListRef& r_list)
 {
-    return false;
+    r_list = MCValueRetain(kMCEmptyList);
+    return true;
 }
 
 // The DNS servers of the network Android routes through, one address a line,

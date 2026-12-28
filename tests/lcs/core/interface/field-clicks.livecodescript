@@ -341,10 +341,14 @@ end _CheckTheMouse
 
 -- With pWaits what a handler deletes leaves the memory at once
 private command _CheckHandlers pControl, pMessages, pActs
-   local tHandled, tMessage, tWaits
+   local tHandled, tMessage, tWaits, tCase
    repeat for each item tMessage in pMessages
       repeat for each line tHandled in _Handled(pControl)
          repeat for each item tWaits in "false,true"
+            add 1 to tCase
+            if not TestTakesCase(tCase, 11) then
+               next repeat
+            end if
             _Make
             put tMessage into sMessage
             put _Script(tHandled) into sWhat

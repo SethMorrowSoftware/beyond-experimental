@@ -190,19 +190,30 @@ on TestStacks
    TestAssertIs "the keys of the first stack", _Typed("n", "control"), "File:New,"
 end TestStacks
 
+-- The menu of the button opens too where the mouse is in a stack, as it always is on a phone.
+-- It is left again, or it had the next key
+private function _TypedForAMenu pKey, pWith
+   local tTold
+   put _Typed(pKey, pWith) into tTold
+   if the menuObject is not empty then
+      type numToChar(27)
+   end if
+   return tTold
+end _TypedForAMenu
+
 on TestUnderlinedLetter
    set the defaultStack to "Menu Keys"
    set the script of button "File" of group "Bar" to _Script("File", "mouseDown")
    set the mnemonic of button "File" of group "Bar" to 1
-   TestAssertIs "its letter", _Typed("f", "option"), "File:1,"
-   TestAssertIs "with shift", _Typed("F", "option"), "File:1,"
+   TestAssertIs "its letter", _TypedForAMenu("f", "option"), "File:1,"
+   TestAssertIs "with shift", _TypedForAMenu("F", "option"), "File:1,"
    set the defaultStack to "Menu Keys"
    set the mnemonic of button "File" of group "Bar" to 3
-   TestAssertIs "the letter it had", _Typed("f", "option"), empty
-   TestAssertIs "the letter it has", _Typed("l", "option"), "File:1,"
+   TestAssertIs "the letter it had", _TypedForAMenu("f", "option"), empty
+   TestAssertIs "the letter it has", _TypedForAMenu("l", "option"), "File:1,"
    set the defaultStack to "Menu Keys"
    set the mnemonic of button "File" of group "Bar" to 0
-   TestAssertIs "no letter", _Typed("l", "option"), empty
+   TestAssertIs "no letter", _TypedForAMenu("l", "option"), empty
 end TestUnderlinedLetter
 
 on TestAButtonThatHadAKey
@@ -243,6 +254,8 @@ end TestAButtonThatHadAKey
 -- delete what has the keyboard, which the key was sent to first. (It is a front script: a
 -- menu can't delete its own card)
 on TestDeleteWhatHasTheKeyboard
+   -- (A phone shows no menu bar, so none gets that mouseDown)
+   TestSkipIf "platform", "android,iphone"
    local tWhat, tDelete
    create invisible stack "Menu Keys Two"
    create button "Front" in card 1 of stack "Menu Keys Two"

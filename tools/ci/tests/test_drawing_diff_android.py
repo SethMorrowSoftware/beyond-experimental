@@ -380,6 +380,9 @@ class Files(unittest.TestCase):
         with open(os.path.join(REPO, '.github', 'workflows', 'android-engine.yml'), encoding='utf-8') as f:
             workflow = f.read()
         tests = workflow[workflow.index('\n  tests:\n'):]
+        # once: in the job of this engine, when it runs all of the tests
+        self.assertEqual(tests.count("if: ${{ !cancelled() && matrix.engine == 'beyond' && !inputs.filter && env.IDE != '' }}"), 1)
+        self.assertIn('&& env.IDE != \'\' && env.OLD_IDE != \'\' }}', tests)
         build = tests[tests.index('- name: Build the drawing diff with the release\'s engine and with this one'):]
         build = build[:build.index('\n      - name: ', 10)]
         # the release's IDE as it is has the old engine; the job's IDE has
@@ -396,7 +399,7 @@ class Files(unittest.TestCase):
         self.assertNotIn('|| true', step)
         self.assertIn('--out "$WORK/drawing-diff" --changed tools/ci/drawing-changed-android.txt', step)
         # after the script tests, whose app has the same identifier
-        self.assertLess(tests.index('- name: Run the tests with each engine'),
+        self.assertLess(tests.index('- name: Run the tests\n'),
                         tests.index('- name: Drawing diff with the newest release'))
         # and its pictures are uploaded
         self.assertIn('${{ env.WORK }}/drawing-diff/', tests)
