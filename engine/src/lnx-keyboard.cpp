@@ -248,6 +248,14 @@ void MCScreenDC::IME_OnCommit(GtkIMContext*, gchar *p_utf8_string)
     MCAutoStringRef t_text;
     /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)p_utf8_string, strlen(p_utf8_string), kMCStringEncodingUTF8, false, &t_text);
     
+    // OXT-Beyond: What was shown while it was composed is not part of the text. Some
+    // input methods take it back only after this (IBus, that of GNOME: the accent of a dead
+    // key stayed before the letter that it was typed for), and a key leaves it where it is.
+    t_field->stopcomposition(True, False);
+    t_field = MCField::getactive();
+    if (t_field == nil)
+        return;
+    
     // One character comes as a key does. (OXT-Beyond: also one that is two of UTF-16.)
     codepoint_t t_first = MCStringGetCodepointAtIndex(*t_text, 0);
     if (MCStringGetLength(*t_text) == (t_first < 0x10000 ? 1u : 2u))
@@ -260,7 +268,6 @@ void MCScreenDC::IME_OnCommit(GtkIMContext*, gchar *p_utf8_string)
     else
     {
         // Insert the text from the IME into the active field
-        t_field->stopcomposition(True, False);
         t_field->finsertnew(FT_IMEINSERT, *t_text, LCH_UNICODE);
     }
 }

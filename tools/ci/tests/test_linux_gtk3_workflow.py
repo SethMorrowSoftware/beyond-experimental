@@ -125,6 +125,9 @@ CHANGED = {
              ("' system '", "' ide '")],
             "the release draws its controls with GTK 2's theme, this build with GTK 3's; and the release needs GTK 2 "
             'to start, which the part "system" does without'),
+        'Install GNOME for its check': (
+            # (as_gtk2 takes the "-gtk3" off)
+            [(' ibus-gtk ', ' ibus ')], "the engine's part of IBus is that of its GTK, and the other one brings GTK 2"),
         'IDE screenshots, review page': ([TITLE], 'the page says which build it shows'),
         'IDE screenshots, link in the summary': ([TITLE], 'the page says which build it shows'),
     },

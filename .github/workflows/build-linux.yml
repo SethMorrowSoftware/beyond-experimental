@@ -3765,6 +3765,29 @@ jobs:
           python3 tools/ci/test_linux_package.py --root "$OXT_ROOT" --require-desktop-tools \
             2>&1 | tee "$RUNNER_TEMP/logs/test-linux-package.log"
 
+      # The engine is a program for X11, and the desktop's own are for Wayland:
+      # what is copied, dragged and typed goes through GNOME's Shell between
+      # them. Up to 0.2.10 what was dragged out of a stack did not arrive, what
+      # had been copied was gone once the app had quit, and an accent was typed
+      # as well as the letter that has it. A session of GNOME without a screen
+      # shows the engine beside a program for Wayland (tools/ci/gnome_check.py).
+      # Its packages (about 120 MB) come after the other checks, which are of a
+      # machine without GNOME
+      - name: Install GNOME for its check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 20
+        run: |
+          bash "$GITHUB_WORKSPACE/tools/ci/apt-install.sh" gnome-shell gnome-settings-daemon \
+            ibus ibus-gtk python3-gi gir1.2-gtk-3.0
+
+      - name: GNOME check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 5
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          /usr/bin/python3 tools/ci/gnome_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/gnome-check.log"
+
       # Learn Box2D's lessons, run by the package's engine with the
       # package's Box2Dxt: every lesson runs, every button works, and the
       # behaviour checks in tools/examples/test-learn-box2d.livecodescript
