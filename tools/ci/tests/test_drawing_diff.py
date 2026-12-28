@@ -1219,9 +1219,9 @@ class Files(unittest.TestCase):
                     self.assertTrue(drawing_diff.why_changed(name, changed), (system, name))
 
     # What is printed otherwise, as the screen shows it, of what has no text or has it between two points
-    PRINTED_OTHERWISE = '(effect|gradient|ink|stroke)-|text-.*-box|field-(table|tabs)$'
-    # and what a PDF alone shows otherwise: an image that is partly clear
-    IN_A_PDF_OTHERWISE = PRINTED_OTHERWISE + '|pdf-pictures$'
+    PRINTED_OTHERWISE = '(effect|gradient|ink|stroke)-|text-.*-box|field-(fixed|pictures|runs|table|tabs)$'
+    # and what a PDF alone shows otherwise: such a text too, and an image that is partly clear
+    IN_A_PDF_OTHERWISE = PRINTED_OTHERWISE + '|pdf-(links|pages|paper|pictures|places)$|styled-html$'
     # and on Windows, the theme's check marks, arrows and knobs
     THEMED_OTHERWISE = '|controls-buttons$'
 
@@ -1241,8 +1241,9 @@ class Files(unittest.TestCase):
                 self.assertEqual(bool(drawing_diff.why_changed(case, changed)),
                                  bool(re.match(self.IN_A_PDF_OTHERWISE + self.THEMED_OTHERWISE, case)), case)
                 self.assertIsNone(drawing_diff.why_changed('screen/' + case, changed), case)
-            # and with the formatForPrinting no page without Hebrew, Arabic or a list
-            if not re.search('arabic|hebrew|mixed|styled|bidi|lists', case):
+            # and with the formatForPrinting no other page without Hebrew, Arabic, a list or a
+            # letter that no font has, which has a font of its own
+            if not re.search('arabic|hebrew|mixed|nofont|styled|bidi|lists', case):
                 self.assertEqual(bool(drawing_diff.why_changed('printed-ideal/' + case, changed)), bool(otherwise), case)
 
     def test_the_same_pages_were_changed_on_every_system_that_prints(self):
