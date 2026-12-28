@@ -516,11 +516,11 @@ class Compare(unittest.TestCase):
         self.assertEqual(aj.EXPECTED[RUNTIMES_029_CLASSES], dict(
             aj.FILES_FROM_PAGES, **aj.BREAK_WAIT, **aj.WINDOW_SIZES, **aj.WINDOW_SIZES_KEEP_OUT,
             **aj.WINDOW_SIZES_EDGE_TO_EDGE, **aj.KEPT_SHAPE, **aj.KEPT_SHAPE_SINCE_EDGE_TO_EDGE,
-            **aj.LOCAL_NETWORK, **aj.LOCAL_NETWORK_SINCE_PERMISSIONS, **aj.CAMERA_READS))
+            **aj.LOCAL_NETWORK, **aj.LOCAL_NETWORK_SINCE_PERMISSIONS, **aj.CAMERA_READS, **aj.SERVICE_WITHOUT_APP))
         self.assertEqual(aj.EXPECTED[RUNTIMES_0210_E1_CLASSES], dict(
             aj.WINDOW_SIZES, **aj.WINDOW_SIZES_KEEP_OUT, **aj.WINDOW_SIZES_EDGE_TO_EDGE, **aj.KEPT_SHAPE,
             **aj.KEPT_SHAPE_SINCE_EDGE_TO_EDGE, **aj.LOCAL_NETWORK, **aj.LOCAL_NETWORK_SINCE_PERMISSIONS,
-            **aj.CAMERA_READS))
+            **aj.CAMERA_READS, **aj.SERVICE_WITHOUT_APP))
         java = os.path.join(REPO, 'engine', 'src', 'java', 'com', 'runrev', 'android')
         with open(os.path.join(java, 'nativecontrol', 'BrowserControl.java')) as f:
             browser = f.read()
@@ -570,7 +570,8 @@ class Compare(unittest.TestCase):
             'code com/runrev/android/LiveCodeActivity.drawEdgeToEdge:()V'} | set(aj.FILES_FROM_PAGES)
             | set(aj.BREAK_WAIT) | set(aj.WINDOW_SIZES) | set(aj.WINDOW_SIZES_KEEP_OUT)
             | set(aj.WINDOW_SIZES_EDGE_TO_EDGE) | set(aj.KEPT_SHAPE) | set(aj.KEPT_SHAPE_SINCE_EDGE_TO_EDGE)
-            | set(aj.LOCAL_NETWORK) | set(aj.LOCAL_NETWORK_SINCE_PERMISSIONS) | set(aj.CAMERA_READS))
+            | set(aj.LOCAL_NETWORK) | set(aj.LOCAL_NETWORK_SINCE_PERMISSIONS) | set(aj.CAMERA_READS)
+            | set(aj.SERVICE_WITHOUT_APP))
         for key, reason in aj.PERMISSION_EXISTS.items():
             self.assertEqual(aj.EXPECTED[dp1][key], reason)
         # dp.2's (the runtimes asset pinned now) differs from dp.1's only by
@@ -2196,7 +2197,7 @@ class OneSystem(unittest.TestCase):
                          dict(aj.RELAUNCH_GUARDS, **aj.FINISH_DRAWING, **aj.EDGE_TO_EDGE, **aj.PERMISSION_EXISTS,
                               **aj.KEYBOARD_BY_INSETS, **aj.FILES_FROM_PAGES, **aj.WINDOW_SIZES,
                               **aj.WINDOW_SIZES_KEEP_OUT, **aj.KEPT_SHAPE, **aj.LOCAL_NETWORK,
-                              **aj.LOCAL_NETWORK_SINCE_PERMISSIONS, **aj.CAMERA_READS, **{
+                              **aj.LOCAL_NETWORK_SINCE_PERMISSIONS, **aj.CAMERA_READS, **aj.SERVICE_WITHOUT_APP, **{
                              'code com/runrev/android/LiveCodeActivity.keepOutOfSystemBars:()V':
                                  aj.KEYBOARD_BY_INSETS_KEEP_OUT,
                              'code com/runrev/android/LiveCodeActivity.onDestroy:()V':
@@ -2289,7 +2290,8 @@ class OneSystem(unittest.TestCase):
         self.assertEqual(aj.EXPECTED['328a531ae3d1f5845fbaa4174760187f2e7435855a5481541f9f8927880e414d'],
                          dict(aj.FINISH_DRAWING, **aj.EDGE_TO_EDGE, **aj.PERMISSION_EXISTS, **aj.KEYBOARD_BY_INSETS,
                               **aj.FILES_FROM_PAGES, **aj.WINDOW_SIZES, **aj.WINDOW_SIZES_KEEP_OUT, **aj.KEPT_SHAPE,
-                              **aj.LOCAL_NETWORK, **aj.LOCAL_NETWORK_SINCE_PERMISSIONS, **aj.CAMERA_READS, **{
+                              **aj.LOCAL_NETWORK, **aj.LOCAL_NETWORK_SINCE_PERMISSIONS, **aj.CAMERA_READS,
+                              **aj.SERVICE_WITHOUT_APP, **{
                              'code com/runrev/android/LiveCodeActivity.keepOutOfSystemBars:()V':
                                  aj.KEYBOARD_BY_INSETS_KEEP_OUT,
                              'code com/runrev/android/LiveCodeActivity.onDestroy:()V':
@@ -2775,6 +2777,31 @@ class OneSystem(unittest.TestCase):
         self.assertEqual(engine.count('t_image_capture.setFlags('), 1)
         for sha, entries in aj.EXPECTED.items():
             for key, reason in aj.CAMERA_READS.items():
+                self.assertEqual(entries[key], reason, (sha, key))
+
+    def test_the_app_s_service_without_its_app(self):
+        # Android starts the service again by itself once the app's process has
+        # ended, and ends it by itself some time after the app has left the
+        # screen: there may be no engine, and no list of who asked for it
+        java = os.path.join('engine', 'src', 'java', 'com', 'runrev', 'android')
+        service = read(java, 'LiveCodeService.java')
+        start = re.search(r'(?s)public int onStartCommand\(.*?\n    }\n', service).group(0)
+        self.assertRegex(start, r'if \(Engine\.getEngine\(\) == null\)\s+\{\s+stopSelf\(\);\s+return START_NOT_STICKY;\s+\}')
+        self.assertLess(start.index('== null'), start.index('handleStartService'))
+        self.assertRegex(service, r'if \(Engine\.getEngine\(\) != null\)\s+Engine\.getEngine\(\)\.handleFinishService\(this\);')
+        engine = read(java, 'Engine.java')
+        lists = engine[engine.index('ArrayList<ServiceListener> m_running_services'):engine.index('public Class getServiceClass()')]
+        for name in ('stopService', 'handleFinishService'):
+            body = re.search(r'(?s)public void %s\(.*?\n    }\n' % name, lists).group(0)
+            self.assertNotRegex(body, r'm_(running|pending)_services\.isEmpty\(\)')
+            self.assertIn('serviceListIsEmpty(m_running_services)', body)
+        self.assertRegex(lists, r'private int serviceListFind\([^)]*\)\s+\{\s+if \(p_list == null\)\s+return -1;')
+        # and the library asks for a new one for the next audio
+        library = read('extensions', 'libraries', 'androidbgaudio', 'androidbgaudio.lcb')
+        finish = re.search(r'(?s)private handler bgaudioOnFinish\(.*?\nend handler\n', library).group(0)
+        self.assertRegex(finish, r'put nothing into mListener\nend handler\n$')
+        for sha, entries in aj.EXPECTED.items():
+            for key, reason in aj.SERVICE_WITHOUT_APP.items():
                 self.assertEqual(entries[key], reason, (sha, key))
 
     def test_opengl_view_serves_both_engines(self):

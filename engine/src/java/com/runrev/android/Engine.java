@@ -4351,8 +4351,17 @@ public class Engine extends View implements EngineApi
     ArrayList<ServiceListener> m_running_services = null;
     ArrayList<ServiceListener> m_pending_services = null;
     
+    // OXT-Beyond: there is no list until a service was started, and none again once
+    // it has finished
+    private boolean serviceListIsEmpty(ArrayList<ServiceListener> p_list)
+    {
+        return p_list == null || p_list.isEmpty();
+    }
+    
     private int serviceListFind(ArrayList<ServiceListener> p_list, ServiceListener p_obj)
     {
+        if (p_list == null)
+            return -1;
         for(int i = 0; i < p_list.size(); i++)
         {
             if (p_list.get(i) == p_obj)
@@ -4390,8 +4399,8 @@ public class Engine extends View implements EngineApi
             m_running_services.remove(serviceListFind(m_running_services, p_listener));
         }
         
-        if (m_pending_services.isEmpty() &&
-            m_running_services.isEmpty())
+        if (serviceListIsEmpty(m_pending_services) &&
+            serviceListIsEmpty(m_running_services))
         {
             Intent t_service = new Intent(getContext(), getServiceClass());
             getContext().stopService(t_service);
@@ -4433,7 +4442,7 @@ public class Engine extends View implements EngineApi
     {
         m_pending_services = null;
         
-        while(!m_running_services.isEmpty())
+        while(!serviceListIsEmpty(m_running_services))
         {
             m_running_services.get(0).onFinish(p_service_context);
             m_running_services.remove(0);

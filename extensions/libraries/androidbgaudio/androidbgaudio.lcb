@@ -15,6 +15,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 /**
 This library provides an API for playing background audio on Android
 
@@ -211,6 +215,10 @@ private handler bgaudioOnFinish(in pContext as JObject) returns nothing
 	mediaplayerStop()
 	put nothing into mContext
 	put nothing into mPendingAudio
+
+	-- OXT-Beyond: Android stops the service by itself some time after the
+	-- app has left the screen, so the next audio needs a new one.
+	put nothing into mListener
 end handler
 
 ----

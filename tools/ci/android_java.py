@@ -291,6 +291,24 @@ CAMERA_READS = {
         'by itself so far: Android 17 announces that a later one stops to, and asks for both to be named',
 }
 
+# compare: the app's service (LiveCodeService), which Android starts and ends by
+# itself too, each with the reason: a difference from every Classes built here
+# before it alike
+SERVICE_WITHOUT_APP = {
+    'code com/runrev/android/LiveCodeService.onStartCommand:(Landroid/content/Intent;II)I':
+        'a service that Android starts again by itself, when the app\'s process has ended, ends at once: it has no '
+        'engine, and it stopped with a NullPointerException before',
+    'code com/runrev/android/LiveCodeService.onDestroy:()V':
+        'nor does it need one to end',
+    'code com/runrev/android/Engine.serviceListFind:(Ljava/util/ArrayList;'
+    'Lcom/runrev/android/Engine$ServiceListener;)I':
+        'nobody is found in a list that is not there: before a service has started, and once Android has ended it',
+    'code com/runrev/android/Engine.stopService:(Lcom/runrev/android/Engine$ServiceListener;)V':
+        'a service is stopped that Android has ended already, or that has not started yet, where it threw',
+    'code com/runrev/android/Engine.handleFinishService:(Landroid/content/Context;)V':
+        'a service that is stopped before anything has started in it ends, where it threw',
+}
+
 # compare: what the activity and the engine view do to draw a stack edge to
 # edge where the app asks for it (LiveCodeActivity.drawEdgeToEdge), each
 # with the reason: a difference from LiveCode 9.6.3's Classes and from every
@@ -405,6 +423,7 @@ EXPECTED = {
         **KEPT_SHAPE,
         **LOCAL_NETWORK,
         **CAMERA_READS,
+        **SERVICE_WITHOUT_APP,
         **FILES_FROM_PAGES,
         # LiveCode's later edits of the same code, which this tree has
         'code com/runrev/android/Engine.updateKeyboardVisible:()V':
@@ -508,6 +527,7 @@ EXPECTED = {
         **KEPT_SHAPE,
         **LOCAL_NETWORK,
         **CAMERA_READS,
+        **SERVICE_WITHOUT_APP,
         **WINDOW_SIZES_KEEP_OUT,
         **LOCAL_NETWORK_SINCE_PERMISSIONS,
         **FILES_FROM_PAGES,
@@ -532,6 +552,7 @@ EXPECTED = {
         **KEPT_SHAPE,
         **LOCAL_NETWORK,
         **CAMERA_READS,
+        **SERVICE_WITHOUT_APP,
         **WINDOW_SIZES_KEEP_OUT,
         **LOCAL_NETWORK_SINCE_PERMISSIONS,
         **FILES_FROM_PAGES,
@@ -558,6 +579,7 @@ EXPECTED = {
         **KEPT_SHAPE,
         **LOCAL_NETWORK,
         **CAMERA_READS,
+        **SERVICE_WITHOUT_APP,
         **WINDOW_SIZES_KEEP_OUT,
         **LOCAL_NETWORK_SINCE_PERMISSIONS,
         **WINDOW_SIZES_EDGE_TO_EDGE,
@@ -577,6 +599,7 @@ EXPECTED = {
         **KEPT_SHAPE,
         **LOCAL_NETWORK,
         **CAMERA_READS,
+        **SERVICE_WITHOUT_APP,
         **WINDOW_SIZES_KEEP_OUT,
         **LOCAL_NETWORK_SINCE_PERMISSIONS,
         **WINDOW_SIZES_EDGE_TO_EDGE,
@@ -597,6 +620,7 @@ EXPECTED = {
         **KEPT_SHAPE,
         **LOCAL_NETWORK,
         **CAMERA_READS,
+        **SERVICE_WITHOUT_APP,
         **WINDOW_SIZES_KEEP_OUT,
         **LOCAL_NETWORK_SINCE_PERMISSIONS,
         **WINDOW_SIZES_EDGE_TO_EDGE,
@@ -611,6 +635,7 @@ EXPECTED = {
         **KEPT_SHAPE,
         **LOCAL_NETWORK,
         **CAMERA_READS,
+        **SERVICE_WITHOUT_APP,
         **WINDOW_SIZES_KEEP_OUT,
         **LOCAL_NETWORK_SINCE_PERMISSIONS,
         **WINDOW_SIZES_EDGE_TO_EDGE,

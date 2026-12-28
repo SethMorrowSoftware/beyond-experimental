@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 package com.runrev.android;
 
 import android.os.*;
@@ -33,12 +37,20 @@ public class LiveCodeService extends Service
     @Override
     public int onStartCommand(Intent intent, int flags, int startId)
     {
+        // OXT-Beyond: Android starts a service again by itself when the app's process
+        // has ended. The app is not there then, and nor is what the service did for it
+        if (Engine.getEngine() == null)
+        {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         return Engine.getEngine().handleStartService(this, intent, flags, startId);
     }
     
     @Override
     public void onDestroy()
     {
-        Engine.getEngine().handleFinishService(this);
+        if (Engine.getEngine() != null)
+            Engine.getEngine().handleFinishService(this);
     }
 }
