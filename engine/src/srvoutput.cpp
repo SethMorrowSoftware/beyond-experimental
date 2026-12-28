@@ -421,8 +421,10 @@ static void MCServerOutputUnicodeMarkup(const unichar_t *p_chars, uint32_t p_cha
 				t_output[t_output_count++] = t_char;
 			else
 			{
-				for(uint32_t i = t_start; i < t_index; i++)
-					MCServerOutputCharEntity(p_chars[i], t_output, t_output_count);
+				// OXT-Beyond: one for each character. An emoji had one for each half,
+				// which a browser shows as two characters that it doesn't know
+				while(t_start < t_index)
+					MCServerOutputCharEntity(MCUnicodeCodepointAdvance(p_chars, t_index, t_start), t_output, t_output_count);
 			}
 		}
 		

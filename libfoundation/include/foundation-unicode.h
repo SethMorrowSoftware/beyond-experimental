@@ -621,7 +621,9 @@ inline codepoint_t MCUnicodeCombineSurrogates(unichar_t p_leading, unichar_t p_t
 // rare case).
 inline uinteger_t MCUnicodeCodepointAdvanceSurrogate(const unichar_t* p_input, uinteger_t p_length, uinteger_t& x_index)
 {
-	if (x_index + 1 < p_length && MCUnicodeCodepointIsLowSurrogate(p_input[1]))
+	// OXT-Beyond: (it looked at the second unit of the whole text, so an emoji that is not at
+	//   its beginning was two halves, and in a UTF-8 page of the server no character at all)
+	if (x_index + 1 < p_length && MCUnicodeCodepointIsLowSurrogate(p_input[x_index + 1]))
 	{
         // FG-2014-10-23: [[ Bugfix 13761 ]] Codepoint was calculated incorrectly
         uinteger_t t_codepoint;

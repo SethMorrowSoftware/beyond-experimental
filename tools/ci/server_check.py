@@ -267,6 +267,15 @@ PAGES = collections.OrderedDict([
                      'put tEncoding & "-markup="\nput markup "<b>" & tText & "</b>"\nput ";" & return\n'
                      'put tEncoding & "-content="\nput content "<b>" & tText & "</b>"\nput ";" & return\n'
                      'end repeat\n?>'),
+    # An emoji is one character, also when it is not the first one of a text
+    ('emoji.lc', '<?lc\nlocal tText, tEncoding\n'
+                 'put "a" & numToCodepoint(0x1F600) & "b" & numToCodepoint(0x1F600) into tText\n'
+                 'repeat for each item tEncoding in "iso-8859-1,windows-1252,macroman,utf-8"\n'
+                 'set the outputTextEncoding to tEncoding\n'
+                 'put tEncoding & "="\nput tText\nput ";" & return\n'
+                 'put tEncoding & "-markup="\nput markup tText\nput ";" & return\n'
+                 'put tEncoding & "-content="\nput content tText\nput ";" & return\n'
+                 'end repeat\n?>'),
     # What the debugger looks at can be the page, which is no handler. The
     # engine crashed when a script asked for the debugContext then, or when
     # another script was compiled
@@ -538,6 +547,11 @@ CASES = [
              (b'\xe4\xb8\xad' if encoding == 'utf-8' else b'&#20013;') + b'!</b>'),
             ('-content', b'&lt;b&gt;caf' + e_acute + b'-' + (euro or b'&#8364;') + b'-' +
              (b'\xe4\xb8\xad' if encoding == 'utf-8' else b'&#20013;') + b'!&lt;/b&gt;'))]),
+    ('emoji', request('emoji.lc'), [
+        (encoding + kind, lambda r, name=encoding + kind: r.field_bytes(name),
+         'a\U0001f600b\U0001f600'.encode('utf-8') if encoding == 'utf-8' else wanted)
+        for encoding in ('iso-8859-1', 'windows-1252', 'macroman', 'utf-8')
+        for kind, wanted in (('', b'a?b?'), ('-markup', b'a&#128512;b&#128512;'), ('-content', b'a&#128512;b&#128512;'))]),
     ('what a page puts', request('puts.lc'), [
         ('text', lambda r: r.field_bytes('plain'), PUT_TEXT),
         ('content', lambda r: r.field_bytes('content'), PUT_CONTENT),
