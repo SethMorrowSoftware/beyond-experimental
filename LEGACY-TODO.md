@@ -56,7 +56,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 - [engine/src/funcs.h:1204](engine/src/funcs.h#L1204) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
 - [engine/src/funcs.h:1213](engine/src/funcs.h#L1213) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
 - [engine/src/funcs.h:1661](engine/src/funcs.h#L1661) `EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM> // FIXME`
-- [engine/src/globals.cpp:334](engine/src/globals.cpp#L334) `FIXME use MCProperListRef`
+- [engine/src/globals.cpp:335](engine/src/globals.cpp#L335) `FIXME use MCProperListRef`
 - [engine/src/mcsemaphore.h:61](engine/src/mcsemaphore.h#L61) `FIXME mark as explicit`
 - [engine/src/sysspec-url.cpp:347](engine/src/sysspec-url.cpp#L347) `FIXME if wait() returns non-zero, cancel the URL`
 - [engine/src/widget.lcb:922](engine/src/widget.lcb#L922) `FIXME not actually implemented`
@@ -428,7 +428,7 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/sysdefs.h:1355](engine/src/sysdefs.h#L1355) `TODO[C++11] constexpr MCObjectPtr() = default;`
 - [engine/src/sysdefs.h:1357](engine/src/sysdefs.h#L1357) `TODO[C++11] constexpr`
 - [engine/src/sysspec.cpp:1863](engine/src/sysspec.cpp#L1863) `TODO Change to MCDataRef or change Shell to MCStringRef`
-- [engine/src/variable.h:240](engine/src/variable.h#L240) `TODO: Make 'freed' a state of the variable.`
+- [engine/src/variable.h:244](engine/src/variable.h#L244) `TODO: Make 'freed' a state of the variable.`
 - [engine/src/w32-ds-player.cpp:1543](engine/src/w32-ds-player.cpp#L1543) `TODO - implement offscreen property`
 - [engine/src/w32-ds-player.cpp:1555](engine/src/w32-ds-player.cpp#L1555) `TODO - implement mirror property`
 - [engine/src/w32-ds-player.cpp:1799](engine/src/w32-ds-player.cpp#L1799) `TODO - implement track switching support`
@@ -508,10 +508,10 @@ Work left for later. 405 notes, by part of the repository:
 - [libfoundation/src/foundation-unicodechars.cpp:53](libfoundation/src/foundation-unicodechars.cpp#L53) `TODO: use ICU`
 - [libfoundation/src/foundation-unicodechars.cpp:80](libfoundation/src/foundation-unicodechars.cpp#L80) `TODO: use ICU`
 - [libfoundation/src/foundation-unicodechars.cpp:110](libfoundation/src/foundation-unicodechars.cpp#L110) `TODO: use ICU`
-- [libfoundation/src/foundation-value.cpp:856](libfoundation/src/foundation-value.cpp#L856) `if defined(__ARM__) && 0 // TODO`
-- [libfoundation/src/foundation-value.cpp:928](libfoundation/src/foundation-value.cpp#L928) `if defined(__ARM__) && 0 // TODO`
-- [libfoundation/src/foundation-value.cpp:975](libfoundation/src/foundation-value.cpp#L975) `if defined(__ARM__) && 0 // TODO`
-- [libfoundation/src/foundation-value.cpp:1155](libfoundation/src/foundation-value.cpp#L1155) `TODO: Shrink the table if necessary (?)`
+- [libfoundation/src/foundation-value.cpp:823](libfoundation/src/foundation-value.cpp#L823) `if defined(__ARM__) && 0 // TODO`
+- [libfoundation/src/foundation-value.cpp:895](libfoundation/src/foundation-value.cpp#L895) `if defined(__ARM__) && 0 // TODO`
+- [libfoundation/src/foundation-value.cpp:942](libfoundation/src/foundation-value.cpp#L942) `if defined(__ARM__) && 0 // TODO`
+- [libfoundation/src/foundation-value.cpp:1122](libfoundation/src/foundation-value.cpp#L1122) `TODO: Shrink the table if necessary (?)`
 - [libfoundation/src/system-library-linux.hpp:78](libfoundation/src/system-library-linux.hpp#L78) `TODO: Use dlerror`
 - [libfoundation/src/system-library-posix.hpp:110](libfoundation/src/system-library-posix.hpp#L110) `TODO: Use dlerror`
 - [libfoundation/src/system-library-w32.hpp:104](libfoundation/src/system-library-w32.hpp#L104) `TODO: Use GetLastError()`
@@ -649,7 +649,7 @@ Work left for later. 405 notes, by part of the repository:
 - [libscript/src/script-error.cpp:87](libscript/src/script-error.cpp#L87) `TODO: Add expected / provided argument counts.`
 - [libscript/src/script-execute.cpp:299](libscript/src/script-execute.cpp#L299) `_Complex long double (TODO)`
 - [libscript/src/script-execute.cpp:317](libscript/src/script-execute.cpp#L317) `TODO: Investigate structs containing long doubles`
-- [libscript/src/script-execute.cpp:556](libscript/src/script-execute.cpp#L556) `TODO: Split UnboxingConvert so that we don't resolve types twice.`
+- [libscript/src/script-execute.cpp:592](libscript/src/script-execute.cpp#L592) `TODO: Split UnboxingConvert so that we don't resolve types twice.`
 - [libscript/src/script-private.h:855](libscript/src/script-private.h#L855) `TODO: Make this better for negative numbers.`
 
 <a id="todo-builder"></a>
