@@ -1651,6 +1651,7 @@ class Phone(object):
     - no keyboard, stays: the keyboard never comes, or never goes
     - settles: the bars have their new size a moment after the window, and it
       says its size twice, first a little too low
+    - turns late: as upright, a moment after the window
     - upright: Android gives it no window that is wider than high, but turns it
       upright in one, as before API 36"""
 
@@ -1664,6 +1665,7 @@ class Phone(object):
         self.stack = None
         self.shown = None
         self.settled = None
+        self.turns = 0
         self.take(self.room())
 
     def room(self):
@@ -1683,6 +1685,8 @@ class Phone(object):
             return
         if self.does == 'upright' and window[0] > window[1] and not turn:
             window = window[::-1]
+        if self.does == 'turns late' and window[0] > window[1] and not turn:
+            self.turns = 6
         self.window = window
         if self.does == 'restarts':
             self.pid = '4000'
@@ -1734,6 +1738,10 @@ class Phone(object):
             if self.settled:
                 self.take(self.settled)
                 self.settled = None
+            if self.turns:
+                self.turns -= 1
+                if not self.turns and self.window[0] > self.window[1]:
+                    self.resize(self.window[::-1], turn=True)
             return 0, lines
         elif said == 'shell dumpsys input_method':
             return 0, '  mInputShown=%s\n' % str(self.keyboard).lower()
@@ -1809,6 +1817,13 @@ class DeviceSizes(unittest.TestCase):
         problems, out = self.run_sizes(Phone('settles'), wait=30)
         self.assertEqual(problems, [], out)
         self.assertIn('The window opened as a foldable, 216x187: after 0 s the stack says that it is 135 by 105', out)
+
+    def test_a_screen_that_turns_upright_late_is_waited_for(self):
+        # Android 13 gave the foldable's window wider than high first, and the
+        # stack 982 by 742, and turned it seconds later (run 52207442079)
+        problems, out = self.run_sizes(Phone('turns late', api='33'), wait=30)
+        self.assertEqual(problems, [], out)
+        self.assertRegex(out, 'The window opened as a foldable, 216x187: .* of a screen of 187x216')
 
     def test_the_keyboard_setting_is_put_back(self):
         phone = Phone(keys_setting='0')

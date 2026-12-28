@@ -269,9 +269,10 @@ DENSITY_SHARE = 0.85
 # width and height ("wm size", for which Android gives an app what it gives it
 # for a foldable that is opened or for its half of a shared screen: another
 # size, in the same activity), the first one again while the keyboard shows.
-# SIZE_WAIT: how long the stack has to take a size and show it; one that it
-# has for the first time counts once it has said the same twice, as Android
-# can give the bars their new size after the window. SIZE_FILLED:
+# SIZE_WAIT: how long the stack has to take a size and show it. SIZE_LOOKS: in
+# how many looks one after the other it must have a size that nothing is known
+# of yet, as Android gives a window its bars, and turns its screen, a moment
+# after its size. SIZE_FILLED:
 # the share of the window's width and height that the stack's green must
 # have, the rest being the bars and the cutout. SIZE_SHAPE: how far the shape
 # of the size it says may be from its green's (whole points, and every
@@ -289,6 +290,7 @@ DENSITY_SHARE = 0.85
 SIZES = (('opened as a foldable', 2.0, 0.8, 0.8), ('a part of the screen', 1.0, 0.6, 1.0))
 TURNED_API = 36
 SIZE_WAIT = 30
+SIZE_LOOKS = 3
 SIZE_FILLED = (0.85, 0.75)
 SIZE_SHAPE = 0.03
 SIZE_STEP = 4
@@ -3105,17 +3107,19 @@ def takes_every_size(args, adb, a, pid, names):
     def said():
         return sizes_said(probe_said(a('logcat', '-d', '-v', 'brief')[1], pids))
 
-    def look(what, window, known=None, covered=False, density=own_density):
+    def look(what, window, known=None, covered=False, density=own_density, upright=False):
         """Waits at most SIZE_WAIT s until the stack has the size of its
         window: the last that it said. known: the size it had in this window
-        before; without it the size must have stayed from one look to the
-        next. covered: the keyboard is over it, so only its width can be
+        before; without it the size must have stayed for SIZE_LOOKS. upright:
+        Android will turn the screen upright, which is waited for. covered:
+        the keyboard is over it, so only its width can be
         known for sure, and how much of the screen is its green says
         nothing"""
         started = time.time()
-        size = None
+        size, looks = None, 0
         while True:
             earlier, size = size, (said() or [None])[-1]
+            looks = looks + 1 if size == earlier else 1
             shot = screen_now(adb, args.serial)
             if not covered:
                 wrong = size_problems(size, shot, window, density)
@@ -3129,7 +3133,8 @@ def takes_every_size(args, adb, a, pid, names):
                 near = size[0] == known[0] and known[1] * SIZE_FILLED[1] <= size[1] <= known[1]
                 if size != known and not (covered and near):
                     wrong = ['the stack is %d by %d, and was %d by %d in this window before' % (size + known)]
-            if (not wrong and (known or size == earlier)) or time.time() - started >= SIZE_WAIT:
+            settled = known or looks >= SIZE_LOOKS and not (upright and shot and shot[0] > shot[1])
+            if (not wrong and settled) or time.time() - started >= SIZE_WAIT:
                 break
             time.sleep(1)
         box = shot and green_box(shot[2], shot[0], shot[1])
@@ -3152,7 +3157,7 @@ def takes_every_size(args, adb, a, pid, names):
         sizes = {}
         for what, across, down, share in SIZES:
             window, density = resize(across, down, share)
-            sizes[window] = look(what, window, density=density)
+            sizes[window] = look(what, window, density=density, upright=not turned and window[0] > window[1])
             back(share)
             look('its own again after ' + what, own, first)
             if problems:
