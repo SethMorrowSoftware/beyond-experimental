@@ -23,7 +23,7 @@ vScroll), so that the group is out of view. "go to card" then did not
 redraw the bottom of the window, as tall as the menu bar: it went on
 showing the card before. MCStack::dirtyall handed dirtyrect() the visible
 rect in stack coordinates, and dirtyrect() takes card coordinates and
-shifts them up by the scroll (engine/src/stack2.cpp).
+shifts them up by the scroll (engine/src/stackredraw.cpp).
 
   python3 tools/ci/card_redraw_check.py --app OXT-Beyond.app --out DIR
       [--report-only]

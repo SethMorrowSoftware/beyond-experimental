@@ -1898,7 +1898,7 @@ jobs:
       # false): the whole window must show the new card. "go to card" left
       # the bottom of the window, as tall as the menu bar, drawn as the
       # card before (the forum's report of 2026-11-28, neville, p=27062,
-      # inherited from LiveCode; engine/src/stack2.cpp, MCStack::dirtyall;
+      # inherited from LiveCode; engine/src/stackredraw.cpp, MCStack::dirtyall;
       # tools/ci/card_redraw_check.py)
       - name: Card redraw check
         if: ${{ !cancelled() }}

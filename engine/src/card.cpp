@@ -3354,25 +3354,6 @@ void MCCard::drawselection(MCContext *p_context, const MCRectangle& p_dirty)
     }
 }
 
-void MCCard::dirtyselection(const MCRectangle &p_rect)
-{
-    MCRectangle t_rect = MCU_reduce_rect(p_rect, -(1 + MCsizewidth / 2));
-    
-    MCTileCacheRef t_tilecache = getstack()->view_gettilecache();
-    if (t_tilecache != nullptr)
-    {
-        MCGAffineTransform t_transform =
-                getstack()->getdevicetransform();
-        
-        MCRectangle32 t_device_rect =
-                MCRectangle32GetTransformedBounds(t_rect, t_transform);
-        
-        MCTileCacheUpdateScenery(t_tilecache, m_fg_layer_id, t_device_rect);
-    }
-    
-    layer_dirtyrect(t_rect);
-}
-
 void MCCard::draw(MCDC *dc, const MCRectangle& dirty, bool p_isolated)
 {
 	bool t_draw_cardborder;

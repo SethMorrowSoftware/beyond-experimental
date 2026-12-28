@@ -866,11 +866,6 @@ void MCCard::layer_setviewport(int32_t p_x, int32_t p_y, int32_t p_width, int32_
 		layer_dirtyrect(rect);
 }
 
-void MCCard::layer_dirtyrect(const MCRectangle& p_dirty_rect)
-{
-	getstack() -> dirtyrect(p_dirty_rect);
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 // IM-2013-08-21: [[ ResIndependence ]] callback wrapper function to create scaled MCContext

@@ -230,11 +230,6 @@ MCStackFullscreenMode MCStack::view_getfullscreenmode(void) const
 	return m_view_fullscreenmode;
 }
 
-MCGAffineTransform MCStack::view_getviewtransform(void) const
-{
-	return m_view_transform;
-}
-
 MCGAffineTransform MCStack::view_getroottransform(void) const
 {
 	return MCGAffineTransformMakeTranslation(m_view_rect.x, m_view_rect.y);
@@ -601,11 +596,6 @@ MCRectangle MCStack::view_getstackviewport()
 	return m_view_adjusted_stack_rect;
 }
 
-MCRectangle MCStack::view_getstackvisiblerect(void)
-{
-	return m_view_stack_visible_rect;
-}
-
 void MCStack::view_render(MCGContextRef p_target, MCRectangle p_rect)
 {
     if (getextendedstate(ECS_DONTDRAW))
@@ -886,14 +876,6 @@ void MCStack::view_deactivatetilecache(void)
     MCTileCacheDeactivate(m_view_tilecache);
 }
 
-void MCStack::view_flushtilecache(void)
-{
-	if (m_view_tilecache == nil)
-		return;
-	
-	MCTileCacheFlush(m_view_tilecache);
-}
-
 void MCStack::view_activatetilecache(void)
 {
 	if (m_view_tilecache == nil)
@@ -995,27 +977,6 @@ void MCStack::view_reset_updates()
 	m_view_need_resize = false;
 }
 
-// IM-2013-10-14: [[ FullscreenMode ]] Move update region tracking into view abstraction
-void MCStack::view_dirty_rect(const MCRectangle &p_rect)
-{
-    MCRectangle t_visible_rect = MCRectangleGetTransformedBounds(view_getstackvisiblerect(), view_getviewtransform());
-    MCRectangle t_dirty_rect = MCU_intersect_rect(p_rect, t_visible_rect);
-
-	if (t_dirty_rect.width == 0 || t_dirty_rect.height == 0)
-		return;
-	
-	// If there is no region yet, make one.
-	if (m_view_update_region == nil)
-		/* UNCHECKED */ MCRegionCreate(m_view_update_region);
-	
-	MCRegionIncludeRect(m_view_update_region, t_dirty_rect);
-	
-	// Mark the stack as needing a redraw and schedule an update.
-	m_view_need_redraw = true;
-
-	MCRedrawScheduleUpdateForStack(this);
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 MCRectangle MCStack::view_getwindowrect(MCGAffineTransform& r_transform) const
@@ -1046,11 +1007,6 @@ void MCStack::view_update_geometry()
 		view_platform_setgeom(m_view_rect);
 	
 	m_view_need_resize = false;
-}
-
-MCGFloat MCStack::view_getbackingscale(void) const
-{
-	return m_view_backing_scale;
 }
 
 void MCStack::view_setbackingscale(MCGFloat p_scale)

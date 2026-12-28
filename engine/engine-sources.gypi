@@ -473,6 +473,7 @@
 			'src/stack3.cpp',
 			'src/stackcache.cpp',
 			'src/stackcards.cpp',
+			'src/stackredraw.cpp',
 			'src/stackpaths.cpp',
 			'src/stacke.cpp',
 			'src/stackfile.cpp',

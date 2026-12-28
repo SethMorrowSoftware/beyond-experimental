@@ -1089,13 +1089,6 @@ int32_t MCStack::getnextscroll(bool p_ignore_opened)
 	return 0;
 }
 
-// MW-2011-09-12: [[ MacScroll ]] Return the scroll of the stack as currently
-//   applied.
-int32_t MCStack::getscroll(void) const
-{
-	return m_scroll;
-}
- 
 void MCStack::scrollintoview()
 {
 	MCControl *cptr = curcard->getkfocused();
@@ -2805,75 +2798,6 @@ void MCStack::loadwindowshape()
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCStack::dirtyrect(const MCRectangle& p_dirty_rect)
-{
-	// Make sure we are open and visible.
-	if (!opened || !getflag(F_VISIBLE))
-		return;
-
-	// Make sure we have a card.
-	if (curcard == nil)
-		return;
-
-	// IM-2013-12-19: [[ ShowAll ]] clip the transformed dirty rect to the visible viewport
-	MCRectangle t_dirty_rect;
-	t_dirty_rect = MCRectangleGetTransformedBounds(p_dirty_rect, gettransform());
-	
-	t_dirty_rect = MCU_intersect_rect(view_getstackvisiblerect(), t_dirty_rect);
-
-	// Make sure the dirty rect falls within the windowshape bounds.
-	if (m_window_shape != nil)
-		t_dirty_rect = MCU_intersect_rect(MCU_make_rect(0, 0, m_window_shape -> width, m_window_shape -> height), t_dirty_rect);
-
-	if (MCU_empty_rect(t_dirty_rect))
-		return;
-	
-	MCRectangle t_view_rect;
-	t_view_rect = MCRectangleGetTransformedBounds(t_dirty_rect, view_getviewtransform());
-	
-	view_dirty_rect(t_view_rect);
-}
-
-void MCStack::dirtyall(void)
-{
-	// Make sure we are open and visible.
-	if (!opened || !getflag(F_VISIBLE))
-		return;
-
-	// Make sure we have a card.
-	if (curcard == nil)
-		return;
-
-	// MW-2011-09-08: [[ TileCache ]] A 'dirtyall' request means wipe all cached
-	//   data.
-	view_flushtilecache();
-
-	// MW-2011-09-21: [[ Layers ]] Make sure all the layers on the current card
-	//   recompute their id's and other attrs.
-	MCObjptr *t_objptr;
-	t_objptr = curcard -> getobjptrs();
-	if (t_objptr != nil)
-	{
-		do
-		{
-			t_objptr -> getref() -> layer_resetattrs();
-			t_objptr = t_objptr -> next();
-		}
-		while(t_objptr != curcard -> getobjptrs());
-	}
-
-    // The forum's report of 2026-11-28 (neville, p=27062; inherited from
-    //   LiveCode): on a Mac, with the menu bar hack (a stack whose menubar
-    //   group is shifted up out of view, editMenus false), "go to card"
-    //   left the bottom of the window drawn as the card before, as tall as
-    //   the menu bar. The visible rect is in stack coordinates; dirtyrect()
-    //   takes card coordinates and shifts them up by the scroll, so the
-    //   bottom 'scroll' pixels were never dirtied. Hand it the visible rect
-    //   in card coordinates. Where the scroll is 0 (every other platform,
-    //   and a Mac stack without the hack) the two are the same rect.
-    dirtyrect(getvisiblerect());
-}
-
 void MCStack::dirtywindowname(void)
 {
 	state |= CS_TITLE_CHANGED;
@@ -3159,28 +3083,6 @@ void MCStack::updatewindow(MCRegionRef p_region)
 	view_updatestack(p_region);
 }
 
-MCGAffineTransform MCStack::gettransform(void) const
-{
-	MCGAffineTransform t_transform;
-	// IM-2013-10-11: [[ FullscreenMode ]] Add scroll offset to stack transform
-	t_transform = MCGAffineTransformMakeTranslation(0.0, -(MCGFloat)getscroll());
-	
-	return t_transform;
-}
-
-MCGAffineTransform MCStack::getviewtransform(void) const
-{
-	return MCGAffineTransformConcat(view_getviewtransform(), gettransform());
-}
-
-MCGAffineTransform MCStack::getdevicetransform(void) const
-{
-	MCGFloat t_scale;
-	t_scale = view_getbackingscale();
-	
-	return MCGAffineTransformConcat(MCGAffineTransformMakeScale(t_scale, t_scale), getviewtransform());
-}
-
 MCGAffineTransform MCStack::getroottransform(void) const
 {
 	return MCGAffineTransformConcat(view_getroottransform(), getviewtransform());
@@ -3266,14 +3168,6 @@ void MCStack::updatecardsize()
 	// MW-2011-08-19: [[ Layers ]] Notify of change in size of canvas.
 	//   This call also calls MCCard::resize to update the rect.
 	curcard -> layer_setviewport(0, 0, t_cardrect.width, t_cardrect.height);
-}
-
-MCRectangle MCStack::getvisiblerect(void)
-{
-	MCRectangle t_rect;
-	t_rect = view_getstackvisiblerect();
-	
-	return MCRectangleGetTransformedBounds(t_rect, MCGAffineTransformInvert(gettransform()));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
