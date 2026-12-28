@@ -79,3 +79,32 @@ on TestCanvasStrokeStyles
 	TestAssert "cap style square is accepted", \
 		CanvasTestCapStyle("square") is "square"
 end TestCanvasStrokeStyles
+
+-- Letters that are joined, as in Arabic, are measured with the forms that they are drawn
+-- with. They had those that they would have the other way round
+-- (tests/lcs/core/field/joined-letters.livecodescript says more of that, and of the font:
+-- each letter is a box with 40 thousandths of the size free on both sides)
+on TestCanvasWidthsOfJoinedLetters
+	local tFont, tCase, tText, tWidths
+	TestSkipIfNot "platform", "Linux,HTML5"
+	-- (with -ui the engine has no fonts)
+	if the platform is "Linux" then TestSkipIfNot "ui"
+	put TestGetEngineRepositoryPath() & "/tools/ci/tests/thirdparty/fonts/oxt-tiny-joined.ttf.fixture" into tFont
+	start using font file tFont
+	if the result is not empty then throw "the font file" && tFont & ":" && the result
+
+	-- the text, its width, and the left and the right of its boxes, at a size of 100
+	repeat for each line tCase in "0061 0061,84,4,80" & return & \
+			"0628 0627,56,4,52" & return & "0627 0628,94,4,90" & return & \
+			"0628 0627 0020 0628 0627,144,4,132" & return & "0061 0061 0020 0628 0627,172,4,160" & return & \
+			"002E 0628 0627,72,4,68" & return & "0061 0020 0061 0628 0627,172,4,160"
+		put empty into tText
+		repeat for each word tNumber in item 1 of tCase
+			put numToCodepoint(baseConvert(tNumber, 16, 10)) after tText
+		end repeat
+		put CanvasTestTextWidths(tText, "Oxt Tiny Joined", 100) into tWidths
+		put round(tWidths[1]) & comma & round(tWidths[2]) & comma & round(tWidths[3]) into tWidths
+		TestAssertIs "letters" && item 1 of tCase, tWidths, item 2 to 4 of tCase
+	end repeat
+	stop using font file tFont
+end TestCanvasWidthsOfJoinedLetters

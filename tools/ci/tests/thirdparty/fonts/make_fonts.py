@@ -15,14 +15,15 @@
 # You should have received a copy of the GNU General Public License
 # along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
 
-"""Makes the seven fonts beside this file. They are OXT-Beyond's own: a
+"""Makes the eight fonts beside this file. They are OXT-Beyond's own: a
 few boxes drawn by the lines below. The first three are there so that
 the tests of thirdparty/libcairo have CFF fonts and a Type 1 font to
 embed (the repository's other fonts are all TrueType), the next three
 so that tests/lcs/core/field/emoji-drawn.livecodescript has emoji that
-are the same on every computer, and the last so that
+are the same on every computer, and the last two so that
 tests/lcs/core/field/right-to-left-places.livecodescript has Hebrew
-letters in a browser, where a standalone's font has none.
+letters in a browser, where a standalone's font has none, and
+tests/lcs/core/field/joined-letters.livecodescript Arabic ones.
 
   oxt-tiny-cff.otf.fixture     OpenType with CFF outlines; needs fontTools
   oxt-tiny-cid.otf.fixture     the same, with its CFF outlines "CID-keyed",
@@ -39,6 +40,10 @@ letters in a browser, where a standalone's font has none.
                                alone
   oxt-tiny-letters.ttf.fixture the letters of the last test's texts, the
                                first five of Hebrew among them, each a box;
+                               made by this file alone
+  oxt-tiny-joined.ttf.fixture  three letters of Arabic, with another box for
+                               each form that they have where they are
+                               joined, and one for two of them together;
                                made by this file alone
 
 (".fixture" keeps them out of the lists of the repository's fonts that
@@ -77,6 +82,15 @@ PICTURES = {'\ue000': (40, 0, 32, 40, 40), '\ue001': (40, -4, 36, 48, 48)}
 # The letters of the last font, and how wide each is, in thousandths of its size: no
 # two are the same, so that a place that is a letter off is seen
 LETTERS = {letter: 400 + 30 * i for i, letter in enumerate(' *.12abcdefnosw\u05d0\u05d1\u05d2\u05d3\u05d4')}
+
+# Letters of Arabic, and how wide each is alone, at the end of joined letters (fina), at
+# their beginning (init) and between two (medi). No two widths are the same here either
+JOINED = {' ': {'isol': 320}, '.': {'isol': 160}, 'a': {'isol': 420},
+          '\u0627': {'isol': 200, 'fina': 260},
+          '\u0628': {'isol': 740, 'fina': 660, 'init': 300, 'medi': 360},
+          '\u0644': {'isol': 580, 'fina': 540, 'init': 240, 'medi': 280}}
+# Two that have one box together: lam and alef
+LIGATURES = {'\u0644\u0627': {'isol': 520, 'fina': 480}}
 
 
 def make_cff(path):
@@ -423,6 +437,83 @@ def letters(widths, family):
         b'cmap': characters(order)})
 
 
+def tables(entries, start=b'', shared=b''):
+    """Some tables of an OpenType font's layout, after the count of them and
+    where each is: from start on, which is what comes before the count. shared:
+    what goes before the first of them."""
+    at = len(start) + 2 + 2 * len(entries) + len(shared)
+    places = [at + sum(map(len, entries[:i])) for i in range(len(entries))]
+    return start + struct.pack('>H%dH' % len(places), len(places), *places) + shared + b''.join(entries)
+
+
+def coverage(glyphs):
+    return struct.pack('>HH%dH' % len(glyphs), 1, len(glyphs), *glyphs)
+
+
+def substitution(forms, ligatures):
+    """A font's table GSUB, with which letters are joined. forms: {fina, init or
+    medi: {glyph: its glyph in that form}}; ligatures: {(glyph, glyph): the
+    glyph for both}."""
+    lookups = []
+    for form in sorted(forms):
+        glyphs = sorted(forms[form])
+        subtable = struct.pack('>HHH%dH' % len(glyphs), 2, 6 + 2 * len(glyphs), len(glyphs),
+                               *[forms[form][glyph] for glyph in glyphs]) + coverage(glyphs)
+        lookups.append(tables([subtable], struct.pack('>HH', 1, 0)))
+    firsts = sorted({first for first, _ in ligatures})
+    sets = [tables([struct.pack('>HHH', ligatures[pair], 2, pair[1]) for pair in sorted(ligatures) if pair[0] == first])
+            for first in firsts]
+    # (what glyphs it is about comes before the sets: where that is, is in front of their count)
+    subtable = tables(sets, struct.pack('>HH', 1, 6 + 2 * len(sets)), coverage(firsts))
+    lookups.append(tables([subtable], struct.pack('>HH', 4, 0)))
+    names = sorted(forms) + ['rlig']
+    features = [struct.pack('>HHH', 0, 1, i) for i in range(len(names))]
+    # (for each script: what it does in every language, and the features of that)
+    script = struct.pack('>HH', 4, 0) + struct.pack('>HHH%dH' % len(names), 0, 0xFFFF, len(names), *range(len(names)))
+
+    def tagged(entries):
+        at = 2 + 6 * len(entries)
+        head = struct.pack('>H', len(entries))
+        for i, (tag, entry) in enumerate(entries):
+            head += struct.pack('>4sH', tag.encode('ascii'), at + sum(len(e) for _, e in entries[:i]))
+        return head + b''.join(entry for _, entry in entries)
+
+    parts = [tagged([('DFLT', script), ('arab', script)]), tagged(list(zip(names, features))), tables(lookups)]
+    return struct.pack('>IHHH', 0x10000, 10, 10 + len(parts[0]), 10 + len(parts[0]) + len(parts[1])) + b''.join(parts)
+
+
+def joined(letters, ligatures, family):
+    """A font of letters that are boxes, with others where they are joined.
+    letters: {character: {form: advance}}; ligatures: {two characters: {isol
+    or fina: advance}}, in thousandths of the size."""
+    order = sorted(letters)
+    numbers, widths = {}, []
+    for form in ('isol', 'fina', 'init', 'medi'):
+        for character in order + sorted(ligatures):
+            forms = letters.get(character) or ligatures[character]
+            if form in forms and (len(character) == 1 or form != 'isol'):
+                numbers[character, form] = len(widths) + 1
+                widths.append(forms[form])
+    for pair in sorted(ligatures):
+        numbers[pair, 'isol'] = len(widths) + 1
+        widths.append(ligatures[pair]['isol'])
+    space = numbers.get((' ', 'isol'))
+    forms = {form: {numbers[character, 'isol']: numbers[character, form] for character in order if form in letters[character]}
+             for form in ('fina', 'init', 'medi')}
+    # the first letter's form says where the two are: at the beginning, or after another
+    pairs = {}
+    for pair in ligatures:
+        for first, both in (('init', 'isol'), ('medi', 'fina')):
+            pairs[numbers[pair[0], first], numbers[pair[1], 'fina']] = numbers[pair, both]
+    return truetype({
+        **naming(family, macintosh=True),
+        **outlines([b''] + [b'' if i + 1 == space else box(40, 500, width - 40, 0) for i, width in enumerate(widths)],
+                   [(500, 0)] + [(width, 40) for width in widths]),
+        b'hhea': lines(1000, 200, len(widths) + 1, room=200),
+        b'cmap': characters(order),
+        b'GSUB': substitution(forms, pairs)})
+
+
 def painted(pictures, pixels, family, below=0, version=1):
     """The same pictures in a font that has them as outlines and what to fill
     each with, as Fedora's font of emoji does. version: of the table COLR,
@@ -492,6 +583,11 @@ def make_letters(path):
         f.write(letters(LETTERS, 'Oxt Tiny Letters'))
 
 
+def make_joined(path):
+    with open(path, 'wb') as f:
+        f.write(joined(JOINED, LIGATURES, 'Oxt Tiny Joined'))
+
+
 def make_cid(path, base):
     with open(base, 'rb') as f:
         font = f.read()
@@ -505,5 +601,6 @@ if __name__ == '__main__':
     make_layered(os.path.join(HERE, 'oxt-tiny-layered.ttf.fixture'))
     make_painted(os.path.join(HERE, 'oxt-tiny-painted.ttf.fixture'))
     make_letters(os.path.join(HERE, 'oxt-tiny-letters.ttf.fixture'))
+    make_joined(os.path.join(HERE, 'oxt-tiny-joined.ttf.fixture'))
     make_cff(os.path.join(HERE, 'oxt-tiny-cff.otf.fixture'))
     make_cid(os.path.join(HERE, 'oxt-tiny-cid.otf.fixture'), os.path.join(HERE, 'oxt-tiny-cff.otf.fixture'))

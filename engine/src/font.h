@@ -66,7 +66,7 @@ coord_t MCFontGetLeading(MCFontRef font);
 coord_t MCFontGetXHeight(MCFontRef font);
 
 typedef void (*MCFontBreakTextCallback)(MCFontRef font, MCStringRef p_text, MCRange p_range, void *ctxt);
-void MCFontBreakText(MCFontRef font, MCStringRef p_text, MCRange p_range, MCFontBreakTextCallback callback, void *callback_data, bool p_rtl);
+void MCFontBreakText(MCFontRef font, MCStringRef p_text, MCRange p_range, MCFontBreakTextCallback callback, void *callback_data, bool p_rtl, bool p_measure);
 
 // MW-2013-12-19: [[ Bug 11606 ]] This returns the unrounded width of the text as a float - its used by
 //   the field to calculate accumulated width of text in blocks.

@@ -1274,13 +1274,20 @@ class Files(unittest.TestCase):
             # (no PDF is made there)
             self.assertIsNone(drawing_diff.why_changed(case, changed), case)
 
-    def test_on_android_only_emoji_and_the_edge_of_a_box_were_changed(self):
+    def test_on_android_only_emoji_joined_letters_and_the_edge_of_a_box_were_changed(self):
         every = [drawing_diff.ON_SCREEN + case for case in self.cases()] + self.measurements()
         changed = drawing_diff.read_changed(os.path.join(CI, 'drawing-changed-android.txt'))
         for entry in changed:
             self.assertTrue([x for x in every if drawing_diff.why_changed(x, [entry])], entry)
+        # Joined letters are as wide as they are drawn: a text of them wraps elsewhere then,
+        # which two of them in another text are too few for
+        joined = (r'screen/text-(arabic|mixed)-|measured/(text-(arabic|mixed)-.*/(\w*Width|themedAreas)'
+                  r'|text-arabic-.*/(lines|formattedText|formattedHeight))$')
         for name in every:
             if self.measured_otherwise(name):
+                continue
+            if re.match(joined, name):
+                self.assertTrue(drawing_diff.why_changed(name, changed), name)
                 continue
             # (and of those not the font that a script finds there, nor how high its lines are)
             if not re.match('(screen|measured)/text-emoji-', name) or re.search('Font$|Height$|Heights$', name):

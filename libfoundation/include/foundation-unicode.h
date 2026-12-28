@@ -254,6 +254,17 @@ enum MCUnicodeDirection
     kMCUnicodeDirectionPopDirectionalIsolate
 };
 
+// How a letter is joined to those beside it, as in Arabic (kMCUnicodePropertyJoiningType)
+enum MCUnicodeJoining
+{
+    kMCUnicodeJoiningNone,
+    kMCUnicodeJoiningCausing,           // joins both ways, and has no other form itself
+    kMCUnicodeJoiningDual,              // to the letter before and the one after
+    kMCUnicodeJoiningLeft,              // to the letter after only
+    kMCUnicodeJoiningRight,             // to the letter before only
+    kMCUnicodeJoiningTransparent        // a mark: the letters beside it are joined past it
+};
+
 // Types used when retrieving properties
 enum MCUnicodePropertyType
 {
@@ -309,6 +320,10 @@ bool    MCUnicodeIsPrinting(codepoint_t);
 // Shortcuts for identifier name properties
 bool    MCUnicodeIsIdentifierInitial(codepoint_t);      // Can begin an identifier
 bool    MCUnicodeIsIdentifierContinue(codepoint_t);     // Can continue an identifier
+
+// Finds the first letter of a text that is joined to those beside it, and so has another form
+// there than alone, as in Arabic
+bool    MCUnicodeFindJoiningLetter(const unichar_t *p_chars, uindex_t p_char_count, codepoint_t &r_letter);
 
 
 ////////////////////////////////////////////////////////////////////////////////

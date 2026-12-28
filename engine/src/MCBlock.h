@@ -172,6 +172,10 @@ public:
 	}
 
 	coord_t getsubwidth(MCDC *dc, coord_t x, findex_t i, findex_t l);
+	// Whether the letters before and after this index are drawn joined, as in Arabic
+	bool isjoinedat(findex_t p_index);
+	// The width of the text from an index on up to another, between two such letters
+	coord_t getjoinedwidth(findex_t p_from, findex_t p_to);
 	coord_t getwidth(MCDC *dc, coord_t x);
 	// The width of the text, as it was laid out
 	coord_t gettextwidth();
