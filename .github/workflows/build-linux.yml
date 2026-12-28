@@ -1021,9 +1021,9 @@ jobs:
       # right this time.
       #
       # The folders are those whose tests take a second or two each there,
-      # and the files that are left out take a minute and more. The tests
-      # that are named one by one, and some of those in the folders, are
-      # those of a fix of such a use:
+      # and the files that are left out take a minute and more: memcheck.yml
+      # runs all the tests every night. The tests that are named one by one,
+      # and some of those in the folders, are those of a fix of such a use:
       #
       #   - deletion-in-messages, delete: a card, group, control or stack that
       #     is deleted while the engine is busy with it, in a message that it

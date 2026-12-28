@@ -30,6 +30,7 @@ import re
 import sys
 import unittest
 
+import yaml
 
 CI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, CI)
@@ -729,6 +730,54 @@ class TheLinuxBuildsList(unittest.TestCase):
         self.assertIn('TestReplaceInField', tests['core/field/replace-in-field.livecodescript'])
         self.assertIn('TestCutTheSelection', tests['core/execution/deletion-in-messages.livecodescript'])
         self.assertGreater(sum(len(handlers) for handlers in tests.values()), 1000)
+
+
+class TheNightlyRun(unittest.TestCase):
+    """.github/workflows/memcheck.yml: every test, on the engine of a Linux
+    build, in the container that made it."""
+
+    def setUp(self):
+        self.repo = os.path.dirname(os.path.dirname(CI))
+        self.workflow = self.load('memcheck.yml')
+        # PyYAML reads the key "on" as True
+        self.on = self.workflow.get('on', self.workflow.get(True))
+        self.job = self.workflow['jobs']['memcheck']
+        self.steps = dict((s['name'], s) for s in self.job['steps'])
+
+    def load(self, name):
+        with open(os.path.join(self.repo, '.github', 'workflows', name), encoding='utf-8') as f:
+            return yaml.safe_load(f)
+
+    def test_it_runs_every_night_by_hand_and_on_a_change_to_itself(self):
+        self.assertTrue(self.on['schedule'][0]['cron'])
+        self.assertEqual(sorted(self.on['workflow_dispatch']['inputs']), ['run_id', 'tests'])
+        self.assertEqual(self.on['pull_request']['paths'], ['.github/workflows/memcheck.yml'])
+        self.assertEqual(self.workflow['permissions'], {'contents': 'read'})
+        self.assertEqual(self.job['permissions'], {'actions': 'read'})
+
+    def test_it_takes_a_linux_builds_engine_and_that_builds_tests(self):
+        self.assertEqual([s['name'] for s in self.job['steps']][:2], ['Find the build', 'Check out'])
+        self.assertEqual(self.steps['Check out']['with']['ref'],
+                         "${{ github.event_name != 'pull_request' && steps.find.outputs.sha || '' }}")
+        download = self.steps['Download the build']['with']
+        self.assertEqual((download['name'], download['run-id']),
+                         ('OXT-Beyond-linux-x86_64-bin', '${{ steps.find.outputs.run_id }}'))
+        self.assertIn('--bin linux-x86_64-bin ', self.steps['Tests under memcheck']['run'])
+
+    def test_it_runs_every_test(self):
+        step = self.steps['Tests under memcheck']
+        some, all_of_them = re.search(r"'pull_request' && '([^']*)' \|\| inputs\.tests \|\| '([^']*)' }}",
+                                      step['env']['TESTS']).groups()
+        self.assertEqual(all_of_them, './ ext:./')
+        self.assertTrue(memcheck_tests.tests_named(some.split(), self.repo))
+        self.assertIn(' $TESTS', step['run'])
+        for option in ('--xvfb', '--jobs 4', '--together 25'):
+            self.assertIn(option + ' ', step['run'])
+
+    def test_it_runs_them_where_the_linux_build_runs_them(self):
+        build = self.load('build-linux.yml')['jobs']['build']
+        self.assertEqual(self.job['env']['IMAGE'], build['container']['image'])
+        self.assertEqual(self.job['env']['PACKAGES'].split(), build['env']['BUILD_PKGS'].split() + ['valgrind'])
 
 
 if __name__ == '__main__':
