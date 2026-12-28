@@ -44,8 +44,15 @@ enum
 	kMCFontStylePrinterMetrics = 1 << 5,
 };
 
+// (loadedfonts.cpp)
 bool MCFontInitialize(void);
 void MCFontFinalize(void);
+
+// There is no font any more. (An engine can start in a process that had one before)
+void MCFontForgetAll(void);
+
+// Every font is looked for again, as the system has one more font file, or one less
+void MCFontRemap(void);
 
 bool MCFontCreate(MCNameRef name, MCFontStyle style, int32_t size, MCFontRef& r_font);
 bool MCFontCreateWithFontStruct(MCNameRef name, MCFontStyle style, int32_t size, MCFontStruct*, MCFontRef& r_font);

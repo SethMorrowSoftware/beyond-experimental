@@ -20,7 +20,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 "stop using font file" leaves the path it was given as it was. The engine
 kept each loaded font's path as a string value and, as it unloaded the
 font, freed that string's memory instead of releasing it (MCFontUnload,
-engine/src/font.cpp; inherited from LiveCode). On a Mac the path resolved
+engine/src/loadedfonts.cpp; inherited from LiveCode). On a Mac the path resolved
 from an absolute one is the script's own string, so the variable went on
 holding freed memory. The test loads and unloads a font file many times
 through one variable and uses the variable after each, as a stack that

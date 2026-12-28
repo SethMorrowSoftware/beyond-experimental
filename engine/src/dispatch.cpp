@@ -829,23 +829,6 @@ void MCDispatch::redraw(Window w, MCRegionRef p_dirty_region)
 	target -> updatewindow(p_dirty_region);
 }
 
-MCFontlist *MCDispatch::getfontlist()
-{
-	if (fonts == nil)
-		fonts = new (nothrow) MCFontlist(MCSystemFonts::open());
-	return fonts;
-}
-
-MCFontStruct *MCDispatch::loadfont(MCNameRef fname, uint2 size, uint2 style, Boolean printer)
-{
-	return getfontlist() -> getfont(fname, size, style, printer);
-}
-
-MCFontStruct *MCDispatch::loadfontwithhandle(MCSysFontHandle p_handle, MCNameRef p_name)
-{
-	return getfontlist() -> getfontbyhandle(p_handle, p_name);
-}
-
 MCStack *MCDispatch::findstackname(MCNameRef p_name)
 {
 	if (p_name == nil || MCNameIsEmpty(p_name))
@@ -1625,23 +1608,6 @@ void MCDispatch::clearcursors(void)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-void MCDispatch::flushfonts(void)
-{
-	delete fonts;
-	fonts = nil;
-
-	// OXT-Beyond: the text measure cache (libgraphics/src/context.cpp) keeps
-	// each width under the font's handle (a PangoFontDescription's address
-	// on Linux, an HFONT on Windows, a CTFontRef on macOS). Deleting the font
-	// list frees them all, and MCFontRemap then makes new ones, often at
-	// freed addresses of other fonts: a font found widths measured in
-	// another, and bold text measured as plain had its words drawn against
-	// each other. `start using font file` and `stop using font file` come
-	// here, and the IDE loads a font file as Home and Learn open. Emptying
-	// the cache costs only measuring again. tools/ci/fontfile_check.py
-	MCGraphicsCompact();
-}
 
 bool MCDispatch::recomputefonts(MCFontRef, bool p_force)
 {
