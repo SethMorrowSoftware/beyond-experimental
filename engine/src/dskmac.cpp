@@ -2299,7 +2299,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
             return;
         
         
-        AEAddressDesc receiver;
+        AEAddressDesc receiver = { typeNull, NULL };
         errno = getDescFromAddress(p_program, &receiver);
         if (errno != noErr)
         {
@@ -2307,7 +2307,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
             MCScriptResultSet("no such program");
             return;
         }
-        AppleEvent ae;
+        AppleEvent ae = { typeNull, NULL };
         if (p_eventtype == NULL)
             MCStringCreateWithCString("miscdosc", p_eventtype);
         
@@ -2324,8 +2324,8 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         // create a document descriptor of type fypeFSS for the document
         
         Boolean docmessage = False; //Is this message contains a document descriptor?
-        AEDescList files_list, file_desc;
-        AliasHandle the_alias;
+        AEDescList files_list = { typeNull, NULL }, file_desc = { typeNull, NULL };
+        AliasHandle the_alias = NULL;
         
         if (aid == 'odoc' || aid == 'pdoc')
         {
@@ -2352,7 +2352,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         }
         
         //Send the Apple event
-        AppleEvent answer;
+        AppleEvent answer = { typeNull, NULL };
         if (p_reply == True)
             errno = AESend(&ae, &answer, kAEQueueReply, kAENormalPriority,
                            kAEDefaultTimeout, NULL, NULL); //no reply
@@ -2554,7 +2554,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
     // MW-2006-08-05: Vetted for Endian issues
     virtual bool RequestProgram(MCStringRef p_message, MCStringRef p_program, MCStringRef& r_value)
     {
-        AEAddressDesc receiver;
+        AEAddressDesc receiver = { typeNull, NULL };
         errno = getDescFromAddress(p_program, &receiver);
         if (errno != noErr)
         {
@@ -2563,7 +2563,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
             r_value = MCValueRetain(kMCEmptyString);
             return false;
         }
-        AppleEvent ae;
+        AppleEvent ae = { typeNull, NULL };
         errno = AECreateAppleEvent('misc', 'eval', &receiver,
                                    kAutoGenerateReturnID, kAnyTransactionID, &ae);
         AEDisposeDesc(&receiver); //dispose of the receiver description record
@@ -2572,7 +2572,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         /* UNCHECKED */ t_message.Lock(p_message);
         AEPutParamPtr(&ae, keyDirectObject, typeUTF8Text, *t_message, t_message.Size());
         //Send the Apple event
-        AppleEvent answer;
+        AppleEvent answer = { typeNull, NULL };
         errno = AESend(&ae, &answer, kAEQueueReply, kAENormalPriority,
                        kAEDefaultTimeout, NULL, NULL); //no reply
         AEDisposeDesc(&ae);
@@ -4428,27 +4428,11 @@ static bool fetch_ae_as_fsref_list(MCListRef &r_list)
 
 static OSStatus getDescFromAddress(MCStringRef address, AEDesc *retDesc)
 {
-	/* return an address descriptor based on the target address passed in
-     * * There are 3 possible forms of target string: *
-     * 1. ZONE:MACHINE:APP NAME
-     * 2. MACHINE:APP NAME(sender & receiver are in the same zone but on different machine)
-     * 3. APP NAME
-     */
-	errno = noErr;
-	retDesc->dataHandle = NULL;  /* So caller can dispose always. */
-    
-    uindex_t t_index;
-	/* UNCHECKED */ MCStringFirstIndexOfChar(address, ':', 0, kMCStringOptionCompareExact, t_index);
-    
-	if (t_index == 0)
-	{ //address contains application name only. Form # 3
-		errno = getDesc(0, NULL, NULL, address, retDesc);
-	}
-    
-	/* CARBON doesn't support the seding apple events between systmes. Therefore no
-	 need to do the complicated location/zone searching                       */
-    
-	return errno;
+	// OXT-Beyond: the address is the name of a program on this Mac, whatever is in it.
+	//   (In the days of AppleTalk it could be "zone:machine:program" too. The place of
+	//   the ':' was read here even where there was none: depending on what was in memory,
+	//   no program was looked for, and the engine went on with an address that was none.)
+	return getDesc(0, NULL, NULL, address, retDesc);
 }
 
 // MW-2006-08-05: Vetted for Endian issues

@@ -301,14 +301,15 @@ void MCMacProcesses::Kill(int4 p_pid, int4 p_sig)
     for (uindex_t i = 0 ; i < MCprocesses.GetCount() ; i++)
         if (p_pid == MCprocesses[i].pid && (MCprocesses[i].sn.highLongOfPSN != 0 || MCprocesses[i].sn.lowLongOfPSN != 0))
         {
-            AppleEvent ae, answer;
-            AEDesc pdesc;
+            AppleEvent ae = { typeNull, NULL }, answer = { typeNull, NULL };
+            AEDesc pdesc = { typeNull, NULL };
             AECreateDesc(typeProcessSerialNumber, &MCprocesses[i].sn,
                          sizeof(ProcessSerialNumber), &pdesc);
             AECreateAppleEvent('aevt', 'quit', &pdesc, kAutoGenerateReturnID,
                                kAnyTransactionID, &ae);
             AESend(&ae, &answer, kAEQueueReply, kAENormalPriority,
                    kAEDefaultTimeout, NULL, NULL);
+            AEDisposeDesc(&pdesc);
             AEDisposeDesc(&ae);
             AEDisposeDesc(&answer);
             return;
@@ -405,10 +406,11 @@ static void MCS_startprocess_launch(MCNameRef name, MCStringRef docname, Open_mo
 	launchParms.launchFileFlags = 0;
 	launchParms.launchControlFlags = launchContinue + launchNoFileFlags;
 	launchParms.launchAppParameters = NULL;
-	AEDesc pd, target;
-	AEDescList files_list, file_desc;
-	AliasHandle the_alias;
-	AppleEvent ae;
+	// (What isn't made has nothing in it, and can be let go of all the same)
+	AEDesc pd = { typeNull, NULL }, target = { typeNull, NULL };
+	AEDescList files_list = { typeNull, NULL }, file_desc = { typeNull, NULL };
+	AliasHandle the_alias = NULL;
+	AppleEvent ae = { typeNull, NULL };
 	
 	FSRef t_app_fsref;
 	errno = MCS_mac_pathtoref(MCNameGetString(name), t_app_fsref);
@@ -491,9 +493,11 @@ static void MCS_startprocess_launch(MCNameRef name, MCStringRef docname, Open_mo
 		errno = AESend(&ae, &the_reply, kAENoReply,
 		               kAENormalPriority, kNoTimeOut, NULL, NULL);
 		AEDisposeDesc(&the_reply);
-		AECoerceDesc(&ae, typeAppParameters, &pd);
-		launchParms.launchAppParameters = (AppParametersPtr)*(Handle)pd.dataHandle;
-		HLock((Handle)pd.dataHandle);
+		if (AECoerceDesc(&ae, typeAppParameters, &pd) == noErr && pd.dataHandle != NULL)
+		{
+			launchParms.launchAppParameters = (AppParametersPtr)*(Handle)pd.dataHandle;
+			HLock((Handle)pd.dataHandle);
+		}
         
 	}
 	
@@ -533,16 +537,14 @@ static void MCS_startprocess_launch(MCNameRef name, MCStringRef docname, Open_mo
 		}
 	}
 	if (launchParms.launchAppParameters != NULL)
-	{
 		HUnlock((Handle)pd.dataHandle);
-		AEDisposeDesc(&target);
-		AEDisposeDesc(&pd);
+	if (the_alias != NULL)
 		DisposeHandle((Handle)the_alias);
-		AEDisposeDesc(&file_desc);
-		AEDisposeDesc(&files_list);
-		AEDisposeDesc(&file_desc);
-		AEDisposeDesc(&ae);
-	}
+	AEDisposeDesc(&target);
+	AEDisposeDesc(&pd);
+	AEDisposeDesc(&file_desc);
+	AEDisposeDesc(&files_list);
+	AEDisposeDesc(&ae);
 }
 
 // Starts a program that the user allows to do anything. r_from_program and
