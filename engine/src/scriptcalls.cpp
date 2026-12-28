@@ -35,6 +35,7 @@
 #include "scriptcontexts.h"
 #include "scriptflow.h"
 
+#include "language-host.h"
 #include "messagepath.h"
 #include "uncaughterror.h"
 
@@ -42,7 +43,7 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCKeywordsExecResolveCommandOrFunction(MCExecContext& ctxt, MCNameRef p_name, bool is_function, MCHandler*& r_handler)
+static void resolve_command_or_function(MCExecContext& ctxt, MCNameRef p_name, bool is_function, MCHandler*& r_handler)
 {
     // MW-2008-01-28: [[ Inherited parentScripts ]]
     // If we are in parentScript context, then the object we search for
@@ -93,7 +94,7 @@ static bool MCKeywordsIsHyperCardMessage(MCNameRef p_name)
 	return false;
 }
 
-void MCKeywordsExecCommandOrFunction(MCExecContext& ctxt, MCHandler *handler, MCParameter *params, MCNameRef name, uint2 line, uint2 pos, bool global_handler, bool is_function)
+static void exec_command_or_function(MCExecContext& ctxt, MCHandler *handler, MCParameter *params, MCNameRef name, uint2 line, uint2 pos, bool global_handler, bool is_function)
 {
 	if (MCScriptsAreStoppedByUser())
 	{
@@ -220,6 +221,18 @@ void MCKeywordsExecCommandOrFunction(MCExecContext& ctxt, MCHandler *handler, MC
         ctxt . SetExecStat(stat);
     else
         ctxt . SetExecStat(ES_NORMAL);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+const MCScriptCallHost *MCEngineGetScriptCalls(void)
+{
+	static const MCScriptCallHost s_calls =
+	{
+		resolve_command_or_function,
+		exec_command_or_function,
+	};
+	return &s_calls;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

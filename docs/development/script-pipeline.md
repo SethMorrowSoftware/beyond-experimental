@@ -178,7 +178,8 @@ script is read, `MCScriptPoint::istoodeep` (`scriptpt.h`), and it is an error if
 
 `MCComref` and `MCFuncref` (`keywords.h`), for a command and for a function, work out
 the parameters, `MCKeywordsExecSetupCommandOrFunction` (`exec-keywords.cpp`), and
-call: `MCKeywordsExecCommandOrFunction` (`scriptcalls.cpp`).
+call: `MCKeywordsExecCommandOrFunction` (`exec-keywords.cpp`), which `scriptcalls.cpp`
+answers.
 
 - A private handler of the same script is called at once. Everything else goes the
   message path, from the object whose script calls.
@@ -325,7 +326,7 @@ at:
   it takes next to no time when there is nothing to do.
 - What waits on the stack while a handler runs that is called takes a part of it for each
   level, and `the recursionLimit` counts that. So the whole call is on the other side in
-  `scriptcalls.h`, with nothing in between.
+  `scriptcalls.h`, and the way there is a jump, which takes nothing (`MCScriptCallHost`).
 
 A file that only has to remember an object, and to know whether it is still there,
 includes `objecthandle.h`, not `object.h`: it does not have to know what a button is.

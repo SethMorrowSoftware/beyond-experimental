@@ -31,8 +31,8 @@ class MCParameter;
 // What the script language asks when a script calls a handler: to run what the name stands for.
 //
 // A call is a message. If the script has no private handler of that name it goes from the
-// object along the message path, to scripts that the language knows nothing of
-// (scriptcalls.cpp). The parameters are worked out before (exec-keywords.h).
+// object along the message path, to scripts that the language knows nothing of. The
+// parameters are worked out before (exec-keywords.h).
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -48,6 +48,23 @@ void MCKeywordsExecCommandOrFunction(MCExecContext& ctxt, MCHandler *handler, MC
 // Whether the engine has a handler of this name itself: those of the mobile systems, and of
 // the libraries that come with it (hooks.h)
 bool MCIsGlobalHandler(MCNameRef name);
+
+////////////////////////////////////////////////////////////////////////////////
+
+// Who does that: the first two functions above, for the language. The engine's own are in
+// scriptcalls.cpp, and a test can have others.
+//
+// (These are no functions of a class, as the other things are that the language asks for. A
+// call waits on the stack while the handler runs, and "the recursionLimit" counts what it
+// takes there. With the same parameters it is a jump, which takes nothing.)
+struct MCScriptCallHost
+{
+	void (*resolve)(MCExecContext& ctxt, MCNameRef p_name, bool is_function, MCHandler*& r_handler);
+	void (*call)(MCExecContext& ctxt, MCHandler *handler, MCParameter *params, MCNameRef name, uint2 line, uint2 pos, bool global_handler, bool is_function);
+};
+
+// As long as there is none, a name finds nothing: a call is an error
+void MCScriptCallSetHost(const MCScriptCallHost *p_host);
 
 ////////////////////////////////////////////////////////////////////////////////
 

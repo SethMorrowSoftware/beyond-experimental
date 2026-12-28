@@ -28,6 +28,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 #include "parentscript.h"
 #include "redraw.h"
+#include "scriptcalls.h"
 #include "scriptdebugger.h"
 #include "scriptobject.h"
 #include "stack.h"
@@ -132,6 +133,7 @@ void MCEngineConnectLanguage(void)
 
 	MCScriptDebuggerSetHost(MCEngineGetDebugger());
 	MCSyntaxSetFactory(MCEngineGetSyntax());
+	MCScriptCallSetHost(MCEngineGetScriptCalls());
 }
 
 ////////////////////////////////////////////////////////////////////////////////
