@@ -116,6 +116,8 @@ STAND_INS = {
 {
     static long s_now;
     static final java.util.TreeMap<Long, Runnable> s_tasks = new java.util.TreeMap<Long, Runnable>();
+    // the thread of the pages and videos (see Driver)
+    public static java.util.concurrent.ThreadPoolExecutor s_views;
     public Handler(Looper p_looper) {}
     public boolean post(Runnable p_task) { return postDelayed(p_task, 0); }
     public boolean postDelayed(Runnable p_task, long p_delay)
@@ -143,7 +145,9 @@ STAND_INS = {
         }
         s_now = t_end;
     }
-    // until every other thread waits, or has ended
+    // until every other thread waits, or has ended. One that is given something to do
+    // still counts as waiting until a processor is free for it, so the pages and videos
+    // that nobody has begun with are looked at too
     static void settle() throws Exception
     {
         for (int t_calm = 0; t_calm < 3; t_calm++)
@@ -152,6 +156,7 @@ STAND_INS = {
             Thread[] t_threads = new Thread[64];
             for (int i = Thread.enumerate(t_threads) - 1; i >= 0; i--)
                 if (t_threads[i] != Thread.currentThread() && t_threads[i].getState() != Thread.State.WAITING) t_calm = -1;
+            if (s_views != null && s_views.getActiveCount() == 0 && !s_views.getQueue().isEmpty()) t_calm = -1;
         }
     }
 }''',
@@ -209,6 +214,14 @@ STAND_INS = {
             else if (args[i].equals("the engine ends")) Engine.s_engine = null;
             else android.os.Handler.later(Integer.parseInt(t_what));
             android.os.Handler.later(0);
+            // once the thread of the pages and videos has nothing to do, one that says what
+            // is given to it takes its place
+            if (LocalNetwork.s_views != null && LocalNetwork.s_waiting_views == 0 && android.os.Handler.s_views == null)
+            {
+                LocalNetwork.s_views.shutdown();
+                LocalNetwork.s_views = android.os.Handler.s_views = new java.util.concurrent.ThreadPoolExecutor(1, 1, 0,
+                    java.util.concurrent.TimeUnit.SECONDS, new java.util.concurrent.LinkedBlockingQueue<Runnable>());
+            }
         }
         System.out.flush();
         Runtime.getRuntime().halt(0);
