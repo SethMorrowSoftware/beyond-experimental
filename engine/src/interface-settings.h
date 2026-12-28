@@ -23,9 +23,10 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "pointer-settings.h"
 
 // The settings of the interface that belong to no object, in groups by what
-// they are for. Scripts make them with global properties, and the functions of
-// those properties, in exec-interface2.cpp, keep them: the rest of the engine
-// can only read them, here. All of it is on the thread that scripts run on.
+// they are for. Scripts make them with global properties, and only the functions
+// of those properties, in exec-interface2.cpp, change them
+// (interface-settings-change.h): the rest of the engine can only read them, here.
+// All of it is on the thread that scripts run on.
 //
 // A setting begins as it says here, and does so again when an engine starts in
 // a process that had one before (MCInterfaceInitializeSettings). For some, a
