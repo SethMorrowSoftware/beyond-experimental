@@ -276,15 +276,15 @@ class EngineFix(unittest.TestCase):
     transform), not in stack coordinates."""
 
     def test_dirtyall_dirties_the_visible_rect_in_card_coordinates(self):
-        body = function(read('engine', 'src', 'stack2.cpp'), 'void MCStack::dirtyall(void)')
+        body = function(read('engine', 'src', 'stackredraw.cpp'), 'void MCStack::dirtyall(void)')
         self.assertIn('dirtyrect(getvisiblerect());', body)
         self.assertNotIn('dirtyrect(view_getstackvisiblerect())', body)
 
     def test_getvisiblerect_is_the_visible_rect_in_card_coordinates(self):
-        body = function(read('engine', 'src', 'stack2.cpp'), 'MCRectangle MCStack::getvisiblerect(void)')
+        body = function(read('engine', 'src', 'stackredraw.cpp'), 'MCRectangle MCStack::getvisiblerect(void)')
         self.assertIn('view_getstackvisiblerect()', body)
         self.assertIn('MCGAffineTransformInvert(gettransform())', body)
-        body = function(read('engine', 'src', 'stack2.cpp'), 'MCGAffineTransform MCStack::gettransform(void) const')
+        body = function(read('engine', 'src', 'stackredraw.cpp'), 'MCGAffineTransform MCStack::gettransform(void) const')
         self.assertIn('MCGAffineTransformMakeTranslation(0.0, -(MCGFloat)getscroll())', body)
 
     def test_the_arithmetic(self):

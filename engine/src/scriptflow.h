@@ -48,7 +48,7 @@ private:
 // Whether the user has pressed the keys that stop a script (Control-period, Control-Break or,
 // on a Mac, Command-period), and this one may be stopped. Whoever asks ends the script with an
 // error then: once they are told of, the keys are gone. Each call asks, and each turn of a
-// loop. Where there is no screen, nobody can press them (uidc.cpp)
+// loop. Where there is no screen, nobody can press them (currentscreen.cpp)
 bool MCScriptsAreStoppedByUser(void);
 
 ////////////////////////////////////////////////////////////////////////////////

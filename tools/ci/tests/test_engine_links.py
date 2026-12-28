@@ -58,10 +58,11 @@ class Objects(unittest.TestCase):
             'MCset B 0000000000000000 0000000000000004',
             'kNames R 0000000000000000 0000000000000004',
             '_ZTV7MCThing V 0000000000000000 0000000000000028',
+            '_ZZN7MCThing4sizeEvE4once V 0000000000000000 0000000000000008',
             '_ZN7MCThing4sizeEv W 0000000000000000 0000000000000006',
             '_Z3twov U         ',
             'gdk_perhaps w         ', '']))
-        self.assertEqual(has, {'_Z3onev', 'MCset', 'kNames'})
+        self.assertEqual(has, {'_Z3onev', 'MCset', 'kNames', '_ZTV7MCThing'})
         self.assertEqual(needs, {'_Z3twov', 'gdk_perhaps'})
 
     def test_what_the_compiler_adds_is_no_link(self):
@@ -168,6 +169,20 @@ class TheBaseline(unittest.TestCase):
                              'these files of "%s" need something of the knot, or are not on the list yet '
                              '(engine_links.py check, and then update)' % part)
 
+    def test_the_script_language_stands_on_the_ground(self):
+        # What it asks the rest of the engine goes through interfaces
+        # (docs/development/script-pipeline.md, "What its files may include")
+        with open(engine_links.BASELINE) as f:
+            ground = json.load(f)['ground']
+        # (rgb.cpp is no file by itself: colornames.cpp includes it)
+        sources = [name for name in engine_links.parts()
+                   if name.endswith('.cpp') and name != 'src/rgb.cpp'
+                   and engine_map.LANGUAGE.match(os.path.basename(name))]
+        self.assertGreater(len(sources), 30)
+        self.assertEqual(sorted(set(sources) - set(ground)), [],
+                         'these files of the script language need something of the knot, or are not on the list yet '
+                         '(engine_links.py check, and then update)')
+
     def test_the_linux_builds_check_it(self):
         for workflow in ('build-linux.yml', 'linux-gtk3.yml'):
             with open(os.path.join(engine_links.REPO, '.github', 'workflows', workflow), encoding='utf-8') as f:
@@ -257,6 +272,25 @@ class ABuild(unittest.TestCase):
         status, said = self.run_it('check')
         self.assertEqual(status, 0, said)
         self.assertIn('chunk.cpp', said)
+
+    def test_a_class_with_virtual_functions(self):
+        # Who makes an object needs the table of its functions, which is in
+        # the file that has the first of them. A class that has none in any
+        # file has its table wherever it is made: that is no link
+        thing = 'struct Thing { %s; virtual int size(); }; '
+        inline = 'struct Other { virtual int size() { return 1; } }; '
+        self.compile({'path.cpp': thing % 'virtual int one()' + 'int one(); int Thing::one() { return ::one(); }'
+                                  ' int Thing::size() { return 2; } int ground() { return 0; }',
+                      'globals.cpp': thing % 'virtual int one()' + 'Thing thing; int MCset = 1;',
+                      'field.cpp': inline + 'Other mine; int one(); int two() { return one(); }',
+                      'chunk.cpp': inline + 'Other its; int two(); int one() { return two(); }'})
+        data = os.path.join(self.build, 'links.json')
+        self.assertEqual(self.run_it('report', '--json', data)[0], 0)
+        with open(data) as f:
+            found = json.load(f)
+        self.assertEqual(found['uses']['src/globals.cpp'], {'src/path.cpp': ['_ZTV5Thing']})
+        self.assertEqual(found['uses']['src/field.cpp'], {'src/chunk.cpp': ['_Z3onev']})
+        self.assertEqual(found['ground'], [])
 
     def test_the_report(self):
         data = os.path.join(self.build, 'links.json')

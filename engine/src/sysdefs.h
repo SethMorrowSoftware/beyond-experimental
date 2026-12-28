@@ -1251,8 +1251,6 @@ class MCStyledText;
 
 typedef struct MCFont *MCFontRef;
 
-typedef struct MCSyntaxFactory *MCSyntaxFactoryRef;
-
 //////////////////////////////////////////////////////////////////////
 
 // Chunks, containers and ordinals (and dest for Go command)

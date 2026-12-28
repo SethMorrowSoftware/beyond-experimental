@@ -116,6 +116,9 @@ void MCLinuxInitGDK(void);
 // Open a display as the engine needs it, instead of with gdk_display_open
 GdkDisplay *MCLinuxOpenDisplay(const char *p_name);
 
+// The visual that the screen has without a compositor: no transparency (lnxdcs.cpp)
+GdkVisual *MCLinuxGetScreenVisual(GdkDisplay *p_display);
+
 #ifdef _LINUX_GTK3
 // OXT-Beyond: [[ HiDPI ]] What the desktop itself says of its scale, whatever
 // GDK_SCALE is: the factor that GTK 3 programs scale their windows by, and how
@@ -411,6 +414,10 @@ private:
     void DnDClientEvent(GdkEvent*);
 };
 
+// Gives p_window the keyboard if p_layer has it, a window in it, or one of another program that
+// is embedded there (lnx-keyboard.cpp)
+void MCLinuxTakeKeyboardFrom(GdkWindow *p_layer, GdkWindow *p_window);
+
 // An image of the pixels of that picture, which has 8 bits for each of red, green, blue and
 // alpha; all of the image is opaque (lnximage.cpp)
 bool MCImageBitmapCreateWithGdkPixbuf(GdkPixbuf *p_image, MCImageBitmap *&r_bitmap);
@@ -418,6 +425,13 @@ bool MCImageBitmapCreateWithGdkPixbuf(GdkPixbuf *p_image, MCImageBitmap *&r_bitm
 // The window of ours that the keyboard belongs in when the window manager has put it in the
 // backdrop (lnx-backdrop.cpp); nil when no stack is on the screen
 Window MCLinuxGetFocusOfBackdrop(void);
+
+// The cursors of a drag that began in this app (lnx-drag-cursors.cpp): made as the first one
+// starts, and freed with the screen
+void MCLinuxDragAndDropInitialize(GdkDisplay *p_display);
+void MCLinuxDragAndDropFinalize(void);
+void MCLinuxDragAndDropSetCursorDragStart(GdkWindow *p_window, MCImage *p_image);
+void MCLinuxDragAndDropSetCursorForAction(GdkWindow *p_window, MCDragAction p_action, MCImage *p_image);
 
 // Whether libgnome is there to open a document or a URL with (LaunchUrl in
 // dsklnx.cpp). An engine without windows does not look for it

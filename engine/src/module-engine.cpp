@@ -641,27 +641,6 @@ extern "C" MC_DLLEXPORT_DEF MCValueRef MCEngineExecSendToScriptObject(bool p_is_
 
 extern void MCWidgetExecPostToParentWithArguments(MCStringRef p_message, MCProperListRef p_arguments);
 
-MCObject* MCEngineCurrentContextObject(void)
-{
-    MCObject *t_object = nullptr;
-    if (MCWidgetGetCurrent())
-    {
-        t_object = MCWidgetGetHost(MCWidgetGetCurrent());
-    }
-    else if (MCDefaultStackGet() != nil)
-    {
-        t_object = MCDefaultStackGet()->getcurcard();
-    }
-    
-    if (t_object == nullptr)
-    {
-        MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", MCSTR("no default stack"), nil);
-        return nullptr;
-    }
-    
-    return t_object;
-}
-
 extern "C" MC_DLLEXPORT_DEF MCValueRef MCEngineExecSendWithArguments(bool p_is_function, MCStringRef p_message, MCProperListRef p_arguments)
 {
     MCObject *t_target = MCEngineCurrentContextObject();
@@ -1024,37 +1003,6 @@ extern "C" MC_DLLEXPORT_DEF void MCEngineExecLogWithValues(MCStringRef p_message
     }
     
     MCEngineExecLog(*t_formatted_message);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-extern "C" MC_DLLEXPORT_DEF bool MCEngineAddRunloopAction(MCRunloopActionCallback p_callback, void *p_context, MCRunloopActionRef &r_action)
-{
-	return MCscreen->AddRunloopAction(p_callback, p_context, r_action);
-}
-
-extern "C" MC_DLLEXPORT_DEF void MCEngineRemoveRunloopAction(MCRunloopActionRef p_action)
-{
-	MCscreen->RemoveRunloopAction(p_action);
-}
-
-extern "C" MC_DLLEXPORT_DEF bool MCEngineRunloopWait()
-{
-	MCscreen->wait(60.0, True, True);
-	return true;
-}
-
-static void break_no_op(void*)
-{
-}
-
-extern "C" MC_DLLEXPORT_DEF void MCEngineRunloopBreakWait()
-{
-#if defined(FEATURE_NOTIFY)
-	// IM-2016-07-21: [[ Bug 17633 ]] Need to give notify dispatch something
-	//    to do as just pinging the queue doesn't break out of the wait loop.
-	MCNotifyPush(break_no_op, nil, false, true);
-#endif
 }
 
 ////////////////////////////////////////////////////////////////////////////////

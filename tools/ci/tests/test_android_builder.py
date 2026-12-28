@@ -228,7 +228,7 @@ class Compatibility(unittest.TestCase):
 
     def test_64bit_warnings_only_warn(self):
         src = code(read(BUILDER))
-        for name in ('androidWarnMissing64Bit', 'androidWarnMissingExtensionCode'):
+        for name in ('androidWarnMissing64Bit', 'androidWarnMissingExtensionCode', 'androidWarnLocalNetwork'):
             body = handler(src, name)
             self.assertIn('revStandaloneAddWarning', body)
             self.assertNotIn('throw', body)
@@ -1242,13 +1242,16 @@ class TargetAPI(unittest.TestCase):
         self.deploy = code(read(DEPLOY))
 
     def test_oldest_and_newest(self):
-        self.assertIn('constant kDeployAndroidTargetSDK = "33"', self.deploy)
-        self.assertIn('constant kDeployAndroidNewestTargetSDK = "36"', self.deploy)
-        self.assertRegex(handler(self.deploy, 'deployNewestTargetSdkVersion'),
-                         r'return kDeployAndroidNewestTargetSDK\s+end')
-        self.assertRegex(handler(self.src, 'newestTargetSDKVersion'),
-                         r'dispatch function "deployNewestTargetSdkVersion" to stack kDeployLibrary\s+'
-                         r'return the result')
+        # the oldest, the one a stack that names none gets, and the newest a
+        # stack may name
+        for which, api in ('', 33), ('Default', 36), ('Newest', 37):
+            self.assertIn('constant kDeployAndroid%sTargetSDK = "%d"' % (which, api), self.deploy)
+            self.assertRegex(handler(self.deploy, 'deploy%sTargetSdkVersion' % which),
+                             r'return kDeployAndroid%sTargetSDK\s+end' % which)
+            name = which.lower() + 'TargetSDKVersion' if which else 'targetSDKVersion'
+            self.assertRegex(handler(self.src, name),
+                             r'dispatch function "deploy%sTargetSdkVersion" to stack kDeployLibrary\s+'
+                             r'return the result' % which)
 
     def test_the_manifest_takes_it(self):
         main = handler(self.src, 'revSaveAsMobileStandaloneMain')
@@ -1265,14 +1268,78 @@ class TargetAPI(unittest.TestCase):
     def test_the_choice(self):
         choose = handler(self.src, 'androidTargetAPI')
         # a pin first: an integer from the oldest to the newest, else an
-        # error that stops the build; then the newest for a ready Java
-        # layer, else the oldest, as before
+        # error that stops the build, and so is one newer than the default
+        # with a Java layer that is not ready for it; then the default for a
+        # ready Java layer, else the oldest, as before
         self.assertRegex(choose, r'put pSettings\["android,target sdk"\] into tPin\s+if tPin is not empty then\s+'
                                  r'if tPin is not an integer or tPin < targetSDKVersion\(\) or '
                                  r'tPin > newestTargetSDKVersion\(\) then\s+throw ')
-        self.assertRegex(choose, r'return tPin \+ 0\s+end if\s+'
+        self.assertRegex(choose, r'end if\s+if tPin > defaultTargetSDKVersion\(\) and '
+                                 r'not androidJavaLayerHas\(pRuntimeFolder, kNewestTargetClass\) then\s+throw ')
+        self.assertRegex(choose, r'end if\s+return tPin \+ 0\s+end if\s+'
                                  r'if androidJavaLayerIsReady\(pRuntimeFolder\) then\s+'
-                                 r'return newestTargetSDKVersion\(\)\s+end if\s+return targetSDKVersion\(\)\s+end')
+                                 r'return defaultTargetSDKVersion\(\)\s+end if\s+return targetSDKVersion\(\)\s+end')
+
+    def test_the_local_network_is_declared_for_the_newest_only(self):
+        # Android gives it to an app that targets less with INTERNET, and
+        # Google asks for it not to be declared there; any other permission
+        # that a stack ticks is declared at every target, as before
+        self.assertRegex(handler(self.src, 'androidDeclaresPermission'),
+                         r'return pPermission is not "ACCESS_LOCAL_NETWORK" or pTargetAPI >= 37\s+end')
+        main = handler(self.src, 'revSaveAsMobileStandaloneMain')
+        choose = main.find('put androidTargetAPI(pSettings, tRuntime) into tTargetAPI')
+        self.assertRegex(main[choose:], r'repeat for each key tPermission in pSettings\["android,application permissions"\]\s+'
+                                        r'if not androidDeclaresPermission\(tPermission, tTargetAPI\) then\s+next repeat\s+end if\s+'
+                                        r'if tPermission is "AD" then')
+        units = read(UNITS)
+        self.assertIn('unitPermissions\n', handler(units, 'androidUnits'))
+        self.assertIn('androidUnit "permission-local-network", tAnswer is "false,false,false,false,true,true,", tAnswer',
+                      handler(units, 'unitPermissions'))
+
+    def test_the_builder_warns_of_sockets_without_the_local_network(self):
+        # Android 17 lets them end with no reason. Once the target is known,
+        # for an app that is given out, as the other warnings about it, and
+        # of all the files that the app's stacks are in (the units run it)
+        main = handler(self.src, 'revSaveAsMobileStandaloneMain')
+        self.assertRegex(main, r'put androidTargetAPI\(pSettings, tRuntime\) into tTargetAPI\s+'
+                               r'replace "\$\{TARGET_SDK_VERSION\}" with tTargetAPI in tManifest\s+'
+                               r'if pTarget contains "build" then\s+androidWarnLocalNetwork tTargetAPI, '
+                               r'pSettings\["android,application permissions"\], tStackFiles\["full"\]\s+end if')
+        self.assertLess(main.find('revSBRelativeStackFilesList pStack, tStackFiles'), main.find('androidWarnLocalNetwork'))
+        self.assertLess(main.find('revSBUpdateSettingsForExtensions "android", pSettings'), main.find('androidWarnLocalNetwork'),
+                        'the permissions that the extensions bring are known')
+        warn = handler(self.src, 'androidWarnLocalNetwork')
+        self.assertRegex(warn, r'if pTargetAPI < 37 or "INTERNET" is not among the keys of pPermissions or\s+'
+                               r'"ACCESS_LOCAL_NETWORK" is among the keys of pPermissions then\s+exit androidWarnLocalNetwork')
+        self.assertEqual(warn.count('revStandaloneAddWarning'), 1)
+        # the box by the name that it has on the card
+        self.assertIn('tick Local Network in the Android standalone settings', warn)
+        units = read(UNITS)
+        self.assertIn('unitLocalNetwork tWork\n', handler(units, 'androidUnits'))
+        for name in ('sockets-used', 'sockets-not-used', 'local-network-sockets', 'local-network-api-36',
+                     'local-network-no-sockets', 'local-network-ticked', 'local-network-no-internet'):
+            self.assertIn('androidUnit "%s", ' % name, handler(units, 'unitLocalNetwork'))
+
+    def test_the_service_says_that_it_plays_sound(self):
+        # of an app with the permission for that alone; any other app's
+        # service has the line it had before (the units run both)
+        self.assertRegex(handler(self.src, 'androidServiceType'),
+                         r'if "FOREGROUND_SERVICE_MEDIA_PLAYBACK" is not among the keys of pPermissions then\s+return empty\s+'
+                         r'end if\s+return " android:foregroundServiceType=" & quote & "mediaPlayback" & quote\s+end')
+        main = handler(self.src, 'revSaveAsMobileStandaloneMain')
+        self.assertIn('put "<service android:enabled=" & quote & "true" & quote && "android:name=" & quote & ".mblandroidservice" & '
+                      'quote && "android:exported=" & quote & "false" & quote & '
+                      'androidServiceType(pSettings["android,application permissions"]) & "/>" & return after tService', main)
+        units = handler(read(UNITS), 'unitPermissions')
+        for name in ('service-type-no-permissions', 'service-type-none', 'service-type-sound'):
+            self.assertIn('androidUnit "%s", ' % name, units)
+
+    def test_the_newest_is_known_by_a_class_the_java_layer_has(self):
+        # an app that targets 37 needs the layout that keeps a stack's shape
+        # on Android 17's large screens
+        name = re.search(r'constant kNewestTargetClass = "com/runrev/android/LiveCodeActivity\$(\w+)\.class"\n',
+                         self.src).group(1)
+        self.assertRegex(read(JAVA + ('LiveCodeActivity.java',)), r'(?m)^\s+protected static class %s\b' % name)
 
     def test_ready_is_known_by_classes_the_java_layer_has(self):
         # the names the builder looks for are classes of this checkout's
@@ -1322,7 +1389,8 @@ class TargetAPI(unittest.TestCase):
         self.assertIn('unitTargetAPI tWork', body)
         target = handler(units, 'unitTargetAPI')
         for case in ('target-no-java-layer', 'target-java-layer-not-ready', 'target-java-layer-ready',
-                     'target-pinned-', 'target-pin-refused-', 'large-screen-below-36', 'large-screen-36',
+                     'target-pinned-', 'target-pin-refused-', 'target-newest-not-ready', 'target-newest-ready',
+                     'large-screen-below-36', 'large-screen-36', 'large-screen-37',
                      'large-screen-filled', 'large-screen-not-filled'):
             self.assertIn(case, target)
 
@@ -1409,7 +1477,7 @@ class TargetAPIMenu(unittest.TestCase):
         self.assertNotIn('object: group "Android Settings" of card "Android"', groups)
         grown = patch_lines('android-card-post-notifications-2.txt')
         at = grown.index('object: group "Android Settings" of card "Android"')
-        self.assertEqual(grown[at + 2:at + 4], ['from: -43,99,740,674', 'to: -43,99,%d,678' % (menu[2] + 8)])
+        self.assertEqual(grown[at + 2:at + 4], ['from: -43,99,740,674', 'to: -43,99,%d,697' % (menu[2] + 8)])
 
     def test_the_rows_menus_have_their_words_at_the_left(self):
         # Centred, as the minimum version's menu had its words (a button's
@@ -1486,6 +1554,11 @@ class TargetAPIMenu(unittest.TestCase):
         library = code(read(('ide-support', 'revdeploylibraryandroid.livecodescript')))
         self.assertIn('return kDeployAndroidTargetSDK', handler(library, 'deployTargetSdkVersion'))
         self.assertIn('return kDeployAndroidNewestTargetSDK', handler(library, 'deployNewestTargetSdkVersion'))
+
+    def test_the_guide_says_what_android_17_changes(self):
+        guide = ' '.join(read(('ide', 'Documentation', 'guides', 'Deploying Your Application.md')).split())
+        self.assertIn('To build for a target of your choice, from 33 to 37,', guide)
+        self.assertIn('choose **API 37**', guide)
 
     def test_the_tour_picks_in_it(self):
         tour = read(TOUR)
@@ -1624,7 +1697,7 @@ class Relaunch(unittest.TestCase):
         # the class's own methods (not those of the classes inside it and
         # inside onCreate, which only an activity with an engine makes)
         methods, end = {}, 0
-        for m in re.finditer(r'\n[ \t]*(?:public|protected) [\w.]+ (\w+) ?\([^)]*\)\s*\{', activity):
+        for m in re.finditer(r'\n(?:\t| {4})(?:public|protected) [\w.]+ (\w+) ?\([^)]*\)\s*\{', activity):
             if m.start() < end or re.search(r'\bclass \w+[^{]*\{[^}]*$', activity[end:m.start()]):
                 continue
             depth, i = 1, m.end()

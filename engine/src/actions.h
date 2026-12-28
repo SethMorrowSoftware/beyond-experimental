@@ -28,6 +28,29 @@ enum
     kMCActionsAnswerEndSignal = 1 << 3,
 };
 
+// Who does the work. The language only knows that there is some; the engine's own is in
+// language-host.cpp, and a test can have another.
+class MCActionsHost
+{
+public:
+    virtual void DrainDeletedObjects(void) = 0;
+    virtual void UpdateScreen(void) = 0;
+    virtual void AnswerEndSignal(void) = 0;
+
+    // Whether a screen update that is necessary is made after this statement already. If
+    // not it stays scheduled for a later statement or the next wait.
+    virtual bool IsScreenUpdateDue(void) = 0;
+
+protected:
+    // (nobody deletes one)
+    ~MCActionsHost(void) = default;
+};
+
+// As long as there is none, nothing is done, and what is necessary stays so
+void MCActionsSetHost(MCActionsHost *p_host);
+
+bool MCActionsIsScreenUpdateDue(void);
+
 // What of it is necessary now. Only the functions below use it, which are here because
 // they run after every statement
 class MCActionsRequired
@@ -66,15 +89,11 @@ inline void MCActionsRunSome(uint32_t mask)
 
 // After each statement of a script: everything the statement made
 // necessary, except a screen update that is not due yet
-// (MCRedrawIsScreenUpdateDue, redraw.cpp), which stays scheduled for a
-// later statement or the next wait.
-extern bool MCRedrawIsScreenUpdateDue(void);
-
 inline void MCActionsRunAfterStatement(void)
 {
     if (MCActionsRequired::s_mask == 0)
         return;
-    if ((MCActionsRequired::s_mask & kMCActionsUpdateScreen) != 0 && !MCRedrawIsScreenUpdateDue())
+    if ((MCActionsRequired::s_mask & kMCActionsUpdateScreen) != 0 && !MCActionsIsScreenUpdateDue())
         MCActionsRunSome(~uint32_t(kMCActionsUpdateScreen));
     else
         MCActionsDoRunSome(UINT32_MAX);

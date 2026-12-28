@@ -33,6 +33,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 #include "object.h"
 #include "param.h"
+#include "saveprops.h"
 #include "startup.h"
 #include "system.h"
 #include "uidc.h"

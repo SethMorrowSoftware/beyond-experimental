@@ -75,6 +75,9 @@ void MCOpenStacksTop(MCStack *p_stack);
 // no palette, for nil).
 void MCOpenStacksRaisePalettes(MCStack *p_stack);
 
+// (The list's part of that: the palettes come to its front)
+void MCOpenStacksMovePalettesToFront(void);
+
 // (Each closes itself)
 void MCOpenStacksCloseAll(void);
 
@@ -85,6 +88,9 @@ void MCOpenStacksCloseAll(void);
 void MCOpenStacksSetActive(bool p_active);
 bool MCOpenStacksIsActive(void);
 
+// (What that answers from now on: the palettes stay as they are)
+void MCOpenStacksMarkActive(bool p_active);
+
 // What the system does to a palette then (lnxmisc.cpp, w32misc.cpp)
 void MCOpenStacksShowPalette(MCStack *p_palette, bool p_show);
 
@@ -94,6 +100,10 @@ void MCOpenStacksHidePalettesChanged(void);
 // This window, of a sheet or a modal dialog, opens or is closing: each stack can be used or not
 // from now on, by what is in front of it
 void MCOpenStacksEnableForModal(Window p_window, bool p_closing);
+
+// The mode by which a window is in front of others: that of a modal dialog also for a window that
+// belongs to one
+int MCOpenStacksGetWindowMode(MCStack *p_stack);
 
 ////////////////////////////////////////////////////////////////////////////////
 

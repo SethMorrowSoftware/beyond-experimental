@@ -1067,7 +1067,10 @@ class Standalone(unittest.TestCase):
         self.assertIn('put kTestsFiles into tSettings["files"]', block)
         # plain http (to the tests' own servers on 127.0.0.1)
         self.assertIn('put true into tSettings["android,allow http"]', block)
-        self.assertEqual(self.check.count('tSettings["android,allow http"]'), 1)
+        # (and besides for the network probe alone: test_android_check.py)
+        self.assertEqual(self.check.count('tSettings["android,allow http"]'), 2)
+        network = self.check[self.check.index('   -- the network probe\'s permissions, and plain http'):]
+        self.assertIn('put true into tSettings["android,allow http"]', network[:network.index('\n   end if\n')])
         # the security library, as Standalone Settings' "SSL & Encryption"
         # gives it, added once to whatever libraries the stack had
         self.assertIn('if "SSL & Encryption" is not among the lines of tSettings["scriptLibraries"] then', block)

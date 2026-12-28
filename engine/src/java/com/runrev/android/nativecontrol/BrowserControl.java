@@ -20,6 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 package com.runrev.android.nativecontrol;
 
+import com.runrev.android.LocalNetwork;
+
 import android.app.AlertDialog;
 import android.content.*;
 import android.content.pm.*;
@@ -410,7 +412,9 @@ class BrowserControl extends NativeControl
     {
 		p_url = fromAPKPath(p_url);
 		
-        ((WebView)m_control_view).loadUrl(p_url);
+        // OXT-Beyond: loadUrl, at once but for a page of the local network that
+        // the user has not allowed yet
+        LocalNetwork.loadPage((WebView)m_control_view, p_url);
     }
     
     public String getUrl()

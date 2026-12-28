@@ -30,6 +30,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "exec.h"
 
+// (X_clear_globals sets all of it to nothing)
+MCLicenseParameters MClicenseparameters =
+{
+	NULL, NULL, NULL, kMCLicenseClassNone, 0,
+	0,
+	NULL,
+};
+
 static bool s_environment_active = false;
 
 bool MCLicenseIsEnvironmentActive(void)

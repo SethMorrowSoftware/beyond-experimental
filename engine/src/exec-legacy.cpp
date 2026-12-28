@@ -42,6 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "exec.h"
 #include "hc.h"
+#include "interface-settings.h"
 #include "eps.h"
 #include "aclip.h"
 #include "vclip.h"
@@ -59,10 +60,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // the only one that uses them.
 struct MCLegacySettings
 {
-	// Three that the engine reads (MCLegacyUses..., below)
+	// Two that the engine reads (MCLegacyUses..., below)
 	bool text_arrows = true;
 	bool low_resolution_timers = false;
-	bool private_colors = false;
 
 	// The revRuntimeBehaviour, whose bits asked for accurate conversions of
 	// Unicode (1), accurate input of it (2) and windows without it (4),
@@ -772,12 +772,12 @@ void MCLegacySetLockColormap(MCExecContext& ctxt, bool p_value)
 
 void MCLegacyGetPrivateColors(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = s_settings . private_colors;
+	r_value = MCInterfaceWindowSettings() . private_colors;
 }
 
 void MCLegacySetPrivateColors(MCExecContext& ctxt, bool p_value)
 {
-	s_settings . private_colors = p_value;
+	MCInterfaceChangePrivateColors(p_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

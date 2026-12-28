@@ -1805,36 +1805,3 @@ void MCExecStoreProperty(MCExecContext& ctxt, const MCPropertyInfo *prop, void *
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// SN-2014-09-02: [[ Bug 13314 ]] Resolving the chars of a field should also take in account the changes brought
-// to the marked text (chiefly being chunk delimiters added).
-void MCExecResolveCharsOfObject(MCExecContext& ctxt, MCObject *p_object, uint32_t p_part, const MCMarkedText& p_mark, int32_t& r_start, int32_t& r_finish)
-{
-    r_start = p_mark . start;
-    r_finish = p_mark . finish;
-    
-    // MCMarkedText::changed is only accessed by Interface / Variable-setting function.
-    // Putting the replacement of the field content should not interleave with another
-    if (p_object -> gettype() == CT_FIELD && p_mark.changed != 0)
-    {
-        MCAutoStringRef t_mark_as_string;
-        if (!ctxt . ConvertToString(p_mark . text, &t_mark_as_string))
-            ctxt . Throw();
-        else
-        {
-            // We only want to append the forced delimiters added, not to reset the whole field's string
-            // which leads to a loss of all the blocks.
-            MCAutoStringRef t_forced_delimiters;
-            /* UNCHECKED */ MCStringCopySubstring(*t_mark_as_string, MCRangeMake(MCStringGetLength(*t_mark_as_string) - p_mark . changed, p_mark . changed), &t_forced_delimiters);
-            
-            // INT32_MAX is PARAGRAPH_MAX_LEN (asking settextindex to append to the field)
-            static_cast<MCField *>(p_object) -> settextindex(p_part, INT32_MAX, INT32_MAX, *t_forced_delimiters, false);
-        }
-    }
-    
-    /*
-    findex_t t_start = x_start;
-    findex_t t_finish = x_finish;
-    p_field -> resolvechars(p_part, t_start, t_finish, p_start, p_count);
-    x_start = t_start;
-    x_finish = t_finish; */
-}

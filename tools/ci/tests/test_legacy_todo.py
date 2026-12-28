@@ -101,12 +101,12 @@ class SearchTest(unittest.TestCase):
             self.assertIn(own, lt.PATHSPEC)
 
     def test_the_menu_bar_hack_is_a_name_not_a_note(self):
-        self.assertFalse(lt.is_note('HACK', 'engine/src/stack2.cpp',
+        self.assertFalse(lt.is_note('HACK', 'engine/src/stackredraw.cpp',
                                     '    //   LiveCode): on a Mac, with the menu bar hack (a stack whose menubar'))
-        self.assertFalse(lt.is_note('HACK', 'engine/src/stack2.cpp',
+        self.assertFalse(lt.is_note('HACK', 'engine/src/stackredraw.cpp',
                                     '    //   and a Mac stack without the hack) the two are the same rect.'))
         # a real note in the same file, or the same words elsewhere, is one
-        self.assertTrue(lt.is_note('HACK', 'engine/src/stack2.cpp', '// HACK: redraw it all'))
+        self.assertTrue(lt.is_note('HACK', 'engine/src/stackredraw.cpp', '// HACK: redraw it all'))
         self.assertTrue(lt.is_note('HACK', 'engine/src/font.cpp',
                                    '// This is a really ugly hack to get LTR/RTL overrides working'))
 

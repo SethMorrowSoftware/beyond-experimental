@@ -335,8 +335,10 @@ class TheProjects(unittest.TestCase):
                 for name in names:
                     path = os.path.join(folder, name)
                     with open(path, encoding='utf-8', errors='replace') as f:
+                        # (the folder of the clone can be named after GTK 3 itself)
                         cls.made[gtk][os.path.relpath(path, out)] = f.read().replace(platform + '-bin', 'BIN') \
-                            .replace(os.path.relpath(out, REPO), 'OUT').replace(out, 'OUT')
+                            .replace(os.path.relpath(out, REPO), 'OUT').replace(out, 'OUT') \
+                            .replace(os.path.relpath(REPO, out), 'REPO').replace(REPO, 'REPO')
 
     def target(self, gtk, name):
         return self.made[gtk][os.path.join('engine', name + '.target.mk')]

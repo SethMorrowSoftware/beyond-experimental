@@ -37,6 +37,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "bitmapeffect.h"
 #include "bitmapeffectblur.h"
 #include "exec.h"
+#include "exec-interface-types.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 //
@@ -592,6 +593,61 @@ void MCBitmapEffectsComputeBounds(MCBitmapEffectsRef self, const MCRectangle& p_
 
 	r_bounds = t_bounds;
 }
+
+////////////////////////////////////////////////////////////////////////////////
+
+// (exec-interface-types.h)
+static MCExecEnumTypeElementInfo _kMCInterfaceBitmapEffectBlendModeElementInfo[] =
+{
+	{ "normal", kMCBitmapEffectBlendModeNormal, false },
+	{ "multiply", kMCBitmapEffectBlendModeMultiply, false },
+	{ "colordodge", kMCBitmapEffectBlendModeColorDodge, false },
+};
+
+static MCExecEnumTypeInfo _kMCInterfaceBitmapEffectBlendModeTypeInfo =
+{
+	"Interface.BitmapEffectBlendMode",
+	sizeof(_kMCInterfaceBitmapEffectBlendModeElementInfo) / sizeof(MCExecEnumTypeElementInfo),
+	_kMCInterfaceBitmapEffectBlendModeElementInfo
+};
+
+////////////////////////////////////////////////////////////////////////////////
+
+static MCExecEnumTypeElementInfo _kMCInterfaceBitmapEffectFilterElementInfo[] =
+{
+	{ "gaussian", kMCBitmapEffectFilterFastGaussian, false },
+	{ "box1pass", kMCBitmapEffectFilterOnePassBox, false },
+	{ "box2pass", kMCBitmapEffectFilterTwoPassBox, false },
+	{ "box3pass", kMCBitmapEffectFilterThreePassBox, false },
+};
+
+static MCExecEnumTypeInfo _kMCInterfaceBitmapEffectFilterTypeInfo =
+{
+	"Interface.BitmapEffectFilter",
+	sizeof(_kMCInterfaceBitmapEffectFilterElementInfo) / sizeof(MCExecEnumTypeElementInfo),
+	_kMCInterfaceBitmapEffectFilterElementInfo
+};
+
+////////////////////////////////////////////////////////////////////////////////
+
+static MCExecEnumTypeElementInfo _kMCInterfaceBitmapEffectSourceElementInfo[] =
+{
+	{ "edge", kMCBitmapEffectSourceEdge, false },
+	{ "center", kMCBitmapEffectSourceCenter, false },
+};
+
+static MCExecEnumTypeInfo _kMCInterfaceBitmapEffectSourceTypeInfo =
+{
+	"Interface.BitmapEffectSource",
+	sizeof(_kMCInterfaceBitmapEffectSourceElementInfo) / sizeof(MCExecEnumTypeElementInfo),
+	_kMCInterfaceBitmapEffectSourceElementInfo
+};
+
+////////////////////////////////////////////////////////////////////////////////
+
+MCExecEnumTypeInfo *kMCInterfaceBitmapEffectBlendModeTypeInfo = &_kMCInterfaceBitmapEffectBlendModeTypeInfo;
+MCExecEnumTypeInfo *kMCInterfaceBitmapEffectFilterTypeInfo = &_kMCInterfaceBitmapEffectFilterTypeInfo;
+MCExecEnumTypeInfo *kMCInterfaceBitmapEffectSourceTypeInfo = &_kMCInterfaceBitmapEffectSourceTypeInfo;
 
 ////////////////////////////////////////////////////////////////////////////////
 

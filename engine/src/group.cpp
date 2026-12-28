@@ -1303,37 +1303,6 @@ MCControl *MCGroup::findname(Chunk_term type, MCNameRef p_name)
 	return NULL;
 }
 
-MCControl *MCGroup::findchildwithid(Chunk_term type, uint4 p_id)
-{
-	if ((type == CT_GROUP || type == CT_LAYER) && (p_id == obj_id))
-		return this;
-
-	if (controls != NULL)
-	{
-		MCControl *cptr = controls;
-		do
-		{
-			MCControl *foundobj;
-
-			if (cptr -> gettype() == CT_GROUP)
-			{
-				MCGroup *t_group;
-				t_group = (MCGroup *)cptr;
-				foundobj = t_group -> findchildwithid(type, p_id);
-			}
-			else
-				foundobj = cptr -> findid(type, p_id, False);
-
-			if (foundobj != NULL)
-				return foundobj;
-
-			cptr = cptr -> next();
-		}
-		while (cptr != controls);
-	}
-	return NULL;
-}
-
 
 MCControl *MCGroup::findid(Chunk_term type, uint4 inid, Boolean alt)
 {
@@ -2081,16 +2050,6 @@ void MCGroup::removecontrol(MCControl *cptr, Boolean cf)
 	// MW-2011-08-18: [[ Layers ]] Make sure the area where the control used to be is invalidated.
 	if (!computeminrect(False))
 		layer_redrawrect(cptr -> geteffectiverect());
-}
-
-MCControl *MCGroup::getkfocused()
-{
-	return kfocused;
-}
-
-MCControl *MCGroup::getmfocused()
-{
-	return mfocused;
 }
 
 void MCGroup::clearfocus(MCControl *cptr)

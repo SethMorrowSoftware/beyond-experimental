@@ -29,7 +29,9 @@ import io
 import os
 import re
 import shutil
+import socket
 import struct
+import subprocess
 import sys
 import tempfile
 import time
@@ -1525,6 +1527,210 @@ class DevicePicture(unittest.TestCase):
                       "is its fail colour, 100%; it said: local notification 1 | external documents "
                       "/storage/emulated/0/Android/data/x/files | has WRITE_EXTERNAL_STORAGE true | export to album "
                       "export failed)", out)
+
+
+@unittest.skipIf(os.name == 'nt', 'the stand-in adb is a shell script')
+class DevicePlace(unittest.TestCase):
+    """device --keeps-shape, --place and --same-place with a stand-in adb whose
+    screen is a tablet's, on its side: a stack that is made to stand upright
+    must do so in its middle, for API 36 and for API 37 in the same place"""
+
+    setUp = Device.setUp
+    tearDown = Device.tearDown
+    device = Device.device
+    LOG = Device.LOG
+
+    def screen(self, box, width=400, height=250):
+        """a black screen with the stack's green in a box"""
+        black, green = bytes((0, 0, 0, 255)), bytes(list(ac.RUN_COLOR) + [255])
+        row = black * box[0] + green * (box[2] - box[0]) + black * (width - box[2])
+        with open(os.path.join(self.tmp.name, 'screen.raw'), 'wb') as f:
+            f.write(struct.pack('<IIII', width, height, 1, 0) + black * width * box[1] + row * (box[3] - box[1]) +
+                    black * width * (height - box[3]))
+
+    def place(self, box, *argv, **size):
+        self.screen(box, **size)
+        saved, ac.PLACE_WAIT = ac.PLACE_WAIT, 0
+        with open(os.path.join(self.tmp.name, 'logcat.txt'), 'w') as f:
+            f.write(Device.LOG.split('I/lowmemorykiller')[0])
+        try:
+            return self.device('echo 3475', argv=argv)
+        finally:
+            ac.PLACE_WAIT = saved
+
+    # 156 of 400 wide, as 250 * 250 / 400 is, and inside the bars
+    UPRIGHT = (120, 8, 280, 240)
+
+    def test_an_upright_stack_in_the_middle_of_a_tablet(self):
+        file = os.path.join(self.tmp.name, 'place.txt')
+        out_png = os.path.join(self.tmp.name, 'screen.png')
+        status, out = self.place(self.UPRIGHT, '--within-bars', '--keeps-shape', '--place', file, '--out', out_png)
+        self.assertEqual(status, 0, out)
+        self.assertIn('The stack is at 120,8,280,240 on a screen of 400x250', out)
+        with open(file) as f:
+            self.assertEqual(f.read(), '120,8,280,240\n')
+        self.assertTrue(os.path.getsize(out_png))
+        # the same stack for API 37: in the same place, or as near as the
+        # screen is read (a hundredth of it)
+        for box, wanted in ((self.UPRIGHT, 0), ((124, 8, 284, 240), 0), ((128, 8, 288, 240), 1), ((120, 16, 280, 240), 1)):
+            status, out = self.place(box, '--keeps-shape', '--same-place', file)
+            self.assertEqual(status, wanted, (box, out))
+            if wanted:
+                self.assertIn('PROBLEM: the stack is at %s, and at 120,8,280,240 in the package it is compared with'
+                              % ','.join(map(str, box)), out)
+
+    def test_a_stack_stretched_over_the_tablet(self):
+        # what Android 17 makes of it without the Java layer's part
+        status, out = self.place((0, 8, 400, 240), '--keeps-shape')
+        self.assertEqual(status, 1, out)
+        self.assertIn('PROBLEM: the stack is not upright: it is 400x232, on a screen of 400x250', out)
+
+    def test_a_stack_at_a_side(self):
+        status, out = self.place((0, 8, 160, 240), '--keeps-shape')
+        self.assertEqual(status, 1, out)
+        self.assertIn('PROBLEM: the stack is not in the middle: 0 pixels are left of it, and 240 right of it', out)
+
+    def test_an_upright_screen_says_nothing_of_it(self):
+        status, out = self.place((0, 8, 252, 240), '--keeps-shape', width=252, height=400)
+        self.assertEqual(status, 1, out)
+        self.assertIn('PROBLEM: the screen is upright (252x400), so it says nothing of a stack that is', out)
+
+    def test_no_place_without_its_green(self):
+        self.assertEqual(ac.shape_problems(None, 400, 250), ["the screen does not show the stack's green"])
+        self.assertEqual(ac.place_problems(None, (0, 0, 4, 4), 400, 250), ["the screen does not show the stack's green"])
+
+
+@unittest.skipIf(os.name == 'nt', 'the stand-in adb is a shell script')
+class DeviceSound(unittest.TestCase):
+    """device --sound with a stand-in adb: once the app has left the screen its
+    sound goes on, from a service in the foreground on Android 17 and newer,
+    and without one on older Android"""
+
+    setUp = Device.setUp
+    tearDown = Device.tearDown
+    device = Device.device
+    LOG = Device.LOG
+
+    SERVICES = ('ACTIVITY MANAGER SERVICES (dumpsys activity services)\n  User 0 active services:\n'
+                '  * ServiceRecord{1f u0 org.openxtalk.check.androidprobe/.mblandroidservice c:org.openxtalk.check}\n'
+                '    app=ProcessRecord{2e 3475:org.openxtalk.check.androidprobe/u0a190}\n'
+                '    isForeground=%s foregroundId=5199956 types=0x00000002 foregroundNoti=Notification(channel=x)\n')
+    AUDIO = ('  players:\n'
+             '  AudioPlaybackConfiguration piid:7 deviceIds:[2] type:android.media.SoundPool u/pid:1000/590 state:idle\n'
+             '  AudioPlaybackConfiguration piid:23 deviceIds:[2] type:android.media.MediaPlayer u/pid:10190/%s '
+             'state:%s attr:AudioAttributes: usage=USAGE_MEDIA\n')
+    HARDENING = '12-28 05:00:00:000 AudioHardening background playback would be muted for %s (10190), level: %s\n'
+
+    def test_problems(self):
+        on, off = self.SERVICES % 'true', self.SERVICES % 'false'
+        plays = self.AUDIO % ('3475', 'started')
+        self.assertEqual(ac.sound_problems(37, on, plays, '', '3475')[0], [])
+        self.assertEqual(len(ac.sound_problems(37, on, plays, '', '3475')[1]), 2)
+        for services in (off, ''):
+            self.assertEqual(ac.sound_problems(37, services, plays, '', '3475')[0], [
+                "the app's service is not in the foreground, without which Android 17 ends its sound"])
+            self.assertEqual(ac.sound_problems(36, services, plays, '', '3475')[0], [])
+        self.assertEqual(ac.sound_problems(36, on, plays, '', '3475')[0], [
+            "the app's service is in the foreground, and shows a notice, on API 36"])
+        # the player has ended, or is another process's
+        self.assertIn("nothing of the app's sounds any more (dumpsys audio: AudioPlaybackConfiguration piid:23",
+                      ac.sound_problems(37, on, self.AUDIO % ('3475', 'stopped'), '', '3475')[0][0])
+        self.assertEqual(ac.sound_problems(37, on, self.AUDIO % ('34751', 'started'), '', '3475')[0], [
+            "nothing of the app's sounds any more (dumpsys audio has no player of it)"])
+        # what Android says when it keeps an app silent, in either place
+        line = self.HARDENING % (ac.IDENTIFIER, 'full')
+        for audio, log in ((plays + line, ''), (plays, 'W/AudioHardening(  590): ' + line)):
+            found = ac.sound_problems(37, on, audio, log, '3475')[0]
+            self.assertEqual(len(found), 1)
+            self.assertTrue(found[0].startswith('Android keeps the app silent: ') and 'level: full' in found[0], found)
+        self.assertEqual(ac.sound_problems(37, on, plays + self.HARDENING % ('com.example', 'full'), '', '3475')[0], [])
+
+    def sound(self, services, audio, pidof='echo 3475'):
+        d = self.tmp.name
+        for name, text in (('services', services), ('audio', audio), ('logcat', Device.LOG.split('I/lowmemorykiller')[0])):
+            with open(os.path.join(d, name + '.txt'), 'w') as f:
+                f.write(text)
+        if os.path.exists(os.path.join(d, 'home')):
+            os.remove(os.path.join(d, 'home'))
+        saved, ac.SOUND_AWAY = ac.SOUND_AWAY, 0
+        try:
+            return self.device(pidof, argv=('--sound',), cases=(
+                '  "shell input keyevent KEYCODE_HOME") touch "%s/home" ;;\n'
+                '  "shell dumpsys activity services"*) cat "%s/services.txt" ;;\n'
+                '  "shell dumpsys audio") cat "%s/audio.txt" ;;\n' % (d, d, d)))
+        finally:
+            ac.SOUND_AWAY = saved
+
+    def test_it_goes_on(self):
+        # (the stand-in device says that it has API 35)
+        status, out = self.sound(self.SERVICES % 'false', self.AUDIO % ('3475', 'started'))
+        self.assertEqual(status, 0, out)
+        self.assertIn('0 s after the app has left the screen: it goes on', out)
+        calls = self.calls()
+        self.assertLess(calls.index('shell input keyevent KEYCODE_HOME'), calls.index('shell dumpsys audio'))
+        self.assertIn('shell dumpsys activity services ' + ac.IDENTIFIER, calls)
+
+    calls = Device.calls
+
+    def test_it_ends(self):
+        status, out = self.sound(self.SERVICES % 'true', '')
+        self.assertEqual(status, 1, out)
+        self.assertIn("PROBLEM: the app's service is in the foreground, and shows a notice, on API 35", out)
+        self.assertIn("PROBLEM: nothing of the app's sounds any more", out)
+        # another process, once the app was left
+        status, out = self.sound(self.SERVICES % 'false', self.AUDIO % ('3612', 'started'),
+                                 'if [ -e "%s/home" ]; then echo 3612; else echo 3475; fi' % self.tmp.name)
+        self.assertEqual(status, 1, out)
+        self.assertIn('the app has ended (its process was 3475, and is 3612)', out)
+
+
+@unittest.skipIf(os.name == 'nt', 'the stand-in adb is a shell script')
+class DeviceServe(unittest.TestCase):
+    """device --serve: while the network probe runs, this computer answers it
+    (an emulator reaches 127.0.0.1 here as 10.0.2.2), and no longer after"""
+
+    setUp = Device.setUp
+    tearDown = Device.tearDown
+    device = Device.device
+    LOG = Device.LOG
+
+    def ask(self, port):
+        import urllib.request
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open('http://127.0.0.1:%d/oxt-probe.txt' % port, timeout=10) as answer:
+            return answer.read().decode('ascii')
+
+    def test_it_answers_while_the_probe_runs(self):
+        with open(os.path.join(self.tmp.name, 'logcat.txt'), 'w') as f:
+            f.write(Device.LOG.split('I/lowmemorykiller')[0])
+        free = socket.socket()
+        free.bind(('127.0.0.1', 0))
+        port = free.getsockname()[1]
+        free.close()
+        saved, make, once = ac.NETWORK_PORT, ac.network_server, ac.device_once
+        answers = []
+
+        def asks(args):
+            answers.append(self.ask(port))
+            return once(args)
+        ac.network_server, ac.device_once = lambda: make(port), asks
+        try:
+            status, out = self.device('echo 3475', argv=('--serve',))
+        finally:
+            ac.network_server, ac.device_once = make, once
+        self.assertEqual(status, 0, out)
+        self.assertEqual(answers, [ac.NETWORK_TEXT])
+        self.assertIn('asked of this computer: "GET /oxt-probe.txt HTTP/1.1" 200 -', out)
+        self.assertEqual(ac.NETWORK_PORT, saved)
+        with self.assertRaises(OSError):
+            self.ask(port)
+
+    def test_no_server_without_it(self):
+        saved, ac.network_server = ac.network_server, lambda: self.fail('it serves unasked')
+        try:
+            self.device('echo 3475')
+        finally:
+            ac.network_server = saved
 
 
 @unittest.skipIf(os.name == 'nt', 'the stand-in adb is a shell script')
@@ -4535,6 +4741,42 @@ class VerifyTarget(unittest.TestCase):
         finally:
             ac.run = saved
 
+    def test_the_local_network_is_the_network_probes_for_37(self):
+        # its stack ticks the permission, and the builder declares it for
+        # API 37 and newer only
+        name = "uses-permission: name='%s'\n" % ac.LOCAL_NETWORK
+        for target, network, declared, wanted in (
+                ('36', True, '', []), ('37', True, name, []), ('37', False, '', []), ('33', False, '', []),
+                ('36', True, name, ['unsigned, which targets API 36, declares ' + ac.LOCAL_NETWORK]),
+                ('37', True, '', ['unsigned, which targets API 37, does not declare ' + ac.LOCAL_NETWORK]),
+                ('37', False, name, ['unsigned, which targets API 37, declares ' + ac.LOCAL_NETWORK])):
+            value = None if target == '33' else '0xffffffff'
+            spec, self.SPEC = self.SPEC, dict(self.SPEC, network=network)
+            try:
+                # (the badging's last line, after the target's)
+                got = self.check(target + "'\n" + name[:-2] if declared else target, value, target)
+            finally:
+                self.SPEC = spec
+            self.assertEqual(got, wanted, (target, network, declared))
+
+    def test_the_service_that_plays_sound(self):
+        # the sound probe's says so, and no other
+        saved, spec = self.TREE, self.SPEC
+        line = '        A: android:name(0x01010003)=".mblandroidservice" (Raw: "x")\n'
+        self.assertEqual(saved.count(line), 1)
+        plays = '        A: android:foregroundServiceType(0x01010599)=(type 0x11)%s\n'
+        said = ('unsigned: its service does not say that it plays sound (android:foregroundServiceType is %s)',
+                'unsigned: its service says what it does in the foreground (android:foregroundServiceType is %s), as no '
+                'app without the Android Background Audio library does')
+        try:
+            for sound, value, wanted in ((False, None, []), (True, '0x2', []), (True, None, [said[0] % 'not there']),
+                                         (True, '0x1', [said[0] % '0x1']), (False, '0x2', [said[1] % '0x2'])):
+                self.SPEC = dict(spec, sound=sound)
+                self.TREE = saved.replace(line, line + plays % value) if value else saved
+                self.assertEqual(self.check('36', '0xffffffff', '36'), wanted, (sound, value))
+        finally:
+            self.TREE, self.SPEC = saved, spec
+
     def test_33_as_before(self):
         self.assertEqual(ac.TARGET_SDK, '33')
         self.assertEqual(self.check('33'), [])
@@ -4542,7 +4784,7 @@ class VerifyTarget(unittest.TestCase):
         self.assertEqual(self.check('36'), ['unsigned does not target API 33'])
 
     def test_36_with_the_property(self):
-        self.assertEqual(ac.NEWEST_TARGET_SDK, '36')
+        self.assertEqual(ac.DEFAULT_TARGET_SDK, '36')
         self.assertEqual(self.check('36', '0xffffffff', '36'), [])
         self.assertEqual(self.check('33', None, '36'), [
             'unsigned does not target API 36',
@@ -4643,7 +4885,7 @@ class VerifyTargetFor(unittest.TestCase):
     def test_a_ready_layer_targets_the_newest(self):
         self.layer(('com/runrev/android/LiveCodeActivity.class',) + ac.JAVA_LAYER_READY)
         target, why, problems = ac.builder_target(self.root)
-        self.assertEqual((target, problems), (ac.NEWEST_TARGET_SDK, []))
+        self.assertEqual((target, problems), (ac.DEFAULT_TARGET_SDK, []))
         self.assertIn('LiveCodeActivity$BackCallback.class', why)
 
     def test_9_6_3s_layer_targets_33(self):
@@ -4667,7 +4909,7 @@ class VerifyTargetFor(unittest.TestCase):
         self.assertEqual(ac.builder_target(self.root)[2],
                          ['%s: 0 files Runtime/Android/Classes, not one' % self.root])
         self.layer(ac.JAVA_LAYER_READY)
-        self.assertEqual(ac.builder_target(self.root)[0], ac.NEWEST_TARGET_SDK)
+        self.assertEqual(ac.builder_target(self.root)[0], ac.DEFAULT_TARGET_SDK)
         second = os.path.join(self.root, 'Copy', 'Runtime', 'Android', 'Classes')
         os.makedirs(os.path.dirname(second))
         self.layer((), second)
@@ -4697,8 +4939,8 @@ class VerifyTargetFor(unittest.TestCase):
     def test_verify_takes_the_runtimes_target(self):
         self.layer(ac.JAVA_LAYER_READY)
         status, seen, out = self.verify('--target-for', self.root)
-        self.assertEqual((status, seen), (0, [ac.NEWEST_TARGET_SDK]))
-        self.assertIn('The builder targets API %s with that runtime' % ac.NEWEST_TARGET_SDK, out)
+        self.assertEqual((status, seen), (0, [ac.DEFAULT_TARGET_SDK]))
+        self.assertIn('The builder targets API %s with that runtime' % ac.DEFAULT_TARGET_SDK, out)
         self.layer(())
         status, seen, out = self.verify('--target-for', self.root)
         self.assertEqual((status, seen), (0, [ac.TARGET_SDK]))
@@ -5468,6 +5710,8 @@ class OneSystem(unittest.TestCase):
         self.assertEqual(ac.PROBES, {'app': 'AndroidProbe.livecode', 'java': 'AndroidJavaProbe.livecode',
                                      'busy': 'AndroidBusyProbe.livecode', 'edge': 'AndroidEdgeProbe.livecode',
                                      'size': 'AndroidSizeProbe.livecode',
+                                     'network': 'AndroidNetworkProbe.livecode',
+                                     'sound': 'AndroidSoundProbe.livecode',
                                      'tests': 'StandaloneTestRunnerMainstack.livecode',
                                      'xtalk': 'AndroidXtalkProbe.livecode'})
         name = re.search(r'(?s)private function probeName\n(.*?)\nend probeName', script).group(1)
@@ -5475,6 +5719,8 @@ class OneSystem(unittest.TestCase):
         self.assertIn('if $OXT_ANDROID_PROBE is "busy" then\n      return "AndroidBusyProbe"', name)
         self.assertIn('if $OXT_ANDROID_PROBE is "edge" then\n      return "AndroidEdgeProbe"', name)
         self.assertIn('if $OXT_ANDROID_PROBE is "size" then\n      return "AndroidSizeProbe"', name)
+        self.assertIn('if $OXT_ANDROID_PROBE is "network" then\n      return "AndroidNetworkProbe"', name)
+        self.assertIn('if $OXT_ANDROID_PROBE is "sound" then\n      return "AndroidSoundProbe"', name)
         self.assertIn('if $OXT_ANDROID_PROBE is "tests" then\n      return "StandaloneTestRunnerMainstack"', name)
         self.assertIn('if $OXT_ANDROID_PROBE is "xtalk" then\n      return "AndroidXtalkProbe"', name)
         self.assertIn('return "AndroidProbe"', name)
@@ -5499,6 +5745,12 @@ class OneSystem(unittest.TestCase):
         # and its build's setting
         self.assertEqual(script.count('"AndroidSizeProbe"'), 6)
         self.assertEqual(script.count('if probeName() is "AndroidSizeProbe" then'), 3)
+        # the network probe: its openStack's file, and its build's settings
+        self.assertEqual(script.count('"AndroidNetworkProbe"'), 3)
+        self.assertEqual(script.count('if probeName() is "AndroidNetworkProbe" then'), 2)
+        # the sound probe: its openStack's tone, and its build's settings
+        self.assertEqual(script.count('"AndroidSoundProbe"'), 3)
+        self.assertEqual(script.count('if probeName() is "AndroidSoundProbe" then'), 2)
         self.assertEqual(script.count('"StandaloneTestRunnerMainstack"'), 3)
         self.assertEqual(script.count('if tProbe is "StandaloneTestRunnerMainstack" then'), 1)
         self.assertEqual(script.count('if probeName() is "StandaloneTestRunnerMainstack" then'), 1)
@@ -5509,12 +5761,154 @@ class OneSystem(unittest.TestCase):
         self.assertEqual(script.count('if probeName() is "AndroidXtalkProbe" then'), 3)
         self.assertEqual(script.count('if tProbe is "AndroidXtalkProbe" and the result is not empty then'), 1)
         with tempfile.TemporaryDirectory() as work:
-            for name in ('Busy', 'AndroidBusyProbe', 'Edge', 'AndroidEdgeProbe', 'Size', 'AndroidSizeProbe', 'Tests',
+            for name in ('Busy', 'AndroidBusyProbe', 'Edge', 'AndroidEdgeProbe', 'Size', 'AndroidSizeProbe', 'Network',
+                         'AndroidNetworkProbe', 'Sound', 'AndroidSoundProbe', 'Tests',
                          'StandaloneTestRunnerMainstack', 'Xtalk', 'AndroidXtalkProbe', ''):
                 with contextlib.redirect_stderr(io.StringIO()):
                     with self.assertRaises(SystemExit):
                         ac.main(['ide', '--work', work, '--probe', name])
             self.assertEqual(os.listdir(work), [])
+
+    def test_network_probe(self):
+        # the network probe is the app probe that first gets a file from the
+        # computer its emulator runs on, by its URL and then over a socket, with
+        # the permissions for that; what device --serve answers is what it wants
+        script = read('tools', 'ci', 'android-check.livecodescript')
+        self.assertIn('constant kNetworkFile = "http://10.0.2.2:%d/oxt-probe.txt"\n' % ac.NETWORK_PORT, script)
+        self.assertIn('constant kNetworkHost = "10.0.2.2:%d"\n' % ac.NETWORK_PORT, script)
+        self.assertIn('constant kNetworkText = "%s"\n' % ac.NETWORK_TEXT, script)
+        settings = re.search(r'(?s)private function buildSettings pName\n(.*?)\nend buildSettings', script).group(1)
+        self.assertIn('   if probeName() is "AndroidNetworkProbe" then\n'
+                      '      put true into tSettings["android,application permissions"]["INTERNET"]\n'
+                      '      put true into tSettings["android,application permissions"]["ACCESS_LOCAL_NETWORK"]\n'
+                      '      put true into tSettings["android,allow http"]\n'
+                      '   end if\n', settings)
+        self.assertEqual(script.count('tSettings["android,application permissions"]["ACCESS_LOCAL_NETWORK"]'), 1)
+        self.assertEqual(ac.LOCAL_NETWORK, 'android.permission.ACCESS_LOCAL_NETWORK')
+        body = re.search(r'(?s)private function probeScript\n(.*?)\nend probeScript', script).group(1)
+        probe = re.search(r'(?s)   if probeName\(\) is "AndroidNetworkProbe" then\n(.*?)\n   end if\n', body).group(1)
+        for part in ('" && quote & kNetworkFile & quote && "into tFile"', 'quote & kNetworkText & quote && "then"',
+                     'quote & kFailColor & quote', '"OXT-Beyond probe: network file"'):
+            self.assertIn(part, probe)
+        # the socket once the file has come, which is when the user has
+        # allowed it, and its answer is the one that counts then
+        order = [probe.index(x) for x in ('"   if tFile is" && quote & kNetworkText & quote && "then"',
+                                          '"      put empty into tFile"',
+                                          '"      open socket to" && quote & kNetworkHost & quote',
+                                          '"until" && quote & kNetworkText & quote',
+                                          '"         put the last line of it into tFile"',
+                                          '"OXT-Beyond probe: network socket"',
+                                          '"   if tFile is not" && quote & kNetworkText & quote && "then"',
+                                          'quote & kFailColor & quote')]
+        self.assertEqual(order, sorted(order))
+        self.assertLess(body.index(probe), body.index('to" && quote & kRunColor & quote & return after tScript\n   if'))
+
+    def test_sound_probe(self):
+        # the sound probe is the app probe that plays a tone with the Android
+        # Background Audio library, longer than any check of it takes, and has
+        # the permissions that the library's metadata brings
+        script = read('tools', 'ci', 'android-check.livecodescript')
+        settings = re.search(r'(?s)private function buildSettings pName\n(.*?)\nend buildSettings', script).group(1)
+        self.assertIn('   if probeName() is "AndroidSoundProbe" then\n'
+                      '      put "select" into tSettings["inclusions"]\n'
+                      '      put kSoundLibrary into tSettings["extensions"]\n'
+                      '      put true into tSettings["android,application permissions"]["FOREGROUND_SERVICE"]\n'
+                      '      put true into tSettings["android,application permissions"]["FOREGROUND_SERVICE_MEDIA_PLAYBACK"]\n'
+                      '   end if\n', settings)
+        library = read('extensions', 'libraries', 'androidbgaudio', 'androidbgaudio.lcb')
+        self.assertIn('constant kSoundLibrary = "%s"\n' % re.search(r'(?m)^library (\S+)$', library).group(1), script)
+        self.assertIn('metadata android.permissions is "FOREGROUND_SERVICE,FOREGROUND_SERVICE_MEDIA_PLAYBACK"\n', library)
+        body = re.search(r'(?s)private function probeScript\n(.*?)\nend probeScript', script).group(1)
+        at = body.index('      put soundCalls() after tScript\n')
+        self.assertLess(at, body.index('\n   put "   set the backgroundColor of me to"'))
+        calls = re.search(r'(?s)private function soundCalls\n(.*?)\nend soundCalls', script).group(1)
+        self.assertTrue(calls.endswith('"   androidStartAudioPlayingInBackground tFile" & return'), calls)
+        seconds = int(re.search(r'constant kSoundSeconds = (\d+)\n', script).group(1))
+        self.assertGreater(seconds, 4 * ac.SOUND_AWAY)
+
+    def test_a_probe_for_another_target(self):
+        # ide --target: the stack's "android,target sdk", as the card's
+        # Target menu stores it; without it the builder chooses
+        script = read('tools', 'ci', 'android-check.livecodescript')
+        self.assertIn('   if $OXT_ANDROID_TARGET is not empty then\n'
+                      '      put $OXT_ANDROID_TARGET into tSettings["android,target sdk"]\n   end if\n', script)
+        self.assertIn("OXT_ANDROID_TARGET=getattr(args, 'target', None) or '',", read('tools', 'ci', 'android_check.py'))
+        with tempfile.TemporaryDirectory() as work:
+            for target in '32', '38', 'newest', '':
+                with contextlib.redirect_stderr(io.StringIO()):
+                    with self.assertRaises(SystemExit):
+                        ac.main(['ide', '--work', work, '--target', target])
+
+    @unittest.skipUnless(os.name == 'posix' and shutil.which('bash'), 'the step runs in bash on Linux')
+    def test_the_image_of_android_17(self):
+        workflow = read('.github', 'workflows', 'android-17.yml')
+        # an image of Android 17 and no other
+        choice = re.search(r'(?s)\n( *for kind in google_apis .*?\n *done)\n', workflow).group(1)
+        image = 'system-images;android-%s;x86_64'
+        for listed, wanted in ((('36;google_apis', '37;google_apis', '37;google_apis_ps16k'), '37;google_apis'),
+                               (('37.0;google_apis_ps16k', '37.1;google_apis_ps16k', '37.1;google_apis_playstore'),
+                                '37.1;google_apis_ps16k'),
+                               (('37.0;google_apis_playstore', '38;google_apis'), '37.0;google_apis_playstore'),
+                               (('36.1;google_apis', '38;google_apis', '370;google_apis'), None)):
+            with tempfile.TemporaryDirectory() as d:
+                with open(os.path.join(d, 'images.txt'), 'w') as f:
+                    f.write(''.join(image % x + '\n' for x in listed))
+                got = subprocess.run(['bash', '-eo', 'pipefail', '-c', choice + '\necho "$img17"'], text=True, check=True,
+                                     env=dict(os.environ, RUNNER_TEMP=d), stdout=subprocess.PIPE).stdout.strip()
+            self.assertEqual(got, image % wanted if wanted else '', listed)
+
+    def test_the_workflow_for_android_17(self):
+        workflow = read('.github', 'workflows', 'android-17.yml')
+        paths = re.search(r'(?s)\n    paths:\n(.*?)\n  workflow_dispatch:', workflow).group(1)
+        for rel in ('ide-support/revsaveasandroidstandalone.livecodescript', 'engine/src/java/**', 'tools/ci/android_check.py',
+                    'ide-support/revdeploylibraryandroid.livecodescript', 'tools/ci/android-check.livecodescript',
+                    '.github/workflows/android-17.yml'):
+            self.assertIn(rel, paths)
+        # on a screen that is on its side
+        self.assertIn('-n tablet17 -k "$IMAGE" -d pixel_tablet', workflow)
+        # each probe for both targets from one stack file
+        build = re.search(r'(?s)- name: Build the probes\n(.*?)\n\n', workflow).group(1)
+        self.assertIn('for probe in app network sound; do\n            stack=\n            for target in 36 37; do\n', build)
+        self.assertIn('--probe "$probe" --target "$target" ${stack:+--stack "$stack"}', build)
+        runs = re.findall(r'android_check\.py device(?:[^\n]*\\\n)*[^\n]*', workflow)
+        # (the sound probe's two are one line in a loop)
+        self.assertRegex(workflow, r'for target in 36 37; do\n[^\n]*android_check\.py device --apk "\$WORK/sound-\$target/')
+        runs = runs[:-1] + [runs[-1].replace('$target', x) for x in ('36', '37')]
+        self.assertEqual([re.search(r'"\$WORK/([^/]*)/out', r).group(1) for r in runs],
+                         ['app-36', 'app-37', 'network-36', 'network-37', 'java-37', 'sound-36', 'sound-37'])
+        self.assertIn('--within-bars --keeps-shape --place "$WORK/place-36.txt"', runs[0])
+        self.assertIn('--within-bars --keeps-shape --same-place "$WORK/place-36.txt"', runs[1])
+        # Android asks for the local network of the one for API 37 alone
+        self.assertEqual([i for i, r in enumerate(runs) if '--allow ' + ac.LOCAL_NETWORK in r], [3])
+        self.assertEqual([i for i, r in enumerate(runs) if '--serve' in r], [2, 3])
+        self.assertIn('--allow android.permission.POST_NOTIFICATIONS', runs[4])
+        # Android 17's rules for the sound of an app that has left the screen
+        # are on, in full for both, before the sound probe runs
+        self.assertEqual([i for i, r in enumerate(runs) if '--sound' in r], [5, 6])
+        self.assertLess(workflow.index('shell cmd audio set-enable-hardening enable'), workflow.index('sound-$target/'))
+        # the tablet has settled before the first of them
+        self.assertLess(workflow.index('--awake --settle'), workflow.index('android_check.py device'))
+        # and Android's hint for an app in the middle of a tablet, which lies
+        # over the app until it is tapped, is off for all of them
+        hint = workflow.index('shell cmd window set-letterbox-style --isEducationEnabled false')
+        self.assertLess(workflow.index('- name: Wait for the tablet'), hint)
+        self.assertLess(hint, workflow.index('android_check.py device'))
+        # it has room for them, and each step tries its own whatever became of
+        # the others, and fails when one of its two does
+        self.assertIn("sed -i '/^hw.ramSize=/d; /^disk.dataPartition.size=/d'", workflow)
+        self.assertIn("'disk.dataPartition.size=12G' >> ", workflow)
+        # the emulator is told its level before it starts (avdmanager writes
+        # level 0 for an image of 37.2, and then the tablet restarts for ever)
+        level = workflow.index("sed -i 's/^target=.*/target=android-37/' \"$ANDROID_AVD_HOME/tablet17.ini\"\n"
+                               "          grep -x 'target=android-37' \"$ANDROID_AVD_HOME/tablet17.ini\"\n")
+        self.assertLess(workflow.index('create avd -n tablet17'), level)
+        self.assertLess(level, workflow.index('"$SDK/emulator/emulator" -avd tablet17'))
+        steps = [x for x in workflow.split('\n      - name: ') if 'android_check.py device' in x]
+        self.assertEqual(len(steps), 4)
+        for step in steps:
+            self.assertIn("\n        if: ${{ !cancelled() && steps.tablet.outcome == 'success' }}\n", step)
+            self.assertEqual('|| bad=1\n' in step, step.split('\n\n')[0].rstrip().endswith('\n          exit $bad'), step)
+        self.assertEqual([step.count('|| bad=1\n') for step in steps], [0, 2, 0, 1])
 
     def test_edge_probe(self):
         # the edge probe is the app probe built to be drawn edge to edge:
@@ -5526,6 +5920,9 @@ class OneSystem(unittest.TestCase):
         self.assertIn('--                          "busy" for the busy probe (see kBusyTick),\n'
                       '--                          "edge" for the edge probe (see kEdgeWait),\n'
                       '--                          "size" for the size probe (see kTurns),\n'
+                      '--                          "network" for the network probe (see\n'
+                      '--                          kNetworkFile),\n'
+                      '--                          "sound" for the sound probe (see kSoundFile),\n'
                       '--                          "tests" for the script tests (see kTestsScript)\n', script)
         body = re.search(r'(?s)private function probeScript\n(.*?)\nend probeScript', script).group(1)
         # green first, then the rects, now and kEdgeWait later
@@ -5699,7 +6096,9 @@ class OneSystem(unittest.TestCase):
         # album. The plain probe turns green at once, as before
         script = read('tools', 'ci', 'android-check.livecodescript')
         body = re.search(r'(?s)private function probeScript\n(.*?)\nend probeScript', script).group(1)
-        java = body.split('end if\n   put "   set the backgroundColor of me to"')[0]
+        # (its own part: other probes have steps of their own after it)
+        java = re.search(r'(?s)   if probeName\(\) is "AndroidJavaProbe" then\n(.*?)\n   end if\n', body).group(1)
+        self.assertLess(body.index(java), body.index('\n   put "   set the backgroundColor of me to"'))
         steps = ['put false into tFailed',
                  'mobileCreateLocalNotification', 'the seconds + 3600, false, 0',
                  'put the result into tId', '"OXT-Beyond probe: local notification" & quote && "&& tId"',
@@ -5955,6 +6354,7 @@ class OneSystem(unittest.TestCase):
     def test_target_api(self):
         lib = read('ide-support', 'revdeploylibraryandroid.livecodescript')
         self.assertIn('constant kDeployAndroidTargetSDK = "%s"' % ac.TARGET_SDK, lib)
+        self.assertIn('constant kDeployAndroidDefaultTargetSDK = "%s"' % ac.DEFAULT_TARGET_SDK, lib)
         self.assertIn('constant kDeployAndroidNewestTargetSDK = "%s"' % ac.NEWEST_TARGET_SDK, lib)
         builder = read('ide-support', 'revsaveasandroidstandalone.livecodescript')
         self.assertIn('constant kRestrictedResizability = "%s"' % ac.LARGE_SCREEN_PROPERTY, builder)
@@ -6108,11 +6508,11 @@ class OneSystem(unittest.TestCase):
         self.assertEqual(len(verifies), 6, verifies)
         for v in verifies:
             if '/java-size"' in v:
-                self.assertTrue(v.endswith('--target %s --fills-large-screens' % ac.NEWEST_TARGET_SDK), v)
+                self.assertTrue(v.endswith('--target %s --fills-large-screens' % ac.DEFAULT_TARGET_SDK), v)
             elif any('/java-%s"' % x in v for x in ('new', 'app', 'xtalk')):
-                self.assertTrue(v.endswith('--target %s' % ac.NEWEST_TARGET_SDK), v)
+                self.assertTrue(v.endswith('--target %s' % ac.DEFAULT_TARGET_SDK), v)
             elif '/java-edge"' in v:
-                self.assertTrue(v.endswith('--target %s --adaptive-icon' % ac.NEWEST_TARGET_SDK), v)
+                self.assertTrue(v.endswith('--target %s --adaptive-icon' % ac.DEFAULT_TARGET_SDK), v)
             else:
                 self.assertEqual(v, 'android_check.py verify --work "$WORK/changed" --sdk "$SDK" --jdk "$JDK" '
                                     '--target-for "$CHANGED"')
@@ -6258,7 +6658,7 @@ class OneSystem(unittest.TestCase):
         # back callback
         workflow = read('.github', 'workflows', 'android.yml')
         pick = re.search(r'(?s)img16=\$\((.*?)\)\n', workflow).group(1)
-        self.assertIn("if (v + 0 >= %s) print" % ac.NEWEST_TARGET_SDK, pick)
+        self.assertIn("if (v + 0 >= %s) print" % ac.DEFAULT_TARGET_SDK, pick)
         self.assertTrue(pick.rstrip().endswith('head -n 1'), pick)
 
 

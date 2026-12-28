@@ -75,6 +75,11 @@ MCNativeLayerX11::~MCNativeLayerX11()
     if (m_child_window != NULL)
     {
         gtk_widget_destroy(GTK_WIDGET(m_child_window));
+
+        // OXT-Beyond: This puts the window that was in the socket back on the desktop, and GTK 3
+        // sends that to the X server only with what comes next. By then a new page's window can
+        // have its number (see doAttach), and that one was taken out of its socket instead.
+        gdk_display_sync(gdk_display_get_default());
     }
     if (m_input_shape != NULL)
     {
@@ -157,7 +162,23 @@ void MCNativeLayerX11::doAttach()
     
     // Attach the X11 window to this socket
     if (gtk_socket_get_plug_window(m_socket) == NULL)
+    {
+        // OXT-Beyond: The X server gives the numbers that the windows of a program had to the next
+        // one, once the first has ended. Each page of WebKitGTK is in a program of its own, so the
+        // window of a new page has the number of the last one's, and GTK took what it had still to
+        // read of that one's end for the end of the new one: the page stayed empty for good after
+        // a script had gone to another card and come back. So what is left of an end is put aside
+        // first. (GTK reads it over its own connection to the server, which is not the engine's.)
+        static const int kEnds[] = { UnmapNotify, ReparentNotify, DestroyNotify };
+        GdkDisplay *t_display = gdk_display_get_default();
+        x11::XEvent t_event;
+        gdk_display_sync(t_display);
+        for (int t_end : kEnds)
+            while (x11::XCheckTypedWindowEvent(x11::gdk_x11_display_get_xdisplay(t_display), m_widget_xid, t_end, &t_event))
+                ;
+
         gtk_socket_add_id(m_socket, m_widget_xid);
+    }
     //fprintf(stderr, "XID: %u\n", gtk_socket_get_id(m_socket));
     
     // Act as if there were a re-layer to put the widget in the right place
@@ -170,7 +191,7 @@ void MCNativeLayerX11::doAttach()
 void MCNativeLayerX11::doDetach()
 {
     // We don't really detach; just stop showing the socket
-    gtk_widget_hide(GTK_WIDGET(m_child_window));
+    doSetVisible(false);
 }
 
 // We can't get a snapshot of X11 windows so override this to return false
@@ -248,7 +269,17 @@ void MCNativeLayerX11::doSetVisible(bool p_visible)
     if (p_visible)
         gtk_widget_show(GTK_WIDGET(m_child_window));
     else
+    {
+        // OXT-Beyond: The stack has the keyboard first, if this has it (a page that was
+        // clicked). The X server would give it to the window around one that goes, but with
+        // that one's end to none: once the stack closed, GNOME's window manager left it there,
+        // and no other stack could be typed into until it was clicked.
+        GdkWindow *t_window = getStackGdkWindow();
+        if (m_child_window != NULL && t_window != NULL)
+            MCLinuxTakeKeyboardFrom(gtk_widget_get_window(GTK_WIDGET(m_child_window)), t_window);
+
         gtk_widget_hide(GTK_WIDGET(m_child_window));
+    }
 
 	if (p_visible)
 		doSetGeometry(m_object->getrect());

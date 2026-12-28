@@ -51,6 +51,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import grab_menu_check  # noqa: E402
+from run_engine_tests import end_process  # noqa: E402
 
 SCRIPT = os.path.join(HERE, 'graphic-mouse-check.livecodescript')
 # What the script says in each case when all goes well
@@ -109,8 +110,7 @@ def run(engine, case):
         except subprocess.TimeoutExpired as e:
             return judge(case, (e.stdout or b'').decode('utf-8', 'replace'), 'none after a minute')
     finally:
-        screen.terminate()
-        screen.wait()
+        end_process(screen)
 
 
 def main(argv=None):

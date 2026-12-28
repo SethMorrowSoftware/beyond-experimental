@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 package com.runrev.android;
 
 import java.net.*;
@@ -191,6 +195,9 @@ abstract class URLLoader implements Runnable
 			if (m_upload_data != null && m_is_http)
 				((HttpURLConnection)m_connection).setFixedLengthStreamingMode(m_upload_data.length);
 
+            // OXT-Beyond: a host of the local network needs the user's permission
+            // on Android 17, which the app asks for first (LocalNetwork)
+            LocalNetwork.askFor(m_url.getHost());
 			m_connection.connect();
 			// notify engine of start
 			onURLStart();
@@ -291,6 +298,7 @@ abstract class URLLoader implements Runnable
 		{
 			m_err_string = "timeout";
 			onURLError();
+            LocalNetwork.explain(m_url.getHost());
 		}
 		catch (IOException e)
 		{

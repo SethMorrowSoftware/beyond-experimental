@@ -45,11 +45,20 @@ void MCRedrawEnableScreenUpdates(void);
 
 void MCRedrawDoUpdateScreen(void);
 
+// (What redraw.cpp, which draws, does with what screenlock.cpp keeps)
+// Takes one lock away. Unlike MCRedrawUnlockScreen, this schedules nothing
+void MCRedrawTakeLock(void);
+// Has the screen drawn soon, if there is something to draw and nothing against it
+void MCRedrawScheduleUpdate(void);
+// Everything has been drawn
+void MCRedrawScreenIsDrawn(void);
+
 // OXT-Beyond: on the Mac a screen update after a statement can be left for
 // later (MCRedrawIsScreenUpdateDue, redraw.cpp). A wait's update is made at
 // once, and the next few after statements are too; catching up makes an
 // update that was left, as if each statement had made its own.
 void MCRedrawUpdateScreenForWait(void);
 void MCRedrawCatchUpScreen(void);
+bool MCRedrawIsScreenUpdateDue(void);
 
 #endif

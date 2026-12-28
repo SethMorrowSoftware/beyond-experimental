@@ -1785,97 +1785,16 @@ void MCStack::unloadexternals(void)
 	m_externals = NULL;
 }
 
-bool MCStack::resolve_relative_path(MCStringRef p_path, MCStringRef& r_resolved)
-{
-    if (MCStringIsEmpty(p_path))
-    {
-        // PM-2015-01-26: [[ Bug 14437 ]] If we clear the player filename in the property inspector or by script, make sure we resolve empty, to prevent a crash
-        r_resolved = MCValueRetain(kMCEmptyString);
-		return false;
-    }
-
-	MCStringRef t_stack_filename;
-	t_stack_filename = getfilename();
-	if (MCStringIsEmpty(t_stack_filename))
-	{
-		MCStack *t_parent_stack;
-		t_parent_stack = static_cast<MCStack *>(getparent());
-		if (t_parent_stack != NULL)
-			t_stack_filename = t_parent_stack -> getfilename();
-	}
-
-	if (!MCStringIsEmpty(t_stack_filename))
-	{
-		uindex_t t_slash;
-        if (MCStringLastIndexOfChar(t_stack_filename, '/', UINDEX_MAX, kMCCompareExact, t_slash))
-        {
-            MCAutoStringRef t_new_filename;
-            MCStringCreateMutable(0, &t_new_filename);
-            /* UNCHECKED */ MCStringAppendSubstring(*t_new_filename, t_stack_filename, MCRangeMake(0, t_slash + 1));
-                
-            // If the relative path begins with "./" or ".\", we must remove this, otherwise
-			// certain system calls will get confused by the path.
-			if (MCStringBeginsWith(p_path, MCSTR("./"), kMCCompareExact) || MCStringBeginsWith(p_path, MCSTR(".\\"), kMCCompareExact))
-				/* UNCHECKED */ MCStringAppendSubstring(*t_new_filename, p_path, MCRangeMakeMinMax(2, MCStringGetLength(p_path)));
-			else
-				/* UNCHECKED */ MCStringAppend(*t_new_filename, p_path);
-            
-			r_resolved = MCValueRetain(*t_new_filename);
-			return true;
-		}
-	}
-    
-    return false;
-}
-
-// PM-2015-01-26: [[ Bug 14435 ]] Make possible to set the filename using a relative path to the default folder
-bool MCStack::resolve_relative_path_to_default_folder(MCStringRef p_path, MCStringRef &r_resolved)
-{
-    if (MCStringIsEmpty(p_path))
-		return false;
-	
-	// If the relative path begins with "./" or ".\", we must remove this, otherwise
-    // certain system calls will get confused by the path.
-    uindex_t t_start_index;
-    MCAutoStringRef t_cur_dir;
-
-    if (MCStringBeginsWith(p_path, MCSTR("./"), kMCCompareExact)
-            || MCStringBeginsWith(p_path, MCSTR(".\\"), kMCCompareExact))
-        t_start_index = 2;
-    else
-        t_start_index = 0;
-	
-    MCS_getcurdir(&t_cur_dir);
-
-    MCRange t_range;
-    t_range = MCRangeMakeMinMax(t_start_index, MCStringGetLength(p_path));
-    return MCStringFormat(r_resolved, "%@/%*@", *t_cur_dir, &t_range, p_path);
-}
-
-// OK-2009-01-09: [[Bug 1161]]
-// This function will attempt to resolve the specified filename relative to the stack
-// and will either return an absolute path if the filename was found relative to the stack,
-// or a copy of the original buffer. The returned buffer should be freed by the caller.
-bool MCStack::resolve_filename(MCStringRef p_filename, MCStringRef& r_resolved)
-{
-    MCAutoStringRef t_filename;
-    if (resolve_relative_path(p_filename, &t_filename))
-    {
-        if (MCS_exists(*t_filename, True))
-        {
-            r_resolved = MCValueRetain(*t_filename);
-            return true;
-        }
-    }
-    
-	r_resolved = MCValueRetain(p_filename);
-	return true;
-}
-
 MCRectangle MCStack::recttoroot(const MCRectangle& p_rect)
 {
 	// IM-2014-01-07: [[ StackScale ]] Use stack->root transform to convert coords
 	return MCRectangleGetTransformedBounds(p_rect, getroottransform());
+}
+
+// (util.h)
+MCRectangle MCU_recttoroot(MCStack *sptr, const MCRectangle &orect)
+{
+	return sptr -> recttoroot(orect);
 }
 
 MCRectangle MCStack::rectfromroot(const MCRectangle& p_rect)
@@ -1905,81 +1824,6 @@ void MCStack::unlockshape(MCObjectShape& p_shape)
 {
 }
 
-// MW-2012-02-14: [[ FontRefs ]] This method causes recursion throughout all the
-//   children (cards, controls and substacks) of the stack updating the font
-//   allocations.
-bool MCStack::recomputefonts(MCFontRef p_parent_font, bool p_force)
-{
-	// MW-2012-02-17: [[ FontRefs ]] If the stack has formatForPrinting set,
-	//   make sure all its children inherit from a font with printer metrics
-	//   set.
-	if (getuseideallayout())
-	{
-		MCNameRef t_textfont;
-		uint2 t_textsize;
-		uint2 t_textstyle;
-		getfontattsnew(t_textfont, t_textsize, t_textstyle);
-
-		MCFontStyle t_fontstyle;
-		t_fontstyle = MCFontStyleFromTextStyle(t_textstyle) | kMCFontStylePrinterMetrics;
-
-		MCFontRef t_printer_parent_font;
-		/* UNCHECKED */ MCFontCreate(t_textfont, t_fontstyle, t_textsize, t_printer_parent_font);
-
-		bool t_changed;
-		t_changed = MCObject::recomputefonts(t_printer_parent_font, p_force);
-
-		MCFontRelease(t_printer_parent_font);
-	}
-	else
-	{
-		// A stack's font is determined by the object, so defer there first and
-		// only continue if something changes.
-		if (!MCObject::recomputefonts(p_parent_font, p_force))
-			return false;
-	}
-
-	// MW-2012-12-14: [[ Bug ]] Only recompute the card if we are open.
-	// Now iterate through the current card, updating that.
-	if (opened != 0 && curcard != nil)
-		curcard -> recomputefonts(m_font, p_force);
-	
-	// Now iterate through all the sub-stacks, updating them.
-	if (substacks != NULL)
-	{
-		MCStack *sptr = substacks;
-		do
-		{
-			if (sptr -> getopened() != 0)
-				sptr -> recomputefonts(m_font, p_force);
-			sptr = sptr->next();
-		}
-		while (sptr != substacks);
-	}
-	
-	// If we are in the IDE engine and this is the home stack, we must update all
-	// stacks.
-	if (MCModeHasHomeStack() && MCdispatcher -> gethome() == this)
-	{
-		MCStack *t_stack;
-		t_stack = MCdispatcher -> gethome() -> next();
-		if (t_stack != MCdispatcher -> gethome())
-		{
-			do
-			{
-				if (t_stack -> getopened() != 0)
-					t_stack -> recomputefonts(m_font, p_force);
-				t_stack = t_stack -> next();
-			}
-			while(t_stack != MCdispatcher -> gethome());
-		}
-	}
-
-	// The return value indicates something changed. This is only used when
-	// descending the hierarchy to eliminate unnecessary updates.
-	return true;
-}
-
 bool MCStack::changeextendedstate(bool setting, uint32_t mask)
 {
 	if (setting && !(f_extended_state & mask))
@@ -1995,34 +1839,6 @@ bool MCStack::changeextendedstate(bool setting, uint32_t mask)
 	}
 
 	return false;
-}
-
-void MCStack::purgefonts()
-{
-	recomputefonts(parent -> getfontref(), true);
-	recompute();
-	
-	// MW-2011-08-17: [[ Redraw ]] Tell the stack to dirty all of itself.
-	dirtyall();
-}
-
-// MW-2013-11-07: [[ Bug 11393 ]] If the stack is formatForPrinting or has fullscreenmode
-//   set then ideal layout should be used (on Windows).
-bool MCStack::getuseideallayout(void)
-{
-#if !defined(_WINDOWS)
-	// If we are not on Windows, then we are already using ideal layout.
-	return false;
-#else
-	if (getflag(F_FORMAT_FOR_PRINTING))
-		return true;
-
-	// IM-2014-02-12: [[ Bug 11783 ]] Only use ideal layout if stack is fullscreen and has a scaling fullscreenmode
-	if (view_getfullscreen() && m_view_fullscreenmode != kMCStackFullscreenResize && m_view_fullscreenmode != kMCStackFullscreenNoScale)
-		return true;
-
-	return false;
-#endif
 }
 
 #ifndef _MAC_DESKTOP
@@ -2160,43 +1976,6 @@ void MCStack::notifyattachments(MCStackAttachmentEvent p_event)
 {
     for(MCStackAttachment *t_attachment = m_attachments; t_attachment != nil; t_attachment = t_attachment -> next)
         t_attachment -> callback(t_attachment -> context, this, p_event);
-}
-
-MCStackObjectVisibility MCStack::gethiddenobjectvisibility()
-{
-	return m_hidden_object_visibility;
-}
-
-void MCStack::sethiddenobjectvisibility(MCStackObjectVisibility p_visibility)
-{
-	bool t_visible = showinvisible();
-	
-	m_hidden_object_visibility = p_visibility;
-	
-	if (t_visible != showinvisible())
-	{
-		// Visibility of objects has changed so redraw the stack.
-		dirtyall();
-	}
-}
-
-bool MCStack::geteffectiveshowinvisibleobjects()
-{
-	switch (gethiddenobjectvisibility())
-	{
-		case kMCStackObjectVisibilityDefault:
-			return MCInterfaceControlSettings() . show_invisibles;
-			
-		case kMCStackObjectVisibilityShow:
-			return true;
-			
-		case kMCStackObjectVisibilityHide:
-			return false;
-
-		default:
-			MCUnreachable();
-			return false;
-	}
 }
 
 void MCStack::startparsingscript(MCObject *p_object, MCDataRef& r_data)

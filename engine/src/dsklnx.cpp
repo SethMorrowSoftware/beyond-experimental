@@ -429,7 +429,7 @@ bool MCS_answerendsignal(void)
     return true;
 }
 
-// Called between two statements of a script (MCActionsDoRunSome, globals.cpp)
+// Called between two statements of a script (MCActionsDoRunSome, actions.cpp)
 void MCS_answerendsignalafterstatement(void)
 {
     // Not in the loop of a browser: the event loop does it as soon as that has

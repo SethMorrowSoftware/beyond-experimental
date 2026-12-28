@@ -36,31 +36,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool s_dialogs_are_locked;
-static MCObjectHandle s_dialogs_receiver;
-
-bool MCErrorDialogsAreLocked(void)
-{
-	return s_dialogs_are_locked;
-}
-
-void MCErrorDialogsSetLocked(bool p_locked)
-{
-	s_dialogs_are_locked = p_locked;
-}
-
-MCObject *MCErrorDialogsGetReceiver(void)
-{
-	return s_dialogs_receiver.IsValid() ? s_dialogs_receiver.Get() : nil;
-}
-
-void MCErrorDialogsSetReceiver(const MCObjectHandle &p_object)
-{
-	s_dialogs_receiver = p_object;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
 // "<engine>: Script execution error at line 2, column 1 in button "a"", and what
 // was thrown, if a script has thrown something. p_object got the message
 static void write_to_terminal(MCObject *p_object)

@@ -244,6 +244,12 @@ public:
 	MCReferencedImageRep(MCStringRef p_filename, MCStringRef p_searchkey);
 	~MCReferencedImageRep();
 
+	// What gets the data of an image whose filename is an address: a message to the scripts,
+	// so the rest of the engine does it (MCU_fetchurl, given here as the engine starts). False
+	// when there is none
+	typedef bool (*Fetcher)(MCStringRef p_url, MCDataRef& r_data);
+	static void SetFetcher(Fetcher p_fetcher);
+
 	MCImageRepType GetType() { return kMCImageRepReferenced; }
 
 	//////////
@@ -269,6 +275,9 @@ protected:
 	// MW-2013-09-25: [[ Bug 10983 ]] Indicates whether an attempt has been made
 	//   to load the url data before.
 	bool m_url_load_attempted : 1;
+
+private:
+	static Fetcher s_fetcher;
 };
 
 //////////

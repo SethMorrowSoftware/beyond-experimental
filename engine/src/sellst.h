@@ -79,6 +79,9 @@ bool MCSelectedObjectsDeleteByKey(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// As the engine starts: none of them is being dragged
+void MCSelectedObjectsInitializeMove(void);
+
 // They are dragged from there. With copies, they stay where they are, and what is selected and
 // moves is a copy of each
 void MCSelectedObjectsStartMove(int2 p_x, int2 p_y, bool p_with_copies);

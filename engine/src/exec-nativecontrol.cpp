@@ -32,6 +32,7 @@
 
 #include "printer.h"
 #include "globals.h"
+#include "hooks.h"
 #include "dispatch.h"
 #include "stack.h"
 #include "image.h"

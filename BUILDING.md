@@ -1758,7 +1758,9 @@ looks for, which one built from this repository's sources has, and 33
 for LiveCode 9.6.3's; at 36 the manifest must keep the stack's
 orientation on large screens, below it, and with `--fills-large-screens`
 for the size probe, it must not say so, and the size probe must go on
-through a change of the density), and the
+through a change of the density), that `ACCESS_LOCAL_NETWORK` is declared
+for the network probe at API 37 and for no other package, that the sound
+probe's service alone says that it plays sound, and the
 builder's warnings (the `legacy` build must be told that it
 has no arm64 build). For the `bundle` build it also checks `bundle.aab`:
 it holds the package's files with the same bytes, in the base module
@@ -1831,6 +1833,18 @@ window, and which may be turned (`kTurns`). It says its size in the log as
 it opens and with each `resizeStack`, and a tap on it puts the insertion
 point into its field or takes it out again, for which Android shows the
 keyboard and hides it.
+`ide --probe network` builds the network probe (`AndroidNetworkProbe`): the
+app probe whose `openStack` first gets a file from the computer that the
+emulator runs on (`http://10.0.2.2:8017/`), which Android counts as a
+device of the local network, by its URL and then over a socket, and turns
+green once it has it both ways, with the Internet permission, the "Local
+Network" box and "Allow HTTP connections".
+`ide --probe sound` builds the sound probe (`AndroidSoundProbe`): the app
+probe that plays a quiet tone of three minutes (`kSoundSeconds`) with the
+Android Background Audio library, from a file that its `openStack` makes.
+Every probe targets what the builder picks for the runtime, or with `ide
+--target <API>` another API from 33 to 37, as the Android card's Target
+menu sets it.
 `device` installs a package with adb (an App Bundle as Google Play
 installs it: `bundletool build-apks --connected-device`, signed with a
 key made for it, then `install-apks`, and the app must be installed as
@@ -1882,8 +1896,18 @@ says it has, in points of the screen's density, a window it has been in
 before must give it the size it had
 there, the keyboard alone must give it none, and all of it must be in the
 process it started in (`-size-1.png` and on beside `--out` keep the
-screens). With `--back` `device`
-then presses the back key,
+screens). With `--keeps-shape`, on a screen that is on its side, the stack
+must stand upright in the middle; `--place <file>` writes where its green
+is, and with `--same-place <file>` that of another package must be there
+too, to a hundredth of the screen's longer side. With `--serve` this
+computer answers the network probe while it runs (on 127.0.0.1 alone,
+which an emulator reaches as 10.0.2.2). With `--sound` `device` presses
+Home, and 20 seconds later the sound probe must still have a player that
+has started (`dumpsys audio`), in the process it began in: on Android 17
+and newer with the app's service in the foreground (`dumpsys activity
+services`) and no line of Android's that it keeps the app silent
+(`AudioHardening`), on older Android without a service there. With
+`--back` `device` then presses the back key,
 and the probe's `backKey` must turn the screen blue (`-back.png` beside
 `--out` keeps that screen). Three more check that the engine runs once in
 a process, each once the probe is green, in this order, the first that
@@ -1966,6 +1990,22 @@ Android 13 as on Android 16; the debug package
 with the release's layer is run with `--font-scale` on the Android 13
 emulator, and with `--density` and with `--relaunch` only for the
 record.
+
+The workflow "Android 17" (`android-17.yml`) runs the apps that a stack
+makes when it targets API 37 on an emulator that has Android 17 and a
+tablet's screen, with this checkout's builder and Java layer and LiveCode
+9.6.3's engine, on a pull request that changes them. It builds the app
+probe, whose stack stands upright, for API 36 and for API 37 from the same
+stack file, and both must stand upright in the middle of the tablet, in
+the same place and inside the bars: Android keeps the shape of the first,
+and the Java layer that of the second (`--keeps-shape`, `--same-place`).
+The network probe is built for both too: Android's question must come for
+API 37 (`--allow android.permission.ACCESS_LOCAL_NETWORK`), and both must
+get their file. The sound probe is built for both as well, and its sound
+must go on when the app has left the screen, with every rule of Android 17
+for such sound on (`adb shell cmd audio set-enable-hardening enable`). The
+Java layer's probe targets API 37 and takes the same
+steps as on the other emulators.
 
 #### The engine runs once in a process
 
@@ -2109,10 +2149,14 @@ that is not ready for newer (LiveCode 9.6.3's), and 36 with one that is,
 which the builder knows by the two classes it has for it
 (`LiveCodeActivity$BackCallback` and `LiveCodeActivity$SystemBarsPadding`
 in `Runtime/Android/Classes`). Google Play asks for 36 of a new app or
-an update. At 36 the manifest also says
+an update, and for 37 from August 2027. From 36 on the manifest also says
 `android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY`, so that
 Android 16 keeps the stack's orientation and size on a large screen as
-before. A stack with
+before. Android 17 no longer reads that for an app that targets 37, and
+the Java layer does the same instead (`LiveCodeActivity.ShapeLayout`, with
+the rules in `StackShape`, which knows nothing of Android and is tested by
+`test_android_stack_shape.py`): the stack has the part in the middle of the
+window that has its shape. A stack with
 `set the cRevStandaloneSettings["android,fill large screens"] of stack "<name>" to true`
 (the Android card's **Fill large screens** box, beside the title of its
 User Interface Options, made by the `android-card-large-screens-*.txt`
@@ -2121,12 +2165,37 @@ IDE stack patches as the Edge to edge box below is; the UI tour clicks it,
 every position, and its manifest lists `density` among the changes that the
 app goes on through (`androidConfigChanges`). A stack can pin the API with
 `set the cRevStandaloneSettings["android,target sdk"] of stack "<name>" to 33`
-(any of 33 to 36; the build stops with an error for anything else), and
-an empty one leaves it to the runtime. The builder compiles against
+(any of 33 to 37; the build stops with an error for anything else, and for
+37 with a runtime whose Java layer has no `LiveCodeActivity$ShapeLayout`),
+and an empty one leaves it to the runtime. The builder compiles against
 `platforms;android-33` when the SDK has it, as before, whatever the
 target: the manifest's `targetSdkVersion` decides how Android treats the
 app (and build-tools 34's aapt failed on `android-36`'s resources when
 tried).
+
+Android 17 also keeps an app that targets 37 from the local network until
+its user allows it, a permission that the app asks for while it runs
+(`ACCESS_LOCAL_NETWORK`). A stack that needs it ticks the Android card's
+**Local Network** box, made by the `android-card-local-network.txt` IDE
+stack patch and stored as every application permission is; the builder
+declares it for 37 and newer only (`androidDeclaresPermission`), as Android
+gives it to an app that targets less with `INTERNET`. The Java layer asks
+before it connects to a URL of the local network, or shows a page or a video
+from there (`LocalNetwork`); which hosts those are is in `LocalAddress`,
+which knows nothing of Android (`test_android_local_network.py` tries both).
+Sockets do not go through Java, so a script
+asks for them itself; the builder warns when an app that targets 37 has
+sockets in its scripts and the box is not ticked (`androidWarnLocalNetwork`).
+
+Whatever it targets, an app that is not on the screen sounds on Android 17
+only while a service of it is in the foreground, which shows a notice. The
+Android Background Audio library plays in the app's service
+(`LiveCodeService`), and its metadata adds the permissions for that to the
+app's; the builder then gives the service the type `mediaPlayback`
+(`androidServiceType`), by which the Java layer knows that the service is to
+be in the foreground, on Android 17 and newer, while something sounds and for
+two minutes after (`test_android_service.py`). Another app's service, and
+every service on older Android, never is.
 
 Android 15 and newer draw an app that targets 35 or newer edge to edge,
 and the Java layer pads the view that holds the stack by the bars, the
@@ -2342,23 +2411,31 @@ and mutter again on a screen at a desktop scale of 2 (`GDK_SCALE=2`), with
 [`tools/ci/browser-wm-check.livecodescript`](tools/ci/browser-wm-check.livecodescript),
 and checks from outside the engine (xdotool and ImageMagick's `import`)
 that the page is on the screen in a new stack, in that stack closed and
-opened again, in a second stack and in that stack at a scaleFactor of 2;
+opened again, in a second stack, in that stack at a scaleFactor of 2, and
+after a script has gone to another card and come back;
 that the page is drawn at the desktop's scale (its `devicePixelRatio`);
 that typing goes to a field of the stack after the page loaded, to the
 page's text box after a click into it, and to the field again after a
-click on it; and that the application gets no `suspend` while the
-keyboard is in the browser. Up to 0.2.3 the browser's window could stay
+click on it; that it goes to the next stack when the one with the page
+closes; and that the application gets no `suspend` while the
+keyboard is in the browser. `--browser` says which browsers it takes: the
+widget with the one that it chooses itself, revBrowser, and `webkitgtk`,
+the widget with WebKitGTK. Up to 0.2.3 the browser's window could stay
 unmapped under openbox and kept the keyboard under xfwm4 (pull request
 #57); up to 0.2.7-rc.6.1 a click into a page gave it the keyboard under
 xfwm4 only, a page on a 2x desktop was drawn at half its size, and the
-browser kept its size and place at any scaleFactor.
+browser kept its size and place at any scaleFactor; and up to 0.2.10
+nothing could be typed into a page of WebKitGTK's, which was empty after
+another card.
 
 ```sh
-sudo apt-get install xvfb xfwm4 openbox mutter xdotool x11-utils imagemagick
+sudo apt-get install xvfb xfwm4 openbox mutter xdotool x11-utils imagemagick libwebkit2gtk-4.1-0
 python3 tools/ci/browser_wm_check.py --install <folder> --shots <folder>
+python3 tools/ci/browser_wm_check.py --install <folder> --browser webkitgtk --shots <folder>
 ```
 
-The Linux build runs it on its package after the browser and player check.
+The Linux build runs it on its packages after the browser and player check:
+with all three on x86-64, and with WebKitGTK on 64-bit ARM, which has no other.
 
 ### Raspberry Pi OS check (Linux arm64)
 
@@ -4160,7 +4237,7 @@ one. [`test_linux_gtk3_workflow.py`](tools/ci/tests/test_linux_gtk3_workflow.py)
 holds the two together: a check that is added to one, or changed, must be
 in the other as well, or the test must say why it is not.
 [`test_linux_gtk3.py`](tools/ci/tests/test_linux_gtk3.py) checks what each
-build is made of. These five look at what depends on the GTK; both
+build is made of. These six look at what depends on the GTK; both
 workflows run them, and each takes the `standalone-community` of either
 build:
 
@@ -4170,6 +4247,7 @@ python3 tools/ci/linux_print_check.py --engine linux-x86_64-gtk3-bin/standalone-
 python3 tools/ci/drag_drop_check.py --engine linux-x86_64-gtk3-bin/standalone-community \
   --other linux-x86_64-bin/standalone-community
 python3 tools/ci/term_check.py --engine linux-x86_64-gtk3-bin/standalone-community
+python3 tools/ci/gnome_check.py --engine linux-x86_64-gtk3-bin/standalone-community
 python3 tools/ci/drawing_diff.py check --other-theme --old linux-x86_64-bin/standalone-community \
   --new linux-x86_64-gtk3-bin/standalone-community --out /tmp/drawing
 ```
@@ -4182,10 +4260,29 @@ themes have. The second prints, with stand-ins for `lp` and `lpstat`,
 and answers GTK's two print dialogs with the keyboard. The third drags
 text and files inside a program and between two, here one of each build.
 The fourth sends the engine the signal of a logout while it is busy with
-other things. The last compares what the two draw, print to a PDF and
-measure: with `--other-theme` a picture and a PDF may differ where the
-theme draws, and nowhere else. They need Xvfb, xdotool, openbox and
-ImageMagick.
+other things. The fifth starts a session of GNOME on Wayland, without a
+screen and apart from the desktop that it is started on, with the engine in
+it and a program for Wayland beside it: the accents that are typed, what is
+copied and dragged from each to the other, a dialog, a menu, where the keyboard
+is when a web page that had it goes, whether a movie is seen, and what is left on
+the clipboard when the app has quit. The last compares what the two draw, print
+to a PDF and measure: with `--other-theme` a picture and a PDF may differ
+where the theme draws, and nowhere else. They need Xvfb, xdotool, openbox and
+ImageMagick, and `gnome_check.py` needs `gnome-shell`,
+`gnome-settings-daemon`, `ibus`, `python3-gi`, `gir1.2-gtk-3.0`,
+`gstreamer1.0-plugins-good`, `gstreamer1.0-x` and IBus's part for the engine's
+GTK (`ibus-gtk3`, or `ibus-gtk` for the GTK 2 build). It takes the browser widget
+from the build folder or the package that the engine is in, with CEF, or else
+`libwebkit2gtk-4.1-0`.
+
+How each control looks, and what a click on every place of it does, is
+compared with a release of the same GTK ([`theme_check.py`](tools/ci/theme_check.py)):
+`build-linux.yml` takes the newest release for it, and `linux-gtk3.yml` the
+newest that has a GTK 3 build. No pixel may differ but for what is named,
+with the reason, in [`theme-changed-linux.txt`](tools/ci/theme-changed-linux.txt)
+for both builds and in
+[`theme-changed-linux-gtk3.txt`](tools/ci/theme-changed-linux-gtk3.txt) for the
+GTK 3 one alone.
 
 ## 13. Building on macOS
 

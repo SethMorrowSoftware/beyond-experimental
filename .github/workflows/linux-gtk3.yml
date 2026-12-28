@@ -39,7 +39,7 @@
 #                  side: system (the engine, the browsers and the player, the
 #                  desktop, the launcher), on a machine without GTK 2, and ide
 #                  (the IDE's screenshots, the everyday tasks, and the drawing
-#                  beside the release's), which has it;
+#                  and the controls beside the newest releases'), which has it;
 #   package-done   once every part passed, the artifact that a nightly and a
 #                  release take: OXT-Beyond-linux-<arch>-gtk3.
 #
@@ -95,15 +95,18 @@ on:
       - common.gypi
       - engine/linux-gtk.gypi
       # (the files of the engine that know which of the two builds they are in)
+      - engine/src/library-load.cpp
       - engine/src/linux*
       - engine/src/lnx*
       - engine/src/native-layer-x11.*
       - engine/src/sysdefs.h
+      - tools/ci/gnome_*.py
       - tools/ci/linux_gtk_check.py
       - tools/ci/linux-gtk-check.livecodescript
       - tools/ci/linux_print_check.py
       - tools/ci/linux-print-check.livecodescript
       - tools/ci/tests/test_linux_gtk3.py
+      - tools/ci/theme-changed-linux-gtk3.txt
       - util/weak_stub_maker.pl
 
 permissions:
@@ -118,6 +121,12 @@ concurrency:
 defaults:
   run:
     shell: bash
+
+env:
+  # git gives up on a download that stands still for a minute, instead of
+  # waiting for half an hour, and the check-out step then fetches again
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 60
 
 jobs:
   # A draft pull request builds nothing (see build-linux.yml, whose job this
@@ -1175,6 +1184,36 @@ jobs:
             --new "$OXT_ROOT/Runtime/Linux/x86-64/Standalone" --out "$RUNNER_TEMP/logs/drawing-diff" \
             --changed tools/ci/drawing-changed-linux.txt
 
+      # GTK 3 draws every control in another way than GTK 2, so the release of
+      # the step before is no measure for them. This one is the newest that
+      # has a GTK 3 build
+      - name: The newest release with GTK 3
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' && matrix.part == 'ide' }}
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: SethMorrowSoftware/beyond-experimental
+        run: |
+          found=$(python3 tools/ci/fetch_newest_release.py --repo "$REPO" \
+            --suffix=-linux-x86_64-gtk3-binaries.tar.xz --dir "$RUNNER_TEMP/gtk3-base")
+          [ -n "$found" ] || { echo "::error::no release of $REPO has a GTK 3 build to compare the controls with"; exit 1; }
+          echo "Release: ${found%% *}"
+          tar -xJf "${found#* }" -C "$RUNNER_TEMP/gtk3-base"
+
+      # As in build-linux.yml, with that release: no pixel, no click and
+      # nothing that a script reads of a control may differ, but for what the
+      # two lists name, the one of both builds and that of this one alone.
+      # It is in the ide part because that has more themes. About six minutes
+      - name: Theme check with the newest release
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' && matrix.part == 'ide' }}
+        timeout-minutes: 15
+        run: |
+          old=$(find "$RUNNER_TEMP/gtk3-base" -type f -name standalone-community | head -n 1)
+          [ -n "$old" ] || { echo "::error::no release to compare the controls with (see the step before)"; exit 1; }
+          /usr/bin/python3 tools/ci/theme_check.py check --old "$old" \
+            --new "$OXT_ROOT/Runtime/Linux/x86-64/Standalone" --out "$RUNNER_TEMP/logs/theme-check" \
+            --changed tools/ci/theme-changed-linux.txt --changed tools/ci/theme-changed-linux-gtk3.txt
+
       - name: TLS write check
         if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.part == 'system' }}
         timeout-minutes: 5
@@ -1216,10 +1255,11 @@ jobs:
             --log "$RUNNER_TEMP/logs/hidpi-check.log" --shots "$RUNNER_TEMP/logs/hidpi-shots"
 
       - name: Browser window manager check
-        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' && matrix.part == 'system' }}
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.part == 'system' }}
         timeout-minutes: 15
         run: |
-          python3 tools/ci/browser_wm_check.py --install "$OXT_ROOT" \
+          case $ARCH in x86_64) browsers=widget,revbrowser,webkitgtk ;; *) browsers=webkitgtk ;; esac
+          python3 tools/ci/browser_wm_check.py --install "$OXT_ROOT" --platform "linux-$ARCH" --browser $browsers \
             --log "$RUNNER_TEMP/logs/browser-wm-check.log" --shots "$RUNNER_TEMP/logs/browser-wm-shots"
 
       - name: Backdrop focus check
@@ -1450,6 +1490,21 @@ jobs:
         run: |
           python3 tools/ci/test_linux_package.py --root "$OXT_ROOT" --require-desktop-tools \
             2>&1 | tee "$RUNNER_TEMP/logs/test-linux-package.log"
+
+      - name: Install GNOME for its check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.part == 'system' }}
+        timeout-minutes: 20
+        run: |
+          bash "$GITHUB_WORKSPACE/tools/ci/apt-install.sh" gnome-shell gnome-settings-daemon \
+            ibus ibus-gtk3 python3-gi gir1.2-gtk-3.0
+
+      - name: GNOME check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.part == 'system' }}
+        timeout-minutes: 5
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          /usr/bin/python3 tools/ci/gnome_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/gnome-check.log"
 
       - name: IDE screenshots, light
         if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.part == 'ide' }}

@@ -33,78 +33,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "resolution.h"
 #include "redraw.h"
 #include "util.h"
+#include "saveprops.h"
 
 #include "lnxdc.h"
 
-
-static bool g_dnd_init = false;
-static GdkCursor *g_dnd_cursor_drag_init = NULL;
-static GdkCursor *g_dnd_cursor_drop_copy = NULL;
-static GdkCursor *g_dnd_cursor_drop_move = NULL;
-static GdkCursor *g_dnd_cursor_drop_link = NULL;
-static GdkCursor *g_dnd_cursor_drop_fail = NULL;
-
-
-// Do all the setup of the xDnD protocol
-static void MCLinuxDragAndDropInitialize(GdkDisplay* p_display)
-{
-	if (!g_dnd_init)
-	{
-        // Create cursors for indicating drop acceptability
-        g_dnd_cursor_drag_init = gdk_cursor_new_from_name(p_display, "grabbing");
-        g_dnd_cursor_drop_copy = gdk_cursor_new_from_name(p_display, "copy");
-        g_dnd_cursor_drop_move = gdk_cursor_new_from_name(p_display, "move");
-        g_dnd_cursor_drop_link = gdk_cursor_new_from_name(p_display, "link");
-        g_dnd_cursor_drop_fail = gdk_cursor_new_from_name(p_display, "no-drop");
-        
-        // Initialisation done
-        g_dnd_init = true;
-	}
-}
-
-// Nothing ever calls this but somebody might, one day...
-void MCLinuxDragAndDropFinalize()
-{
-    if (g_dnd_cursor_drag_init)
-        gdk_cursor_unref(g_dnd_cursor_drag_init);
-    if (g_dnd_cursor_drop_copy)
-        gdk_cursor_unref(g_dnd_cursor_drop_copy);
-    if (g_dnd_cursor_drop_move)
-        gdk_cursor_unref(g_dnd_cursor_drop_move);
-    if (g_dnd_cursor_drop_link)
-        gdk_cursor_unref(g_dnd_cursor_drop_link);
-    if (g_dnd_cursor_drop_fail)
-        gdk_cursor_unref(g_dnd_cursor_drop_fail);
-    g_dnd_init = false;
-}
-
-void MCLinuxDragAndDropSetCursorDragStart(GdkWindow *w, MCImage *p_image)
-{
-    // Images are not yet supported
-    gdk_window_set_cursor(w, g_dnd_cursor_drag_init);
-}
-
-void MCLinuxDragAndDropSetCursorForAction(GdkWindow *w, MCDragAction p_action, MCImage *p_image)
-{
-    // Images are not supported at the moment (though GDK does provide some very
-    // basic support for doing so via the find_window_for_screen function)
-    if (p_action == DRAG_ACTION_COPY)
-    {
-        gdk_window_set_cursor(w, g_dnd_cursor_drop_copy);
-    }
-    else if (true || p_action == DRAG_ACTION_MOVE)
-    {
-        gdk_window_set_cursor(w, g_dnd_cursor_drop_move);
-    }
-    else if (p_action == DRAG_ACTION_LINK)
-    {
-        gdk_window_set_cursor(w, g_dnd_cursor_drop_link);
-    }
-    else
-    {
-        gdk_window_set_cursor(w, g_dnd_cursor_drop_fail);
-    }
-}
 
 
 struct dnd_modal_loop_context
@@ -445,6 +377,12 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
         t_action = DRAG_ACTION_NONE;
         gdk_drag_abort(t_context, GDK_CURRENT_TIME);
     }
+    
+    // OXT-Beyond: and what was dragged is nobody's now, as GTK leaves it. That is how
+    // GNOME on Wayland finds out that a drag is over that was not dropped. (Another
+    // program may drag something by now)
+    if (gdk_selection_owner_get_for_display(dpy, t_selection) == w)
+        gdk_selection_owner_set_for_display(dpy, NULL, t_selection, GDK_CURRENT_TIME, TRUE);
     
     // Other people can now use the pointer
     g_object_unref(t_context);

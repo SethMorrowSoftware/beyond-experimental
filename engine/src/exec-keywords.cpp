@@ -36,6 +36,7 @@
 #include "scriptdebugger.h"
 #include "exec-keywords.h"
 #include "keywords.h"
+#include "scriptcalls.h"
 #include "scriptflow.h"
 #include "scriptobject.h"
 #include "exec-strings.h"
@@ -46,6 +47,36 @@
 
 bool MCExitToTop::s_asked;
 int MCOpenTry::s_count;
+
+////////////////////////////////////////////////////////////////////////////////
+
+// What a call names is run by the rest of the engine (scriptcalls.h)
+static const MCScriptCallHost *s_call_host = nil;
+
+void MCScriptCallSetHost(const MCScriptCallHost *p_host)
+{
+	s_call_host = p_host;
+}
+
+void MCKeywordsExecResolveCommandOrFunction(MCExecContext& ctxt, MCNameRef p_name, bool is_function, MCHandler*& r_handler)
+{
+	if (s_call_host == nil)
+	{
+		r_handler = nil;
+		return;
+	}
+	s_call_host -> resolve(ctxt, p_name, is_function, r_handler);
+}
+
+void MCKeywordsExecCommandOrFunction(MCExecContext& ctxt, MCHandler *handler, MCParameter *params, MCNameRef name, uint2 line, uint2 pos, bool global_handler, bool is_function)
+{
+	if (s_call_host == nil)
+	{
+		ctxt . LegacyThrow(is_function ? EE_FUNCTION_BADFUNCTION : EE_STATEMENT_BADCOMMAND, name);
+		return;
+	}
+	s_call_host -> call(ctxt, handler, params, name, line, pos, global_handler, is_function);
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 

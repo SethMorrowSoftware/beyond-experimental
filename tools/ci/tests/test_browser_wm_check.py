@@ -17,8 +17,8 @@
 
 """Which suspends the browser window manager check (tools/ci/browser_wm_check.py)
 takes for a fault: every one but those that come as a stack closes, which the
-window manager makes (see its step 2). And that it looks at both browsers, the
-widget and revBrowser, with a script that makes the one it is told to.
+window manager makes (see its step 2). And that it looks at each browser, the
+widget's two and revBrowser, with a script that makes the one it is told to.
 
     python3 -m unittest test_browser_wm_check     (in tools/ci/tests)
 """
@@ -80,7 +80,7 @@ class TheBrowsers(unittest.TestCase):
                           ('revbrowser', 'xfwm4'), ('revbrowser', 'openbox'), ('revbrowser', 'mutter')])
         self.assertEqual(check.runs_of('revbrowser', 'mutter'), [('revbrowser', 'mutter')])
 
-    def test_both_run_unless_one_is_named(self):
+    def test_what_runs(self):
         with open(check.__file__, encoding='utf-8') as f:
             text = f.read()
         self.assertIn("ap.add_argument('--browser', default='widget,revbrowser',", text)
@@ -88,8 +88,23 @@ class TheBrowsers(unittest.TestCase):
         # (linux-gtk3.yml, where there is one, is held to it by
         # test_linux_gtk3_workflow.py)
         with open(os.path.join(root, '.github', 'workflows', 'build-linux.yml'), encoding='utf-8') as f:
-            step = f.read().split('python3 tools/ci/browser_wm_check.py ')[1].split('\n\n')[0]
-        self.assertNotIn('--browser', step)
+            step = f.read().split('- name: Browser window manager check\n')[1].split('\n\n')[0]
+        # CEF is there on x86_64 only, and revBrowser has no other
+        self.assertIn('case $ARCH in x86_64) browsers=%s ;; *) browsers=webkitgtk ;; esac\n' % ','.join(check.BROWSERS), step)
+        self.assertIn(' --platform "linux-$ARCH" --browser $browsers ', step)
+        self.assertNotIn('matrix.arch', step)
+
+    def test_each_has_a_name_of_its_own(self):
+        runs = [check.Run('mutter', scale, browser, '', '', self.folder(), '', '', None)
+                for browser in check.BROWSERS for scale in (1, 2)]
+        self.assertEqual(len({run.name for run in runs}), len(runs))
+        self.assertEqual(len({run.dir for run in runs}), len(runs))
+        self.assertEqual([run.name for run in runs if run.browser == 'webkitgtk'], ['mutter (WebKitGTK)', 'mutter@2 (WebKitGTK)'])
+
+    def folder(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        return folder.name
 
     def test_the_script_makes_the_one_it_is_told_to(self):
         with open(check.SCRIPT, encoding='utf-8') as f:

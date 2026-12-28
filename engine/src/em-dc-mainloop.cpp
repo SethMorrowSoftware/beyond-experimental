@@ -39,6 +39,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "system.h"
 #include "font.h"
 #include "util.h"
+#include "saveprops.h"
 #include "eventqueue.h"
 #include "debug.h"
 

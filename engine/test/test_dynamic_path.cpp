@@ -29,6 +29,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 #include "messagepath.h"
 #include "osspec.h"
+#include "saveprops.h"
 #include "stack.h"
 #include "system.h"
 #include "templateobjects.h"

@@ -62,16 +62,17 @@ class MCCardlist
 
 	void trim();
 	bool stepoverdeleted(bool p_to_newer);
-	void gotocurrent();
 public:
 	void clear();
 	bool GetRecent(MCExecContext& ctxt, MCStack *stack, Properties which, MCStringRef& r_props);
 	void addcard(MCCard *cptr);
 	void deletecard(MCCard *cptr);
 	void deletestack(MCStack *stack);
-	void gorel(int2 offset);
+	// (False if there is no card to go to)
+	bool gorel(int2 offset);
 	MCCard *getrel(int2 offset);
-	void godirect(bool start);
+	bool godirect(bool start);
+	MCCard *getcurrent() { return cards->card; }
 	void pushcard(MCCard *card);
 	MCCard *popcard();
 };
@@ -276,22 +277,10 @@ bool MCCardlist::stepoverdeleted(bool p_to_newer)
 	return true;
 }
 
-void MCCardlist::gotocurrent()
-{
-	MCStack *sptr = cards->card->getstack();
-	if (sptr != MCDefaultStackGet() && MCDefaultStackGet()->hcstack())
-		MCDefaultStackGet()->close();
-	sptr->setcard(cards->card, False, False);
-	sptr->openrect(sptr->getrect(), WM_LAST, NULL, WP_DEFAULT, OP_NONE);
-	// (A handler of its messages may have deleted it)
-	if (!sptr->isdeleted())
-		MCDefaultStackSet(sptr);
-}
-
-void MCCardlist::gorel(int2 offset)
+bool MCCardlist::gorel(int2 offset)
 {
 	if (cards == NULL)
-		return;
+		return false;
 	bool t_to_newer = offset > 0;
 	if (offset > 0)
 		while(offset--)
@@ -299,8 +288,7 @@ void MCCardlist::gorel(int2 offset)
 	else
 		while(offset++)
 			cards = cards->next();
-	if (stepoverdeleted(t_to_newer))
-		gotocurrent();
+	return stepoverdeleted(t_to_newer);
 }
 
 MCCard *MCCardlist::getrel(int2 offset)
@@ -321,16 +309,15 @@ MCCard *MCCardlist::getrel(int2 offset)
 	return t_card;
 }
 
-void MCCardlist::godirect(bool start)
+bool MCCardlist::godirect(bool start)
 {
 	if (cards == NULL)
-		return;
+		return false;
 	if (start)
 		cards = first;
 	else
 		cards = first->next();
-	if (stepoverdeleted(start))
-		gotocurrent();
+	return stepoverdeleted(start);
 }
 
 void MCCardlist::pushcard(MCCard *card)
@@ -422,14 +409,19 @@ MCCard *MCRecentCardsGetPrevious(void)
 	return s_recent_cards . recent . getrel(-1);
 }
 
-void MCRecentCardsGo(int2 p_offset)
+bool MCRecentCardsMove(int2 p_offset)
 {
-	s_recent_cards . recent . gorel(p_offset);
+	return s_recent_cards . recent . gorel(p_offset);
 }
 
-void MCRecentCardsGoToEnd(bool p_start)
+bool MCRecentCardsMoveToEnd(bool p_start)
 {
-	s_recent_cards . recent . godirect(p_start);
+	return s_recent_cards . recent . godirect(p_start);
+}
+
+MCCard *MCRecentCardsGetCurrent(void)
+{
+	return s_recent_cards . recent . getcurrent();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

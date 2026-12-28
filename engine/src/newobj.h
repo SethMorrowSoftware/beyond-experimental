@@ -18,6 +18,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
+#ifndef __MC_NEW_OBJECT__
+#define __MC_NEW_OBJECT__
+
 //
 // create new script objects
 //
@@ -31,3 +34,25 @@ extern MCExpression *MCN_new_operator(int2 which);
 // What reads a chunk ("word 2 of tText", "field 1"), and a property ("the width of me")
 extern MCExpression *MCN_new_chunk(void);
 extern MCExpression *MCN_new_property(void);
+
+// The compiler knows the words of the language, but not what each command, function and
+// property is: those are all over the engine. It gets them from here. The engine's own list
+// is in newobj.cpp, and a test can have another.
+class MCSyntaxFactory
+{
+public:
+	virtual MCStatement *NewStatement(int2 which) = 0;
+	virtual MCExpression *NewFunction(int2 which) = 0;
+	virtual MCExpression *NewOperator(int2 which) = 0;
+	virtual MCExpression *NewChunk(void) = 0;
+	virtual MCExpression *NewProperty(void) = 0;
+
+protected:
+	// (nobody deletes one)
+	~MCSyntaxFactory(void) = default;
+};
+
+// As long as there is none, no command does anything and there are no functions
+void MCSyntaxSetFactory(MCSyntaxFactory *p_factory);
+
+#endif

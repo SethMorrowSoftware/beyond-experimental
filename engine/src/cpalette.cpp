@@ -31,6 +31,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sellst.h"
 #include "stack.h"
 #include "cpalette.h"
+#include "iquantization.h"
 #include "mcerror.h"
 
 #include "globals.h"
@@ -133,8 +134,8 @@ Boolean MCColors::mdown(uint2 which)
 			uint2 xcells;
 			uint2 ycells;
 			getcells(xcells, ycells);
-			MCscreen->getpaletteentry((my - rect.y) * ycells / rect.height * xcells
-			                          + (mx - rect.x) * xcells / rect.width, color);
+			MCImageGetStandardPaletteColor((my - rect.y) * ycells / rect.height * xcells
+			                               + (mx - rect.x) * xcells / rect.width, color);
 			selectedcolor = MCColorGetPixel(color);
 			// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 			layer_redrawall();
@@ -224,7 +225,7 @@ void MCColors::draw(MCDC *dc, const MCRectangle &dirty, bool p_isolated, bool p_
 			trect.height = (i + 1) * rrect.height / ycells - trect.y;
 			trect.x += rrect.x;
 			trect.y += rrect.y;
-			MCscreen->getpaletteentry(i * xcells + j, c);
+			MCImageGetStandardPaletteColor(i * xcells + j, c);
 			dc->setforeground(c);
 			dc->fillrect(trect);
 			if (MCColorGetPixel(c) == selectedcolor)

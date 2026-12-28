@@ -27,8 +27,11 @@ import android.content.*;
 import android.content.res.*;
 import android.widget.*;
 import android.util.*;
+import android.content.pm.ActivityInfo;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.graphics.*;
+import android.provider.Settings;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 
@@ -82,6 +85,10 @@ public class LiveCodeActivity extends Activity
         m_engine_started = true;
         
         s_main_layout = new FrameLayout(this);
+        // OXT-Beyond: where Android 17 and newer leave the app no orientation, the
+        // layout keeps the shape of a stack that is made for one (ShapeLayout)
+        if (Build.VERSION.SDK_INT >= 37 && losesOrientation())
+            s_main_layout = s_shape_layout = new ShapeLayout(this);
 
 		// Create the view and notify the engine of its attachment (just in case
 		// any following methods cause resize and such to be sent!).
@@ -169,6 +176,239 @@ public class LiveCodeActivity extends Activity
         s_main_layout.setOnApplyWindowInsetsListener(new SystemBarsPadding(this));
     }
     
+    // OXT-Beyond: Android 17 and newer leave an app that targets API 37 no
+    // orientation on a large screen: its window has the shape the device is held
+    // in, whatever its manifest and setRequestedOrientation ask for. A stack is
+    // ready for that when its author says so (the "android,fill large screens"
+    // standalone setting). The builder writes this property into every other
+    // stack's manifest. For an app that targets API 36 it has Android itself
+    // keep the orientation; for a newer target Android no longer reads it, and
+    // the stack's layout does the same instead (ShapeLayout). Android still turns
+    // the window of a game as that asks for
+    public static final String RESTRICTED_RESIZABILITY = "android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY";
+    
+    protected boolean losesOrientation()
+    {
+        if (getApplicationInfo().targetSdkVersion < 37 || getApplicationInfo().category == ApplicationInfo.CATEGORY_GAME)
+            return false;
+        try
+        {
+            return getPackageManager().getProperty(RESTRICTED_RESIZABILITY, getPackageName()).getBoolean();
+        }
+        catch (PackageManager.NameNotFoundException e)
+        {
+            return false;
+        }
+    }
+    
+    // The orientation that the manifest gives the activity. (getRequestedOrientation
+    // has none on a large screen, before the first setRequestedOrientation)
+    protected int manifestOrientation()
+    {
+        try
+        {
+            return getPackageManager().getActivityInfo(getComponentName(), 0).screenOrientation;
+        }
+        catch (PackageManager.NameNotFoundException e)
+        {
+            return ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+        }
+    }
+    
+    // The layout of a stack that keeps its shape (losesOrientation), else null
+    protected static ShapeLayout s_shape_layout;
+    
+    @Override
+    public void setRequestedOrientation(int p_orientation)
+    {
+        super.setRequestedOrientation(p_orientation);
+        if (s_shape_layout != null)
+            s_shape_layout.ask(p_orientation);
+    }
+    
+    // OXT-Beyond: holds the stack and all that is shown over it, and gives them
+    // the part of the window that has the stack's shape (StackShape), by a padding
+    // that takes in the bars and the keyboard too (setPadding, which the listeners
+    // for the window's insets call as for any other layout)
+    protected static class ShapeLayout extends FrameLayout
+    {
+        // How long a window has to turn to the shape that the stack asks for as
+        // the device is turned, before the stack gets a part of it instead
+        protected static final int TURNS_WITHIN = 1000;
+        
+        protected final LiveCodeActivity m_activity;
+        protected final StackShape m_shape = new StackShape();
+        protected final Handler m_handler = new Handler(Looper.getMainLooper());
+        protected final Rect m_bars = new Rect();
+        protected int m_width, m_height;
+        // whether the window has a caption: the user can give it any size, and
+        // Android leaves no app a shape in it
+        protected boolean m_has_caption;
+        
+        protected final Runnable m_settle = new Runnable()
+        {
+            @Override
+            public void run()
+            {
+                m_shape.settle();
+                requestLayout();
+            }
+        };
+        
+        public ShapeLayout(LiveCodeActivity p_activity)
+        {
+            super(p_activity);
+            m_activity = p_activity;
+            m_shape.setProportion(keptProportion(p_activity.getResources()));
+            m_shape.ask(p_activity.manifestOrientation());
+            // the sides that the stack leaves empty
+            setBackgroundColor(Color.BLACK);
+        }
+        
+        // How many times as long as wide Android makes the place on a large screen
+        // of an app that keeps its orientation: the device's maker sets it (the
+        // tablet of Google's emulator has 4:3), in a resource that the SDK does not
+        // name. 0 when there is none: the place has the screen's own proportions
+        protected static float keptProportion(Resources p_resources)
+        {
+            int t_id = p_resources.getIdentifier("config_fixedOrientationLetterboxAspectRatio", "dimen", "android");
+            try
+            {
+                return t_id == 0 ? 0 : p_resources.getFloat(t_id);
+            }
+            catch (Resources.NotFoundException e)
+            {
+                // it is no longer a number
+                return 0;
+            }
+        }
+        
+        // From the engine's thread too, as setRequestedOrientation
+        public void ask(final int p_orientation)
+        {
+            m_handler.post(new Runnable()
+            {
+                @Override
+                public void run()
+                {
+                    m_handler.removeCallbacks(m_settle);
+                    if (!m_shape.ask(p_orientation) && windowMayTurn(StackShape.shapeAskedBy(p_orientation)))
+                        m_handler.postDelayed(m_settle, TURNS_WITHIN);
+                    else
+                        m_settle.run();
+                }
+            });
+        }
+        
+        // Whether Android turns the window to this shape in a moment: the device
+        // is held so, and the user has not locked its rotation
+        protected boolean windowMayTurn(int p_shape)
+        {
+            int t_device = s_main_view == null ? -1 : s_main_view.getDeviceRotation();
+            if (t_device < 0 || Settings.System.getInt(m_activity.getContentResolver(), Settings.System.ACCELEROMETER_ROTATION, 0) == 0)
+                return false;
+            Display t_display = m_activity.getWindowManager().getDefaultDisplay();
+            Rect t_screen = m_activity.getWindowManager().getMaximumWindowMetrics().getBounds();
+            // while the display stands as the device is held, or upside down to it,
+            // the two rotations, which go opposite ways, have the same axis
+            return (t_display.getRotation() * 90 + t_device) % 180 != 0 &&
+                StackShape.shapeOf(t_screen.width(), t_screen.height()) != p_shape;
+        }
+        
+        protected boolean hasAnyShape()
+        {
+            if (m_has_caption && m_activity.isInMultiWindowMode())
+                return false;
+            Rect t_screen = m_activity.getWindowManager().getMaximumWindowMetrics().getBounds();
+            return StackShape.isLargeScreen(t_screen.width(), t_screen.height(), getResources().getDisplayMetrics().density);
+        }
+        
+        @Override
+        public WindowInsets dispatchApplyWindowInsets(WindowInsets p_insets)
+        {
+            m_has_caption = p_insets.getInsets(WindowInsets.Type.captionBar()).top > 0;
+            return super.dispatchApplyWindowInsets(p_insets);
+        }
+        
+        @Override
+        protected void onMeasure(int p_width, int p_height)
+        {
+            m_width = MeasureSpec.getSize(p_width);
+            m_height = MeasureSpec.getSize(p_height);
+            m_shape.setWindow(m_width, m_height, hasAnyShape());
+            place();
+            super.onMeasure(p_width, p_height);
+        }
+        
+        // What the bars and the keyboard take of the window
+        @Override
+        public void setPadding(int p_left, int p_top, int p_right, int p_bottom)
+        {
+            m_bars.set(p_left, p_top, p_right, p_bottom);
+            place();
+        }
+        
+        protected void place()
+        {
+            int t_x = m_shape.insetX(m_width, m_height), t_y = m_shape.insetY(m_width, m_height);
+            super.setPadding(Math.max(m_bars.left, t_x), Math.max(m_bars.top, t_y),
+                             Math.max(m_bars.right, t_x), Math.max(m_bars.bottom, t_y));
+        }
+        
+        // How much of the stack's view the keyboard takes, which takes p_height
+        // more from the window's bottom than the bars do
+        public int keyboardHeight(int p_height)
+        {
+            return getPaddingBottom() - Math.max(m_bars.bottom - p_height, m_shape.insetY(m_width, m_height));
+        }
+        
+        // The part of the window that has the stack's shape, in the screen's
+        // pixels, the bars and the keyboard over it counted in
+        public void getPart(Rect r_part)
+        {
+            int[] t_origin = new int[2];
+            getLocationOnScreen(t_origin);
+            r_part.set(0, 0, m_width, m_height);
+            r_part.inset(m_shape.insetX(m_width, m_height), m_shape.insetY(m_width, m_height));
+            r_part.offset(t_origin[0], t_origin[1]);
+        }
+    }
+    
+    // OXT-Beyond: the engine's view asks for the shape of the part of the window
+    // that the stack stands in (Configuration.ORIENTATION_...), or 0
+    // (ORIENTATION_UNDEFINED) when the window is the stack's as it is
+    public static int keptShape()
+    {
+        return s_shape_layout == null ? Configuration.ORIENTATION_UNDEFINED : s_shape_layout.m_shape.shape();
+    }
+    
+    // How the display is turned, seen from that part (StackShape.rotation)
+    public static int keptRotation(int p_rotation)
+    {
+        return s_shape_layout == null ? p_rotation : s_shape_layout.m_shape.rotation(p_rotation);
+    }
+    
+    // The size of that part in a screen, or a window, of this size
+    public static void keepShape(Rect x_screen)
+    {
+        if (keptShape() == Configuration.ORIENTATION_UNDEFINED)
+            return;
+        StackShape t_shape = s_shape_layout.m_shape;
+        x_screen.right -= 2 * t_shape.insetX(x_screen.width(), x_screen.height());
+        x_screen.bottom -= 2 * t_shape.insetY(x_screen.width(), x_screen.height());
+    }
+    
+    // What a rect of the screen has in common with that part
+    public static void keepToPart(Rect x_rect)
+    {
+        if (keptShape() == Configuration.ORIENTATION_UNDEFINED)
+            return;
+        Rect t_part = new Rect();
+        s_shape_layout.getPart(t_part);
+        if (!x_rect.intersect(t_part))
+            x_rect.set(t_part.left, t_part.top, t_part.left, t_part.top);
+    }
+    
     // OXT-Beyond: true once the stack is laid out by the window's insets
     // (keepOutOfSystemBars, drawEdgeToEdge), where the engine's view asks
     // them whether the keyboard shows (Engine.keyboardIsVisible)
@@ -186,6 +426,8 @@ public class LiveCodeActivity extends Activity
     
     public static int keyboardHeight()
     {
+        if (s_lays_out_by_insets && s_shape_layout != null)
+            return s_shape_layout.keyboardHeight(s_keyboard_height);
         return s_lays_out_by_insets ? s_keyboard_height : -1;
     }
     
@@ -350,6 +592,8 @@ public class LiveCodeActivity extends Activity
         if (s_edge_to_edge == null)
             return false;
         r_bounds.set(s_edge_to_edge.m_activity.getWindowManager().getCurrentWindowMetrics().getBounds());
+        // the part of it that has the stack's shape, where the stack keeps that
+        keepToPart(r_bounds);
         return true;
     }
 
@@ -367,6 +611,7 @@ public class LiveCodeActivity extends Activity
 		s_main_view.clearWakeUp();
 		s_main_view.onDestroy();
 		s_main_layout = null;
+		s_shape_layout = null;
 		s_main_view = null;
         // OXT-Beyond: the engine has finished, and runs once in a process.
         // When the activity has finished too (the stack quit, as an unhandled
@@ -415,6 +660,7 @@ public class LiveCodeActivity extends Activity
 		super.onResume();
         if (!m_engine_started)
             return;
+        LiveCodeService.onAppResume();
 		s_main_view.onResume();
 	}
 
@@ -424,6 +670,7 @@ public class LiveCodeActivity extends Activity
 		super.onPause();
         if (!m_engine_started)
             return;
+        LiveCodeService.onAppPause();
 		s_main_view.onPause();
 	}
 

@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "param.h"
 #include "globals.h"
+#include "hooks.h"
 #include "osspec.h"
 #include "scriptflow.h"
 #include "stacksecurity.h"

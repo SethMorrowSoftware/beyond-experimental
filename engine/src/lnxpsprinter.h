@@ -96,7 +96,9 @@ private:
 // OXT-Beyond: the names of the printers of this computer, one on each line
 bool MCLinuxListPrinters(MCStringRef& r_names);
 
-// OXT-Beyond: adds an option for lp to some others
+// OXT-Beyond: adds a word to a command for the shell, and an option for lp to some others
+// (lnxprintcommand.cpp)
+bool MCLinuxPrintAppendWord(MCStringRef x_command, MCStringRef p_word);
 bool MCLinuxPrintAppendOption(MCStringRef x_options, const char *p_name, const char *p_value);
 
 

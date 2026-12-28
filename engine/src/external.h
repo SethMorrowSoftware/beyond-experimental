@@ -14,12 +14,25 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __MC_EXTERNAL__
 #define __MC_EXTERNAL__
 
 ////////////////////////////////////////////////////////////////////////////////
 
 typedef bool (*MCExternalListHandlersCallback)(void *state, Handler_type type, const char *name, uint32_t index);
+
+class MCExternal;
+
+// Makes one that has loaded nothing yet
+typedef MCExternal *(*MCExternalCreateCallback)(void);
+
+// The first kind (getXtable, externalv0.cpp) and the second (MCExternalDescribe, externalv1.cpp)
+MCExternal *MCExternalCreateV0(void);
+MCExternal *MCExternalCreateV1(void);
 
 class MCExternal
 {
@@ -32,6 +45,10 @@ public:
 	virtual bool ListHandlers(MCExternalListHandlersCallback callback, void *state) = 0;
 	virtual Exec_stat Handle(MCObject *p_context, Handler_type p_type, uint32_t p_index, MCParameter *p_parameters) = 0;
 	
+	// What makes one of each kind. The engine says it as it starts (X_clear_globals): an external
+	// can reach nearly all of the engine, and loading one needs none of that
+	static void SetKinds(MCExternalCreateCallback p_create_v0, MCExternalCreateCallback p_create_v1);
+
 	static MCExternal *Load(MCStringRef p_filename);
 	static void Unload(MCExternal *p_external);
 
@@ -50,6 +67,9 @@ protected:
 	const char *m_name;
 
 	static MCExternal *s_externals;
+
+	static MCExternalCreateCallback s_create_v0;
+	static MCExternalCreateCallback s_create_v1;
 };
 
 ////////////////////////////////////////////////////////////////////////////////

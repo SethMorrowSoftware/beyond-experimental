@@ -87,22 +87,6 @@ bool MCLinuxAppendWindowClassSuffix(MCStringRef x_class)
     return MCStringAppendFormat(x_class, "%s", t_suffix);
 }
 
-// Why the engine cannot use a library that it has just loaded for a stack or an
-// extension, or nullptr (MCU_library_load in util.cpp). GTK 2 and GTK 3 have
-// types of the same names, and a program has one of each name: the first widget
-// that a library makes with GTK 2 beside this engine's GTK 3 waits for its type
-// for ever, and the engine with it. So the engine that uses GTK 3 takes no
-// library that needs GTK 2, itself or for another one. (An engine without
-// windows has not started its GTK. GTK 3 knows GTK 2 by the same function.)
-MCStringRef MCLinuxLibraryUnfit(MCSLibraryRef p_library)
-{
-#ifdef _LINUX_GTK3
-	if (MCStartupHasUI() && MCSLibraryLookupSymbol(p_library, MCSTR("gtk_progress_get_type")) != nullptr)
-		return MCSTR("it uses GTK 2, which cannot be in one program with this engine's GTK 3");
-#endif
-	return nullptr;
-}
-
 void MCLinuxWindowSetTransientFor(GdkWindow* p_window, GdkWindow* p_transient_for)
 {
 	gdk_window_set_transient_for(p_window, p_transient_for);
@@ -368,7 +352,7 @@ void MCLinuxWindowOpensAgain(GdkWindow *p_window)
 // OXT-Beyond: is the window manager one of the Wayland desktops made with
 // wlroots (labwc, the Raspberry Pi OS desktop, among them)? Every one gives
 // its X11 side this name.
-static bool MCLinuxWindowManagerIsWlroots(void)
+bool MCLinuxWindowManagerIsWlroots(void)
 {
 	return strcmp(MCLinuxWindowManagerName(), "wlroots wm") == 0;
 }
@@ -830,13 +814,3 @@ void MCLinuxSetPalettesOwner(MCStack *p_owner)
 //
 //	return true;
 //}
-
-////////////////////////////////////////////////////////////////////////////////
-//
-//  REFACTORED FROM GLOBALS.CPP
-//
-
-MCUIDC *MCCreateScreenDC(void)
-{
-	return new MCScreenDC;
-}

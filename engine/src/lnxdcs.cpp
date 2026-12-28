@@ -200,39 +200,59 @@ static void on_retrieve_surrounding(GtkIMContext *p_context, gpointer p_data)
 }
 
 #ifdef _LINUX_GTK3
-// OXT-Beyond: [[ HiDPI ]] GDK 3 reads GDK_SCALE while it opens a display, and
-// makes the display's root window that many times smaller. It keeps that size
-// when the scale is set to 1 afterwards, and a picture of the screen was black
-// outside of it. So GDK does not get to see GDK_SCALE, which the engine reads
-// itself (MCLinuxReadDesktopScale); the programs the engine starts do.
-class MCLinuxHideGdkScale
+// OXT-Beyond: A variable of the environment that GDK is not to see for as long
+// as one of these is there. The programs that the engine starts do see it.
+class MCLinuxHideVariable
 {
 public:
-	MCLinuxHideGdkScale(void)
+	MCLinuxHideVariable(const char *p_name)
+		: m_name(p_name)
 	{
-		const char *t_scale;
-		t_scale = getenv("GDK_SCALE");
-		m_scale = t_scale != NULL ? strdup(t_scale) : NULL;
-		if (m_scale != NULL)
-			unsetenv("GDK_SCALE");
+		const char *t_value;
+		t_value = getenv(m_name);
+		m_value = t_value != NULL ? strdup(t_value) : NULL;
+		if (m_value != NULL)
+			unsetenv(m_name);
 	}
 
-	~MCLinuxHideGdkScale(void)
+	~MCLinuxHideVariable(void)
 	{
-		if (m_scale != NULL)
-			setenv("GDK_SCALE", m_scale, 1);
-		free(m_scale);
+		if (m_value != NULL)
+			setenv(m_name, m_value, 1);
+		free(m_value);
 	}
 
 private:
-	char *m_scale;
+	const char *m_name;
+	char *m_value;
+};
+
+// What GDK 3 reads while it opens a display, and the engine has its own way with:
+struct MCLinuxHideFromGdk
+{
+	// [[ HiDPI ]] GDK makes the display's root window that many times smaller. It
+	// keeps that size when the scale is set to 1 afterwards, and a picture of the
+	// screen was black outside of it. The engine reads the scale itself
+	// (MCLinuxReadDesktopScale).
+	MCLinuxHideVariable scale;
+
+	// The backends that GDK may take. It leaves out all but those that the engine
+	// allows, which is X11's alone. So where a user has "wayland" there for the
+	// other programs of the desktop, none was left and the engine did not start.
+	// GDK 2 does not read this.
+	MCLinuxHideVariable backend;
+
+	MCLinuxHideFromGdk(void)
+		: scale("GDK_SCALE"), backend("GDK_BACKEND")
+	{
+	}
 };
 #endif
 
 GdkDisplay *MCLinuxOpenDisplay(const char *p_name)
 {
 #ifdef _LINUX_GTK3
-	MCLinuxHideGdkScale t_hide_scale;
+	MCLinuxHideFromGdk t_hidden;
 #endif
 
 	GdkDisplay *t_display;
@@ -251,7 +271,7 @@ GdkDisplay *MCLinuxOpenDisplay(const char *p_name)
 void MCLinuxInitGDK(void)
 {
 #ifdef _LINUX_GTK3
-	MCLinuxHideGdkScale t_hide_scale;
+	MCLinuxHideFromGdk t_hidden;
     
     // The engine is an X11 application (on Wayland too, through Xwayland)
     gdk_set_allowed_backends("x11");
@@ -277,22 +297,26 @@ bool MCLinuxHasLibGnome(void)
 	return s_has_libgnome;
 }
 
-#ifdef _LINUX_GTK3
-// OXT-Beyond: The visual of the screen's root window, or nullptr. GTK 3 takes
-// another one for windows where it finds one that suits OpenGL better, with a
-// colormap of its own. The engine's windows have the root window's, as with
-// GTK 2: an external that is given the windowID can put a window into one of
-// them that takes its visual or its colormap from the window around it, and
-// the server refuses that when the two have different visuals.
-static GdkVisual *MCLinuxGetRootVisual(x11::Display *p_display, GdkScreen *p_screen)
+// OXT-Beyond: The visual of the screen's root window. GTK 3 takes another one
+// for windows where it finds one that suits OpenGL better, with a colormap of
+// its own. The engine's windows have the root window's, as with GTK 2: an
+// external that is given the windowID can put a window into one of them that
+// takes its visual or its colormap from the window around it, and the server
+// refuses that when the two have different visuals.
+GdkVisual *MCLinuxGetScreenVisual(GdkDisplay *p_display)
 {
+    GdkScreen *t_screen = gdk_display_get_default_screen(p_display);
+#ifdef _LINUX_GTK3
     x11::XWindowAttributes t_attributes;
-    if (x11::XGetWindowAttributes(p_display, x11::gdk_x11_drawable_get_xid(gdk_screen_get_root_window(p_screen)), &t_attributes) == 0)
-        return nullptr;
-    
-    return x11::gdk_x11_screen_lookup_visual(p_screen, t_attributes.visual->visualid);
-}
+    if (x11::XGetWindowAttributes(x11::gdk_x11_display_get_xdisplay(p_display), x11::gdk_x11_drawable_get_xid(gdk_screen_get_root_window(t_screen)), &t_attributes) != 0)
+    {
+        GdkVisual *t_visual = x11::gdk_x11_screen_lookup_visual(t_screen, t_attributes.visual->visualid);
+        if (t_visual != nullptr)
+            return t_visual;
+    }
 #endif
+    return gdk_screen_get_system_visual(t_screen);
+}
 
 Boolean MCScreenDC::open()
 {
@@ -506,8 +530,7 @@ Boolean MCScreenDC::open()
                     cmap = gdk_colormap_new(vis, FALSE);
 #endif
                     setupcolors();
-                    MCExecContext ctxt(nil, nil, nil);
-                    MCLegacySetPrivateColors(ctxt, true);
+                    MCInterfaceChangePrivateColors(true);
                     break;
                 }
             }
@@ -534,12 +557,8 @@ Boolean MCScreenDC::open()
         if (vis == nullptr)
         {
             // Get the default visual and colormap
-#ifdef _LINUX_GTK3
-            vis = MCLinuxGetRootVisual(XDisplay, t_screen);
-            if (vis == nullptr)
-                vis = gdk_screen_get_system_visual(t_screen);
-#else
-            vis = gdk_screen_get_system_visual(t_screen);
+            vis = MCLinuxGetScreenVisual(dpy);
+#ifndef _LINUX_GTK3
             cmap = gdk_screen_get_system_colormap(t_screen);
 #endif
         }
@@ -662,8 +681,6 @@ Boolean MCScreenDC::open()
 extern void gtk_file_tidy_up ( void );
 
 //XDND
-extern void MCLinuxDragAndDropFinalize();
-
 Boolean MCScreenDC::close(Boolean force)
 {
 	// TODO - We may need to do clipboard persistance here

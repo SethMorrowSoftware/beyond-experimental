@@ -139,6 +139,29 @@ class Clicks(unittest.TestCase):
             StandIn({'bar': ('across', 200, self.PARTS)}, [3, 3, 3]).ask('case')
 
 
+class Presses(unittest.TestCase):
+    """What the engine and the other program are told when the pointer goes to a control"""
+    def told(self, what):
+        told = []
+        stand_in = StandIn({})
+        stand_in.platform = 'linux'
+        with mock.patch.object(stand_in, 'act', told.extend), mock.patch.object(stand_in, 'do', told.append):
+            stand_in.spot('case', 'name', '30,40', '10,10,50,50', what)
+        return told
+
+    def test_all_is_drawn_anew_once_a_menu_has_closed(self):
+        told = self.told('menu')
+        self.assertEqual(told.count('themeCheckDrawAgain'), 1)
+        self.assertEqual(told[-1], 'themeCheckDrawAgain')
+        self.assertIn('release 1', told)
+
+    def test_a_button_is_seen_as_it_drew_itself(self):
+        for what in ('', 'tip'):
+            told = self.told(what)
+            self.assertIn('move ' + tc.OUTSIDE, told)
+            self.assertNotIn('themeCheckDrawAgain', told)
+
+
 class Themes(unittest.TestCase):
     def test_those_that_are_installed(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(tc, 'THEME_FOLDERS', (folder,)):
@@ -166,7 +189,7 @@ class Runs(unittest.TestCase):
         self.out = os.path.join(self.folder.name, 'out')
         self.shown, self.printed_with, self.lock = [], [], threading.Lock()
         for what in (mock.patch.object(tc, 'show', self.show), mock.patch.object(drawing_diff, 'log'),
-                     mock.patch.object(tc, 'uses_gtk3', lambda engine: 'gtk3' in engine),
+                     mock.patch.object(tc, 'uses_gtk3', lambda engine: os.path.basename(engine) == 'gtk3'),
                      mock.patch.object(tc, 'themes_here', lambda gtk3: ['One', 'Two'])):
             what.start()
             self.addCleanup(what.stop)
@@ -244,6 +267,21 @@ class Runs(unittest.TestCase):
                     tc.main(['check', '--platform', platform, '--old', engines[old], '--new', engines[new], '--out', self.out])
         self.assertEqual(asked, [True, False, False] * 2)
 
+    def test_more_than_one_list_of_what_was_changed(self):
+        asked, lists, entries = [], [], [('*-native-tabs', 'one reason'), ('*-native-along', 'another')]
+        for entry in entries:
+            lists += ['--changed', self.engine(entry[1])]
+            with open(lists[-1], 'w', encoding='utf-8') as f:
+                f.write('%s  %s\n' % entry)
+        engine = self.engine('with', 'engine')
+        with mock.patch.object(drawing_diff, 'check_engines', lambda *args, **keys: asked.append(keys['changed'])):
+            for given in ([], lists[:2], lists):
+                tc.main(['check', '--platform', tc.PLATFORM, '--old', engine, '--new', engine, '--out', self.out] + given)
+        with mock.patch.object(tc, 'read'), mock.patch.object(drawing_diff, 'compare_runs') as compared, \
+                mock.patch.object(drawing_diff, 'finish'):
+            tc.main(['compare', 'old', 'new'] + lists)
+        self.assertEqual(asked + [compared.call_args[0][-1]], [[], entries[:1], entries, entries])
+
     def test_what_an_engine_prints_with(self):
         copies = os.path.join(self.folder.name, 'copies')
         os.makedirs(copies)
@@ -317,7 +355,8 @@ class Script(unittest.TestCase):
 class Workflows(unittest.TestCase):
     """The steps that compare each build with the newest release, and their lists of what was
     changed on purpose"""
-    STEPS = {'build-linux.yml': 'theme-changed-linux.txt', 'build-windows.yml': 'theme-changed-windows.txt'}
+    STEPS = {'build-linux.yml': ['theme-changed-linux.txt'], 'build-windows.yml': ['theme-changed-windows.txt'],
+             'linux-gtk3.yml': ['theme-changed-linux.txt', 'theme-changed-linux-gtk3.txt']}
 
     def step(self, workflow):
         text = read(os.path.join(REPO, '.github', 'workflows', workflow))
@@ -325,31 +364,33 @@ class Workflows(unittest.TestCase):
         return text[begin:text.index('\n      - name: ', begin + 10)]
 
     def test_a_difference_stops_the_build(self):
-        for workflow, changed in self.STEPS.items():
+        for workflow, lists in self.STEPS.items():
             step = self.step(workflow)
             self.assertRegex(step, r'theme_check\.py check --old "\$(old|env:RELEASE)" (\\\n +)?--new ')
-            self.assertIn('--changed tools/ci/' + changed, step)
+            self.assertEqual(re.findall(r'--changed tools/ci/(\S+)', step), lists)
             for word in ('continue-on-error', '|| true'):
                 self.assertNotIn(word, step)
             # (its pictures go where the logs are uploaded from)
             self.assertRegex(step, r'--out "\$(RUNNER_TEMP/logs/|env:RUNNER_TEMP\\build-logs\\)theme-check"')
 
     def test_no_release_to_compare_with_is_no_pass(self):
-        self.assertIn('no release to compare the controls with', self.step('build-linux.yml'))
+        for workflow in ('build-linux.yml', 'linux-gtk3.yml'):
+            self.assertIn('no release to compare the controls with', self.step(workflow))
         # (the step before says so there)
         self.assertIn("steps.drawing.outputs.release != ''", self.step('build-windows.yml'))
 
     def test_what_was_changed_is_a_card_in_a_look_that_is_shown(self):
         cards = re.search(r'return "([\w,]+)"\nend themeCheckCases', read(tc.SCRIPT)).group(1).split(',')
         looks = [prefix for _, prefix in tc.LOOKS]
-        for workflow, name in self.STEPS.items():
+        for workflow, lists in self.STEPS.items():
             shown = re.findall(r'--look (\w+)', self.step(workflow)) or looks
-            entries = drawing_diff.read_changed(os.path.join(CI, name))
-            self.assertTrue(entries)
-            for entry, _ in entries:
-                found = re.match(r'(?:screen/|measured/)?(?:\*-)?(?:(\w+)-)?(%s)(?:$|[-/])' % '|'.join(cards), entry)
-                self.assertTrue(found, '%s: %s' % (name, entry))
-                self.assertIn(found.group(1) or shown[0], shown, '%s: %s' % (name, entry))
+            for name in lists:
+                entries = drawing_diff.read_changed(os.path.join(CI, name))
+                self.assertTrue(entries)
+                for entry, _ in entries:
+                    found = re.match(r'(?:screen/|measured/)?(?:\*-)?(?:(\w+)-)?(%s)(?:$|[-/])' % '|'.join(cards), entry)
+                    self.assertTrue(found, '%s: %s' % (name, entry))
+                    self.assertIn(found.group(1) or shown[0], shown, '%s: %s' % (name, entry))
 
 
 if __name__ == '__main__':

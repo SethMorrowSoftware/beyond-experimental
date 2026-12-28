@@ -23,6 +23,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphic.h"
 #include "lockmessages.h"
 #include "param.h"
+#include "saveprops.h"
 #include "scriptresult.h"
 #include "util.h"
 

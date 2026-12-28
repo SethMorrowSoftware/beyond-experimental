@@ -313,16 +313,17 @@ bool MPlayer::init(const char * p_filename, MCStack *p_stack, MCRectangle p_rect
     t_rect = MCPlayerRectInWindow(p_stack, p_rect);
     
     GdkWindowAttr t_wa;
-#ifndef _LINUX_GTK3
-    t_wa.colormap = ((MCScreenDC*)MCscreen)->getcmapnative();
-#endif
     t_wa.x = t_rect.x;
     t_wa.y = t_rect.y;
     t_wa.width = t_rect.width;
     t_wa.height = t_rect.height;
     t_wa.event_mask = 0;
     t_wa.wclass = GDK_INPUT_OUTPUT;
-    t_wa.visual = ((MCScreenDC*)MCscreen)->getvisual();
+    // OXT-Beyond: The screen's own visual. On a desktop with a compositor the
+    // stack's window has one that has transparency, for which GStreamer has no
+    // pictures: the X server refused them all, and what was behind the stack
+    // showed through the player. (mplayer puts a window of its own in here.)
+    t_wa.visual = MCLinuxGetScreenVisual(MCLinuxGetDisplay());
     t_wa.window_type = GDK_WINDOW_CHILD;
     
     w = gdk_window_new(stack_window, &t_wa, GDK_WA_X|GDK_WA_Y|GDK_WA_VISUAL);

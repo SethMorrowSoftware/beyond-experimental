@@ -884,11 +884,6 @@ const char *MCPlayer::gettypestring()
 	return MCplayerstring;
 }
 
-MCRectangle MCPlayer::getactiverect(void)
-{
-	return MCU_reduce_rect(getrect(), getflag(F_SHOW_BORDER) ? borderwidth : 0);
-}
-
 void MCPlayer::open()
 {
     MCControl::open();

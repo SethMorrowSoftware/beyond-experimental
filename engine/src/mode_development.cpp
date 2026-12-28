@@ -100,13 +100,6 @@ void MCInternalObjectListenerSetThrottleTime(uint32_t p_time);
 //  Globals specific to DEVELOPMENT mode
 //
 
-MCLicenseParameters MClicenseparameters =
-{
-	NULL, NULL, NULL, kMCLicenseClassNone, 0,
-	0,
-	NULL,
-};
-
 Boolean MCcrashreportverbose = False;
 MCStringRef MCcrashreportfilename = nil;
 
@@ -572,57 +565,6 @@ IO_stat MCModeCheckSaveStack(MCStack *stack, const MCStringRef p_filename)
 	return IO_NORMAL;
 }
 
-// For development mode, the environment depends on the license edition
-MCNameRef MCModeGetEnvironment(void)
-{
-	if (!MCStartupHasUI())
-        return MCN_development_cmdline;
-    else
-        return MCN_development;
-}
-
-uint32_t MCModeGetEnvironmentType(void)
-{
-	return kMCModeEnvironmentTypeEditor;
-}
-
-// SN-2015-01-16: [[ Bug 14295 ]] Development-mode is not standalone
-void MCModeGetResourcesFolder(MCStringRef &r_resources_folder)
-{
-    MCS_getresourcesfolder(false, r_resources_folder);
-}
-
-// In development mode, we are always licensed.
-bool MCModeGetLicensed(void)
-{
-	return true;
-}
-
-// In development mode, we don't want the executable added as an argument.
-bool MCModeIsExecutableFirstArgument(void)
-{
-	return false;
-}
-
-// In development mode, we don't have command line arguments / name
-bool MCModeHasCommandLineArguments(void)
-{
-    return false;
-}
-
-// In development mode, we process environment variables
-bool
-MCModeHasEnvironmentVariables()
-{
-	return true;
-}
-
-// In development mode, we always automatically open stacks.
-bool MCModeShouldLoadStacksOnStartup(void)
-{
-	return true;
-}
-
 // In development mode, we say what it is that does not start, and why.
 void MCModeGetStartupErrorMessage(MCStringRef p_reason, MCStringRef& r_caption, MCStringRef& r_text)
 {
@@ -631,20 +573,9 @@ void MCModeGetStartupErrorMessage(MCStringRef p_reason, MCStringRef& r_caption, 
 		r_text = MCValueRetain(p_reason);
 }
 
-// In development mode, we can set any object's script.
-bool MCModeCanSetObjectScript(uint4 obj_id)
-{
-	return true;
-}
-
 bool MCModeHandleRelaunch(MCStringRef & r_id)
 {
 	r_id = MCSTR("LiveCodeTools");
-	return true;
-}
-
-bool MCModeCanLoadHome(void)
-{
 	return true;
 }
 
@@ -707,18 +638,6 @@ void MCModeConfigureIme(MCStack *p_stack, bool p_enabled, int32_t x, int32_t y)
 		MCscreen -> clearIME(p_stack -> getwindow());
     else
         MCscreen -> configureIME(x, y);
-}
-
-bool MCModeCollectEntropy(void)
-{
-	return true;
-}
-
-// The IDE engine has its home stack sit in the message path for all stacks so
-// we return true here.
-bool MCModeHasHomeStack(void)
-{
-	return true;
 }
 
 void MCModeFinalize(void)

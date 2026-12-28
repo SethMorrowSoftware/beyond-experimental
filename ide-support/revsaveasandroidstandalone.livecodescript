@@ -544,6 +544,9 @@ private command revSaveAsMobileStandaloneMain pStack, pApkFile, pTarget, pSettin
       local tTargetAPI
       put androidTargetAPI(pSettings, tRuntime) into tTargetAPI
       replace "${TARGET_SDK_VERSION}" with tTargetAPI in tManifest
+      if pTarget contains "build" then
+         androidWarnLocalNetwork tTargetAPI, pSettings["android,application permissions"], tStackFiles["full"]
+      end if
       
       local tUsesFeature, tUsesPermission, tFeatures, tPermissions, tAd
       repeat for each key tFeature in pSettings["android,device capabilities"]
@@ -556,6 +559,9 @@ private command revSaveAsMobileStandaloneMain pStack, pApkFile, pTarget, pSettin
          put tUsesPermission & return after tPermissions
       end repeat
       repeat for each key tPermission in pSettings["android,application permissions"]
+         if not androidDeclaresPermission(tPermission, tTargetAPI) then
+            next repeat
+         end if
          if tPermission is "AD" then
             put true into tAd
             put "  <uses-permission android:name="&quote&"android.permission.ACCESS_NETWORK_STATE"&quote&"/>" & return into tUsesPermission
@@ -571,7 +577,7 @@ private command revSaveAsMobileStandaloneMain pStack, pApkFile, pTarget, pSettin
       
       local tService, tReceiver
       -- MW-2017-06-13: add generic service
-      put "<service android:enabled=" & quote & "true" & quote && "android:name=" & quote & ".mblandroidservice" & quote && "android:exported=" & quote & "false" & quote & "/>" & return after tService
+      put "<service android:enabled=" & quote & "true" & quote && "android:name=" & quote & ".mblandroidservice" & quote && "android:exported=" & quote & "false" & quote & androidServiceType(pSettings["android,application permissions"]) & "/>" & return after tService
       
       -- IM-2012-02-28: need barebones receiver for local notifications
       put "<receiver android:name="&quote&"AppReceiver"&quote&" android:exported="&quote&"false"&quote&">" into tReceiver
@@ -2129,6 +2135,11 @@ private function targetSDKVersion
    return the result
 end targetSDKVersion
 
+private function defaultTargetSDKVersion
+   dispatch function "deployDefaultTargetSdkVersion" to stack kDeployLibrary
+   return the result
+end defaultTargetSDKVersion
+
 private function newestTargetSDKVersion
    dispatch function "deployNewestTargetSdkVersion" to stack kDeployLibrary
    return the result
@@ -2137,10 +2148,14 @@ end newestTargetSDKVersion
 -- OXT-Beyond: the API a package targets, its manifest's targetSdkVersion,
 -- which decides how Android treats the app (Google Play takes only the
 -- newest). A stack may pin one, "android,target sdk", from the API the
--- builder has always targeted (33) to the newest it knows (36), as for a
--- package that is not for Google Play; a pin outside that is an error.
--- Otherwise it is the newest when the runtime's Java layer is ready for
--- it, and 33, as before, when it is not (androidJavaLayerIsReady)
+-- builder has always targeted (33) to the newest it knows (37), as for a
+-- package that is not for Google Play; a pin outside that is an error, and
+-- so is 37 with a runtime whose Java layer does not keep a stack's shape on
+-- the large screens of Android 17 (kNewestTargetClass), where the stack
+-- would be stretched. Otherwise it is the default (36) when the runtime's
+-- Java layer is ready for it, and 33, as before, when it is not
+-- (androidJavaLayerIsReady)
+constant kNewestTargetClass = "com/runrev/android/LiveCodeActivity$ShapeLayout.class"
 function androidTargetAPI pSettings, pRuntimeFolder
    local tPin
    put pSettings["android,target sdk"] into tPin
@@ -2149,16 +2164,73 @@ function androidTargetAPI pSettings, pRuntimeFolder
          throw "the stack's Android target API (" & tPin & ") is not one the builder can make: from" && \
                targetSDKVersion() && "to" && newestTargetSDKVersion()
       end if
+      if tPin > defaultTargetSDKVersion() and not androidJavaLayerHas(pRuntimeFolder, kNewestTargetClass) then
+         throw "the stack asks for the Android target API" && tPin && "(android,target sdk), and the Android" && \
+               "runtime's Java layer is not ready for it: update the runtimes, or choose API" && \
+               defaultTargetSDKVersion() && "or older in the Target menu of the Android card"
+      end if
       return tPin + 0
    end if
    if androidJavaLayerIsReady(pRuntimeFolder) then
-      return newestTargetSDKVersion()
+      return defaultTargetSDKVersion()
    end if
    return targetSDKVersion()
 end androidTargetAPI
 
+-- OXT-Beyond: whether an app that targets this API declares one of the
+-- permissions that are ticked on the Android card. All but one, as before:
+-- "Local Network" is for API 37 and newer, whose apps Android 17 keeps from
+-- the local network until their user allows it. An app that targets less has
+-- the local network with the Internet permission, and Google asks for it not
+-- to be declared there
+function androidDeclaresPermission pPermission, pTargetAPI
+   return pPermission is not "ACCESS_LOCAL_NETWORK" or pTargetAPI >= 37
+end androidDeclaresPermission
+
+-- OXT-Beyond: what the manifest says that the app's service does while the
+-- app is not on the screen: it plays sound, for an app with the permission
+-- for that, which the Android Background Audio library brings. The Java
+-- layer keeps such a service in the foreground while something sounds, from
+-- Android 17 on, which silences the app otherwise (LiveCodeService). Of any
+-- other app's service it says nothing, as before
+function androidServiceType pPermissions
+   if "FOREGROUND_SERVICE_MEDIA_PLAYBACK" is not among the keys of pPermissions then
+      return empty
+   end if
+   return " android:foregroundServiceType=" & quote & "mediaPlayback" & quote
+end androidServiceType
+
+-- OXT-Beyond: an app that targets API 37 and does not declare "Local
+-- Network" is kept from the devices there by Android 17, and nothing says
+-- why: a socket to one of them ends with socketTimeout. So the builder says
+-- it, when a script of the app's stacks uses sockets (pStackFiles: their
+-- files, one a line). Warns, never changes the build: the sockets may all go
+-- to the Internet, for which an app needs no such permission.
+command androidWarnLocalNetwork pTargetAPI, pPermissions, pStackFiles
+   local tFile
+   if pTargetAPI < 37 or "INTERNET" is not among the keys of pPermissions or \
+         "ACCESS_LOCAL_NETWORK" is among the keys of pPermissions then
+      exit androidWarnLocalNetwork
+   end if
+   repeat for each line tFile in pStackFiles
+      if androidUsesSockets(url ("binfile:" & tFile)) then
+         revStandaloneAddWarning "Android: the app's scripts use sockets, and Android 17 keeps an app that targets API 37" && \
+               "from the devices on the local network;" && \
+               "tick Local Network in the Android standalone settings if the app talks to one"
+         exit repeat
+      end if
+   end repeat
+end androidWarnLocalNetwork
+
+-- Whether a stack's file has a script that opens a socket or takes
+-- connections. (A script is in the file as it was written, but for a stack
+-- with a password, whose scripts are not looked into.)
+function androidUsesSockets pStackFile
+   return matchText(pStackFile, "(?i)\b(open\s+((secure|datagram)\s+)?socket|accept\s+((secure|datagram)\s+)?connections)\b")
+end androidUsesSockets
+
 -- OXT-Beyond: whether the runtime's Java layer (its Classes jar) is ready
--- for the newest target: it sends the back callback to the stack's backKey
+-- for the default target: it sends the back callback to the stack's backKey
 -- (Android 16 calls nothing else for an app that targets 36) and keeps the
 -- stack out of the system bars (Android 15 and newer draw an app that
 -- targets 35 edge to edge). LiveCode Community 9.6.3's layer, which the
@@ -2172,10 +2244,13 @@ end androidJavaLayerIsReady
 
 -- OXT-Beyond: Android 16 and newer ignore an app's orientation and its
 -- resizability on large screens (600 dp wide and more) once it targets
--- API 36. This property keeps them, as the stack's settings give them,
--- until an app targets 37: a stack is given every size its window has
--- (StackSize in the Java layer), but one that is made for one orientation
--- need not be ready for the other. Below 36 the manifest is left as it was.
+-- API 36. This property keeps them, as the stack's settings give them: a
+-- stack is given every size its window has (StackSize in the Java layer),
+-- but one that is made for one orientation need not be ready for the other.
+-- Android 17 no longer reads it for an app that targets 37; the Java layer
+-- does, and gives the stack the part of the window that has its shape, as
+-- Android does for an app that targets 36 (LiveCodeActivity.ShapeLayout).
+-- Below 36 the manifest is left as it was.
 --
 -- A stack whose "android,fill large screens" standalone setting is true
 -- says that it is ready: it has no such property, so Android 16 and newer

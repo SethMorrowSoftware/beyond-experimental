@@ -308,8 +308,7 @@ public:
      * used on MCObjectHandle instances of exactly the same type. */
     void swap(Handle& x_other)
     {
-        using std::swap;
-        swap(m_proxy, x_other.m_proxy);
+        std::swap(m_proxy, x_other.m_proxy);
     }
 
     friend void swap(Handle& x_left, Handle& x_right)

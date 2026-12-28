@@ -13,7 +13,7 @@ cannot go on naming what has moved.
 
 | | Station | What comes in | What goes out | Where |
 | --- | --- | --- | --- | --- |
-| 1 | Send | a click, a timer, `send`, `dispatch` | a message with a target | `object.cpp` |
+| 1 | Send | a click, a timer, `send`, `dispatch` | a message with a target | `objectmessages.cpp` |
 | 2 | Message path | the message | the objects that may handle it, one after the other | `object.cpp`, `card.cpp`, `stack.cpp`, `dispatch.cpp` |
 | 3 | Compile | an object's script, when its first message comes | a list of handlers, each a tree of statements and expressions | `hndlrlst.cpp`, `handler.cpp`, `scriptpt.cpp` |
 | 4 | Run | a handler and its parameters | how it ended | `handler.cpp`, `exec-keywords.cpp` |
@@ -33,7 +33,7 @@ on mouseUp
 end mouseUp
 ```
 
-1. The button gets a click, and `MCObject::message` (`object.cpp`) sends `mouseUp`.
+1. The button gets a click, and `MCObject::message` (`objectmessages.cpp`) sends `mouseUp`.
 2. No front script takes it, so it goes to the button: `MCObject::handleself`
    (`object.cpp`).
 3. The button's script has not been compiled yet, so `MCHandlerlist::parse`
@@ -50,13 +50,13 @@ end mouseUp
 
 ## 1. Send
 
-- `MCObject::message` (`object.cpp`) sends what the engine has to say: clicks, keys,
+- `MCObject::message` (`objectmessages.cpp`) sends what the engine has to say: clicks, keys,
   timers, `openCard`. It sends nothing when the object is deleted, when messages are
   locked (`MCMessagesAreLocked`, `lockmessages.h`), after an `exit to top` (`MCExitToTop`,
   `scriptflow.h`), or to a disabled control under the browse tool. It sets `the
   target` and `the defaultStack` and puts them back afterwards. When the message is over, it
   empties `the result`, and tells of an error that no script caught (station 7).
-- `MCObject::dispatch` (`object.cpp`) does it for `send` and `dispatch`: the error
+- `MCObject::dispatch` (`objectmessages.cpp`) does it for `send` and `dispatch`: the error
   and the result go to the script that has sent it.
 - `send ... in` waits in a list with its time, and goes the first way when it is due.
 
@@ -97,9 +97,9 @@ compiled when the first message comes to the object, `MCObjectScript::Compile`
 - `MCHandlerlist::parse` (`hndlrlst.cpp`) reads the top level: handlers, script local
   variables, globals and constants.
 - `MCHandler::parse` (`handler.cpp`) reads a handler line by line.
-  `MCN_new_statement` (`newobj.cpp`) makes the object for the command that a line
-  starts with, and that object reads the rest of the line itself. A line that starts
-  with another word is a call: `MCComref` (`keywords.h`).
+  `MCN_new_statement` (`syntaxfactory.cpp`) makes the object for the command that a line
+  starts with, by the list in `newobj.cpp`, and that object reads the rest of the line
+  itself. A line that starts with another word is a call: `MCComref` (`keywords.h`).
 - `MCScriptPoint::parseexp` (`scriptpt.cpp`) reads an expression and makes a tree of
   it by the rank of its operators (`Factor_rank`, `parsedef.h`): `^` before `*`,
   that before `+`, that before `&`. `^` goes from right to left, all others go from
@@ -178,7 +178,8 @@ script is read, `MCScriptPoint::istoodeep` (`scriptpt.h`), and it is an error if
 
 `MCComref` and `MCFuncref` (`keywords.h`), for a command and for a function, work out
 the parameters, `MCKeywordsExecSetupCommandOrFunction` (`exec-keywords.cpp`), and
-call: `MCKeywordsExecCommandOrFunction` (`scriptcalls.cpp`).
+call: `MCKeywordsExecCommandOrFunction` (`exec-keywords.cpp`), which `scriptcalls.cpp`
+answers.
 
 - A private handler of the same script is called at once. Everything else goes the
   message path, from the object whose script calls.
@@ -245,7 +246,7 @@ another uses the same ones, so whoever starts one saves some of them, and puts t
 | `MCeerror`, `MCperror` (`mcerror.h`) | what failed while a script ran, and what does not compile |
 | `MCErrorsGetObject` (`mcerror.h`) | the object whose script had the error |
 | `MCErrorsLocked` (`mcerror.h`) | who wants no errors written down, for as long as there is one: a property that is only tried |
-| `MCErrorDialogsAreLocked`, `MCErrorDialogsGetReceiver` (`uncaughterror.h`) | `the lockErrorDialogs`, and who set it |
+| `MCErrorDialogsAreLocked`, `MCErrorDialogsGetReceiver` (`mcerror.h`) | `the lockErrorDialogs`, and who set it |
 | `MCOpenTry` (`scriptflow.h`) | the `try` that are open, in all messages together |
 | `MCExitToTop` (`scriptflow.h`) | everything ends now |
 | `MCScriptContexts` (`scriptcontexts.h`) | the handlers that wait, and the one that the debugger looks at |
@@ -302,6 +303,9 @@ there too).
 They include nothing else of the engine. A pull request in which one of them includes
 `stack.h`, for example, does not pass.
 
+Nor do they need another of the engine's files when a program is linked: on Linux each of
+them is "on the ground" (`tools/ci/engine_links.py`), and a test holds that they stay there.
+
 What the language has to know of the rest of the engine, it asks through a header that has
 this question and nothing more. The header is the language's. The answer is in a file
 that is not:
@@ -310,12 +314,18 @@ that is not:
 | --- | --- | --- |
 | what to make of a word that is a command, a function, an operator or a property | `newobj.h` | `newobj.cpp` |
 | to run what a call names | `scriptcalls.h` | `scriptcalls.cpp` |
-| what the object is like whose script runs, and its behavior's variables | `scriptobject.h` | `scriptobject.cpp` |
-| whether the user stops the script | `scriptflow.h` | `uidc.cpp` |
-| to do what a statement has left for later | `actions.h` | `globals.cpp` |
+| what the object is like whose script runs, and its behavior's variables | `scriptobject.h` | `language-host.cpp` |
+| whether the user stops the script | `scriptflow.h` | `currentscreen.cpp` |
+| to do what a statement has left for later | `actions.h` | `language-host.cpp` |
 | to stop at a breakpoint, a step or an error | `scriptdebugger.h` | `debug.cpp` |
-| what scripts have set for all scripts, such as `the explicitVariables` | `engine-settings.h` | `exec-engine.cpp` |
+| what scripts have set for all scripts, such as `the explicitVariables` | `engine-settings.h` | `engine-settings.cpp` |
 | what is on the clipboard, for `is among the keys of` | `clipboard-keys.h` | `exec-pasteboard.cpp` |
+
+Who answers is not called by name: the header has an interface, such as
+`MCScriptObjectHost` (`scriptobject.h`), and the engine gives the language its own when it starts
+(`MCEngineConnectLanguage`, `language-host.cpp`). So the files of the language need none
+of the engine's others, and a test can answer in the engine's place, as
+`engine/test/test_language_host.cpp` does.
 
 If a change to the language needs something new from there, add the question to one of
 these, or make a header for it, and say in it what is asked and why. Two things to look
@@ -325,7 +335,8 @@ at:
   it takes next to no time when there is nothing to do.
 - What waits on the stack while a handler runs that is called takes a part of it for each
   level, and `the recursionLimit` counts that. So the whole call is on the other side in
-  `scriptcalls.h`, with nothing in between.
+  `scriptcalls.cpp`, and the way there is a jump, which takes nothing (`MCScriptCallHost`,
+  `scriptcalls.h`).
 
 A file that only has to remember an object, and to know whether it is still there,
 includes `objecthandle.h`, not `object.h`: it does not have to know what a button is.

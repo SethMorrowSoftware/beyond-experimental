@@ -23,9 +23,10 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "pointer-settings.h"
 
 // The settings of the interface that belong to no object, in groups by what
-// they are for. Scripts make them with global properties, and the functions of
-// those properties, in exec-interface2.cpp, keep them: the rest of the engine
-// can only read them, here. All of it is on the thread that scripts run on.
+// they are for. Scripts make them with global properties, and only the functions
+// of those properties, in exec-interface2.cpp, change them
+// (interface-settings-change.h): the rest of the engine can only read them, here.
+// All of it is on the thread that scripts run on.
 //
 // A setting begins as it says here, and does so again when an engine starts in
 // a process that had one before (MCInterfaceInitializeSettings). For some, a
@@ -107,6 +108,9 @@ struct MCWindowSettings
 	// The part of the screen that a stack opens in (windowBoundingRect). A screen
 	// that opens says which: all of it but for the system's own bars
 	MCRectangle bounding_rect = {0, 0, 0, 0};
+	// Whether the windows have tables of colors of their own (privateColors), as those of an
+	// X11 screen of 256 colors had. Such a screen says so as it opens. Only scripts ask for it
+	bool private_colors = false;
 };
 
 const MCWindowSettings& MCInterfaceWindowSettings(void);
@@ -179,6 +183,7 @@ void MCInterfaceChangeRelayerGroupedControls(bool p_value);
 void MCInterfaceChangeUnderlineHyperTalkGroups(bool p_value);
 void MCInterfaceChangeUnderlineLinks(bool p_value);
 void MCInterfaceChangeWindowBoundingRect(const MCRectangle& p_rect);
+void MCInterfaceChangePrivateColors(bool p_value);
 
 // Without what a script's change of these does besides: the names of the colors stay
 // as they are, and so do the patterns

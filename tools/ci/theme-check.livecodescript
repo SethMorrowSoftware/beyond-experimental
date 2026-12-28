@@ -601,6 +601,15 @@ on themeCheckMade pName, pResult
    end if
 end themeCheckMade
 
+-- All of the window, drawn anew once a menu has closed. (What the menu covered is drawn by
+-- itself, and a line that goes on beside it can end in another pixel then. That comes before
+-- the menu's button is drawn once more, or after it: once in a few runs it is not as in the
+-- others)
+on themeCheckDrawAgain
+   set the backgroundColor of this card to empty
+   wait 20 milliseconds with messages
+end themeCheckDrawAgain
+
 -- And one of the card, which is drawn anew for it
 on themeCheckSnapshot pName
    get empty

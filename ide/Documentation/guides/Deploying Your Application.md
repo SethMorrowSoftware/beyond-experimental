@@ -310,17 +310,19 @@ Figure 8 – Standalone Settings – Android
 | **Idle Timer**                  | Request permission for the idle timer                                                                                                                                                                                                 |
 | **Ad Support**                  | Request permission for ad support                                                                                                                                                                                                     |
 | **Post Notifications**          | Request permission to post notifications: Android 13 and newer show an app's notifications only once the user allows it, and ask the first time the app schedules a local notification                                                |
+| **Local Network**               | Request permission to reach the other devices on the local network: Android 17 asks the user for it, for an application that is made for API 37, and for no other application                                                         |
 
 The API level an Android application targets decides how Android treats
 it, and Google Play takes new applications and updates only when they
-target API 36. The standalone builder targets API 36 when the Android
+target API 36 (from August 2027, API 37, which is Android 17). The
+standalone builder targets API 36 when the Android
 runtime it builds with is ready for it, and API 33, as before, when it
 is not (the runtime's Java layer built from OXT-Beyond's source is
 ready; the one that earlier runtimes carried is not). At API 36 the stack still gets
 `backKey` for the back button and gesture, it is kept out of the status
 and navigation bars, which Android 15 and newer would otherwise draw over
 it, and Android 16 keeps its orientation on tablets and other large
-screens. To build for a target of your choice, from 33 to 36, for
+screens. To build for a target of your choice, from 33 to 37, for
 example for an application that is not for Google Play, choose it in the
 **Target** menu beside **Minimum** on the Android card, or set it on the
 stack before you build, which is what the menu does:
@@ -330,11 +332,51 @@ stack before you build, which is what the menu does:
 **Default**, or empty, leaves it to the runtime; any other value stops the
 build with an error.
 
+To make an application for Android 17, choose **API 37**. The build stops
+with an error when the Android runtime is older than this choice. The stack
+keeps its orientation on tablets and other large screens as at API 36,
+although Android 17 itself no longer does that for such an application.
+
+On Android 17 such an application also reaches the other devices on the
+local network (a printer, a board, another phone) only when its user allows
+it. Without that a connection to one of them ends with a timeout, and
+nothing says why; a datagram is not sent (`error sending datagram`). Tick
+**Local Network** among the Application Permissions, and the application
+asks its user the first time that it loads a URL from the local network, or
+shows a page or a video from there. Before it does anything else there
+(opens a socket, accepts connections, plays background audio, or shows a
+page of its own that loads something from there), the script asks:
+
+    androidRequestPermission "android.permission.ACCESS_LOCAL_NETWORK"
+
+When the application's scripts use sockets and the box is not ticked, the
+standalone builder warns of that, as it cannot know whom they talk to. The
+Internet needs neither the box nor the question.
+
+The question asks nothing where no permission is needed, on older versions of
+Android and for an application that is made for API 36 or older. The box
+changes nothing for such an application, which reaches the local network
+with the **Internet** permission, as before.
+
+Android 17 also ends the sound of every application that is not on the
+screen, whichever API level it is made for, unless the application shows a
+notice for as long as it plays. An application with the **Android Background
+Audio** library does so: on Android 17 and newer a notice with its name
+stands among the notifications while something plays, and for two minutes
+after. (An application whose user has not allowed it notifications stands
+only in Android's list of active apps, and plays all the same.) The library
+adds two permissions to the application for this (`FOREGROUND_SERVICE` and
+`FOREGROUND_SERVICE_MEDIA_PLAYBACK`), and Google Play asks its maker to
+declare in the Play Console what they are for: playing sound in the
+background. An application that you have given out already has to be built
+again for it.
+
 On a tablet, or a foldable that is open, an application that is made for
 one orientation stands in the middle of a screen that has the other, with
 the rest of the screen empty. An application whose stack is laid out for
 every size (`resizeStack`) can fill such a screen in every position, which
-Google Play asks of applications from April 2027. Tick **Fill large
+Google Play asks of applications from April 2027, but not of games, which
+may stand in the middle. Tick **Fill large
 screens** beside User Interface Options on the Android card (it can be
 ticked once an architecture is), or set this on the stack before you
 build, which is what the box does:
@@ -343,7 +385,7 @@ build, which is what the box does:
 
 Android 16 and newer then turn the application with the device on screens
 that are 600 dp wide or more, whatever its orientation, when it targets
-API 36. On phones, and on older Android, its orientation is as before:
+API 36 or newer. On phones, and on older Android, its orientation is as before:
 there `mobileSetAllowedOrientations` says how the stack may be turned. A
 stack without the setting keeps its orientation everywhere, as before.
 

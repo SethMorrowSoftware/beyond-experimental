@@ -28,7 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 #include "sysdefs.h"
 
-#include "uncaughterror.h"
+#include "mcerror.h"
 #include "globals.h"
 #include "currentstacks.h"
 #include "lockmessages.h"
@@ -78,7 +78,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stackfileformat.h"
 
 #include "exec-interface.h"
-#include "interface-settings.h"
+#include "interface-settings-change.h"
 #include "resolution.h"
 
 #include "scriptpt.h"
@@ -293,30 +293,6 @@ static MCExecCustomTypeInfo _kMCInterfaceBackdropTypeInfo =
 
 //////////
 
-void MCInterfaceStackFileVersionParse(MCExecContext& ctxt, MCStringRef p_input, MCInterfaceStackFileVersion& r_version)
-{
-	uint4 major = 0, minor = 0, revision = 0, version = 0;
-	uint4 count;
-	// MW-2006-03-24: This should be snscanf - except it doesn't exist on BSD!!
-	char *t_version;
-	/* UNCHECKED */ MCStringConvertToCString(p_input, t_version);
-    count = sscanf(t_version, "%d.%d.%d", &major, &minor, &revision);
-    MCMemoryDeleteArray(t_version);
-	
-	version = major * 1000 + minor * 100 + revision * 10;
-	
-	// MW-2012-03-04: [[ StackFile5500 ]] Allow versions up to 5500 to be set.
-	// MW-2013-12-05: [[ UnicodeFileFormat ]] Allow versions up to 7000 to be set.
-    // MW-2014-12-17: [[ Widgets ]] Allow versions up to 8000 to be set.
-	if (count < 2 || version < kMCStackFileFormatMinimumExportVersion || version > kMCStackFileFormatCurrentVersion)
-	{
-		ctxt . LegacyThrow(EE_PROPERTY_STACKFILEBADVERSION);
-		return;
-	}
-    
-    r_version . version = version;
-}
-
 void MCInterfaceStackFileVersionFormat(MCExecContext& ctxt, const MCInterfaceStackFileVersion& p_version, MCStringRef& r_output)
 {
 	if (p_version . version % 100 == 0)
@@ -524,130 +500,38 @@ struct MCInterfaceSettings
 
 static MCInterfaceSettings s_settings;
 
-// And what they keep for the rest of the engine to read (interface-settings.h)
-static MCPaintToolSettings s_paint_tools;
-static MCPointerSettings s_pointer;
-static MCRateSettings s_rates;
-static MCWindowSettings s_windows;
-static MCControlSettings s_controls;
-static MCFormatSettings s_formats;
-static MCSystemColorSettings s_system_colors;
-static Linkatts s_links;
-
-static_assert(MCPaintToolSettings() . round_radius == DEFAULT_RADIUS,
-              "the roundRadius begins as the radius of a round rect graphic");
-
-const MCPaintToolSettings& MCInterfacePaintToolSettings(void)
-{
-	return s_paint_tools;
-}
-
-const MCPointerSettings& MCInterfacePointerSettings(void)
-{
-	return s_pointer;
-}
-
-const MCRateSettings& MCInterfaceRateSettings(void)
-{
-	return s_rates;
-}
-
-const MCWindowSettings& MCInterfaceWindowSettings(void)
-{
-	return s_windows;
-}
-
-const MCControlSettings& MCInterfaceControlSettings(void)
-{
-	return s_controls;
-}
-
-const MCFormatSettings& MCInterfaceFormatSettings(void)
-{
-	return s_formats;
-}
-
-const MCSystemColorSettings& MCInterfaceSystemColorSettings(void)
-{
-	return s_system_colors;
-}
-
-const Linkatts& MCInterfaceLinkSettings(void)
-{
-	return s_links;
-}
-
-void MCInterfaceChangeSystemColors(const MCSystemColorSettings& p_colors)
-{
-	s_system_colors = p_colors;
-}
-
-// Blue, red when it is clicked and purple once it has been, underlined; the colors have
-// no names
-static Linkatts default_links(void)
-{
-	Linkatts t_links;
-	t_links . color = MCColor{0, 0, 0xEFBE};
-	t_links . colorname = nil;
-	t_links . hilitecolor = MCColor{0xFFFF, 0, 0};
-	t_links . hilitecolorname = nil;
-	t_links . visitedcolor = MCColor{0x5144, 0x1861, 0x8038};
-	t_links . visitedcolorname = nil;
-	t_links . underline = True;
-	return t_links;
-}
-
-// X_clear_globals calls this, long before MCInterfaceInitialize: the screen and
-// the template objects are made between the two, and may read a setting
-void MCInterfaceInitializeSettings(void)
-{
-	s_paint_tools = MCPaintToolSettings();
-	s_pointer = MCPointerSettings();
-	s_rates = MCRateSettings();
-	s_windows = MCWindowSettings();
-	s_controls = MCControlSettings();
-	s_formats = MCFormatSettings();
-	s_system_colors = MCSystemColorSettings();
-	s_links = default_links();
-}
-
 void MCInterfaceResetPaintToolSettings(void)
 {
-	s_paint_tools . centered = false;
-	s_paint_tools . filled = false;
-	s_paint_tools . grid = false;
-	s_paint_tools . grid_size = 8;
-	s_paint_tools . line_size = 1;
-	s_paint_tools . poly_sides = 4;
-	s_paint_tools . round_ends = false;
-	s_paint_tools . slices = 16;
+	MCPaintToolSettings& t_tools = MCInterfaceChangeSettings() . paint_tools;
+	t_tools . centered = false;
+	t_tools . filled = false;
+	t_tools . grid = false;
+	t_tools . grid_size = 8;
+	t_tools . line_size = 1;
+	t_tools . poly_sides = 4;
+	t_tools . round_ends = false;
+	t_tools . slices = 16;
 	MCInterfacePickPenColor(MCPaintToolSettings() . pen_color);
 	MCInterfacePickBrushColor(MCPaintToolSettings() . brush_color);
 }
 
-void MCInterfaceChangePaintColors(const MCColor& p_pen, const MCColor& p_brush)
-{
-	s_paint_tools . pen_color = p_pen;
-	s_paint_tools . brush_color = p_brush;
-}
-
 void MCInterfacePickPenColor(const MCColor& p_color)
 {
-	MCPatternFree(s_paint_tools . pen_pattern);
-	s_paint_tools . pen_color = p_color;
+	MCPatternFree(MCInterfaceChangeSettings() . paint_tools . pen_pattern);
+	MCInterfaceChangeSettings() . paint_tools . pen_color = p_color;
 }
 
 void MCInterfacePickBrushColor(const MCColor& p_color)
 {
-	MCPatternFree(s_paint_tools . brush_pattern);
-	s_paint_tools . brush_color = p_color;
+	MCPatternFree(MCInterfaceChangeSettings() . paint_tools . brush_pattern);
+	MCInterfaceChangeSettings() . paint_tools . brush_color = p_color;
 }
 
 static void set_dashes(const uint1 *p_dashes, uint2 p_count)
 {
-	MCMemoryDeleteArray(const_cast<uint1 *>(s_paint_tools . dashes));
-	s_paint_tools . dashes = p_dashes;
-	s_paint_tools . dash_count = p_count;
+	MCMemoryDeleteArray(const_cast<uint1 *>(MCInterfacePaintToolSettings() . dashes));
+	MCInterfaceChangeSettings() . paint_tools . dashes = p_dashes;
+	MCInterfaceChangeSettings() . paint_tools . dash_count = p_count;
 }
 
 // The stackFileType that an engine begins with: one whose own file has a name that
@@ -668,10 +552,10 @@ static MCStringRef default_stack_file_type(void)
 void MCInterfaceInitialize(MCExecContext& ctxt)
 {
 	s_settings = MCInterfaceSettings();
-	s_formats . stack_file_type = MCValueRetain(default_stack_file_type());
-	s_windows . system_file_selector = MCscreen -> hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS);
-	s_windows . system_color_selector = MCscreen -> hasfeature(PLATFORM_FEATURE_OS_COLOR_DIALOGS);
-	s_windows . system_print_selector = MCscreen -> hasfeature(PLATFORM_FEATURE_OS_PRINT_DIALOGS);
+	MCInterfaceChangeSettings() . formats . stack_file_type = MCValueRetain(default_stack_file_type());
+	MCInterfaceChangeSettings() . windows . system_file_selector = MCscreen -> hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS);
+	MCInterfaceChangeSettings() . windows . system_color_selector = MCscreen -> hasfeature(PLATFORM_FEATURE_OS_COLOR_DIALOGS);
+	MCInterfaceChangeSettings() . windows . system_print_selector = MCscreen -> hasfeature(PLATFORM_FEATURE_OS_PRINT_DIALOGS);
 	MCInterfaceBackdropInit(ctxt, MCbackdrop);
 	MCbackdroppattern = nil;
 	MCiconid = 0;
@@ -690,12 +574,7 @@ void MCInterfaceFinalize(MCExecContext& ctxt)
 	MCValueRelease(s_settings . selection_handle_color_name);
 	MCValueRelease(s_settings . dialog_data);
 	s_settings = MCInterfaceSettings();
-	MCValueRelease(s_formats . stack_file_type);
-	s_formats . stack_file_type = nil;
-	MCValueRelease(s_links . colorname);
-	MCValueRelease(s_links . hilitecolorname);
-	MCValueRelease(s_links . visitedcolorname);
-	s_links = default_links();
+	MCInterfaceFinalizeSettings();
 	set_dashes(nil, 0);
 	MCInterfaceBackdropFree(ctxt, MCbackdrop);
 	MCValueRelease(MCiconmenu);
@@ -811,53 +690,42 @@ void MCInterfaceSetBackdrop(MCExecContext& ctxt, const MCInterfaceBackdrop& p_ba
 
 void MCInterfaceGetBufferImages(MCExecContext& ctxt, bool &r_value)
 {
-	r_value = s_controls . buffer_hidden_images;
+	r_value = MCInterfaceControlSettings() . buffer_hidden_images;
 }
 
 void MCInterfaceSetBufferImages(MCExecContext& ctxt, bool p_value)
 {
-	s_controls . buffer_hidden_images = p_value;
-}
-
-MCHiddenImagesAreOpened::MCHiddenImagesAreOpened(void)
-	: m_before(s_controls . buffer_hidden_images)
-{
-	s_controls . buffer_hidden_images = true;
-}
-
-MCHiddenImagesAreOpened::~MCHiddenImagesAreOpened(void)
-{
-	s_controls . buffer_hidden_images = m_before;
+	MCInterfaceChangeSettings() . controls . buffer_hidden_images = p_value;
 }
 
 void MCInterfaceGetSystemFileSelector(MCExecContext& ctxt, bool &r_value)
 {
-	r_value = s_windows . system_file_selector;
+	r_value = MCInterfaceWindowSettings() . system_file_selector;
 }
 
 void MCInterfaceSetSystemFileSelector(MCExecContext& ctxt, bool p_value)
 {
-	s_windows . system_file_selector = p_value;
+	MCInterfaceChangeSettings() . windows . system_file_selector = p_value;
 }
 
 void MCInterfaceGetSystemColorSelector(MCExecContext& ctxt, bool &r_value)
 {
-	r_value = s_windows . system_color_selector;
+	r_value = MCInterfaceWindowSettings() . system_color_selector;
 }
 
 void MCInterfaceSetSystemColorSelector(MCExecContext& ctxt, bool p_value)
 {
-	s_windows . system_color_selector = p_value;
+	MCInterfaceChangeSettings() . windows . system_color_selector = p_value;
 }
 
 void MCInterfaceGetSystemPrintSelector(MCExecContext& ctxt, bool &r_value)
 {
-	r_value = s_windows . system_print_selector;
+	r_value = MCInterfaceWindowSettings() . system_print_selector;
 }
 
 void MCInterfaceSetSystemPrintSelector(MCExecContext& ctxt, bool p_value)
 {
-	s_windows . system_print_selector = p_value;
+	MCInterfaceChangeSettings() . windows . system_print_selector = p_value;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -878,12 +746,12 @@ void set_interface_color(MCColor& x_color, MCStringRef& x_color_name, const MCIn
 
 void MCInterfaceGetPaintCompression(MCExecContext& ctxt, intenum_t& r_value)
 {
-	r_value = s_formats . paint_compression;
+	r_value = MCInterfaceFormatSettings() . paint_compression;
 }
 
 void MCInterfaceSetPaintCompression(MCExecContext& ctxt, intenum_t p_value)
 {
-	s_formats . paint_compression = (Export_format)p_value;
+	MCInterfaceChangeSettings() . formats . paint_compression = (Export_format)p_value;
 }
 
 //////////
@@ -912,26 +780,26 @@ void MCInterfaceSetPenBackColor(MCExecContext& ctxt, MCValueRef color)
 
 void MCInterfaceGetBrushColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 {
-	get_interface_color(s_paint_tools . brush_color, s_settings . brush_color_name, r_color);
+	get_interface_color(MCInterfacePaintToolSettings() . brush_color, s_settings . brush_color_name, r_color);
 }
 
 void MCInterfaceSetBrushColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
 {
 	MCImage::forgetedited();
-	MCPatternFree(s_paint_tools . brush_pattern);
-	set_interface_color(s_paint_tools . brush_color, s_settings . brush_color_name, p_color);
+	MCPatternFree(MCInterfaceChangeSettings() . paint_tools . brush_pattern);
+	set_interface_color(MCInterfaceChangeSettings() . paint_tools . brush_color, s_settings . brush_color_name, p_color);
 }
 
 void MCInterfaceGetPenColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 {
-	get_interface_color(s_paint_tools . pen_color, s_settings . pen_color_name, r_color);
+	get_interface_color(MCInterfacePaintToolSettings() . pen_color, s_settings . pen_color_name, r_color);
 }
 
 void MCInterfaceSetPenColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
 {
 	MCImage::forgetedited();
-	MCPatternFree(s_paint_tools . pen_pattern);
-	set_interface_color(s_paint_tools . pen_color, s_settings . pen_color_name, p_color);
+	MCPatternFree(MCInterfaceChangeSettings() . paint_tools . pen_pattern);
+	set_interface_color(MCInterfaceChangeSettings() . paint_tools . pen_color, s_settings . pen_color_name, p_color);
 }
 
 void MCInterfaceGetBrushPattern(MCExecContext& ctxt, uinteger_t*& r_pattern)
@@ -968,8 +836,8 @@ void MCInterfaceSetBrushPattern(MCExecContext& ctxt, uinteger_t* pattern)
         s_settings . brush_pattern = PI_PATTERNS;
     
 	MCImage::forgetedited();
-	MCPatternFree(s_paint_tools . brush_pattern);
-	s_paint_tools . brush_pattern = newpm;
+	MCPatternFree(MCInterfaceChangeSettings() . paint_tools . brush_pattern);
+	MCInterfaceChangeSettings() . paint_tools . brush_pattern = newpm;
 }
 
 void MCInterfaceGetPenPattern(MCExecContext& ctxt, uinteger_t*& r_pattern)
@@ -1006,86 +874,86 @@ void MCInterfaceSetPenPattern(MCExecContext& ctxt, uinteger_t* pattern)
         s_settings . pen_pattern = PI_PATTERNS;
     
 	MCImage::forgetedited();
-	MCPatternFree(s_paint_tools . pen_pattern);
-	s_paint_tools . pen_pattern = newpm;
+	MCPatternFree(MCInterfaceChangeSettings() . paint_tools . pen_pattern);
+	MCInterfaceChangeSettings() . paint_tools . pen_pattern = newpm;
 }
 
 void MCInterfaceGetFilled(MCExecContext& ctxt, bool& r_filled)
 {
-	r_filled = s_paint_tools . filled;
+	r_filled = MCInterfacePaintToolSettings() . filled;
 }
 
 void MCInterfaceSetFilled(MCExecContext& ctxt, bool p_filled)
 {
-	s_paint_tools . filled = p_filled;
+	MCInterfaceChangeSettings() . paint_tools . filled = p_filled;
 }
 
 void MCInterfaceGetPolySides(MCExecContext& ctxt, uinteger_t& r_sides)
 {
-	r_sides = s_paint_tools . poly_sides;
+	r_sides = MCInterfacePaintToolSettings() . poly_sides;
 }
 
 void MCInterfaceSetPolySides(MCExecContext& ctxt, uinteger_t p_sides)
 {
-	s_paint_tools . poly_sides = MCU_max(3U, MCU_min(p_sides, (uinteger_t)MCscreen->getmaxpoints()));
+	MCInterfaceChangeSettings() . paint_tools . poly_sides = MCU_max(3U, MCU_min(p_sides, (uinteger_t)MCscreen->getmaxpoints()));
 }
 
 void MCInterfaceGetLineSize(MCExecContext& ctxt, uinteger_t& r_size)
 {
-	r_size = s_paint_tools . line_size;
+	r_size = MCInterfacePaintToolSettings() . line_size;
 }
 
 void MCInterfaceSetLineSize(MCExecContext& ctxt, uinteger_t p_size)
 {
-	s_paint_tools . line_size = p_size;
+	MCInterfaceChangeSettings() . paint_tools . line_size = p_size;
 }
 
 void MCInterfaceGetRoundRadius(MCExecContext& ctxt, uinteger_t& r_radius)
 {
-	r_radius = s_paint_tools . round_radius;
+	r_radius = MCInterfacePaintToolSettings() . round_radius;
 }
 
 void MCInterfaceSetRoundRadius(MCExecContext& ctxt, uinteger_t p_radius)
 {
-	s_paint_tools . round_radius = p_radius;
+	MCInterfaceChangeSettings() . paint_tools . round_radius = p_radius;
 }
 
 void MCInterfaceGetStartAngle(MCExecContext& ctxt, uinteger_t& r_angle)
 {
-	r_angle = s_paint_tools . start_angle;
+	r_angle = MCInterfacePaintToolSettings() . start_angle;
 }
 
 void MCInterfaceSetStartAngle(MCExecContext& ctxt, uinteger_t p_angle)
 {
-	s_paint_tools . start_angle = p_angle % 360;
+	MCInterfaceChangeSettings() . paint_tools . start_angle = p_angle % 360;
 }
 
 void MCInterfaceGetArcAngle(MCExecContext& ctxt, uinteger_t& r_angle)
 {
-	r_angle = s_paint_tools . arc_angle;
+	r_angle = MCInterfacePaintToolSettings() . arc_angle;
 }
 
 void MCInterfaceSetArcAngle(MCExecContext& ctxt, uinteger_t p_angle)
 {
-	s_paint_tools . arc_angle = p_angle % 361;
+	MCInterfaceChangeSettings() . paint_tools . arc_angle = p_angle % 361;
 }
 
 void MCInterfaceGetRoundEnds(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = s_paint_tools . round_ends;
+	r_value = MCInterfacePaintToolSettings() . round_ends;
 }
 
 void MCInterfaceSetRoundEnds(MCExecContext& ctxt, bool p_value)
 {
-	s_paint_tools . round_ends = p_value;
+	MCInterfaceChangeSettings() . paint_tools . round_ends = p_value;
 }
 
 void MCInterfaceGetDashes(MCExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_dashes)
 {
     MCAutoArray<uinteger_t> t_dashes;
     
-    for (uindex_t i = 0; i < s_paint_tools . dash_count; i++)
-        t_dashes . Push(s_paint_tools . dashes[i]);
+    for (uindex_t i = 0; i < MCInterfacePaintToolSettings() . dash_count; i++)
+        t_dashes . Push(MCInterfacePaintToolSettings() . dashes[i]);
     
     t_dashes . Take(r_dashes, r_count);
 }
@@ -1172,32 +1040,32 @@ void MCInterfaceSetLockScreen(MCExecContext& ctxt, bool p_new_lock)
 
 void MCInterfaceGetAccentColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 {
-	get_interface_color(s_system_colors . accent_color, s_settings . accent_color_name, r_color);
+	get_interface_color(MCInterfaceSystemColorSettings() . accent_color, s_settings . accent_color_name, r_color);
 }
 
 void MCInterfaceSetAccentColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
 {
-	set_interface_color(s_system_colors . accent_color, s_settings . accent_color_name, p_color);
+	set_interface_color(MCInterfaceChangeSettings() . system_colors . accent_color, s_settings . accent_color_name, p_color);
 }
 
 void MCInterfaceGetHiliteColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 {
-	get_interface_color(s_system_colors . hilite_color, s_settings . hilite_color_name, r_color);
+	get_interface_color(MCInterfaceSystemColorSettings() . hilite_color, s_settings . hilite_color_name, r_color);
 }
 
 void MCInterfaceSetHiliteColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
 {
-	set_interface_color(s_system_colors . hilite_color, s_settings . hilite_color_name, p_color);
+	set_interface_color(MCInterfaceChangeSettings() . system_colors . hilite_color, s_settings . hilite_color_name, p_color);
 }
 
 void MCInterfaceGetLinkColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 {
-	get_interface_color(s_links . color, s_links . colorname, r_color);
+	get_interface_color(MCInterfaceLinkSettings() . color, MCInterfaceLinkSettings() . colorname, r_color);
 }
 
 void MCInterfaceSetLinkColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
 {
-	set_interface_color(s_links . color, s_links . colorname, p_color);
+	set_interface_color(MCInterfaceChangeSettings() . links . color, MCInterfaceChangeSettings() . links . colorname, p_color);
 	
 	// MW-2011-08-17: [[ Redraw ]] Global property could affect anything so dirty screen.
 	MCRedrawDirtyScreen();
@@ -1206,12 +1074,12 @@ void MCInterfaceSetLinkColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p
 void MCInterfaceGetLinkHiliteColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 {
 	// PM-2015-10-26: [[ Bug 16280 ]] Make sure the correct color is returned
-	get_interface_color(s_links . hilitecolor, s_links . hilitecolorname, r_color);
+	get_interface_color(MCInterfaceLinkSettings() . hilitecolor, MCInterfaceLinkSettings() . hilitecolorname, r_color);
 }
 
 void MCInterfaceSetLinkHiliteColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
 {
-	set_interface_color(s_links . hilitecolor, s_links . hilitecolorname, p_color);
+	set_interface_color(MCInterfaceChangeSettings() . links . hilitecolor, MCInterfaceChangeSettings() . links . hilitecolorname, p_color);
 	
 	// MW-2011-08-17: [[ Redraw ]] Global property could affect anything so dirty screen.
 	MCRedrawDirtyScreen();
@@ -1219,12 +1087,12 @@ void MCInterfaceSetLinkHiliteColor(MCExecContext& ctxt, const MCInterfaceNamedCo
 
 void MCInterfaceGetLinkVisitedColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 {
-	get_interface_color(s_links . visitedcolor, s_links . visitedcolorname, r_color);
+	get_interface_color(MCInterfaceLinkSettings() . visitedcolor, MCInterfaceLinkSettings() . visitedcolorname, r_color);
 }
 
 void MCInterfaceSetLinkVisitedColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
 {
-	set_interface_color(s_links . visitedcolor, s_links . visitedcolorname, p_color);
+	set_interface_color(MCInterfaceChangeSettings() . links . visitedcolor, MCInterfaceChangeSettings() . links . visitedcolorname, p_color);
 	
 	// MW-2011-08-17: [[ Redraw ]] Global property could affect anything so dirty screen.
 	MCRedrawDirtyScreen();
@@ -1232,7 +1100,7 @@ void MCInterfaceSetLinkVisitedColor(MCExecContext& ctxt, const MCInterfaceNamedC
 
 void MCInterfaceGetUnderlineLinks(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = s_links . underline == True;
+	r_value = MCInterfaceLinkSettings() . underline == True;
 }
 
 void MCInterfaceSetUnderlineLinks(MCExecContext& ctxt, bool p_value)
@@ -1247,12 +1115,12 @@ void MCInterfaceSetUnderlineLinks(MCExecContext& ctxt, bool p_value)
 
 void MCInterfaceGetSelectGroupedControls(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = s_controls . select_grouped_controls;
+	r_value = MCInterfaceControlSettings() . select_grouped_controls;
 }
 
 void MCInterfaceSetSelectGroupedControls(MCExecContext& ctxt, bool p_value)
 {
-	s_controls . select_grouped_controls = p_value;
+	MCInterfaceChangeSettings() . controls . select_grouped_controls = p_value;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1319,42 +1187,42 @@ void MCInterfaceSetStatusIconMenu(MCExecContext& ctxt, MCStringRef p_icon_menu)
 
 void MCInterfaceGetAllowInlineInput(MCExecContext& ctxt, bool &r_value)
 {
-	r_value = s_controls . allow_inline_input;
+	r_value = MCInterfaceControlSettings() . allow_inline_input;
 }
 
 void MCInterfaceSetAllowInlineInput(MCExecContext& ctxt, bool p_value)
 {
-	s_controls . allow_inline_input = p_value;
+	MCInterfaceChangeSettings() . controls . allow_inline_input = p_value;
 }
 
 void MCInterfaceGetDragDelta(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = s_pointer . drag_delta;
+	r_value = MCInterfacePointerSettings() . drag_delta;
 }
 
 void MCInterfaceSetDragDelta(MCExecContext& ctxt, uinteger_t p_value)
 {
-	s_pointer . drag_delta = p_value;
+	MCInterfaceChangeSettings() . pointer . drag_delta = p_value;
 }
 
 void MCInterfaceGetStackFileType(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	r_value = MCValueRetain(s_formats . stack_file_type);
+	r_value = MCValueRetain(MCInterfaceFormatSettings() . stack_file_type);
 }
 
 void MCInterfaceSetStackFileType(MCExecContext& ctxt, MCStringRef p_value)
 {
-	MCValueAssign(s_formats . stack_file_type, p_value);
+	MCValueAssign(MCInterfaceChangeSettings() . formats . stack_file_type, p_value);
 }
 
 void MCInterfaceGetStackFileVersion(MCExecContext& ctxt, MCInterfaceStackFileVersion& r_value)
 {
-    r_value . version = s_formats . stack_file_version;
+    r_value . version = MCInterfaceFormatSettings() . stack_file_version;
 }
 
 void MCInterfaceSetStackFileVersion(MCExecContext& ctxt, const MCInterfaceStackFileVersion& p_version)
 {
-	s_formats . stack_file_version = p_version . version;
+	MCInterfaceChangeSettings() . formats . stack_file_version = p_version . version;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1382,12 +1250,12 @@ void MCInterfaceSetProcessType(MCExecContext& ctxt, intenum_t p_value)
 
 void MCInterfaceGetShowInvisibles(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = s_controls . show_invisibles;
+	r_value = MCInterfaceControlSettings() . show_invisibles;
 }
 
 void MCInterfaceSetShowInvisibles(MCExecContext& ctxt, bool p_value)
 {
-	s_controls . show_invisibles = p_value;
+	MCInterfaceChangeSettings() . controls . show_invisibles = p_value;
 	
 	// MW-2011-08-17: [[ Redraw ]] Things are now visible that weren't before so dirty the screen.
 	MCRedrawDirtyScreen();
@@ -1548,7 +1416,7 @@ void MCInterfaceSetDefaultMenubar(MCExecContext& ctxt, MCNameRef p_value)
 }
 void MCInterfaceGetDragSpeed(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = s_rates . drag_speed;
+	r_value = MCInterfaceRateSettings() . drag_speed;
 }
 
 void MCInterfaceSetDragSpeed(MCExecContext& ctxt, uinteger_t p_value)
@@ -1556,19 +1424,14 @@ void MCInterfaceSetDragSpeed(MCExecContext& ctxt, uinteger_t p_value)
 	MCInterfaceChangeDragSpeed(p_value);
 }
 
-void MCInterfaceChangeDragSpeed(uint2 p_speed)
-{
-	s_rates . drag_speed = p_speed;
-}
-
 void MCInterfaceGetMoveSpeed(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = s_rates . move_speed;
+	r_value = MCInterfaceRateSettings() . move_speed;
 }
 
 void MCInterfaceSetMoveSpeed(MCExecContext& ctxt, uinteger_t p_value)
 {
-	s_rates . move_speed = p_value;
+	MCInterfaceChangeSettings() . rates . move_speed = p_value;
 }
 
 void MCInterfaceGetLockCursor(MCExecContext& ctxt, bool& r_value)
@@ -1639,7 +1502,7 @@ void MCInterfaceSetLockRecent(MCExecContext& ctxt, bool p_value)
 
 void MCInterfaceGetIdleRate(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = s_rates . idle_rate;
+	r_value = MCInterfaceRateSettings() . idle_rate;
 }
 
 void MCInterfaceSetIdleRate(MCExecContext& ctxt, uinteger_t p_value)
@@ -1647,14 +1510,9 @@ void MCInterfaceSetIdleRate(MCExecContext& ctxt, uinteger_t p_value)
 	MCInterfaceChangeIdleRate(MCU_max(p_value, (uint4)1));
 }
 
-void MCInterfaceChangeIdleRate(int4 p_rate)
-{
-	s_rates . idle_rate = p_rate;
-}
-
 void MCInterfaceGetIdleTicks(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = s_rates . idle_rate * 60 / 1000;
+	r_value = MCInterfaceRateSettings() . idle_rate * 60 / 1000;
 }
 
 void MCInterfaceSetIdleTicks(MCExecContext& ctxt, uinteger_t p_value)
@@ -1664,104 +1522,104 @@ void MCInterfaceSetIdleTicks(MCExecContext& ctxt, uinteger_t p_value)
 
 void MCInterfaceGetBlinkRate(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = s_rates . blink_rate;
+	r_value = MCInterfaceRateSettings() . blink_rate;
 }
 
 void MCInterfaceSetBlinkRate(MCExecContext& ctxt, uinteger_t p_value)
 {
-	s_rates . blink_rate = MCU_max(p_value, (uint4)1);
+	MCInterfaceChangeSettings() . rates . blink_rate = MCU_max(p_value, (uint4)1);
 }
 
 void MCInterfaceGetRepeatRate(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = s_rates . repeat_rate;
+	r_value = MCInterfaceRateSettings() . repeat_rate;
 }
 
 void MCInterfaceSetRepeatRate(MCExecContext& ctxt, uinteger_t p_value)
 {
-	s_rates . repeat_rate = MCU_max(p_value, (uint4)1);
+	MCInterfaceChangeSettings() . rates . repeat_rate = MCU_max(p_value, (uint4)1);
 }
 
 void MCInterfaceGetRepeatDelay(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = s_rates . repeat_delay;
+	r_value = MCInterfaceRateSettings() . repeat_delay;
 }
 
 void MCInterfaceSetRepeatDelay(MCExecContext& ctxt, uinteger_t p_value)
 {
-	s_rates . repeat_delay = p_value;
+	MCInterfaceChangeSettings() . rates . repeat_delay = p_value;
 }
 
 void MCInterfaceGetTypeRate(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = s_rates . typing_rate;
+	r_value = MCInterfaceRateSettings() . typing_rate;
 }
 
 void MCInterfaceSetTypeRate(MCExecContext& ctxt, uinteger_t p_value)
 {
-	s_rates . typing_rate = p_value;
+	MCInterfaceChangeSettings() . rates . typing_rate = p_value;
 }
 
 void MCInterfaceGetSyncRate(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = s_rates . sync_rate;
+	r_value = MCInterfaceRateSettings() . sync_rate;
 }
 
 void MCInterfaceSetSyncRate(MCExecContext& ctxt, uinteger_t p_value)
 {
-	s_rates . sync_rate = MCU_max(p_value, (uint4)1);
+	MCInterfaceChangeSettings() . rates . sync_rate = MCU_max(p_value, (uint4)1);
 }
 
 void MCInterfaceGetEffectRate(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = s_rates . effect_rate;
+	r_value = MCInterfaceRateSettings() . effect_rate;
 }
 
 void MCInterfaceSetEffectRate(MCExecContext& ctxt, uinteger_t p_value)
 {
-	s_rates . effect_rate = p_value;
+	MCInterfaceChangeSettings() . rates . effect_rate = p_value;
 }
 
 void MCInterfaceGetDoubleDelta(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = s_pointer . double_delta;
+	r_value = MCInterfacePointerSettings() . double_delta;
 }
 
 void MCInterfaceSetDoubleDelta(MCExecContext& ctxt, uinteger_t p_value)
 {
-	s_pointer . double_delta = p_value;
+	MCInterfaceChangeSettings() . pointer . double_delta = p_value;
 }
 
 void MCInterfaceGetDoubleTime(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = s_pointer . double_time;
+	r_value = MCInterfacePointerSettings() . double_time;
 }
 
 void MCInterfaceSetDoubleTime(MCExecContext& ctxt, uinteger_t p_value)
 {
-	s_pointer . double_time = p_value;
+	MCInterfaceChangeSettings() . pointer . double_time = p_value;
 }
 
 void MCInterfaceGetTooltipDelay(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = s_rates . tool_tip_delay;
+	r_value = MCInterfaceRateSettings() . tool_tip_delay;
 }
 
 void MCInterfaceSetTooltipDelay(MCExecContext& ctxt, uinteger_t p_value)
 {
-	s_rates . tool_tip_delay = p_value;
+	MCInterfaceChangeSettings() . rates . tool_tip_delay = p_value;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void MCInterfaceGetNavigationArrows(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = s_controls . navigation_arrows;
+	r_value = MCInterfaceControlSettings() . navigation_arrows;
 }
 
 void MCInterfaceSetNavigationArrows(MCExecContext& ctxt, bool p_value)
 {
-	s_controls . navigation_arrows = p_value;
+	MCInterfaceChangeSettings() . controls . navigation_arrows = p_value;
 }
 
 void MCInterfaceGetExtendKey(MCExecContext& ctxt, uinteger_t& r_value)
@@ -1786,22 +1644,22 @@ void MCInterfaceSetPointerFocus(MCExecContext& ctxt, bool p_value)
 
 void MCInterfaceGetEmacsKeyBindings(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = s_controls . emacs_key_bindings;
+	r_value = MCInterfaceControlSettings() . emacs_key_bindings;
 }
 
 void MCInterfaceSetEmacsKeyBindings(MCExecContext& ctxt, bool p_value)
 {
-	s_controls . emacs_key_bindings = p_value;
+	MCInterfaceChangeSettings() . controls . emacs_key_bindings = p_value;
 }
 
 void MCInterfaceGetRaiseMenus(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = s_windows . raise_menus;
+	r_value = MCInterfaceWindowSettings() . raise_menus;
 }
 
 void MCInterfaceSetRaiseMenus(MCExecContext& ctxt, bool p_value)
 {
-	s_windows . raise_menus = p_value;
+	MCInterfaceChangeSettings() . windows . raise_menus = p_value;
 }
 
 // OXT-Beyond: the modifierRawKeys, false by default. When it is true, on
@@ -1813,32 +1671,32 @@ void MCInterfaceSetRaiseMenus(MCExecContext& ctxt, bool p_value)
 // nothing on other platforms, where they are always sent.
 void MCInterfaceGetModifierRawKeys(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = s_controls . modifier_raw_keys;
+	r_value = MCInterfaceControlSettings() . modifier_raw_keys;
 }
 
 void MCInterfaceSetModifierRawKeys(MCExecContext& ctxt, bool p_value)
 {
-	s_controls . modifier_raw_keys = p_value;
+	MCInterfaceChangeSettings() . controls . modifier_raw_keys = p_value;
 }
 
 void MCInterfaceGetActivatePalettes(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = s_windows . activate_palettes;
+	r_value = MCInterfaceWindowSettings() . activate_palettes;
 }
 
 void MCInterfaceSetActivatePalettes(MCExecContext& ctxt, bool p_value)
 {
-	s_windows . activate_palettes = p_value;
+	MCInterfaceChangeSettings() . windows . activate_palettes = p_value;
 }
 
 void MCInterfaceGetHidePalettes(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = s_windows . hide_palettes;
+	r_value = MCInterfaceWindowSettings() . hide_palettes;
 }
 
 void MCInterfaceSetHidePalettes(MCExecContext& ctxt, bool p_value)
 {
-	s_windows . hide_palettes = p_value;
+	MCInterfaceChangeSettings() . windows . hide_palettes = p_value;
     // MW-2014-04-23: [[ Bug 12080 ]] Make sure we update the hidesOnSuspend of all palettes.
 #ifdef _MAC_DESKTOP
     MCOpenStacksHidePalettesChanged();
@@ -1848,13 +1706,13 @@ void MCInterfaceSetHidePalettes(MCExecContext& ctxt, bool p_value)
 
 void MCInterfaceGetRaisePalettes(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = s_windows . raise_palettes;
+	r_value = MCInterfaceWindowSettings() . raise_palettes;
 }
 
 void MCInterfaceSetRaisePalettes(MCExecContext& ctxt, bool p_value)
 {
 	// MW-2004-11-17: On Linux, effect a restack if 'raisepalettes' is changed
-	s_windows . raise_palettes = p_value;
+	MCInterfaceChangeSettings() . windows . raise_palettes = p_value;
 #ifdef LINUX
 	MCOpenStacksRaisePalettes(nil);
 #endif
@@ -1862,23 +1720,23 @@ void MCInterfaceSetRaisePalettes(MCExecContext& ctxt, bool p_value)
 
 void MCInterfaceGetRaiseWindows(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = s_windows . raise_windows;
+	r_value = MCInterfaceWindowSettings() . raise_windows;
 }
 
 void MCInterfaceSetRaiseWindows(MCExecContext& ctxt, bool p_value)
 {
-	s_windows . raise_windows = p_value;
+	MCInterfaceChangeSettings() . windows . raise_windows = p_value;
 	MCscreen -> enactraisewindows();
 }
 
 void MCInterfaceGetHideBackdrop(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = s_windows . hide_backdrop;
+	r_value = MCInterfaceWindowSettings() . hide_backdrop;
 }
 
 void MCInterfaceSetHideBackdrop(MCExecContext& ctxt, bool p_value)
 {
-	s_windows . hide_backdrop = p_value;
+	MCInterfaceChangeSettings() . windows . hide_backdrop = p_value;
 }
 
 void MCInterfaceGetDontUseNavigationServices(MCExecContext& ctxt, bool& r_value)
@@ -1895,7 +1753,7 @@ void MCInterfaceSetDontUseNavigationServices(MCExecContext& ctxt, bool p_value)
 
 void MCInterfaceGetProportionalThumbs(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = s_controls . proportional_thumbs;
+	r_value = MCInterfaceControlSettings() . proportional_thumbs;
 }
 
 void MCInterfaceSetProportionalThumbs(MCExecContext& ctxt, bool p_value)
@@ -1903,7 +1761,7 @@ void MCInterfaceSetProportionalThumbs(MCExecContext& ctxt, bool p_value)
 	if (IsMacLFAM())
 		return;
 
-	s_controls . proportional_thumbs = p_value;
+	MCInterfaceChangeSettings() . controls . proportional_thumbs = p_value;
 	
 	// MW-2011-08-17: [[ Redraw ]] This affects the redraw of any scrollbar so dirty everything.
 	MCRedrawDirtyScreen();
@@ -1921,22 +1779,22 @@ void MCInterfaceSetSharedMemory(MCExecContext& ctxt, bool p_value)
 
 void MCInterfaceGetScreenGamma(MCExecContext& ctxt, double& r_value)
 {
-	r_value = s_formats . screen_gamma;
+	r_value = MCInterfaceFormatSettings() . screen_gamma;
 }
 
 void MCInterfaceSetScreenGamma(MCExecContext& ctxt, double p_value)
 {
-	s_formats . screen_gamma = p_value;
+	MCInterfaceChangeSettings() . formats . screen_gamma = p_value;
 }
 
 void MCInterfaceGetSelectionMode(MCExecContext& ctxt, intenum_t& r_value)
 {
-	r_value = s_controls . select_intersecting ? 1 : 0;
+	r_value = MCInterfaceControlSettings() . select_intersecting ? 1 : 0;
 }
 
 void MCInterfaceSetSelectionMode(MCExecContext& ctxt, intenum_t p_value)
 {
-	s_controls . select_intersecting = p_value != 0;
+	MCInterfaceChangeSettings() . controls . select_intersecting = p_value != 0;
 }
 
 void MCInterfaceGetSystemAppearance(MCExecContext& ctxt, intenum_t& r_value)
@@ -1954,14 +1812,14 @@ void MCInterfaceGetSystemAppearance(MCExecContext& ctxt, intenum_t& r_value)
 // changes nothing there. Every open stack is redrawn when it changes.
 void MCInterfaceGetUseSystemWindowColor(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = s_windows . use_system_window_color;
+	r_value = MCInterfaceWindowSettings() . use_system_window_color;
 }
 
 void MCInterfaceSetUseSystemWindowColor(MCExecContext& ctxt, bool p_value)
 {
-	if (p_value == s_windows . use_system_window_color)
+	if (p_value == MCInterfaceWindowSettings() . use_system_window_color)
 		return;
-	s_windows . use_system_window_color = p_value;
+	MCInterfaceChangeSettings() . windows . use_system_window_color = p_value;
 	
 	MCRedrawDirtyScreen();
 }
@@ -1976,17 +1834,17 @@ void MCInterfaceSetUseSystemWindowColor(MCExecContext& ctxt, bool p_value)
 // it changes the systemAppearance, scripts are told as for a switch.
 void MCInterfaceGetUseDesktopAppearance(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = s_windows . use_desktop_appearance;
+	r_value = MCInterfaceWindowSettings() . use_desktop_appearance;
 }
 
 void MCInterfaceSetUseDesktopAppearance(MCExecContext& ctxt, bool p_value)
 {
-	if (p_value == s_windows . use_desktop_appearance)
+	if (p_value == MCInterfaceWindowSettings() . use_desktop_appearance)
 		return;
 	
 	MCSystemAppearance t_before, t_after;
 	MCscreen->getsystemappearance(t_before);
-	s_windows . use_desktop_appearance = p_value;
+	MCInterfaceChangeSettings() . windows . use_desktop_appearance = p_value;
 	MCscreen->getsystemappearance(t_after);
 	
 	if (t_before != t_after && MCDefaultStackGet() != nil)
@@ -1995,12 +1853,12 @@ void MCInterfaceSetUseDesktopAppearance(MCExecContext& ctxt, bool p_value)
 
 void MCInterfaceGetSelectionHandleColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 {
-	get_interface_color(s_system_colors . selection_handle_color, s_settings . selection_handle_color_name, r_color);
+	get_interface_color(MCInterfaceSystemColorSettings() . selection_handle_color, s_settings . selection_handle_color_name, r_color);
 }
 
 void MCInterfaceSetSelectionHandleColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
 {
-	set_interface_color(s_system_colors . selection_handle_color, s_settings . selection_handle_color_name, p_color);
+	set_interface_color(MCInterfaceChangeSettings() . system_colors . selection_handle_color, s_settings . selection_handle_color_name, p_color);
 
 	// OXT-Beyond: (a graphic with an editMode has such handles without being selected)
 	MCRedrawDirtyScreen();
@@ -2008,52 +1866,32 @@ void MCInterfaceSetSelectionHandleColor(MCExecContext& ctxt, const MCInterfaceNa
 
 void MCInterfaceGetWindowBoundingRect(MCExecContext& ctxt, MCRectangle& r_value)
 {
-	r_value = s_windows . bounding_rect;
+	r_value = MCInterfaceWindowSettings() . bounding_rect;
 }
 
 void MCInterfaceSetWindowBoundingRect(MCExecContext& ctxt, MCRectangle p_value)
 {
-	s_windows . bounding_rect = p_value;
-}
-
-void MCInterfaceChangeWindowBoundingRect(const MCRectangle& p_rect)
-{
-	s_windows . bounding_rect = p_rect;
+	MCInterfaceChangeSettings() . windows . bounding_rect = p_value;
 }
 
 void MCInterfaceGetJpegQuality(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = s_formats . jpeg_quality;
+	r_value = MCInterfaceFormatSettings() . jpeg_quality;
 }
 
 void MCInterfaceSetJpegQuality(MCExecContext& ctxt, uinteger_t p_value)
 {
-	s_formats . jpeg_quality = MCU_min(p_value, (uint4)100);
+	MCInterfaceChangeSettings() . formats . jpeg_quality = MCU_min(p_value, (uint4)100);
 }
 
 void MCInterfaceGetRelayerGroupedControls(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = s_controls . relayer_grouped_controls;
+	r_value = MCInterfaceControlSettings() . relayer_grouped_controls;
 }
 
 void MCInterfaceSetRelayerGroupedControls(MCExecContext& ctxt, bool p_value)
 {
 	MCInterfaceChangeRelayerGroupedControls(p_value);
-}
-
-void MCInterfaceChangeRelayerGroupedControls(bool p_value)
-{
-	s_controls . relayer_grouped_controls = p_value;
-}
-
-void MCInterfaceChangeUnderlineHyperTalkGroups(bool p_value)
-{
-	s_controls . underline_hypertalk_groups = p_value;
-}
-
-void MCInterfaceChangeUnderlineLinks(bool p_value)
-{
-	s_links . underline = p_value;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -2128,42 +1966,42 @@ void MCInterfaceSetSpray(MCExecContext& ctxt, uinteger_t p_value)
 
 void MCInterfaceGetCentered(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = s_paint_tools . centered;
+	r_value = MCInterfacePaintToolSettings() . centered;
 }
 
 void MCInterfaceSetCentered(MCExecContext& ctxt, bool p_value)
 {
-	s_paint_tools . centered = p_value;
+	MCInterfaceChangeSettings() . paint_tools . centered = p_value;
 }
 
 void MCInterfaceGetGrid(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = s_paint_tools . grid;
+	r_value = MCInterfacePaintToolSettings() . grid;
 }
 
 void MCInterfaceSetGrid(MCExecContext& ctxt, bool p_value)
 {
-	s_paint_tools . grid = p_value;
+	MCInterfaceChangeSettings() . paint_tools . grid = p_value;
 }
 
 void MCInterfaceGetGridSize(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = s_paint_tools . grid_size;
+	r_value = MCInterfacePaintToolSettings() . grid_size;
 }
 
 void MCInterfaceSetGridSize(MCExecContext& ctxt, uinteger_t p_value)
 {
-	s_paint_tools . grid_size = MCU_max(p_value, (uint4)1);
+	MCInterfaceChangeSettings() . paint_tools . grid_size = MCU_max(p_value, (uint4)1);
 }
 
 void MCInterfaceGetSlices(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = s_paint_tools . slices;
+	r_value = MCInterfacePaintToolSettings() . slices;
 }
 
 void MCInterfaceSetSlices(MCExecContext& ctxt, uinteger_t p_value)
 {
-	s_paint_tools . slices = p_value < 2 ? 2 : p_value;
+	MCInterfaceChangeSettings() . paint_tools . slices = p_value < 2 ? 2 : p_value;
 }
 
 void MCInterfaceGetBeepLoudness(MCExecContext& ctxt, integer_t& r_value)

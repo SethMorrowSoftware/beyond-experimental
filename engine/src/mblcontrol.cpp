@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "printer.h"
 #include "globals.h"
+#include "hooks.h"
 #include "dispatch.h"
 #include "stack.h"
 #include "image.h"

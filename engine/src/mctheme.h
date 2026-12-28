@@ -256,6 +256,8 @@ MCTheme *MCThemeCreateNative(void);
 MCTheme *MCThemeGetCurrent(void);
 // LF_MOTIF, LF_WIN95 or LF_MAC. With a theme it is the one that is the most like it
 uint2 MCThemeGetLook(void);
+// (For the functions below, which make and delete the theme)
+void MCThemeSetCurrent(MCTheme *p_theme, uint2 p_look);
 
 // Chooses one of the three, or the theme of the system with LF_AM. Returns whether that is
 // another than before: a system without a theme keeps the look it has
@@ -270,8 +272,11 @@ const bool kMCThemeIsAqua = false;
 
 // Before anything is drawn
 void MCThemeClear(void);
-// Once there is a screen: the theme of the system, if it has one
-void MCThemeOpen(void);
+// Once there is a screen: the theme of the system, if it has one. p_create is what makes it
+// (MCThemeCreateNative), now and when the lookAndFeel changes. It is handed over because the theme
+// of a system can need much of the engine, and drawing with a theme needs the class MCTheme only
+typedef MCTheme *(*MCThemeCreateCallback)(void);
+void MCThemeOpen(MCThemeCreateCallback p_create);
 void MCThemeClose(void);
 
 inline bool IsNativeWin(void) { return MCThemeGetCurrent() != nil && MCThemeGetCurrent() -> getthemeid() == LF_NATIVEWIN; }

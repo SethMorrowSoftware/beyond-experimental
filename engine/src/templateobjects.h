@@ -61,4 +61,26 @@ void MCTemplatesReset(Reset_type p_type);
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// Which object is the template of each type now. Only what makes and deletes them
+// (templateobjects-make.cpp) asks for all of it: everything else asks for one, above
+struct MCTemplatesState
+{
+	MCStack *stack = nil;
+	MCCard *card = nil;
+	MCGroup *group = nil;
+	MCButton *button = nil;
+	MCField *field = nil;
+	MCImage *image = nil;
+	MCGraphic *graphic = nil;
+	MCScrollbar *scrollbar = nil;
+	MCPlayer *player = nil;
+	MCEPS *eps = nil;
+	MCAudioClip *audio_clip = nil;
+	MCVideoClip *video_clip = nil;
+};
+
+MCTemplatesState& MCTemplatesGetState(void);
+
+////////////////////////////////////////////////////////////////////////////////
+
 #endif
