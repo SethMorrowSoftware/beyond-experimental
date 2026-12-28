@@ -2194,7 +2194,13 @@ function $(sel) {
     if (sel === '#ui_filer') return {length: 1, val: function(v) { this.v = v; return this; },
         keyup: function() { keyups++; const v = this.v; timers.push({at: now + Number(process.argv[6] || 250), f: () => { filter = v; document.body.innerText = 'Displays a standard file dialog'; }}); return this; }};
     if (sel === '#table_list tr') return shown().map(n => n + 'command');
+    if (sel === '#table_list td') return {toArray: () => shown()};
     return {text: function() { return sel; }};
+}
+// the first cells of the list, that many of them, scroll for themselves
+const scrolling = Number(process.argv[7] || 0);
+function getComputedStyle(cell) {
+    return {overflowX: all.indexOf(cell) < scrolling ? 'auto' : 'visible', overflowY: 'visible'};
 }
 const domReady = Number(process.argv[4] || 0);
 const drawing = Number(process.argv[5] || 0);
@@ -2233,13 +2239,13 @@ class DictionarySearch(unittest.TestCase):
         cls.task = handlers(cls.text)['ed_dictionary_search']
         cls.report = function_body(cls.text, 'edPageReport')
 
-    def run_search(self, ready, handlers_at, dom_ready=0, drawing=0, filtered=250):
+    def run_search(self, ready, handlers_at, dom_ready=0, drawing=0, filtered=250, scrolling=0):
         if not shutil.which('node'):
             self.skipTest('needs node')
         js = search_js(self.text, 'answer file')
         import json
         out = subprocess.run(['node', '-e', SEARCH_RUN, js, str(ready), str(handlers_at), str(dom_ready),
-                              str(drawing), str(filtered)],
+                              str(drawing), str(filtered), str(scrolling)],
                              capture_output=True, text=True, check=True).stdout
         return json.loads(out)
 
@@ -2273,6 +2279,14 @@ class DictionarySearch(unittest.TestCase):
         self.assertEqual(data.split('|')[2], '0')
         self.assertLess(at, 1500)
         self.assertEqual(got['left'], 0)
+
+    def test_it_counts_the_cells_that_scroll_in_the_whole_list(self):
+        # (three of the five, of which the search leaves none)
+        for scrolling in (0, 3):
+            with self.subTest(scrolling=scrolling):
+                at, data = self.run_search(0, 0, scrolling=scrolling)['reports'][0]
+                self.assertEqual(data.split('|'), ['2', 'answer filecommand', '0', str(scrolling)])
+        self.assertIn('if the last item of tGot is not 0 then throw', self.task)
 
     def test_a_page_still_loading_is_waited_for(self):
         got = self.run_search(6000, 0)
