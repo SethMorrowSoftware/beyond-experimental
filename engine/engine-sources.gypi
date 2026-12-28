@@ -300,6 +300,7 @@
 			'src/socket_system.h',
 			'src/text.cpp',
 			'src/uidc.cpp',
+			'src/pendingmessages.cpp',
 			'src/uncaughterror.cpp',
 			'src/unicode.cpp',
 			'src/urlencoding.cpp',
