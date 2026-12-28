@@ -557,9 +557,9 @@ class InCI(unittest.TestCase):
             self.assertEqual(value(self.job['env']['PLATFORM'], runner), platform)
         runs = {pictures: [name for name, x in self.steps.items() if value(x.get('if', 'always()'), 'web', pictures)]
                 for pictures in ('tour', 'added', 'all')}
-        self.assertEqual(runs['all'], ['Check out', 'Download the web IDE', 'Install Playwright and Chromium',
-                                       'The added IDE screenshots in the web IDE', 'Review page', 'Upload the screenshots',
-                                       'Link in the summary'])
+        self.assertEqual(runs['all'], ["Limit git's fetches", 'Check out', 'Download the web IDE',
+                                       'Install Playwright and Chromium', 'The added IDE screenshots in the web IDE',
+                                       'Review page', 'Upload the screenshots', 'Link in the summary'])
         self.assertEqual(runs['tour'], runs['all'])
         self.assertEqual(runs['added'], runs['all'])
         # and nothing of it for a machine

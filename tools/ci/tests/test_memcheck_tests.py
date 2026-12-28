@@ -798,7 +798,8 @@ class TheNightlyRun(unittest.TestCase):
         self.assertEqual(self.job['permissions'], {'actions': 'read'})
 
     def test_it_takes_a_linux_builds_engine_and_that_builds_tests(self):
-        self.assertEqual([s['name'] for s in self.job['steps']][:2], ['Find the build', 'Check out'])
+        self.assertEqual([s['name'] for s in self.job['steps']][:3],
+                         ['Find the build', "Limit git's fetches", 'Check out'])
         self.assertEqual(self.steps['Check out']['with']['ref'],
                          "${{ github.event_name != 'pull_request' && steps.find.outputs.sha || '' }}")
         download = self.steps['Download the build']['with']
