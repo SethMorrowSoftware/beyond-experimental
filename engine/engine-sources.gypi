@@ -448,6 +448,7 @@
 			'src/objectvisitor.cpp',
 			'src/objecttheme.cpp',
 			'src/objectmessages.cpp',
+			'src/objecteval.cpp',
 			'src/exec-interface-objectnames.cpp',
 			'src/deletedobjects.cpp',
 			'src/objectprops.cpp',
