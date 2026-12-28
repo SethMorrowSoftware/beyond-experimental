@@ -166,7 +166,7 @@ class Runs(unittest.TestCase):
         self.out = os.path.join(self.folder.name, 'out')
         self.shown, self.printed_with, self.lock = [], [], threading.Lock()
         for what in (mock.patch.object(tc, 'show', self.show), mock.patch.object(drawing_diff, 'log'),
-                     mock.patch.object(tc, 'uses_gtk3', lambda engine: 'gtk3' in engine),
+                     mock.patch.object(tc, 'uses_gtk3', lambda engine: os.path.basename(engine) == 'gtk3'),
                      mock.patch.object(tc, 'themes_here', lambda gtk3: ['One', 'Two'])):
             what.start()
             self.addCleanup(what.stop)
