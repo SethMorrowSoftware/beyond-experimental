@@ -1115,56 +1115,6 @@ bool MCUIDC::siguser()
 	return t_sent;
 }
 
-void MCUIDC::dropper(Window w, int2 mx, int2 my, MCColor *cptr)
-{
-	MCColor newcolor;
-	// MW-2012-03-30: [[ Bug ]] On Mac, use the snapshot method to get the mouseColor
-	//   otherwise things fail on Lion.
-	MCRectangle t_rect;
-	MCU_set_rect(t_rect, mx, my, 1, 1);
-	
-	// IM-2013-07-30: [[ Bug 11018 ]] if the target is a window, then convert local coords to global
-	if (w != nil)
-	{
-		MCRectangle t_stack_rect;
-		MCStack *t_stack;
-		t_stack = MCdispatcher->findstackd(w);
-		if (t_stack != nil)
-		{
-			t_stack_rect = t_stack->getrect();
-			t_rect.x += t_stack_rect.x;
-			t_rect.y += t_stack_rect.y;
-		}
-	}
-	
-	MCImageBitmap *image = snapshot(t_rect, 0, nil, nil);
-
-	// If fetching the mouse pixel fails, then just return black.
-	// (A click with the dropper picks nothing then.)
-	if (image == NULL)
-	{
-		if (cptr != NULL)
-			*cptr = MCscreen -> getblack();
-		return;
-	}
-
-	MCColorSetPixel(newcolor, MCImageBitmapGetPixel(image, 0, 0));
-	MCImageFreeBitmap(image);
-	if (cptr != NULL)
-		*cptr = newcolor;
-	else
-	{
-		if (MCInputGetModifiers() & MS_CONTROL)
-		{
-			MCInterfacePickBrushColor(newcolor);
-		}
-		else
-		{
-			MCInterfacePickPenColor(newcolor);
-		}
-	}
-}
-
 void MCUIDC::seticon(uint4 p_icon)
 {
 }

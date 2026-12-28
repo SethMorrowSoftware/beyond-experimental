@@ -308,6 +308,7 @@
 			'src/socket_system.h',
 			'src/text.cpp',
 			'src/uidc.cpp',
+			'src/dropper.cpp',
 			'src/screenopen.cpp',
 			'src/pendingmessages.cpp',
 			'src/runloopactions.cpp',
