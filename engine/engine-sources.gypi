@@ -427,6 +427,7 @@
 			'src/magnify.cpp',
 			'src/menuparse.cpp',
 			'src/object.cpp',
+			'src/deletedobjects.cpp',
 			'src/objectprops.cpp',
 			'src/objectpropsets.cpp',
 			'src/objectpropsets.h',
