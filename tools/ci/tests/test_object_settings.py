@@ -30,7 +30,7 @@ SCRIPT = ROOT / 'tests/lcs/core/interface/shown-at-once.livecodescript'
 # The kind of object in the settings, and the engine's files that have the tables of
 # its properties
 TABLES = {
-    'object': ('objectprops.cpp', 'exec-interface-control.cpp'),
+    'object': ('exec-interface-object.cpp', 'exec-interface-control.cpp'),
     'button': ('exec-interface-button.cpp',),
     'graphic': ('exec-interface-graphic.cpp',),
     'image': ('exec-interface-image.cpp',),

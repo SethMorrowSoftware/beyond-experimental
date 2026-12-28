@@ -428,6 +428,7 @@
 			'src/magnify.cpp',
 			'src/menuparse.cpp',
 			'src/object.cpp',
+			'src/objecttheme.cpp',
 			'src/objectmessages.cpp',
 			'src/exec-interface-objectnames.cpp',
 			'src/deletedobjects.cpp',
