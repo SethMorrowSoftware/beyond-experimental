@@ -489,6 +489,7 @@
 			'src/stackfile-media.cpp',
 			'src/stackfileformat.cpp',
 			'src/stacklst.cpp',
+			'src/openstackwindows.cpp',
 			'src/stackview.cpp',
 			'src/styledtext.cpp',
 			'src/templateobjects.cpp',
