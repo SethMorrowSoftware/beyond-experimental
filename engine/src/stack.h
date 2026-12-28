@@ -818,7 +818,8 @@ public:
 	// IM-2014-09-23: [[ Bug 13349 ]] Platform-specific openwindow method
 	void platform_openwindow(Boolean override);
 	
-	void reopenwindow();
+	// (virtual: the list of the open stacks needs the class of the stack only)
+	virtual void reopenwindow();
 	void remakewindow();
 	Exec_stat openrect(const MCRectangle &rel, Window_mode wm, MCStack *parentwindow,
 	                   Window_position wpos,  Object_pos walign);
