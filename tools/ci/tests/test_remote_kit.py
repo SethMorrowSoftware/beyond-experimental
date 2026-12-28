@@ -192,6 +192,16 @@ class TryOutServer(unittest.TestCase):
         finally:
             conn.close()
 
+    def test_an_engine_that_stops_says_how(self):
+        # (the engine is Python here, and what it is sent is its program)
+        conn = http.client.HTTPConnection('127.0.0.1', self.httpd.server_address[1], timeout=30)
+        try:
+            conn.request('POST', '/remote.lc', b'import sys\nsys.exit("engine exiting on signal 11")')
+            r = conn.getresponse()
+            self.assertEqual((r.status, r.read()), (502, b'The engine stopped, with exit status 1: engine exiting on signal 11\n'))
+        finally:
+            conn.close()
+
     def test_pages_and_the_client_are_served(self):
         status, body, headers = self.get('/')
         self.assertEqual(status, 200)
