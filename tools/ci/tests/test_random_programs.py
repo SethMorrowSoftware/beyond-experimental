@@ -21,6 +21,7 @@ the engine, and ends in the middle on purpose)."""
 import contextlib
 import io
 import os
+import random
 import re
 import shutil
 import stat
@@ -58,7 +59,7 @@ class Programs(unittest.TestCase):
                 self.assertNotEqual(module.program('a', 7), module.program('b', 7))
 
     def test_the_tables_name_nothing_that_is_not_there(self):
-        own = {'part', 'script'}
+        own = {'part', 'written part', 'script'}
         for module in MODULES:
             for text in table_texts(module):
                 for word, _ in random_language.WORD.findall(text):
@@ -102,6 +103,23 @@ class Programs(unittest.TestCase):
                     loops += 1
                     self.assertEqual(behind, random_language.HELD_BACK, number)
         self.assertGreater(loops, 500)
+
+    def test_no_line_far_away_is_written_into(self):
+        """All lines before it are made then: with thousands of millions of them, a program
+        seems to have no end"""
+        maker, small = random_language.Maker(random.Random('far')), random_language.WORDS['small']
+        places = {'part': [], 'written part': []}
+        for kind, found in places.items():
+            for _ in range(3000):
+                found += re.findall(r'\b(?:item|line|paragraph) (?!of )(\(.*? mod 1000\)|\S+)', maker.make(kind, 1))
+        self.assertTrue([place for place in places['part'] if re.match(r'\(*(\d{6}|\d+e\d)', place)])
+        self.assertEqual([place for place in places['written part']
+                          if place not in small and not place.endswith(' mod 1000)')], [])
+
+        lines = ['put 1 into line 2 of tA', 'put 4294967296 into tB', 'put 1e16 into tC']
+        for seed in range(1000):
+            damaged = random_language.Maker(random.Random(seed)).damaged(lines)
+            self.assertNotRegex('\n'.join(damaged), r'into line (4294967296|1e16)', seed)
 
     def test_some_are_damaged(self):
         """Most programs compile, and so they are not all that the compiler has to be given"""
