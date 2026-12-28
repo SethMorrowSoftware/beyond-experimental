@@ -2081,43 +2081,6 @@ void MCStack::notifyattachments(MCStackAttachmentEvent p_event)
         t_attachment -> callback(t_attachment -> context, this, p_event);
 }
 
-MCStackObjectVisibility MCStack::gethiddenobjectvisibility()
-{
-	return m_hidden_object_visibility;
-}
-
-void MCStack::sethiddenobjectvisibility(MCStackObjectVisibility p_visibility)
-{
-	bool t_visible = showinvisible();
-	
-	m_hidden_object_visibility = p_visibility;
-	
-	if (t_visible != showinvisible())
-	{
-		// Visibility of objects has changed so redraw the stack.
-		dirtyall();
-	}
-}
-
-bool MCStack::geteffectiveshowinvisibleobjects()
-{
-	switch (gethiddenobjectvisibility())
-	{
-		case kMCStackObjectVisibilityDefault:
-			return MCInterfaceControlSettings() . show_invisibles;
-			
-		case kMCStackObjectVisibilityShow:
-			return true;
-			
-		case kMCStackObjectVisibilityHide:
-			return false;
-
-		default:
-			MCUnreachable();
-			return false;
-	}
-}
-
 void MCStack::startparsingscript(MCObject *p_object, MCDataRef& r_data)
 {
     unichar_t *t_unicode_string;

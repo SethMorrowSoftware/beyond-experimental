@@ -1261,11 +1261,6 @@ void MCObject::OnDetach()
 		getNativeLayer()->OnDetach();
 }
 
-const MCRectangle& MCObject::getrect(void) const
-{
-	return rect;
-}
-
 MCRectangle MCObject::getrectangle(bool p_effective) const
 {
     if (!p_effective)
@@ -1366,27 +1361,6 @@ void MCObject::help()
 	message(MCM_help);
 	MCToolsGoBack();
 	getstack()->resetcursor(True);
-}
-
-bool MCObject::isvisible(bool p_effective)
-{
-	if (!getflag(F_VISIBLE))
-		return false;
-	
-	if (p_effective && parent && parent->gettype() == CT_GROUP)
-		return parent->isvisible(true);
-	
-	return true;
-}
-
-bool MCObject::showinvisible()
-{
-	MCStackHandle t_stack = getstack();
-	
-	if (!t_stack)
-		return false;
-	
-	return t_stack->geteffectiveshowinvisibleobjects();
 }
 
 Boolean MCObject::resizeparent()

@@ -438,6 +438,7 @@
 			'src/magnify.cpp',
 			'src/menuparse.cpp',
 			'src/object.cpp',
+			'src/objectflags.cpp',
 			'src/objectvisitor.cpp',
 			'src/objecttheme.cpp',
 			'src/objectmessages.cpp',
