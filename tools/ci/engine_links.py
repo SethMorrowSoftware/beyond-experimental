@@ -90,7 +90,9 @@ def source_of(stem, root=REPO):
 def symbols(text):
     """What an object has and what it needs, from nm -P's output. A function
     that a header writes out (W, V, u) is in every object that uses it, so it
-    is nobody's."""
+    is nobody's. The table of a class's virtual functions (_ZTV) is one too,
+    unless the class has such a function in a source file: then the table is
+    in that file alone, and the others need it from there."""
     has, needs = set(), set()
     for line in text.splitlines():
         fields = line.split()
@@ -98,7 +100,7 @@ def symbols(text):
             continue
         if fields[1] in ('U', 'w', 'v'):
             needs.add(fields[0])
-        elif fields[1] in 'ABDRTGS':
+        elif fields[1] in 'ABDRTGS' or (fields[1] == 'V' and fields[0].startswith('_ZT')):
             has.add(fields[0])
     return has, needs
 
