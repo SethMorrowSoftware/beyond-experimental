@@ -1,4 +1,8 @@
 ﻿script "CoreMath"
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 /*
 Copyright (C) 2015 LiveCode Ltd.
 
@@ -937,3 +941,28 @@ on TestRandomGenLimits
 		, "_RandomMaxLimitTestNoThrow" , the long id of me
 
 end TestRandomGenLimits
+
+
+on _RoundOfWhatIsNoNumber
+	get round("a")
+end _RoundOfWhatIsNoNumber
+
+on _RoundToWhatIsNoNumber
+	get round(2.5, "a")
+end _RoundToWhatIsNoNumber
+
+on _StatRoundOfWhatIsNoNumber
+	get statRound("a")
+end _StatRoundOfWhatIsNoNumber
+
+on _StatRoundToWhatIsNoNumber
+	get statRound(2.5, "a")
+end _StatRoundToWhatIsNoNumber
+
+-- (these said that there was a mistake in random)
+on TestRoundOfNoNumber
+	local tWhich
+	repeat for each item tWhich in "_RoundOfWhatIsNoNumber,_RoundToWhatIsNoNumber,_StatRoundOfWhatIsNoNumber,_StatRoundToWhatIsNoNumber"
+		TestAssertThrow tWhich, tWhich, the long id of me, "EE_ROUND_BADSOURCE"
+	end repeat
+end TestRoundOfNoNumber
