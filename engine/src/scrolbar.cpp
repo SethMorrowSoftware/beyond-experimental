@@ -171,20 +171,20 @@ Boolean MCScrollbar::kdown(MCStringRef p_string, KeySym key)
 		break;
 	case XK_Right:
 	case XK_Down:
-		update(thumbpos + lineinc, MCM_scrollbar_line_inc);
+		update(thumbpos + getstep(lineinc), MCM_scrollbar_line_inc);
 		done = True;
 		break;
 	case XK_Left:
 	case XK_Up:
-		update(thumbpos - lineinc, MCM_scrollbar_line_dec);
+		update(thumbpos - getstep(lineinc), MCM_scrollbar_line_dec);
 		done = True;
 		break;
 	case XK_Prior:
-		update(thumbpos - pageinc, MCM_scrollbar_page_dec);
+		update(thumbpos - getstep(pageinc), MCM_scrollbar_page_dec);
 		done = True;
 		break;
 	case XK_Next:
-		update(thumbpos + pageinc, MCM_scrollbar_page_inc);
+		update(thumbpos + getstep(pageinc), MCM_scrollbar_page_inc);
 		done = True;
 		break;
 	default:
@@ -619,10 +619,10 @@ void MCScrollbar::timer(MCNameRef mptr, MCParameter *params)
 			switch (mode)
 			{
 			case SM_LINEDEC:
-				update(thumbpos - lineinc, MCM_scrollbar_line_dec);
+				update(thumbpos - getstep(lineinc), MCM_scrollbar_line_dec);
 				break;
 			case SM_LINEINC:
-				update(thumbpos + lineinc, MCM_scrollbar_line_inc);
+				update(thumbpos + getstep(lineinc), MCM_scrollbar_line_inc);
 				break;
 			case SM_PAGEDEC:
 				update(thumbpos - getpresspage(), MCM_scrollbar_page_dec);
@@ -667,16 +667,32 @@ void MCScrollbar::timer(MCNameRef mptr, MCParameter *params)
 		MCControl::timer(mptr, params);
 }
 
+// OXT-Beyond: a line or a page (lineinc, pageinc) as a step towards the end of the
+// scrollbar, which is less than 0 in one that goes down. Only setting the lineIncrement or
+// the pageIncrement gives those two that sign. In a new slider from 100 to 0, or in one
+// whose thumbSize was set, a press on one side of the thumb took it to the other side, or
+// did nothing at the end, and so did the keys (inherited from LiveCode)
+real8 MCScrollbar::getstep(real8 p_increment) const
+{
+	if (startvalue < endvalue)
+		return fabs(p_increment);
+	if (startvalue > endvalue)
+		return -fabs(p_increment);
+	return p_increment;
+}
+
 // How far a press beside the thumb takes it
 real8 MCScrollbar::getpresspage(void) const
 {
+	real8 t_page, t_line;
+	t_page = getstep(pageinc);
 	if (flags & F_SCALE)
-		return pageinc;
+		return t_page;
 
 	// What is shown last stays in sight: a line less than a page. OXT-Beyond: but not
 	// where a line is as much as a page. The thumb stood still there, or went the other way
-	// (Both are less than 0 in a scrollbar that goes down)
-	return fabs(pageinc) > fabs(lineinc) ? pageinc - lineinc : pageinc;
+	t_line = getstep(lineinc);
+	return fabs(t_page) > fabs(t_line) ? t_page - t_line : t_page;
 }
 
 MCControl *MCScrollbar::clone(Boolean attach, Object_pos p, bool invisible)
