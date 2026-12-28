@@ -111,6 +111,14 @@ static const unichar_t close_comment[] = {'-', '-', '>'};
 static const unichar_t rev_tag[] = {'r','e','v'};
 static const unichar_t livecode_tag[] = {'l','i','v', 'e', 'c', 'o', 'd', 'e'};
 
+// OXT-Beyond: whether p_text is what comes next in a script. Fewer characters
+// than it has may be left before p_end: what is behind that is not the script's.
+template <size_t N>
+static bool comes_next(const unichar_t *p_next, const unichar_t *p_end, const unichar_t (&p_text)[N])
+{
+	return size_t(p_end - p_next) >= N && MCMemoryCompare(p_next, p_text, sizeof(p_text)) == 0;
+}
+
 MCScriptPoint::MCScriptPoint(MCObject *o, MCHandlerlist *hl, MCDataRef s)
 {
     utf16_script = MCValueRetain(s);
@@ -1324,14 +1332,14 @@ Parse_stat MCScriptPoint::next(Symbol_type &type)
 		t_in_comment = false;
 		while(*curptr != '\0')
 		{
-			if (!t_in_comment && (MCMemoryCompare(curptr, open_comment, sizeof(open_comment)) == 0))
+			if (!t_in_comment && comes_next(curptr, endptr, open_comment))
 			{
 				pos += 4;
 				advance(4);
 				t_in_comment = true;
 				continue;
 			}
-			else if (t_in_comment && (MCMemoryCompare(curptr, close_comment, sizeof(close_comment)) == 0))
+			else if (t_in_comment && comes_next(curptr, endptr, close_comment))
 			{
 				pos += 3;
 				advance(3);
@@ -1340,7 +1348,7 @@ Parse_stat MCScriptPoint::next(Symbol_type &type)
 			}
 			else if (!t_in_comment && getcurrent() == '<' && getnext() == '?')
 			{
-				if (MCMemoryCompare(curptr + 2, rev_tag, sizeof(rev_tag)) == 0)
+				if (comes_next(curptr + 2, endptr, rev_tag))
 				{
 					t_tag_length = 5;
 					break;
@@ -1350,7 +1358,7 @@ Parse_stat MCScriptPoint::next(Symbol_type &type)
 					t_tag_length = 4;
 					break;
 				}
-				else if (MCMemoryCompare(curptr + 2, livecode_tag, sizeof(livecode_tag)) == 0)
+				else if (comes_next(curptr + 2, endptr, livecode_tag))
 				{
 					t_tag_length = 10;
 					break;

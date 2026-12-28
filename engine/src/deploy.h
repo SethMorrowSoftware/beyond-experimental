@@ -162,6 +162,7 @@ struct MCDeployParameters
         MCValueRelease(output);
         MCValueRelease(modules);
         MCValueRelease(library);
+        MCValueRelease(fontmappings);
         MCMemoryDeleteArray(min_os_versions);
         MCValueRelease(uuid);
 	}

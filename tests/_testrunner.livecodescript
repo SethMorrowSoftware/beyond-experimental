@@ -1,4 +1,8 @@
 ﻿script "TestRunner"
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 /*
 Copyright (C) 2015-2016 LiveCode Ltd.
 
@@ -70,13 +74,26 @@ end TestRunnerImpl_DoUsage
 ----------------------------------------------------------------
 
 -- Execute a test
+-- OXT-Beyond: or, when more than one command is named, each of them, one after
+-- the other in this engine, with a line "### COMMAND" before what it prints and
+-- a line "###" after the last. Under valgrind an engine takes longer to start
+-- than most tests do (tools/ci/memcheck_tests.py --together).
 private command invokeTest pInfo
    local tScriptFile, tCommand
 
    -- This should auto-load the test script
    put pInfo["invoke"]["script"] into tScriptFile
    put pInfo["invoke"]["command"] into tCommand
-   TestRunnerInvokeTestCommand tScriptFile, tCommand
+   if pInfo["args"][4] is empty then
+      TestRunnerInvokeTestCommand tScriptFile, tCommand
+      exit invokeTest
+   end if
+   repeat with tNumber = 3 to the number of elements of pInfo["args"]
+      put pInfo["args"][tNumber] into tCommand
+      write return & "###" && tCommand & return to stdout
+      TestRunnerInvokeTestCommand tScriptFile, tCommand
+   end repeat
+   write return & "###" & return to stdout
 end invokeTest
 
 ----------------------------------------------------------------

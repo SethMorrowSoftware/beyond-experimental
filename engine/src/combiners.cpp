@@ -1096,6 +1096,11 @@ void surface_combine_blendSrcOver(void *p_dst, int32_t p_dst_stride, const void 
 				}
 
 				// Compute [ dst * (1 - src_alpha) + src ]
+				// OXT-Beyond: An opaque pixel is that. What it covers is not read: below the
+				// first tile of a frame it is new memory, that nothing has set.
+				if ((t_src >> 24) == 255)
+					t_pixel = t_src;
+				else
 				{
 					uint32_t x;
 					uint8_t a;

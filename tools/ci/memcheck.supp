@@ -1,0 +1,18 @@
+# What tools/ci/memcheck_tests.py leaves out of memcheck's reports: those
+# that are a mistake of valgrind's or of a library that is not made here,
+# with the reason. Each names the function in which it happens, so that the
+# same report anywhere else still fails a test. A fault of the engine's own
+# has no place in this file, however small it is.
+
+# tzload moves the text of a zone's rule to the start of its buffer, with
+# memmove, which may do that. In the C library a checked memmove and a
+# checked memcpy (_FORTIFY_SOURCE) are one function with two names, and
+# valgrind takes its name from the one that the program used first: memcpy,
+# whose source and destination must not overlap.
+{
+   tz: a memmove that is taken for a memcpy
+   Memcheck:Overlap
+   fun:__memcpy_chk
+   ...
+   fun:tzload
+}

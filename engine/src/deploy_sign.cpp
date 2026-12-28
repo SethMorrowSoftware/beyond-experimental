@@ -1540,7 +1540,7 @@ bool MCDeploySignLoadPVK(MCStringRef p_filename, MCStringRef p_passphrase, EVP_P
 		t_cipher_output = 0;
 		if (t_success && EVP_DecryptInit(*t_cipher, EVP_rc4(), t_passkey, nil))
 		{
-			EVP_DecryptUpdate(*t_cipher, t_new_key_data, &t_cipher_output, t_key_data, t_header . key_length);
+			EVP_DecryptUpdate(*t_cipher, t_new_key_data, &t_cipher_output, t_key_data, t_key_length);
 			EVP_DecryptFinal(*t_cipher, t_new_key_data + t_cipher_output, &t_cipher_output);
 		}
 
@@ -1553,7 +1553,7 @@ bool MCDeploySignLoadPVK(MCStringRef p_filename, MCStringRef p_passphrase, EVP_P
 			MCMemoryClear(t_passkey + 5, 11);
 			if (EVP_DecryptInit(*t_cipher, EVP_rc4(), t_passkey, nil))
 			{
-				EVP_DecryptUpdate(*t_cipher, t_new_key_data, &t_cipher_output, t_key_data, t_header . key_length);
+				EVP_DecryptUpdate(*t_cipher, t_new_key_data, &t_cipher_output, t_key_data, t_key_length);
 				EVP_DecryptFinal(*t_cipher, t_new_key_data + t_cipher_output, &t_cipher_output);
 			}
 		}
@@ -1592,7 +1592,7 @@ bool MCDeploySignLoadPVK(MCStringRef p_filename, MCStringRef p_passphrase, EVP_P
 		t_rsa_data = t_key_data + 12;
 		MCDeployByteSwapRecord(false, "bbbbll", &t_rsa_header, sizeof(t_rsa_header));
 	}
-	else
+	else if (t_success)
 		t_success = MCDeployThrow(kMCDeployErrorBadPrivateKey);
 
 	// The size of the key in the header is stored in bits, so convert to bytes
@@ -1635,9 +1635,13 @@ bool MCDeploySignLoadPVK(MCStringRef p_filename, MCStringRef p_passphrase, EVP_P
 			!read_le_bignum(t_rsa_data, t_key_byte_length, &t_rsa_d))
 			t_success = MCDeployThrowOpenSSL(kMCDeployErrorNoMemory);
     
-    RSA_set0_key(t_rsa, t_rsa_n.Release(), t_rsa_e.Release(), t_rsa_d.Release());
-    RSA_set0_factors(t_rsa, t_rsa_p.Release(), t_rsa_q.Release());
-    RSA_set0_crt_params(t_rsa, t_rsa_dmp1.Release(), t_rsa_dmq1.Release(), t_rsa_iqmp.Release());
+    // OXT-Beyond: (without the key's file or its password there is no t_rsa)
+    if (t_success)
+    {
+        RSA_set0_key(t_rsa, t_rsa_n.Release(), t_rsa_e.Release(), t_rsa_d.Release());
+        RSA_set0_factors(t_rsa, t_rsa_p.Release(), t_rsa_q.Release());
+        RSA_set0_crt_params(t_rsa, t_rsa_dmp1.Release(), t_rsa_dmq1.Release(), t_rsa_iqmp.Release());
+    }
 
 	// We now have the RSA key, so wrap it in an EVP_PKEY and return.
 	EVP_PKEY *t_pkey;

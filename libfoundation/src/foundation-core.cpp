@@ -123,6 +123,21 @@ void MCFinalize(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
+bool MCMemoryIsWatched(void)
+{
+#if defined(__SANITIZE_ADDRESS__) || __has_feature(address_sanitizer)
+	return true;
+#elif defined(__linux__)
+	// memcheck has the program load a library with its own malloc and free
+	const char *t_preload = getenv("LD_PRELOAD");
+	return t_preload != nil && strstr(t_preload, "vgpreload_memcheck") != nil;
+#else
+	return false;
+#endif
+}
+
+//////////
+
 MC_DLLEXPORT_DEF
 bool MCMemoryAllocate(size_t p_size, void*& r_block)
 {

@@ -1069,7 +1069,7 @@ static bool cgi_compute_post_raw_var(void *p_context, MCVariable *p_var)
             s_cgi_post_raw -> setvalueref(*t_valueref_data);
         }
 		
-		delete t_data;
+		delete[] t_data;
 	}
 	
 	delete t_stdin;
