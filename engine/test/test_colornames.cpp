@@ -21,6 +21,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "colornames.h"
 
+#include <algorithm>
+
 namespace
 {
 

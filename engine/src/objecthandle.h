@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "objdefs.h"
 
+#include <type_traits>
 #include <utility>
 
 // Forward declaration of MCObjectCast safe-casting utility function

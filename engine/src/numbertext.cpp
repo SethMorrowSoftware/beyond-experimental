@@ -29,6 +29,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "numbertext.h"
 #include "osspec.h"
 
+#include <cmath>
+
 ////////////////////////////////////////////////////////////////////////////////
 
 void MCU_strip(char *sptr, uint2 trailing, uint2 force)

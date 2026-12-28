@@ -31,6 +31,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "foundation-private.h"
 #include "foundation-unicode-private.h"
 
+#include <initializer_list>
 #include <random>
 #include <string>
 #include <vector>
