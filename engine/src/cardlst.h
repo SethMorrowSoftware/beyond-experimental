@@ -62,9 +62,16 @@ bool MCRecentCardsCopyList(MCExecContext& ctxt, MCStack *p_stack, Properties p_w
 MCCard *MCRecentCardsGetPrevious(void);
 
 // Goes to the one as many visits after this one, or before it (less than 0), or to the
-// first or the last one
+// first or the last one (recentcards-go.cpp)
 void MCRecentCardsGo(int2 p_offset);
 void MCRecentCardsGoToEnd(bool p_start);
+
+// Its two steps. That card is the one that go back and go forth are at. False if there is none
+bool MCRecentCardsMove(int2 p_offset);
+bool MCRecentCardsMoveToEnd(bool p_start);
+// The card that they are at. (To go to it closes a stack first, whose handlers can go elsewhere:
+// it is asked for again after that)
+MCCard *MCRecentCardsGetCurrent(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
