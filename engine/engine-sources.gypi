@@ -310,6 +310,8 @@
 			'src/uidc.cpp',
 			'src/dropper.cpp',
 			'src/screenopen.cpp',
+			'src/screen-host.cpp',
+			'src/screen-host.h',
 			'src/pendingmessages.cpp',
 			'src/runloopactions.cpp',
 			'src/uncaughterror.cpp',

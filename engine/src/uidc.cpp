@@ -51,7 +51,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "field.h"
 #include "paragraf.h"
 #include "mctheme.h"
-#include "printer.h"
 #include "osspec.h"
 #include "redraw.h"
 #include "notify.h"
@@ -59,13 +58,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "notify.h"
 #include "usersignals.h"
 #include "wakeup.h"
-#include "mode.h"
-#include "eventqueue.h"
 #include "socket_list.h"
 
 #include "graphicscontext.h"
 
 #include "resolution.h"
+#include "screen-host.h"
 
 #include "exec.h"
 #include "async.h"
@@ -74,26 +72,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <unistd.h>
 #endif
 
-class MCNullPrinter: public MCPrinter
+static MCScreenHost *s_screen_host = nil;
+
+void MCScreenSetHost(MCScreenHost *p_host)
 {
-protected:
-	void DoInitialize(void) {}
-	void DoFinalize(void) {}
+	s_screen_host = p_host;
+}
 
-	bool DoReset(MCStringRef p_name) {return false;}
-	bool DoResetSettings(MCDataRef p_settings) {return false;}
-
-	bool DoFetchName(MCStringRef& r_name) {return MCStringCopy(kMCEmptyString, r_name);}
-	void DoFetchSettings(void*& r_buffer, uint4& r_length) {r_buffer = NULL; r_length = 0;}
-
-	void DoResync(void) {}
-
-	MCPrinterDialogResult DoPrinterSetup(bool p_window_modal, Window p_owner) {return PRINTER_DIALOG_RESULT_ERROR;}
-	MCPrinterDialogResult DoPageSetup(bool p_window_modal, Window p_owner) {return PRINTER_DIALOG_RESULT_ERROR;}
-
-	MCPrinterResult DoBeginPrint(MCStringRef p_document, MCPrinterDevice*& r_device) {return PRINTER_RESULT_ERROR;}
-	MCPrinterResult DoEndPrint(MCPrinterDevice* p_device) {return PRINTER_RESULT_ERROR;}
-};
+////////////////////////////////////////////////////////////////////////////////
 
 KeySym MCKeySymToLower(KeySym p_key)
 {
@@ -670,11 +656,12 @@ Boolean MCUIDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 
 		real8 eventtime = exittime;
         donepending = handlepending(curtime, eventtime, dispatch) ||
-            (dispatch && MCEventQueueDispatch());
+            (dispatch && s_screen_host != nil && s_screen_host -> DispatchEvent());
         
 		bool t_signalled = siguser();
         
-		MCModeQueueEvents();
+		if (s_screen_host != nil)
+			s_screen_host -> QueueEvents();
 
 		// OXT-Beyond: this can post a message (that a socket has been opened,
 		// say), which is not in eventtime yet, and so can the script that a
@@ -1129,7 +1116,7 @@ void MCUIDC::configurestatusicon(uint32_t icon_id, MCStringRef menu, MCStringRef
 
 MCPrinter *MCUIDC::createprinter(void)
 {
-	return new MCNullPrinter;
+	return s_screen_host != nil ? s_screen_host -> CreateNullPrinter() : nil;
 }
 
 bool MCUIDC::listprinters(MCStringRef& r_printers)

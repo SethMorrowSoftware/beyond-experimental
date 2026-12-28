@@ -68,6 +68,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "hooks.h"
 #include "language-host.h"
+#include "screen-host.h"
 #include "scriptresult.h"
 #include "currentstacks.h"
 #include "lockmessages.h"
@@ -146,6 +147,7 @@ void MCAndroidFinalizeBuildInfo();
 void X_clear_globals(void)
 {
 	MCEngineConnectLanguage();
+	MCEngineConnectScreen();
 	MCReferencedImageRep::SetFetcher(MCU_fetchurl);
 	MCExternal::SetKinds(MCExternalCreateV0, MCExternalCreateV1);
 	MCStartupInitialize();
