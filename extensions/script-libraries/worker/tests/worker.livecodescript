@@ -495,8 +495,17 @@ end TestALotOfDataThroughThePipes
 -- took longer than the last: they took 40 seconds on a machine where they
 -- now take under 2.
 on TestManyCallsAtOnce
-   local tWorker, tStart, tCalls, tCall, tLast, tRight, tTime
+   local tWorker, tStart, tCalls, tCall, tLast, tRight, tTime, tTimeOfFew
    put workerStart(the script of me) into tWorker
+   get isAnswered(workerCall(tWorker, "wEcho", "answered", 0))
+   put the milliseconds into tStart
+   repeat 2000 times
+      put workerCall(tWorker, "wEcho", "answered", 0) into tCall
+   end repeat
+   get isAnswered(tCall)
+   put the milliseconds - tStart into tTimeOfFew
+
+   put sArrived into tLast
    put the milliseconds into tStart
    repeat with i = 1 to 20000
       put workerCall(tWorker, "wEcho", "answered", i) into tCalls[i]
@@ -505,7 +514,6 @@ on TestManyCallsAtOnce
    put the milliseconds - tStart into tTime
 
    put true into tRight
-   put 0 into tLast
    repeat with i = 1 to 20000
       put tCalls[i] into tCall
       if sAnswers[tCall]["times"] is not 1 or sAnswers[tCall]["result"] is not i \
@@ -516,8 +524,11 @@ on TestManyCallsAtOnce
       put sAnswers[tCall]["order"] into tLast
    end repeat
    TestAssert "each once, with its own value, in order", tRight
-   TestDiagnostic "20,000 calls made at once were answered in" && tTime && "ms"
-   TestAssert "in less than 20 seconds", tTime < 20000
+   TestDiagnostic "2,000 calls made at once were answered in" && tTimeOfFew && "ms, 20,000 in" && tTime && "ms"
+   -- (Ten times as many took two hundred times as long once, 40 seconds. An engine that
+   -- checks its memory needs more than 20 seconds for them, but no more for each)
+   TestAssert "in less than 20 seconds, or in time that grows with their number", \
+         tTime < 20000 or tTime < 40 * tTimeOfFew
 end TestManyCallsAtOnce
 
 on TestCallsAreRunInOrder

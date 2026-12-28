@@ -154,14 +154,16 @@ def scenarios(platform):
         ('Shift goes up before the letter', FIELD, ['down shift', 'down a', 'up shift', 'up a', TEXT]),
         ('the keysDown', FIELD, ['down a', 'down shift', 'say the keysDown', 'up a', 'up shift', 'say the keysDown']),
         ('a menu by its key', CARD, ['key alt+t', 'key control+t'] + (['key command+t'] if is_mac else [])),
+        # (they wait long enough that the next key comes meanwhile, on a slow computer too)
         ('a keyUp handler that waits for messages', CARD, with_script('card "card"', [
-            'on keyUp', 'wait 200 milliseconds with messages', 'inputCheckSay 1', 'end keyUp'], ['key a', 'key b'])),
+            'on keyUp', 'wait 1000 milliseconds with messages', 'inputCheckSay 1', 'end keyUp'], [
+                'key a', 'key b', 'wait 1300'])),
         ('a keyDown handler that waits for messages', CARD, with_script('card "card"', [
-            'on keyDown', 'wait 300 milliseconds with messages', 'inputCheckSay 1', 'end keyDown'], [
-                'key a', 'wait 500', 'key b', 'key c', 'wait 900'])),
+            'on keyDown', 'wait 1000 milliseconds with messages', 'inputCheckSay 1', 'end keyDown'], [
+                'key a', 'wait 1300', 'key b', 'key c', 'wait 2300'])),
         ('a keyDown handler of a field that waits for messages', FIELD, with_script('field "one"', [
-            'on keyDown pKey', 'wait 300 milliseconds with messages', 'inputCheckSay 1', 'pass keyDown', 'end keyDown'], [
-                'key a', 'wait 500', 'key b', 'key c', 'wait 900', TEXT])),
+            'on keyDown pKey', 'wait 1000 milliseconds with messages', 'inputCheckSay 1', 'pass keyDown', 'end keyDown'], [
+                'key a', 'wait 1300', 'key b', 'key c', 'wait 2300', TEXT])),
         ('a keyDown handler that takes the focus away', FIELD, with_script('field "one"', [
             'on keyDown', 'focus on nothing', 'end keyDown'], german + [
                 'type 44f', 'do select after text of field "one"', accent, 'key e', 'do select after text of field "one"',
