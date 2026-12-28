@@ -30,6 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "clipboard.h"
 #include "dragdrop.h"
 #include "field.h"
+#include "language-host.h"
 #include "stack.h"
 #include "card.h"
 
@@ -654,39 +655,41 @@ void MCPasteboardEvalDragDropKeys(MCExecContext& ctxt, MCStringRef& r_string)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPasteboardEvalIsAmongTheKeysOfTheClipboardData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
+namespace
 {
-    MCPasteboardEvalIsAmongTheKeysOfLegacy(ctxt, MCClipboard::GetSystemClipboard(), p_key, r_result);
-}
 
-void MCPasteboardEvalIsNotAmongTheKeysOfTheClipboardData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
+// What the script language asks for "is among the keys of" (clipboard-keys.h)
+class EngineClipboardKeys : public MCClipboardKeysHost
 {
-	MCPasteboardEvalIsAmongTheKeysOfTheClipboardData(ctxt, p_key, r_result);
-	r_result = !r_result;
-}
+public:
+	void IsAmongTheKeys(MCExecContext& ctxt, bool p_dragged, MCNameRef p_key, bool& r_result) override
+	{
+		MCPasteboardEvalIsAmongTheKeysOfLegacy(ctxt, get_clipboard(p_dragged), p_key, r_result);
+	}
 
-////////////////////////////////////////////////////////////////////////////////
+	void IsAmongTheRawKeys(MCExecContext& ctxt, bool p_dragged, MCNameRef p_key, bool& r_result) override
+	{
+		MCPasteboardEvalIsAmongTheKeysOfTheRawClipboardOrDragData(ctxt, p_key, get_clipboard(p_dragged), r_result);
+	}
 
-void MCPasteboardEvalIsAmongTheKeysOfTheRawClipboardData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
+	void IsAmongTheFullKeys(MCExecContext& ctxt, bool p_dragged, MCNameRef p_key, bool& r_result) override
+	{
+		MCPasteboardEvalIsAmongTheKeysOfTheFullClipboardOrDragData(ctxt, p_key, get_clipboard(p_dragged), r_result);
+	}
+
+private:
+	static MCClipboard *get_clipboard(bool p_dragged)
+	{
+		return p_dragged ? MCClipboard::GetSystemDragboard() : MCClipboard::GetSystemClipboard();
+	}
+};
+
+} // namespace
+
+MCClipboardKeysHost *MCEngineGetClipboardKeys(void)
 {
-    MCPasteboardEvalIsAmongTheKeysOfTheRawClipboardOrDragData(ctxt, p_key, MCClipboard::GetSystemClipboard(), r_result);
-}
-
-void MCPasteboardEvalIsNotAmongTheKeysOfTheRawClipboardData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
-{
-    MCPasteboardEvalIsAmongTheKeysOfTheRawClipboardOrDragData(ctxt, p_key, MCClipboard::GetSystemClipboard(), r_result);
-    r_result = !r_result;
-}
-
-void MCPasteboardEvalIsAmongTheKeysOfTheRawDragData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
-{
-    MCPasteboardEvalIsAmongTheKeysOfTheRawClipboardOrDragData(ctxt, p_key, MCClipboard::GetSystemDragboard(), r_result);
-}
-
-void MCPasteboardEvalIsNotAmongTheKeysOfTheRawDragData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
-{
-    MCPasteboardEvalIsAmongTheKeysOfTheRawClipboardOrDragData(ctxt, p_key, MCClipboard::GetSystemDragboard(), r_result);
-    r_result = !r_result;
+	static EngineClipboardKeys s_clipboard_keys;
+	return &s_clipboard_keys;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -713,19 +716,6 @@ void MCPasteboardEvalIsAmongTheKeysOfTheRawClipboardOrDragData(MCExecContext& ct
         // Check whether the key is a valid representation for this item
         r_result = t_item->HasRepresentation(MCNameGetString(p_key));
     }
-}
-
-//////////
-
-void MCPasteboardEvalIsAmongTheKeysOfTheDragData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
-{
-    MCPasteboardEvalIsAmongTheKeysOfLegacy(ctxt, MCClipboard::GetSystemDragboard(), p_key, r_result);
-}
-
-void MCPasteboardEvalIsNotAmongTheKeysOfTheDragData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
-{
-	MCPasteboardEvalIsAmongTheKeysOfTheDragData(ctxt, p_key, r_result);
-	r_result = !r_result;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -812,28 +802,6 @@ void MCPasteboardEvalFullClipboardOrDragKeys(MCExecContext& ctxt, const MCClipbo
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-void MCPasteboardEvalIsAmongTheKeysOfTheFullClipboardData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
-{
-    MCPasteboardEvalIsAmongTheKeysOfTheFullClipboardOrDragData(ctxt, p_key, MCClipboard::GetSystemClipboard(), r_result);
-}
-
-void MCPasteboardEvalIsNotAmongTheKeysOfTheFullClipboardData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
-{
-    MCPasteboardEvalIsAmongTheKeysOfTheFullClipboardOrDragData(ctxt, p_key, MCClipboard::GetSystemClipboard(), r_result);
-    r_result = !r_result;
-}
-
-void MCPasteboardEvalIsAmongTheKeysOfTheFullDragData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
-{
-    MCPasteboardEvalIsAmongTheKeysOfTheFullClipboardOrDragData(ctxt, p_key, MCClipboard::GetSystemDragboard(), r_result);
-}
-
-void MCPasteboardEvalIsNotAmongTheKeysOfTheFullDragData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
-{
-    MCPasteboardEvalIsAmongTheKeysOfTheFullClipboardOrDragData(ctxt, p_key, MCClipboard::GetSystemDragboard(), r_result);
-    r_result = !r_result;
-}
 
 void MCPasteboardEvalIsAmongTheKeysOfTheFullClipboardOrDragData(MCExecContext& ctxt, MCNameRef p_key, const MCClipboard* p_clipboard, bool& r_result)
 {

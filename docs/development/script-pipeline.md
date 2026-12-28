@@ -312,11 +312,16 @@ that is not:
 | what to make of a word that is a command, a function, an operator or a property | `newobj.h` | `newobj.cpp` |
 | to run what a call names | `scriptcalls.h` | `scriptcalls.cpp` |
 | what the object is like whose script runs, and its behavior's variables | `scriptobject.h` | `language-host.cpp` |
-| whether the user stops the script | `scriptflow.h` | `uidc.cpp` |
+| whether the user stops the script | `scriptflow.h` | `currentscreen.cpp` |
 | to do what a statement has left for later | `actions.h` | `language-host.cpp` |
 | to stop at a breakpoint, a step or an error | `scriptdebugger.h` | `debug.cpp` |
 | what scripts have set for all scripts, such as `the explicitVariables` | `engine-settings.h` | `engine-settings.cpp` |
 | what is on the clipboard, for `is among the keys of` | `clipboard-keys.h` | `exec-pasteboard.cpp` |
+
+Who answers is not called by name: the header has an interface, such as
+`MCScriptObjectHost` (`scriptobject.h`), and the engine gives the language its own when it starts
+(`MCEngineConnectLanguage`, `language-host.cpp`). So the files of the language need none
+of the engine's others, and a test can answer in the engine's place.
 
 If a change to the language needs something new from there, add the question to one of
 these, or make a header for it, and say in it what is asked and why. Two things to look
@@ -326,7 +331,8 @@ at:
   it takes next to no time when there is nothing to do.
 - What waits on the stack while a handler runs that is called takes a part of it for each
   level, and `the recursionLimit` counts that. So the whole call is on the other side in
-  `scriptcalls.h`, and the way there is a jump, which takes nothing (`MCScriptCallHost`).
+  `scriptcalls.cpp`, and the way there is a jump, which takes nothing (`MCScriptCallHost`,
+  `scriptcalls.h`).
 
 A file that only has to remember an object, and to know whether it is still there,
 includes `objecthandle.h`, not `object.h`: it does not have to know what a button is.

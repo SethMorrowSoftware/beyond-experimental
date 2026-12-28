@@ -26,12 +26,15 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // engine's start calls it too.
 void MCEngineConnectLanguage(void);
 
-// What of it has a file of its own: debug.cpp, newobj.cpp and scriptcalls.cpp
+// What of it has a file of its own: debug.cpp, newobj.cpp, scriptcalls.cpp and
+// exec-pasteboard.cpp
+class MCClipboardKeysHost;
 class MCScriptDebuggerHost;
 class MCSyntaxFactory;
 struct MCScriptCallHost;
 MCScriptDebuggerHost *MCEngineGetDebugger(void);
 MCSyntaxFactory *MCEngineGetSyntax(void);
 const MCScriptCallHost *MCEngineGetScriptCalls(void);
+MCClipboardKeysHost *MCEngineGetClipboardKeys(void);
 
 #endif

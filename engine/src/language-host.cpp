@@ -22,6 +22,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 
 #include "actions.h"
+#include "clipboard-keys.h"
 #include "language-host.h"
 #include "newobj.h"
 #include "object.h"
@@ -134,6 +135,7 @@ void MCEngineConnectLanguage(void)
 	MCScriptDebuggerSetHost(MCEngineGetDebugger());
 	MCSyntaxSetFactory(MCEngineGetSyntax());
 	MCScriptCallSetHost(MCEngineGetScriptCalls());
+	MCClipboardKeysSetHost(MCEngineGetClipboardKeys());
 }
 
 ////////////////////////////////////////////////////////////////////////////////

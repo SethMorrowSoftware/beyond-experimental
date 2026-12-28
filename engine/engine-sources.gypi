@@ -562,6 +562,7 @@
 			'src/exec-debugging.cpp',
 			'src/exec-dialog.cpp',
 			'src/exec-engine.cpp',
+			'src/clipboard-keys.cpp',
 			'src/engine-settings.cpp',
 			'src/exec-extension.cpp',
 			'src/exec-files.cpp',
