@@ -1624,7 +1624,7 @@ class Relaunch(unittest.TestCase):
         # the class's own methods (not those of the classes inside it and
         # inside onCreate, which only an activity with an engine makes)
         methods, end = {}, 0
-        for m in re.finditer(r'\n[ \t]*(?:public|protected) [\w.]+ (\w+) ?\([^)]*\)\s*\{', activity):
+        for m in re.finditer(r'\n(?:\t| {4})(?:public|protected) [\w.]+ (\w+) ?\([^)]*\)\s*\{', activity):
             if m.start() < end or re.search(r'\bclass \w+[^{]*\{[^}]*$', activity[end:m.start()]):
                 continue
             depth, i = 1, m.end()

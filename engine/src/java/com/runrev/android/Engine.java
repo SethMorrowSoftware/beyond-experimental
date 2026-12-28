@@ -505,6 +505,11 @@ public class Engine extends View implements EngineApi
 
 	public int getDisplayOrientation()
 	{
+        // OXT-Beyond: a stack that keeps its shape in a window of another
+        // (LiveCodeActivity.ShapeLayout) has the orientation of its own part
+        int t_shape = LiveCodeActivity.keptShape();
+        if (t_shape != Configuration.ORIENTATION_UNDEFINED)
+            return t_shape;
 		return getContext().getResources().getConfiguration().orientation;
 	}
 
@@ -513,16 +518,18 @@ public class Engine extends View implements EngineApi
 		WindowManager t_wm = (WindowManager) getContext().getSystemService(Context.WINDOW_SERVICE);
 		Display t_display = t_wm.getDefaultDisplay();
 		// screen rotation direction is opposite to device rotation
+        // OXT-Beyond: and seen from the part of the window that a stack has
+        // which keeps its shape (LiveCodeActivity.ShapeLayout)
 		switch (t_display.getRotation())
 		{
 			case Surface.ROTATION_0:
-				return 0;
+				return LiveCodeActivity.keptRotation(0);
 			case Surface.ROTATION_90:
-				return 270;
+				return LiveCodeActivity.keptRotation(270);
 			case Surface.ROTATION_180:
-				return 180;
+				return LiveCodeActivity.keptRotation(180);
 			case Surface.ROTATION_270:
-				return 90;
+				return LiveCodeActivity.keptRotation(90);
 		}
 
 		return 0;
@@ -1393,7 +1400,12 @@ public class Engine extends View implements EngineApi
 		DisplayMetrics t_metrics = new DisplayMetrics();
 		getWindowManager().getDefaultDisplay().getMetrics(t_metrics);
 		
-		return new Rect(0, 0, t_metrics.widthPixels, t_metrics.heightPixels);
+        // OXT-Beyond: and of that the size of the part that the stack has,
+        // where it keeps its shape (LiveCodeActivity.ShapeLayout), as those
+        // metrics have it where Android itself keeps the app's
+        t_window.set(0, 0, t_metrics.widthPixels, t_metrics.heightPixels);
+        LiveCodeActivity.keepShape(t_window);
+		return t_window;
 	}
 	
 	public String getViewportAsString()
@@ -1413,6 +1425,8 @@ public class Engine extends View implements EngineApi
         if (LiveCodeActivity.edgeToEdgeUncoveredArea(this, t_workrect))
             return t_workrect;
         getWindowVisibleDisplayFrame(t_workrect);
+        // OXT-Beyond: only the part that the stack has, where it keeps its shape
+        LiveCodeActivity.keepToPart(t_workrect);
         return t_workrect;
 	}
 
@@ -1431,6 +1445,10 @@ public class Engine extends View implements EngineApi
 	
 	// OXT-Beyond: the size that the stack has, and in which window
 	private final StackSize m_stack_size = new StackSize();
+	
+	// OXT-Beyond: the shape of the part of the window that it has, where it keeps
+	// one of its own (LiveCodeActivity.keptShape)
+	private int m_kept_shape = Configuration.ORIENTATION_UNDEFINED;
 	
 	// OXT-Beyond: what is known of the space in the window is no longer true: it
 	// is another window, or the bars around the stack are others
@@ -1741,6 +1759,16 @@ public class Engine extends View implements EngineApi
 		}
 		else
 			t_keyboard = keyboardIsVisible();
+		
+		// OXT-Beyond: a stack that keeps its shape now has another part of the window
+		// than before, or the whole of it: that is not the space it had before a turn,
+		// but a new one, as in another window
+		if (LiveCodeActivity.keptShape() != m_kept_shape)
+		{
+			m_kept_shape = LiveCodeActivity.keptShape();
+			m_orientation_sizechange = false;
+			forgetWorkareas();
+		}
 		
 		if ((oldw == 0 && oldh == 0) || m_orientation_sizechange)
 		{

@@ -508,14 +508,16 @@ class Compare(unittest.TestCase):
             for key, reason in aj.FILES_FROM_PAGES.items():
                 self.assertEqual(entries.get(key), reason, sha)
         # 0.2.9's differs in nothing else but a wait that is broken
-        # (test_a_broken_wait_is_not_put_off) and the sizes of the window
-        # (test_every_size_of_the_window_is_the_stacks), and
-        # 0.2.10-experimental.1's in those sizes alone
+        # (test_a_broken_wait_is_not_put_off), the sizes of the window
+        # (test_every_size_of_the_window_is_the_stacks) and a stack that keeps
+        # its shape (test_a_stack_keeps_its_shape), and
+        # 0.2.10-experimental.1's in the last two alone
         self.assertEqual(aj.EXPECTED[RUNTIMES_029_CLASSES], dict(
             aj.FILES_FROM_PAGES, **aj.BREAK_WAIT, **aj.WINDOW_SIZES, **aj.WINDOW_SIZES_KEEP_OUT,
-            **aj.WINDOW_SIZES_EDGE_TO_EDGE))
+            **aj.WINDOW_SIZES_EDGE_TO_EDGE, **aj.KEPT_SHAPE, **aj.KEPT_SHAPE_SINCE_EDGE_TO_EDGE))
         self.assertEqual(aj.EXPECTED[RUNTIMES_0210_E1_CLASSES], dict(
-            aj.WINDOW_SIZES, **aj.WINDOW_SIZES_KEEP_OUT, **aj.WINDOW_SIZES_EDGE_TO_EDGE))
+            aj.WINDOW_SIZES, **aj.WINDOW_SIZES_KEEP_OUT, **aj.WINDOW_SIZES_EDGE_TO_EDGE, **aj.KEPT_SHAPE,
+            **aj.KEPT_SHAPE_SINCE_EDGE_TO_EDGE))
         java = os.path.join(REPO, 'engine', 'src', 'java', 'com', 'runrev', 'android')
         with open(os.path.join(java, 'nativecontrol', 'BrowserControl.java')) as f:
             browser = f.read()
@@ -564,7 +566,7 @@ class Compare(unittest.TestCase):
             'code com/runrev/android/LiveCodeActivity.keepOutOfSystemBars:()V',
             'code com/runrev/android/LiveCodeActivity.drawEdgeToEdge:()V'} | set(aj.FILES_FROM_PAGES)
             | set(aj.BREAK_WAIT) | set(aj.WINDOW_SIZES) | set(aj.WINDOW_SIZES_KEEP_OUT)
-            | set(aj.WINDOW_SIZES_EDGE_TO_EDGE))
+            | set(aj.WINDOW_SIZES_EDGE_TO_EDGE) | set(aj.KEPT_SHAPE) | set(aj.KEPT_SHAPE_SINCE_EDGE_TO_EDGE))
         for key, reason in aj.PERMISSION_EXISTS.items():
             self.assertEqual(aj.EXPECTED[dp1][key], reason)
         # dp.2's (the runtimes asset pinned now) differs from dp.1's only by
@@ -2182,16 +2184,17 @@ class OneSystem(unittest.TestCase):
         # (test_keyboard_from_the_insets_where_the_stack_is_laid_out_by_them)
         # and every size of the window given to the stack
         # (test_every_size_of_the_window_is_the_stacks)
+        # and a stack that keeps its shape (test_a_stack_keeps_its_shape)
         self.assertEqual(aj.EXPECTED['e28f35a674222e798ed824ab2a22b0c6370dc37e86573a34565af0dbd6050360'],
                          dict(aj.RELAUNCH_GUARDS, **aj.FINISH_DRAWING, **aj.EDGE_TO_EDGE, **aj.PERMISSION_EXISTS,
                               **aj.KEYBOARD_BY_INSETS, **aj.FILES_FROM_PAGES, **aj.WINDOW_SIZES,
-                              **aj.WINDOW_SIZES_KEEP_OUT, **{
+                              **aj.WINDOW_SIZES_KEEP_OUT, **aj.KEPT_SHAPE, **{
                              'code com/runrev/android/LiveCodeActivity.keepOutOfSystemBars:()V':
                                  aj.KEYBOARD_BY_INSETS_KEEP_OUT,
                              'code com/runrev/android/LiveCodeActivity.onDestroy:()V':
-                                 aj.FINISH_DRAWING_ON_DESTROY,
+                                 aj.FINISH_DRAWING_ON_DESTROY + '. And ' + aj.KEPT_SHAPE_ON_DESTROY,
                              'code com/runrev/android/LiveCodeActivity.onCreate:(Landroid/os/Bundle;)V':
-                                 aj.EDGE_TO_EDGE_ON_CREATE,
+                                 aj.KEPT_SHAPE_ON_CREATE + '. And ' + aj.EDGE_TO_EDGE_ON_CREATE,
                              configuration: aj.RELAUNCH_GUARDS[configuration] + '. And ' +
                                  aj.EDGE_TO_EDGE_ON_CONFIGURATION}))
 
@@ -2271,16 +2274,18 @@ class OneSystem(unittest.TestCase):
             self.assertIn(aj.FINISH_DRAWING_ON_DESTROY, entries['code com/runrev/android/LiveCodeActivity.onDestroy:()V'])
         # rc.6.19's differs in nothing else, bar a stack drawn edge to edge
         # (test_edge_to_edge_when_the_app_asks), the keyboard read from the
-        # insets (test_keyboard_from_the_insets_where_the_stack_is_laid_out_by_them)
-        # and every size of the window (test_every_size_of_the_window_is_the_stacks)
+        # insets (test_keyboard_from_the_insets_where_the_stack_is_laid_out_by_them),
+        # every size of the window (test_every_size_of_the_window_is_the_stacks)
+        # and a stack that keeps its shape (test_a_stack_keeps_its_shape)
         self.assertEqual(aj.EXPECTED['328a531ae3d1f5845fbaa4174760187f2e7435855a5481541f9f8927880e414d'],
                          dict(aj.FINISH_DRAWING, **aj.EDGE_TO_EDGE, **aj.PERMISSION_EXISTS, **aj.KEYBOARD_BY_INSETS,
-                              **aj.FILES_FROM_PAGES, **aj.WINDOW_SIZES, **aj.WINDOW_SIZES_KEEP_OUT, **{
+                              **aj.FILES_FROM_PAGES, **aj.WINDOW_SIZES, **aj.WINDOW_SIZES_KEEP_OUT, **aj.KEPT_SHAPE, **{
                              'code com/runrev/android/LiveCodeActivity.keepOutOfSystemBars:()V':
                                  aj.KEYBOARD_BY_INSETS_KEEP_OUT,
-                             'code com/runrev/android/LiveCodeActivity.onDestroy:()V': aj.FINISH_DRAWING_ON_DESTROY,
+                             'code com/runrev/android/LiveCodeActivity.onDestroy:()V':
+                                 aj.FINISH_DRAWING_ON_DESTROY + '. And ' + aj.KEPT_SHAPE_ON_DESTROY,
                              'code com/runrev/android/LiveCodeActivity.onCreate:(Landroid/os/Bundle;)V':
-                                 aj.EDGE_TO_EDGE_ON_CREATE,
+                                 aj.KEPT_SHAPE_ON_CREATE + '. And ' + aj.EDGE_TO_EDGE_ON_CREATE,
                              'code com/runrev/android/LiveCodeActivity.onConfigurationChanged:'
                              '(Landroid/content/res/Configuration;)V': aj.EDGE_TO_EDGE_ON_CONFIGURATION}))
 
@@ -2413,7 +2418,11 @@ class OneSystem(unittest.TestCase):
         # neither is in use nothing does
         self.assertEqual(activity.count('s_keyboard_height = '), 2)
         asks = re.search(r'(?s)public static int keyboardHeight\(\)\n    {\n(.*?)\n    }\n', activity).group(1)
-        self.assertEqual(asks.split(), 'return s_lays_out_by_insets ? s_keyboard_height : -1;'.split())
+        # (and of that only what the stack's own part has, where it keeps its
+        # shape: test_a_stack_keeps_its_shape)
+        self.assertEqual(asks.split(), 'if (s_lays_out_by_insets && s_shape_layout != null) '
+                                       'return s_shape_layout.keyboardHeight(s_keyboard_height); '
+                                       'return s_lays_out_by_insets ? s_keyboard_height : -1;'.split())
         edge = activity[activity.index('class EdgeToEdge implements'):]
         self.assertRegex(edge, r's_keyboard_height = t_bottom;\s+p_view\.setPadding\(0, 0, 0, t_bottom\);')
         # it is built
@@ -2575,6 +2584,7 @@ class OneSystem(unittest.TestCase):
             'Rect t_workrect = new Rect(); '
             'if (LiveCodeActivity.edgeToEdgeUncoveredArea(this, t_workrect)) return t_workrect; '
             'getWindowVisibleDisplayFrame(t_workrect); '
+            'LiveCodeActivity.keepToPart(t_workrect); '
             'return t_workrect;').split())
         native = read('engine', 'src', 'mblandroiddc.cpp')
         self.assertIn('"getEffectiveWorkareaAsString"', native)
@@ -2590,9 +2600,11 @@ class OneSystem(unittest.TestCase):
         # from (0, 0), as before
         bounds = re.search(r'(?s)public static boolean edgeToEdgeWindowBounds\(Rect r_bounds\)\n    {\n(.*?)\n    }\n',
                            activity).group(1)
-        self.assertEqual(bounds.split(), (
+        code = ' '.join(x.strip() for x in bounds.splitlines() if x.strip() and not x.strip().startswith('//'))
+        self.assertEqual(code.split(), (
             'if (s_edge_to_edge == null) return false; '
             'r_bounds.set(s_edge_to_edge.m_activity.getWindowManager().getCurrentWindowMetrics().getBounds()); '
+            'keepToPart(r_bounds); '
             'return true;').split())
         self.assertNotIn('edgeToEdgeWindowSize', activity + engine)
         self.assertEqual(area.count('getLocationOnScreen(t_origin);'), 2)
@@ -2603,8 +2615,12 @@ class OneSystem(unittest.TestCase):
             'if (LiveCodeActivity.edgeToEdgeWindowBounds(t_window)) return t_window; '
             'DisplayMetrics t_metrics = new DisplayMetrics(); '
             'getWindowManager().getDefaultDisplay().getMetrics(t_metrics); '
-            'return new Rect(0, 0, t_metrics.widthPixels, t_metrics.heightPixels);').split())
+            't_window.set(0, 0, t_metrics.widthPixels, t_metrics.heightPixels); '
+            'LiveCodeActivity.keepShape(t_window); '
+            'return t_window;').split())
         self.assertIn('"getViewportAsString"', native)
+        # keepToPart and keepShape leave both as they are but for a stack that
+        # keeps its shape (test_a_stack_keeps_its_shape)
         # getCurrentWindowMetrics is Android 11's, and only an activity
         # that drew its stack edge to edge (on Android 11 and newer) has
         # s_edge_to_edge
@@ -2637,6 +2653,52 @@ class OneSystem(unittest.TestCase):
                 self.assertEqual(entries[key], aj.EDGE_TO_EDGE[key], (sha, key))
             self.assertTrue(entries[create_key].endswith(aj.EDGE_TO_EDGE_ON_CREATE), sha)
             self.assertTrue(entries[changed_key].endswith(aj.EDGE_TO_EDGE_ON_CONFIGURATION), sha)
+
+    def test_a_stack_keeps_its_shape(self):
+        # Android 17 leaves an app that targets API 37 no orientation on a
+        # large screen, and a stack that is made for one keeps its shape in a
+        # part of its window (test_android_stack_shape.py says which). Every
+        # other stack has no such layout, and each method that asks it then
+        # answers what it did: it has no shape (0), and no part
+        activity = read('engine', 'src', 'java', 'com', 'runrev', 'android', 'LiveCodeActivity.java')
+
+        def method(head):
+            body = re.search(r'(?s)\n    %s\n    {\n(.*?)\n    }\n' % re.escape(head), activity).group(1)
+            return ' '.join(re.sub(r'//[^\n]*', '', body).split())
+        self.assertEqual(method('public static int keptShape()'),
+                         'return s_shape_layout == null ? Configuration.ORIENTATION_UNDEFINED : '
+                         's_shape_layout.m_shape.shape();')
+        self.assertEqual(method('public static int keptRotation(int p_rotation)'),
+                         'return s_shape_layout == null ? p_rotation : s_shape_layout.m_shape.rotation(p_rotation);')
+        for head in 'keepShape(Rect x_screen)', 'keepToPart(Rect x_rect)':
+            self.assertTrue(method('public static void ' + head).startswith(
+                'if (keptShape() == Configuration.ORIENTATION_UNDEFINED) return; '), head)
+        # made in one place, for an app that lost its orientation, and let go
+        # of with the other views
+        self.assertEqual(activity.count('new ShapeLayout('), 1)
+        self.assertEqual(activity.count('s_shape_layout = '), 2)
+        self.assertIn('s_main_layout = null;\n\t\ts_shape_layout = null;\n', activity)
+        # the engine's view asks for it where it says how the screen is
+        engine = read('engine', 'src', 'java', 'com', 'runrev', 'android', 'Engine.java')
+        turned = re.search(r'(?s)public int getDisplayOrientation\(\)\n\t{\n(.*?)\n\t}\n', engine).group(1)
+        code = ' '.join(x.strip() for x in turned.splitlines() if x.strip() and not x.strip().startswith('//'))
+        self.assertEqual(code, 'int t_shape = LiveCodeActivity.keptShape(); '
+                               'if (t_shape != Configuration.ORIENTATION_UNDEFINED) return t_shape; '
+                               'return getContext().getResources().getConfiguration().orientation;')
+        rotation = re.search(r'(?s)public int getDisplayRotation\(\)\n\t{\n(.*?)\n\t}\n', engine).group(1)
+        self.assertEqual(re.findall(r'case Surface\.ROTATION_(\d+):\s+return ([^;]+);', rotation),
+                         [(str(d), 'LiveCodeActivity.keptRotation(%d)' % ((360 - d) % 360)) for d in (0, 90, 180, 270)])
+        # named, with its reason, against every Classes compare knows
+        for sha, entries in aj.EXPECTED.items():
+            for key, reason in aj.KEPT_SHAPE.items():
+                self.assertEqual(entries[key], reason, (sha, key))
+            for key, reason in aj.KEPT_SHAPE_SINCE_EDGE_TO_EDGE.items():
+                if sha not in BEFORE_EDGE_TO_EDGE:
+                    self.assertEqual(entries[key], reason, (sha, key))
+                elif 'edgeToEdgeWindowBounds' in key:
+                    self.assertNotIn(key, entries, sha)     # an addition there
+                else:
+                    self.assertIn(reason, entries[key], (sha, key))
 
     def test_opengl_view_serves_both_engines(self):
         # the runtime's engine is LiveCode Community 9.6.3's, which draws

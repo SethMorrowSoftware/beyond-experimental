@@ -220,6 +220,40 @@ FINISH_DRAWING_ON_DESTROY = (
     'waited for it for good and the screen stayed black. An activity whose engine yielded without drawing is '
     'destroyed as before')
 
+# compare: a stack made for one orientation keeps its shape on the large
+# screens of Android 17 and newer, which leave an app that targets API 37 no
+# orientation (LiveCodeActivity.ShapeLayout), each with the reason: a
+# difference from LiveCode 9.6.3's Classes and from every one built here
+# before it alike. No other app has that layout, nor has older Android, and
+# there each of them does what it did
+KEPT_SHAPE = {
+    'code com/runrev/android/Engine.getDisplayOrientation:()I':
+        'for a stack that keeps its shape it is the shape of the part of the window that the stack has '
+        '(LiveCodeActivity.keptShape); for any other the configuration\'s orientation, as before',
+    'code com/runrev/android/Engine.getDisplayRotation:()I':
+        'for a stack that keeps its shape it is the display\'s rotation as that part sees it '
+        '(LiveCodeActivity.keptRotation), so that the engine finds the orientation that the stack has; for any '
+        'other the display\'s, as before',
+}
+KEPT_SHAPE_WORKAREA = (
+    'for a stack that keeps its shape, only what its part of the window has of that (LiveCodeActivity.keepToPart)')
+KEPT_SHAPE_VIEWPORT = (
+    'for a stack that keeps its shape, the size of its part of the window (LiveCodeActivity.keepShape), as those '
+    'metrics had it while Android itself kept the app\'s orientation')
+KEPT_SHAPE_ON_CREATE = (
+    'for an app that targets API 37, on Android 17 and newer, the layout that holds the stack is a ShapeLayout '
+    'where the builder has written that the app is not made for every shape (losesOrientation), else the '
+    'FrameLayout it was')
+KEPT_SHAPE_ON_DESTROY = 'it lets go of that layout (s_shape_layout) as of the other views'
+KEPT_SHAPE_SINCE_EDGE_TO_EDGE = {
+    'code com/runrev/android/Engine.getEffectiveWorkarea:()Landroid/graphics/Rect;': KEPT_SHAPE_WORKAREA,
+    'code com/runrev/android/Engine.getViewport:()Landroid/graphics/Rect;': KEPT_SHAPE_VIEWPORT,
+    'code com/runrev/android/LiveCodeActivity.edgeToEdgeWindowBounds:(Landroid/graphics/Rect;)Z':
+        'the window of a stack drawn edge to edge: ' + KEPT_SHAPE_WORKAREA,
+    'code com/runrev/android/LiveCodeActivity.onCreate:(Landroid/os/Bundle;)V': KEPT_SHAPE_ON_CREATE,
+    'code com/runrev/android/LiveCodeActivity.onDestroy:()V': KEPT_SHAPE_ON_DESTROY,
+}
+
 # compare: what the activity and the engine view do to draw a stack edge to
 # edge where the app asks for it (LiveCodeActivity.drawEdgeToEdge), each
 # with the reason: a difference from LiveCode 9.6.3's Classes and from every
@@ -228,11 +262,11 @@ EDGE_TO_EDGE = {
     'code com/runrev/android/Engine.getEffectiveWorkarea:()Landroid/graphics/Rect;':
         'for a stack drawn edge to edge it is the part of the engine view that no system bar, display cutout or '
         'keyboard covers (LiveCodeActivity.edgeToEdgeUncoveredArea), which the effective working screenRect '
-        'gives a script; for any other stack the window\'s visible display frame, as before',
+        'gives a script; for any other stack the window\'s visible display frame, as before. And ' + KEPT_SHAPE_WORKAREA,
     'code com/runrev/android/Engine.getViewport:()Landroid/graphics/Rect;':
         'for a stack drawn edge to edge it is the whole of its window where it is on the screen, the bars and the '
         'cutout included (LiveCodeActivity.edgeToEdgeWindowBounds), which the screenRect gives a script; for any '
-        'other stack the default display\'s metrics, as before',
+        'other stack the default display\'s metrics, as before. And ' + KEPT_SHAPE_VIEWPORT,
 }
 EDGE_TO_EDGE_ON_CREATE = (
     'on Android 11 and newer, an app whose manifest asks for it (the meta-data com.runrev.android.EDGE_TO_EDGE, '
@@ -297,14 +331,16 @@ FILES_FROM_PAGES = {
 WINDOW_SIZES = {
     'code com/runrev/android/Engine.<init>:(Landroid/content/Context;)V':
         'the engine\'s view makes the note of which size the stack has, in which window (StackSize), with nothing '
-        'in it yet; the rest as before',
+        'in it yet, and of the shape it keeps, none yet; the rest as before',
     'code com/runrev/android/Engine.onSizeChanged:(IIII)V':
         'the stack is given every size of its window (StackSize.changes): a foldable opened or closed, another app '
         'beside it, a window dragged larger, and a turn that the engine had not asked for, all of which left it as '
         'it was before, partly out of sight or in a corner of its window. Its first size and those of a turn that '
         'the engine asked for are found as before, bar in another window than the last, whose space is measured '
         'anew. What only the keyboard makes of the view is still not given to it: whether it shows, the window\'s '
-        'insets say on Android 11 and newer, and it is measured before that',
+        'insets say on Android 11 and newer, and it is measured before that. A stack that is given a part of its '
+        'window to keep its shape in, or the whole of it again (LiveCodeActivity.keptShape), finds its size as in '
+        'another window',
 }
 WINDOW_SIZES_PADDING = (
     'it notes how much of the view the keyboard takes (LiveCodeActivity.keyboardHeight), which the engine\'s view '
@@ -329,6 +365,7 @@ EXPECTED = {
     # 9.6.3's, built 2021-07-26), carried in every runtimes asset since
     'c10841215d429fdc084025805c1abfcaef2e2f8086da4af9cf5935f36159dbc0': {
         **WINDOW_SIZES,
+        **KEPT_SHAPE,
         **FILES_FROM_PAGES,
         # LiveCode's later edits of the same code, which this tree has
         'code com/runrev/android/Engine.updateKeyboardVisible:()V':
@@ -395,7 +432,7 @@ EXPECTED = {
             'has run, it starts the app again in a new process (RelaunchActivity) where the manifest declares '
             'that, instead of starting the engine a second time, which Android 11 and newer stop for an app '
             'that targets API 30 or newer (fdsan); without the declaration it starts the engine as before. '
-            'And ' + EDGE_TO_EDGE_ON_CREATE,
+            'And ' + KEPT_SHAPE_ON_CREATE + '. And ' + EDGE_TO_EDGE_ON_CREATE,
         # OXT-Beyond: the engine runs once in a process
         'code com/runrev/android/LiveCodeActivity.onDestroy:()V':
             'once the engine has finished and the activity is finishing (the stack quit, as an unhandled '
@@ -403,7 +440,7 @@ EXPECTED = {
             'opened again starts its engine in a new process, as after Android ends the process: opened again '
             'in the same one, its second engine was stopped on Android 11 and newer (fdsan). Not for a '
             'configuration change; and an activity that started the app again in a new process (onCreate) has '
-            'no engine to finish. And ' + FINISH_DRAWING_ON_DESTROY,
+            'no engine to finish. And ' + FINISH_DRAWING_ON_DESTROY + '. And ' + KEPT_SHAPE_ON_DESTROY,
         **RELAUNCH_GUARDS,
         **FINISH_DRAWING,
         **EDGE_TO_EDGE,
@@ -429,6 +466,7 @@ EXPECTED = {
     # a Java layer of this repository's: what has changed since
     'e28f35a674222e798ed824ab2a22b0c6370dc37e86573a34565af0dbd6050360': {
         **WINDOW_SIZES,
+        **KEPT_SHAPE,
         **WINDOW_SIZES_KEEP_OUT,
         **FILES_FROM_PAGES,
         **RELAUNCH_GUARDS,
@@ -437,8 +475,10 @@ EXPECTED = {
         **PERMISSION_EXISTS,
         **KEYBOARD_BY_INSETS,
         'code com/runrev/android/LiveCodeActivity.keepOutOfSystemBars:()V': KEYBOARD_BY_INSETS_KEEP_OUT,
-        'code com/runrev/android/LiveCodeActivity.onDestroy:()V': FINISH_DRAWING_ON_DESTROY,
-        'code com/runrev/android/LiveCodeActivity.onCreate:(Landroid/os/Bundle;)V': EDGE_TO_EDGE_ON_CREATE,
+        'code com/runrev/android/LiveCodeActivity.onDestroy:()V':
+            FINISH_DRAWING_ON_DESTROY + '. And ' + KEPT_SHAPE_ON_DESTROY,
+        'code com/runrev/android/LiveCodeActivity.onCreate:(Landroid/os/Bundle;)V':
+            KEPT_SHAPE_ON_CREATE + '. And ' + EDGE_TO_EDGE_ON_CREATE,
         'code com/runrev/android/LiveCodeActivity.onConfigurationChanged:(Landroid/content/res/Configuration;)V':
             RELAUNCH_GUARDS['code com/runrev/android/LiveCodeActivity.onConfigurationChanged:'
                             '(Landroid/content/res/Configuration;)V'] + '. And ' + EDGE_TO_EDGE_ON_CONFIGURATION,
@@ -447,6 +487,7 @@ EXPECTED = {
     # from commit 7f5d3e6c5 (its PROVENANCE.md gives this SHA-256)
     '328a531ae3d1f5845fbaa4174760187f2e7435855a5481541f9f8927880e414d': {
         **WINDOW_SIZES,
+        **KEPT_SHAPE,
         **WINDOW_SIZES_KEEP_OUT,
         **FILES_FROM_PAGES,
         **FINISH_DRAWING,
@@ -454,8 +495,10 @@ EXPECTED = {
         **PERMISSION_EXISTS,
         **KEYBOARD_BY_INSETS,
         'code com/runrev/android/LiveCodeActivity.keepOutOfSystemBars:()V': KEYBOARD_BY_INSETS_KEEP_OUT,
-        'code com/runrev/android/LiveCodeActivity.onDestroy:()V': FINISH_DRAWING_ON_DESTROY,
-        'code com/runrev/android/LiveCodeActivity.onCreate:(Landroid/os/Bundle;)V': EDGE_TO_EDGE_ON_CREATE,
+        'code com/runrev/android/LiveCodeActivity.onDestroy:()V':
+            FINISH_DRAWING_ON_DESTROY + '. And ' + KEPT_SHAPE_ON_DESTROY,
+        'code com/runrev/android/LiveCodeActivity.onCreate:(Landroid/os/Bundle;)V':
+            KEPT_SHAPE_ON_CREATE + '. And ' + EDGE_TO_EDGE_ON_CREATE,
         'code com/runrev/android/LiveCodeActivity.onConfigurationChanged:(Landroid/content/res/Configuration;)V':
             EDGE_TO_EDGE_ON_CONFIGURATION,
     },
@@ -467,8 +510,10 @@ EXPECTED = {
     # laysOutByInsets
     '21d7e424af1d19470144f84382ba0ec0a2792e49ee513997dfd3f1c1cb306abe': {
         **WINDOW_SIZES,
+        **KEPT_SHAPE,
         **WINDOW_SIZES_KEEP_OUT,
         **WINDOW_SIZES_EDGE_TO_EDGE,
+        **KEPT_SHAPE_SINCE_EDGE_TO_EDGE,
         **FILES_FROM_PAGES,
         **BREAK_WAIT,
         **PERMISSION_EXISTS,
@@ -481,8 +526,10 @@ EXPECTED = {
     # getDNSServers added, so the same changes since; laysOutByInsets added
     '763a89804b090c24e4916f3fb753e36c2b49e2fa1971d47f01a9e233f0f81e54': {
         **WINDOW_SIZES,
+        **KEPT_SHAPE,
         **WINDOW_SIZES_KEEP_OUT,
         **WINDOW_SIZES_EDGE_TO_EDGE,
+        **KEPT_SHAPE_SINCE_EDGE_TO_EDGE,
         **FILES_FROM_PAGES,
         **BREAK_WAIT,
         **PERMISSION_EXISTS,
@@ -496,8 +543,10 @@ EXPECTED = {
     # sizes of the window, so only those differ
     '056eb6c6847ff6116fed65eaeff974fa4fc4f19ad33d717a8b400d6f2e7a6406': {
         **WINDOW_SIZES,
+        **KEPT_SHAPE,
         **WINDOW_SIZES_KEEP_OUT,
         **WINDOW_SIZES_EDGE_TO_EDGE,
+        **KEPT_SHAPE_SINCE_EDGE_TO_EDGE,
         **FILES_FROM_PAGES,
         **BREAK_WAIT,
     },
@@ -505,8 +554,10 @@ EXPECTED = {
     # tree's Java layer before the sizes of the window, so only those differ
     'c421ea2e7a5db5c730b5132d78a799841820c20c9fab669736689da6369ed908': {
         **WINDOW_SIZES,
+        **KEPT_SHAPE,
         **WINDOW_SIZES_KEEP_OUT,
         **WINDOW_SIZES_EDGE_TO_EDGE,
+        **KEPT_SHAPE_SINCE_EDGE_TO_EDGE,
     },
 }
 
@@ -1914,6 +1965,14 @@ REQUIRES_API = {
         (30, 'the bars\' appearance of a stack drawn edge to edge (WindowInsetsController, Android 11)'),
     A + '$EdgeToEdge':
         (30, 'its insets are Android 11\'s; made only by drawEdgeToEdge'),
+    A + '.losesOrientation:()Z':
+        (37, 'onCreate calls it only where SDK_INT >= 37, where Android leaves an app no orientation'),
+    A + '$ShapeLayout':
+        (37, 'its insets and window metrics are Android 11\'s; made only by onCreate, where losesOrientation says'),
+    A + '$ShapeLayout$1':
+        (37, 'the layout\'s own m_settle'),
+    A + '$ShapeLayout$2':
+        (37, 'made only by the layout\'s ask'),
 }
 
 # Uses of newer Android, or of REQUIRES_API's methods, that no compare of
@@ -1933,6 +1992,15 @@ GUARDED_ELSEWHERE = {
     (A + '.edgeToEdgeWindowBounds:(Landroid/graphics/Rect;)Z',
      'android/view/WindowMetrics.getBounds:()Landroid/graphics/Rect;'):
         'only where s_edge_to_edge is set, which only drawEdgeToEdge does (API 30 and newer)',
+    (A + '.setRequestedOrientation:(I)V',
+     A + '$ShapeLayout.ask:(I)V'):
+        'only where s_shape_layout is set, which only onCreate does (API 37 and newer)',
+    (A + '.keepToPart:(Landroid/graphics/Rect;)V',
+     A + '$ShapeLayout.getPart:(Landroid/graphics/Rect;)V'):
+        'only where keptShape has one, for which s_shape_layout is set (API 37 and newer)',
+    (A + '.keyboardHeight:()I',
+     A + '$ShapeLayout.keyboardHeight:(I)I'):
+        'only where s_shape_layout is set, which only onCreate does (API 37 and newer)',
 }
 del A
 
