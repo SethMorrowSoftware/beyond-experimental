@@ -28,7 +28,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static cairo_user_data_key_t s_image_data_key;
 
 bool custom_printer_blend_to_cairo_operator(MCCustomPrinterBlendMode p_blend, cairo_operator_t &r_operator);
 bool custom_printer_glyphs_to_cairo_glyphs(const MCCustomPrinterGlyph *p_cp_glyphs, uint32_t p_glyph_count,  cairo_glyph_t* &r_cairo_glyphs);
@@ -90,25 +89,6 @@ s_document_info[] =
 	{"Keywords", CAIRO_PDF_METADATA_KEYWORDS},
 	{"Creator", CAIRO_PDF_METADATA_CREATOR},
 };
-
-#ifdef _WINDOWS
-#define PACKED_INLINE __forceinline
-#else
-#define PACKED_INLINE inline
-#endif
-
-PACKED_INLINE uint32_t packed_scale_bounded(uint32_t x, uint8_t a)
-{
-	uint32_t u, v;
-
-	u = ((x & 0xff00ff) * a) + 0x800080;
-	u = ((u + ((u >> 8) & 0xff00ff)) >> 8) & 0xff00ff;
-
-	v = (((x >> 8) & 0xff00ff) * a) + 0x800080;
-	v = (v + ((v >> 8) & 0xff00ff)) & 0xff00ff00;
-
-	return u | v;
-}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -538,10 +518,6 @@ bool MCPDFPrintingDevice::EndPage(void)
 }
 
 //////////
-void deallocation_callback(void *p_data)
-{
-	MCMemoryDeallocate(p_data);
-}
 
 void MCPDFPrintingDevice::clip_to(const MCCustomPrinterRectangle& p_clip)
 {
@@ -679,7 +655,7 @@ bool MCPDFPrintingDevice::DrawImage(const MCCustomPrinterImage& image, const MCC
 
 	cairo_surface_t *t_img_surface = nil;
 	if (t_success)
-		t_success = create_surface_from_image(image, t_img_surface, false, true);
+		t_success = create_surface_from_image(image, t_img_surface);
 
 	if (t_success)
 	{
@@ -1068,7 +1044,7 @@ bool MCPDFPrintingDevice::apply_paint(const MCCustomPrinterPaint &p_paint)
 	case kMCCustomPrinterPaintPattern:
 		{
 			cairo_surface_t *t_surface;
-			t_success = create_surface_from_image(p_paint.pattern.image, t_surface, true, false);
+			t_success = create_surface_from_image(p_paint.pattern.image, t_surface);
 			if (t_success)
 			{
 				t_paint_pattern = cairo_pattern_create_for_surface(t_surface);
@@ -1279,7 +1255,7 @@ cairo_status_t image_buffer_stream_read(void *p_image, unsigned char *p_data, un
 	return CAIRO_STATUS_SUCCESS;
 }
 
-bool MCPDFPrintingDevice::create_surface_from_image(const MCCustomPrinterImage &p_image, cairo_surface_t* &r_surface, bool p_exclude_alpha, bool p_premultiply)
+bool MCPDFPrintingDevice::create_surface_from_image(const MCCustomPrinterImage &p_image, cairo_surface_t* &r_surface)
 {
 	bool t_success = true;
 	cairo_surface_t *t_image_surface = nil;
@@ -1290,49 +1266,12 @@ bool MCPDFPrintingDevice::create_surface_from_image(const MCCustomPrinterImage &
 		t_image_surface = cairo_image_surface_create_for_data((unsigned char *)p_image.data, CAIRO_FORMAT_RGB24, p_image.width, p_image.height, p_image.data_size / p_image . height);
 		break;
 
-	// Raw 32-bit RGB image data, sharp mask
+	// Raw 32-bit RGB image data with a mask: sharp, or soft with colours that are multiplied by
+	// it, as cairo's own are. (OXT-Beyond: they were multiplied by it once more, so what is
+	// partly clear was too dark, and a pattern was black where it is clear.)
 	case kMCCustomPrinterImageRawMRGB:
-		//t_image_surface = cairo_image_surface_create_for_data((unsigned char *)p_image.data, CAIRO_FORMAT_RGB24, p_image.width, p_image.height, p_image.data_size / p_image . height);
-		//break;
-	// Raw 32-bit RGB image data, soft mask (unpremultiplied) 
 	case kMCCustomPrinterImageRawARGB:
-		if (p_exclude_alpha)
-			t_image_surface = cairo_image_surface_create_for_data((unsigned char *)p_image.data, CAIRO_FORMAT_RGB24, p_image.width, p_image.height, p_image.data_size / p_image . height);
-		else if (!p_premultiply)
-			t_image_surface = cairo_image_surface_create_for_data((unsigned char *)p_image.data, CAIRO_FORMAT_ARGB32, p_image.width, p_image.height, p_image.data_size / p_image.height);
-		else
-		{
-			uint32_t t_stride, t_data_size;
-			t_stride = cairo_format_stride_for_width(CAIRO_FORMAT_ARGB32, p_image.width);
-			t_data_size = p_image.height * t_stride;
-
-			unsigned char *t_data;
-			t_success = MCMemoryAllocate<unsigned char>(t_data_size, t_data);
-			if (t_success)
-			{
-				for (uint32_t y = 0; y < p_image.height; y++)
-				{
-					uint32_t *t_in_ptr, *t_out_ptr;
-					t_in_ptr = (uint32_t*) p_image.data + y * (p_image.data_size / p_image . height) / 4;
-					t_out_ptr = (uint32_t*) (t_data + y * t_stride);
-
-					uint32_t t_width;
-					t_width = p_image.width;
-
-					while (t_width--)
-					{
-						uint32_t t_alpha;
-						t_alpha = *t_in_ptr >> 24;
-						*t_out_ptr++ = (packed_scale_bounded(*t_in_ptr++, t_alpha) & 0x00FFFFFF) | (t_alpha << 24);
-					}
-				}
-				t_image_surface = cairo_image_surface_create_for_data(t_data, CAIRO_FORMAT_ARGB32, p_image.width, p_image.height, t_stride);
-				cairo_surface_set_user_data(t_image_surface, &s_image_data_key, t_data, deallocation_callback);
-				t_success = (m_status = cairo_surface_status(t_image_surface)) == CAIRO_STATUS_SUCCESS;
-				if (!t_success)
-					MCMemoryDeallocate(t_data);
-			}
-		}
+		t_image_surface = cairo_image_surface_create_for_data((unsigned char *)p_image.data, CAIRO_FORMAT_ARGB32, p_image.width, p_image.height, p_image.data_size / p_image.height);
 		break;
 
 	// GIF image data

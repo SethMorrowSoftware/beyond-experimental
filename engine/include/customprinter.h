@@ -111,7 +111,7 @@ enum MCCustomPrinterImageType
 	// Raw 32-bit RGB image data, sharp mask
 	kMCCustomPrinterImageRawMRGB,
 
-	// Raw 32-bit RGB image data, soft mask (unpremultiplied) 
+	// Raw 32-bit RGB image data, soft mask, by which the colours are multiplied
 	kMCCustomPrinterImageRawARGB,
 
 	// GIF image data

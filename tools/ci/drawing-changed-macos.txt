@@ -33,3 +33,4 @@ stroke-arrows   the ends of a line that has arrows are its own
 text-*-box*     the corners of a box are corners
 field-table     words that begin between two points stand where they do on the screen
 field-tabs      words that begin between two points stand where they do on the screen
+pdf-pictures    an image that is partly clear has its own colours, not darker ones

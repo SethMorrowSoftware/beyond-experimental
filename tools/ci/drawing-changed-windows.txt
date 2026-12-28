@@ -69,6 +69,7 @@ stroke-*                        lines have the ends, the corners and the dashes 
 text-*-box*                     the corners of a box are corners
 field-table                     words that begin between two points stand where they do on the screen
 field-tabs                      words that begin between two points stand where they do on the screen
+pdf-pictures                    an image that is partly clear has its own colours, not darker ones
 printed-ideal/effect-*          nothing of the inside of a shape shows outside the line around it
 printed-ideal/gradient-*        nothing of the inside of a shape shows outside the line around it
 printed-ideal/ink-*             the same, and an ink changes only where its object is

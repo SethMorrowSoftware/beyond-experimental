@@ -1161,6 +1161,73 @@ private function _TestPDFDrawing pData
    return tDrawing
 end _TestPDFDrawing
 
+-- An image of 8 by 8 red pixels, clear as the bytes of pAlpha say (which are
+-- used again from the first one)
+private command _TestMakeRedImage pName, pAlpha
+   local tData, tAlpha
+   repeat with i = 0 to 63
+      put binaryEncode("CCCC", 0, 255, 0, 0) after tData
+      put byte (i mod the number of bytes of pAlpha) + 1 of pAlpha after tAlpha
+   end repeat
+   create image pName
+   set the rect of image pName to 20, 20, 28, 28
+   set the imageData of image pName to tData
+   set the alphaData of image pName to tAlpha
+end _TestMakeRedImage
+
+-- OXT-Beyond: an image that is partly clear has its own colours in the PDF,
+-- beside how clear they are. They were darker, the more so the clearer they
+-- are: a half clear red one was a half clear dark red.
+on TestPDFPrinterPartlyClearImage
+   TestSkipIfNot "external", "revpdfprinter"
+
+   local tFile, tStack, tDrawing
+   put TestGetTestBuildFolder() & slash & "test-clear-image.pdf" into tFile
+   create stack
+   put it into tStack
+   set the defaultStack to the short name of tStack
+   _TestMakeRedImage "Red", numToByte(128)
+   open printing to pdf tFile
+   print card 1 of tStack
+   close printing
+
+   put _TestPDFDrawing(URL ("binfile:" & tFile)) into tDrawing
+   TestAssert "how clear a partly clear image is, is in the PDF", tDrawing contains binaryEncode("CCCC", 128, 128, 128, 128)
+   TestAssert "a partly clear image has its own colour", tDrawing contains binaryEncode("CCCCCC", 255, 0, 0, 255, 0, 0)
+   TestAssert "and not a darker one", not (tDrawing contains binaryEncode("CCCCCC", 128, 0, 0, 128, 0, 0))
+end TestPDFPrinterPartlyClearImage
+
+-- OXT-Beyond: what is under a pattern shows where its image is clear. It was
+-- black there.
+on TestPDFPrinterPartlyClearPattern
+   TestSkipIfNot "external", "revpdfprinter"
+
+   local tFile, tStack, tPattern, tPDF, tAlpha, tMasks
+   put TestGetTestBuildFolder() & slash & "test-clear-pattern.pdf" into tFile
+   repeat for each item tAlpha in "255,0"
+      create stack
+      put it into tStack
+      set the defaultStack to the short name of tStack
+      _TestMakeRedImage "Red", numToByte(255) & numToByte(tAlpha)
+      hide image "Red"
+      put the id of image "Red" into tPattern
+      create graphic "Box"
+      set the style of graphic "Box" to "rectangle"
+      set the filled of graphic "Box" to true
+      set the rect of graphic "Box" to 20, 100, 120, 160
+      set the backgroundPattern of graphic "Box" to tPattern
+      open printing to pdf tFile
+      print card 1 of tStack
+      close printing
+
+      put URL ("binfile:" & tFile) into tPDF
+      TestAssert "a pattern is in the PDF," && tAlpha, _TestPDFDrawing(tPDF) contains binaryEncode("CCC", 255, 0, 0)
+      put tPDF contains "/SMask" into tMasks
+      TestAssertIs "how clear a pattern is, is in the PDF," && tAlpha, tMasks, tAlpha is 0
+      delete stack tStack
+   end repeat
+end TestPDFPrinterPartlyClearPattern
+
 -- The object of a PDF that has a title, from its number to its end
 private function _TestPDFObjectOf pTitle, pData
    local tEnd, tStart, tNext

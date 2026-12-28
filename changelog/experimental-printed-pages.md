@@ -6,4 +6,5 @@
 - An `ink`, a `blendLevel` or a graphic effect changes only its own object on a page. An ink such as `blendSrc` took away what the whole page had, and objects in a group with a `blendLevel` were too faint (oxt-beyond/beyond-experimental-dev#38)
 - In an object with an `ink`, a `blendLevel` or a graphic effect, Hebrew and Arabic print the right way round, and links work in a PDF (oxt-beyond/beyond-experimental-dev#38)
 - An image for screens with more pixels (`name@2x.png`) prints at its own size, not twice as large and cut off. One with a `centerRectangle` prints with only its centre stretched (oxt-beyond/beyond-experimental-dev#38)
+- An image that is partly clear, such as one with soft edges or a shadow, has its own colours in a PDF, and on Linux on paper too. It was darker the clearer it is. Where the image of a pattern is clear, what is under it shows: it was black (oxt-beyond/beyond-experimental-dev#38)
 - A `print` command with nothing to print, such as a part of a card that is only a line, or a `printScale` of 0, leaves the page as it is. A PDF lost all of its pages by it, as did a job on Linux (oxt-beyond/beyond-experimental-dev#38)
