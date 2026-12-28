@@ -77,6 +77,18 @@ MCGAffineTransform MCStack::getviewtransform(void) const
 	return MCGAffineTransformConcat(view_getviewtransform(), gettransform());
 }
 
+MCPoint MCStack::stacktowindowloc(const MCPoint &p_stackloc) const
+{
+	// IM-2014-01-07: [[ StackScale ]] Use stack->view transform to convert coords
+	return MCGPointToMCPoint(MCGPointApplyAffineTransform(MCPointToMCGPoint(p_stackloc), getviewtransform()));
+}
+
+MCPoint MCStack::windowtostackloc(const MCPoint &p_windowloc) const
+{
+	// IM-2014-01-07: [[ StackScale ]] Use view->stack transform to convert coords
+	return MCGPointToMCPoint(MCGPointApplyAffineTransform(MCPointToMCGPoint(p_windowloc), MCGAffineTransformInvert(getviewtransform())));
+}
+
 MCGAffineTransform MCStack::getdevicetransform(void) const
 {
 	MCGFloat t_scale;

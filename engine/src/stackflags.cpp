@@ -108,3 +108,31 @@ Window MCObject::getw()
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+
+// The stack whose window this one belongs to
+
+MCStack *MCStack::getparentstack()
+{
+	if (!m_parent_stack.IsBound())
+		return nil;
+	
+	if (!m_parent_stack.IsValid())
+	{
+		m_parent_stack = nil;
+		return nil;
+	}
+	
+	return m_parent_stack;
+}
+
+// IM-2014-07-23: [[ Bug 12930 ]] Reimplement to return the window of the parent stack
+Window MCStack::getparentwindow()
+{
+	MCStack *t_parent;
+	t_parent = getparentstack();
+	
+	if (t_parent == nil)
+		return nil;
+	
+	return t_parent->getwindow();
+}

@@ -413,18 +413,6 @@ void MCStack::extraclose(bool p_force)
 		}
 	}
 
-// IM-2014-07-23: [[ Bug 12930 ]] Reimplement to return the window of the parent stack
-Window MCStack::getparentwindow()
-{
-	MCStack *t_parent;
-	t_parent = getparentstack();
-	
-	if (t_parent == nil)
-		return nil;
-	
-	return t_parent->getwindow();
-}
-
 void MCStack::setparentstack(MCStack *p_parent)
 {
 	MCStack *t_parent = getparentstack();
@@ -436,20 +424,6 @@ void MCStack::setparentstack(MCStack *p_parent)
 		m_parent_stack = p_parent->GetHandle();
     else
         m_parent_stack = nil;
-}
-
-MCStack *MCStack::getparentstack()
-{
-	if (!m_parent_stack.IsBound())
-		return nil;
-	
-	if (!m_parent_stack.IsValid())
-	{
-		m_parent_stack = nil;
-		return nil;
-	}
-	
-	return m_parent_stack;
 }
 
 static bool _MCStackTakeWindowCallback(MCStack *p_stack, void *p_context)
@@ -3114,20 +3088,6 @@ MCRectangle MCStack::constrainstackrect(const MCRectangle &p_rect) const
 	t_height = MCMin(p_rect.height, maxheight);
 	
 	return MCRectangleMake(p_rect.x, p_rect.y, t_width, t_height);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-MCPoint MCStack::windowtostackloc(const MCPoint &p_windowloc) const
-{
-	// IM-2014-01-07: [[ StackScale ]] Use view->stack transform to convert coords
-	return MCGPointToMCPoint(MCGPointApplyAffineTransform(MCPointToMCGPoint(p_windowloc), MCGAffineTransformInvert(getviewtransform())));
-}
-
-MCPoint MCStack::stacktowindowloc(const MCPoint &p_stackloc) const
-{
-	// IM-2014-01-07: [[ StackScale ]] Use stack->view transform to convert coords
-	return MCGPointToMCPoint(MCGPointApplyAffineTransform(MCPointToMCGPoint(p_stackloc), getviewtransform()));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
