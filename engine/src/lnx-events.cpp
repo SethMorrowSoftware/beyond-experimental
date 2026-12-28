@@ -762,11 +762,16 @@ void MCScreenDC::expose()
     while (true)
     {
         MCGRegionRef t_dirty;
-        Window t_window;
+        MCStack *t_stack;
         if (GetFilteredEvent(&MCExposeEventFilter, event, NULL))
         {
             GdkEventExpose *eevent = (GdkEventExpose*)event;
-            t_window = eevent->window;
+            
+            // OXT-Beyond: The stack is looked for while there is the event. It can be the
+            // last thing to hold its window: those of the desktop's dialogs come here too
+            // (gdk_event_fn), and are drawn by nobody once the dialog is closed. An app
+            // could crash after it.
+            t_stack = MCdispatcher -> findstackd(eevent->window);
             
             MCLinuxRegionToMCGRegion(eevent->region, t_dirty);
             
@@ -775,8 +780,6 @@ void MCScreenDC::expose()
         else
             break;
         
-        MCStack *t_stack;
-		t_stack = MCdispatcher -> findstackd(t_window);
 		if (t_stack != nil)
 			t_stack -> onexpose((MCRegionRef)t_dirty);
         

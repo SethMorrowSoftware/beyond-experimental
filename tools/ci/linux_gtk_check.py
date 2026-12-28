@@ -51,6 +51,13 @@ It is started once more on a desktop whose settings change while it runs:
     time, the engine asks for them for each piece of text that it draws, and
     it drew five times as slowly.
 
+And once more with memory in which nothing is left of what was freed (FREED):
+
+  * the program goes on after a dialog of the desktop's own was closed with the
+    Return key. The engine then still had what was to be drawn in the windows of
+    that, which were gone, and asked one that was no longer there which stack it
+    was. With GTK 2 a program ended at that now and then.
+
 The GTK 3 build puts a field, a slider and an option menu together from the
 parts of GTK 3's themes, which are not cut as GTK 2's were. So its engine is
 started again in each theme that is in GTK 3 itself, light, dark and of high
@@ -76,7 +83,7 @@ those do not (OTHERS), for a picture of a card whose colour is no theme's:
 pixel: tools/ci/drawing_diff.py.) With --log, the pictures are written beside
 that file.
 
-Needs Xvfb, xsettingsd for the desktop's settings and xwininfo for the
+Needs Xvfb, xdotool, xsettingsd for the desktop's settings and xwininfo for the
 window's visual (without one of them that part is left out), and dbus-launch
 (Debian's and Ubuntu's dbus-x11) for the bus: a machine without it can start
 none. Exit status 0 when every check passed, 1 otherwise.
@@ -96,8 +103,9 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..', 'oxt'))
+from dialog_owner_check import Dialogs  # noqa: E402
 from drawing_diff import read_png  # noqa: E402
-from grab_menu_check import read_lines, start_xvfb, wait_for  # noqa: E402
+from grab_menu_check import read_lines, start_xvfb, wait_for, x  # noqa: E402
 import package  # noqa: E402
 
 SCRIPT = os.path.join(HERE, 'linux-gtk-check.livecodescript')
@@ -111,6 +119,11 @@ KNOWN = ('GtkSpinButton: setting an adjustment with non-zero page size is deprec
          'Attempting to thaw the notification queue for object GtkSettings')
 # What a user can have in the environment for the other programs of the desktop
 GIVEN = {'GDK_BACKEND': 'wayland', 'GDK_SCALE': '1'}
+# With these a program that uses what it has freed ends at once: glibc writes
+# something else over it, and GLib leaves its small pieces to glibc
+FREED = {'MALLOC_PERTURB_': '165', 'G_SLICE': 'always-malloc'}
+# The dialogs that are opened then, one after another
+DIALOGS = ('file', 'folder', 'color')
 # The variables that the shell sets which runs a command
 SHELLS_OWN = ('_', 'PWD', 'OLDPWD', 'SHLVL')
 # The themes that are in GTK 3 itself: every machine that has it has them
@@ -553,6 +566,46 @@ def run_follow(engine, gtk):
     return [(ok, "the desktop's settings: %s" % what, detail) for ok, what, detail in results]
 
 
+def run_dialogs(engine):
+    """The checks of a program whose dialogs a user closes with the Return key."""
+    work = tempfile.mkdtemp(prefix='oxt-linux-gtk-dialogs-')
+    procs = []
+    results = []
+    screen = None
+    try:
+        # (GTK keeps a list of the files that were chosen in there)
+        env, lines_file = start_engine(engine, work, procs, dict(FREED, OXT_GTK_CHECK_DIALOGS=','.join(DIALOGS)),
+                                       lambda display: os.makedirs(os.path.join(work, 'home', '.local', 'share')))
+        proc = procs[0]
+        if wait_for(lines_file, 'READY', proc):
+            screen = Dialogs(env['DISPLAY'])
+            closed = set()
+            for _ in DIALOGS:
+                def new():
+                    # (nothing else here belongs to another window)
+                    return [w for w in screen.windows() if w not in closed and screen.owner(w)]
+                wait_until(lambda: new() or proc.poll() is not None)
+                # (it draws itself, and is there for a user to close)
+                time.sleep(0.5)
+                for window in new():
+                    closed.add(window)
+                    x(['xdotool', 'windowfocus', str(window), 'key', 'Return'], env)
+        wait_until(lambda: proc.poll() is not None, 15)
+        closed = [line.split()[1] for line in read_lines(lines_file) if line.startswith('CLOSED ')]
+        results.append((closed == list(DIALOGS) and proc.poll() == 0, 'the program goes on after each is closed',
+                        'it went on after %s, and its exit code is %s' % (closed or 'none', proc.poll())))
+        with open(os.path.join(work, 'stderr.txt'), encoding='utf-8', errors='replace') as f:
+            said = warnings(f.read())
+        results.append((not said, 'GTK wrote no warnings', ' | '.join(said)[:2000]))
+    except RuntimeError as e:
+        results.append((False, 'the run', str(e)))
+    finally:
+        if screen is not None:
+            screen.close()
+        end(procs, work)
+    return [(ok, "the desktop's dialogs: %s" % what, detail) for ok, what, detail in results]
+
+
 def run(engine, gtk):
     work = tempfile.mkdtemp(prefix='oxt-linux-gtk-')
     procs = []
@@ -602,14 +655,15 @@ def main(argv=None):
     if not sys.platform.startswith('linux'):
         log('The GTK check is for Linux only')
         return 0
-    if shutil.which('Xvfb') is None:
-        log('FAIL missing: Xvfb')
+    missing = [tool for tool in ('Xvfb', 'xdotool') if shutil.which(tool) is None]
+    if missing:
+        log('FAIL missing: %s' % ', '.join(missing))
         return 1
     engine = os.path.abspath(args.engine)
     gtk = args.gtk or package.linux_engine_gtk(engine)
     if args.log:
         os.makedirs(os.path.dirname(os.path.abspath(args.log)), exist_ok=True)
-    results = run(engine, gtk)
+    results = run(engine, gtk) + run_dialogs(engine)
     for theme in THEMES + (OTHERS,) if gtk == 3 else ():
         keep = '%s-%s.png' % (os.path.splitext(args.log)[0], theme.replace(':', '-')) if args.log else None
         results += run_look(engine, theme, keep)

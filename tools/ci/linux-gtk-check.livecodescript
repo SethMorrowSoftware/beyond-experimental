@@ -42,6 +42,14 @@ script "oxt_linux_gtk_check"
 --   BAR width                    of the scrollbar that a new field gets
 --   LOOKS font|size|colour|...   the theme's (both now and each time they change)
 
+-- With $OXT_GTK_CHECK_DIALOGS, a list of "file", "folder" and "color", it opens
+-- these dialogs of the desktop's one after another, and writes
+--
+--   READY               before the first
+--   CLOSED name         for each of them, once it was closed
+--
+-- and quits.
+
 constant kCardColour = "62,171,91"
 
 local sLooks
@@ -50,6 +58,14 @@ on startup
    insert the script of me into back
    if $OXT_GTK_CHECK_FOLLOW is not empty then
       makeFollowed
+      exit startup
+   end if
+   if $OXT_GTK_CHECK_DIALOGS is not empty then
+      create stack "Dialogs"
+      set the rect of stack "Dialogs" to 60, 60, 360, 260
+      go stack "Dialogs"
+      logLine "READY"
+      send "openDialogs" to me in 300 milliseconds
       exit startup
    end if
    if $OXT_GTK_CHECK_PICTURE is not empty then
@@ -291,6 +307,27 @@ on report
    logLine "READY"
    send "quitWhenAsked" to me in 100 milliseconds
 end report
+
+on openDialogs
+   local tName
+   repeat for each item tName in $OXT_GTK_CHECK_DIALOGS
+      switch tName
+         case "file"
+            answer file "Choose" with $OXT_GTK_CHECK_LOG
+            break
+         case "folder"
+            answer folder "Choose" with "/tmp"
+            break
+         case "color"
+            answer color with "0,0,255"
+            break
+      end switch
+      -- (what was to be drawn in it comes now)
+      wait 200 milliseconds with messages
+      logLine "CLOSED" && tName
+   end repeat
+   quit 0
+end openDialogs
 
 on quitWhenAsked
    if there is a file ($OXT_GTK_CHECK_LOG & ".quit") then
