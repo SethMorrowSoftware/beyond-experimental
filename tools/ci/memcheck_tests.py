@@ -304,6 +304,16 @@ class Checker:
     MEMCHECK = ('--tool=memcheck', '-q', '--error-limit=no', '--run-libc-freeres=no', '--run-cxx-freeres=no',
                 '--fair-sched=try', '--suppressions=' + os.path.join(CI, 'memcheck.supp'))
 
+    # libX11 before 1.7 ends a program now and then with these words, for a
+    # fault of its own: it takes an event that comes in together with the
+    # answer to a request for one from a request that is still to be made
+    # (https://bugs.launchpad.net/bugs/1782984). Ubuntu 20.04, in whose
+    # container CI builds, has 1.6.9 without the repair, and the slower the
+    # program the more often. So such a run counts for nothing, and is made
+    # again: a fault of the engine's own is there each time.
+    X_LIBRARY_ENDED_IT = 'Unknown sequence number while processing queue'
+    MOST_RUNS = 3
+
     def __init__(self, valgrind, engine, tests_dir, env, timeout, together=1, xvfb=False):
         self.valgrind = valgrind
         self.engine = engine
@@ -319,6 +329,13 @@ class Checker:
         """Tests of a file in one engine under memcheck, with windows on
         display when that is given: (its exit status, what it printed, its
         stderr, memcheck's log)."""
+        for _ in range(self.MOST_RUNS):
+            ran = self.run_once(options, full, names, display)
+            if self.X_LIBRARY_ENDED_IT not in ran[2] or memcheck_reports(ran[3]):
+                break
+        return ran
+
+    def run_once(self, options, full, names, display):
         with tempfile.NamedTemporaryFile(prefix='memcheck-', suffix='.txt', delete=False) as f:
             vg_log = f.name
         cmd = [self.valgrind] + list(self.MEMCHECK) + options + ['--log-file=' + vg_log, self.engine]
