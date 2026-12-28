@@ -186,7 +186,13 @@ bool FourCharCodeFromString(MCStringRef p_string, uindex_t p_start, FourCharCode
     if (!t_temp.Lock(p_string))
         return false;
     
-    memcpy(&t_four_char_code, *t_temp + p_start, 4);
+    // OXT-Beyond: a character that the text is too short for is 0. (It was whatever
+    // the memory after the text held.)
+    size_t t_length;
+    t_length = strlen(*t_temp);
+    t_four_char_code = 0;
+    if (p_start < t_length)
+        memcpy(&t_four_char_code, *t_temp + p_start, MCMin(t_length - p_start, sizeof(t_four_char_code)));
     r_four_char_code = MCSwapInt32HostToNetwork(t_four_char_code);
     
     return true;

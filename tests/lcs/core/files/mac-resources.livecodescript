@@ -250,6 +250,21 @@ on TestResourceTypes
    TestAssertIs "none is left", __GetResources(tFile), empty
 end TestResourceTypes
 
+-- (What was in memory after a short one was taken with it, so that a resource was not
+-- found again)
+on TestResourceTypesThatAreTooShort
+   local tFile
+   TestSkipIfNot "platform", "MacOS"
+   put __File("file") into tFile
+   __MakeFork tFile
+   repeat for each item tType in "A,AB,ABC"
+      TestAssertIs "setResource of '" & tType & "'", __SetResource(tFile, tType, 128, "first", "", "one" && tType), empty
+   end repeat
+   repeat for each item tType in "A,AB,ABC"
+      TestAssertIs "getResource of '" & tType & "'", __GetResource(tFile, tType, 128), "one" && tType
+   end repeat
+end TestResourceTypesThatAreTooShort
+
 -- (For a file with no resource fork these made a file beside it, whose name
 -- was the file's whole path with : for /, and what setResource set went into
 -- that one)

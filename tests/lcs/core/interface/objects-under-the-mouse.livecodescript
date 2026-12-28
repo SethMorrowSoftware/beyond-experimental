@@ -109,9 +109,13 @@ on TestTheMouse
 end TestTheMouse
 
 on TestAControlAtAPlaceOfTheScreen
-   TestSkipIfNot "platform", "mac,windows"
+   local tPlace
    __Show
-   TestAssertIs "a button", the name of (controlAtScreenLoc(globalLoc(the loc of button "Below"))), \
-         the name of button "Below"
+   put globalLoc(the loc of button "Below") into tPlace
+   if the platform is among the items of "MacOS,Win32" then
+      TestAssertIs "a button", the name of (controlAtScreenLoc(tPlace)), the name of button "Below"
+   else
+      TestAssertIs "a button, which only macOS and Windows find", controlAtScreenLoc(tPlace), empty
+   end if
    TestAssertIs "nowhere", controlAtScreenLoc("-30000,-30000"), empty
 end TestAControlAtAPlaceOfTheScreen
