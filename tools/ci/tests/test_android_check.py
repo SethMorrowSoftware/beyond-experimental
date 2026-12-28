@@ -1859,7 +1859,10 @@ class Phone(object):
       says its size twice, first a little too low
     - turns late: as upright, a moment after the window
     - upright: Android gives it no window that is wider than high, but turns it
-      upright in one, as before API 36"""
+      upright in one, as before API 36
+    - a dialog, dialogs without end: another app does not respond as the app
+      starts and after each change, and Android's dialog for it is in front,
+      dims the screen and has every tap, until its Wait is tapped (or for ever)"""
 
     OWN, DENSITY = (108, 234), 320
     TOP, BOTTOM, KEYS = 6, 12, 90
@@ -1872,6 +1875,7 @@ class Phone(object):
         self.shown = None
         self.settled = None
         self.turns = 0
+        self.dialog = 'dialog' in does
         self.take(self.room())
 
     def room(self):
@@ -1894,6 +1898,7 @@ class Phone(object):
         if self.does == 'turns late' and window[0] > window[1] and not turn:
             self.turns = 6
         self.window = window
+        self.dialog = 'dialog' in self.does
         if self.does == 'restarts':
             self.pid = '4000'
         if self.does == 'crashes':
@@ -1933,8 +1938,16 @@ class Phone(object):
             self.resize((int(m.group(1)), int(m.group(2))))
         elif said == 'shell wm size reset':
             self.resize(self.OWN)
+        elif self.dialog and said == 'shell dumpsys window':
+            return 0, ('  mCurrentFocus=Window{22bc663 u0 Application Not Responding: com.android.systemui}\n')
+        elif self.dialog and said == 'shell cat /sdcard/oxt-ui.xml':
+            return 0, PermissionReaders.ANR_UI
+        elif self.dialog and said.startswith('shell input tap '):
+            self.dialog = said != 'shell input tap 540 1280' or self.does == 'dialogs without end'
         elif said.startswith('shell input tap '):
             self.keys(not self.keyboard)
+            if self.does == 'a dialog' and self.keyboard:
+                self.dialog = True
         elif said.startswith('emu sensor set acceleration '):
             self.resize(self.OWN[::-1] if command[-1] == ac.TURNS[0] else self.OWN, turn=True)
         elif said == 'logcat -c':
@@ -1963,6 +1976,8 @@ class Phone(object):
         width, height = self.window
         green, black, white, grey = (bytes(list(c) + [255]) for c in (ac.RUN_COLOR, (0, 0, 0), (255, 255, 255),
                                                                       (90, 90, 90)))
+        if self.dialog:
+            green = bytes([c * 2 // 5 for c in ac.RUN_COLOR] + [255])
         across, down = min(self.shown[0], width), min(self.shown[1], height - self.TOP)
         rows = []
         for y in range(height):
@@ -2030,6 +2045,24 @@ class DeviceSizes(unittest.TestCase):
         problems, out = self.run_sizes(Phone('turns late', api='33'), wait=30)
         self.assertEqual(problems, [], out)
         self.assertRegex(out, 'The window opened as a foldable, 216x187: .* of a screen of 187x216')
+
+    def test_a_dialog_of_another_app_is_answered(self):
+        # Android 13's com.android.systemui did not respond through the whole
+        # step, and the stack was nowhere under its dialog (run 52338734898)
+        phone = Phone('a dialog')
+        problems, out = self.run_sizes(phone)
+        self.assertEqual(problems, [], out)
+        waits = [x for x in phone.calls if x == ('shell', 'input', 'tap', '540', '1280')]
+        self.assertGreaterEqual(len(waits), 8, out)
+        self.assertIn("com.android.systemui isn't responding, its dialog in front of the probe: tapped Wait", out)
+
+    def test_a_dialog_that_does_not_go_fails(self):
+        phone = Phone('dialogs without end')
+        problems, out = self.run_sizes(phone)
+        self.assertIn("the window as the app started: the screen does not show the stack's green", problems, out)
+        # in each of the three windows until then, and no more is asked of it
+        self.assertEqual(out.count('tapped Wait'), 3 * ac.ANR_TAPS, out)
+        self.assertNotIn('The keyboard shows', out)
 
     def test_the_keyboard_setting_is_put_back(self):
         phone = Phone(keys_setting='0')
