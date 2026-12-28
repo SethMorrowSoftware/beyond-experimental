@@ -241,6 +241,9 @@ public:
 	
     bool Read(void *p_buffer, uint32_t p_offset, uint32_t p_length, uint32_t &r_read);
     bool Ensure(uint32_t p_offset);
+
+    // Whether a read of the stream itself has come to its end
+    bool IsSourceExhausted(void) const { return m_source_stream -> IsExhausted(); }
 	
 private:
 	bool ReadFromCache(void *p_buffer, uint32_t p_offset, uint32_t p_length, uint32_t &r_read);
@@ -427,6 +430,7 @@ public:
 	{
 		m_cache = p_cache;
 		m_offset = 0;
+		m_is_exhausted = false;
 	}
 	
 	bool Read(void *p_buffer, uint32_t p_length, uint32_t &r_read)
@@ -435,6 +439,7 @@ public:
 		
 		t_success = m_cache->Read(p_buffer, m_offset, p_length, r_read);
 		m_offset += r_read;
+		m_is_exhausted = r_read < p_length && m_cache->IsSourceExhausted();
 		
 		return t_success;
 	}
@@ -512,9 +517,13 @@ public:
 
     // Returns true if an attempt has been made to read past the end of the
     // stream.
+    // OXT-Beyond: this said "no" always. A read at the end fails on Linux and
+    // Windows, which was enough there. On macOS it gives nothing and succeeds,
+    // so a page that read stdin until eof, or $_POST of a form that broke off,
+    // waited for ever.
     virtual bool IsExhausted(void)
     {
-        return false;
+        return m_is_exhausted;
     }
 
     virtual bool TakeBuffer(void*& r_buffer, size_t& r_length)
@@ -526,6 +535,7 @@ private:
 	
 	MCStreamCache *m_cache;
 	uint32_t m_offset;
+	bool m_is_exhausted;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1051,11 +1061,13 @@ static bool cgi_compute_post_raw_var(void *p_context, MCVariable *p_var)
 		// over 48 KB in two (the body was "not a call"). On Linux and
 		// macOS one read waits for the whole body, as before. A read that
 		// finds nothing yet waits a moment before the next; the end of
-		// the input still ends the loop.
+		// the input ends the loop.
 		while (t_offset < t_length && t_stdin->Read(t_data + t_offset, t_length - t_offset, t_read))
 		{
 			/* read until length satisfied */
 			t_offset += t_read;
+			if (t_stdin->IsExhausted())
+				break;
 			if (t_read == 0)
 				MCS_sleep(0.001);
 		}

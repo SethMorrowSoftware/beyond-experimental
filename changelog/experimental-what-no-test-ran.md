@@ -7,6 +7,7 @@
 - `paragraphOffset` with a number of paragraphs to skip is right in a text with characters such as emoji or Chinese. It gave a number that was too low (oxt-beyond/beyond-experimental-dev#39)
 - `request ... from program` and `request appleEvent` on Windows and Linux leave `it` empty, and `the result` says "not supported" (oxt-beyond/beyond-experimental-dev#39)
 - macOS: `request appleEvent` says "No current Apple event" once the event has been handled. It asked about what was left of the last one, which could end the engine, as in LiveCode 9.6.3 (oxt-beyond/beyond-experimental-dev#39)
+- Server on macOS: a page that reads `$_POST` of a form that broke off half-way gets its error, and one that does `read from stdin until eof` gets the text. Both waited for ever, as in LiveCode 9.6.3 (oxt-beyond/beyond-experimental-dev#39)
 - Android: `do ... as` puts "alternate language not found" into `the result`, and `the alternateLanguages` is empty, as on Linux. The first said nothing, and the second gave an error (oxt-beyond/beyond-experimental-dev#39)
 - Android: `uniDecode` with "ANSI" gives the text. It gave nothing, as in LiveCode 9.6.3. On a device with an x86 processor `uniEncode` with "ANSI" gives accented letters, and no longer others in their place (oxt-beyond/beyond-experimental-dev#39)
 - Script editor: coloring or replacing a part of a script that ends past its last character no longer damages the script's field (oxt-beyond/beyond-experimental-dev#39)
