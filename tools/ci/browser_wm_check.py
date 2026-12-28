@@ -47,13 +47,15 @@ and this script checks from outside:
   4. that stack at a scaleFactor of 2: the page is on the screen where the
      browser's middle now is, at twice its place in the card;
   5. that stack closed after a click into the page's text box: typing reaches
-     a field of the stack that is in front then.
+     a field of the stack that is in front then;
+  6. a script that goes to another card of the first stack and comes back at
+     once: the page is on the screen.
 
 Each window manager runs at 1x, and those named with a scale (mutter@2)
 also on a screen of twice the size with GDK_SCALE=2: there the stacks
 keep their sizes in points, and every place the check looks at or clicks
 is twice as far in pixels. revBrowser is no part of a card, and its rect is
-in the pixels of the window, so it has no step 4 or 5 and no run at 2x.
+in the pixels of the window, so it has no steps 4 to 6 and no run at 2x.
 
 Before OXT-Beyond 0.2.4 (pull request #57) the browser window was made
 on the root window, so the window manager could take it and leave it
@@ -75,7 +77,7 @@ moved into the stack's (revbrowser/src/cefbrowser_lnx.cpp).
 "widget" is the browser widget with the browser it takes itself, CEF where it
 loads, and "webkitgtk" the same with WebKitGTK, which it has on 64-bit ARM. Up
 to 0.2.10 nothing could be typed into a page there, under any window manager:
-its keys went to the stack.
+its keys went to the stack. And a page stayed empty after step 6.
 
 Needs Xvfb, xdotool, xwininfo, xprop and ImageMagick's import, and the window
 managers, and for "webkitgtk" libwebkit2gtk-4.1-0. Exit status 0 when every check
@@ -328,6 +330,13 @@ class Run(object):
                 text = field[len('FIELD 6'):].strip() if field else None
                 self.check('a stack that closed with the keyboard in its page: typing reaches the next one', text == 'jkl',
                            'the field has %r' % text)
+
+                # 6
+                if not self.wait_line('READY 7'):
+                    raise rlc.CheckError('the stack whose card a script had left did not get ready')
+                self.shot('6-another-card')
+                self.browser_shown('WMCheckA', 'a script that went to another card and back')
+                self.go(7)
             self.wait_line('DONE', 30)
         except (rlc.CheckError, RuntimeError, OSError, subprocess.SubprocessError) as e:
             self.problems.append('%s: %s' % (self.name, e))

@@ -235,6 +235,20 @@ on startup
             logLine "READY 6"
             waitGo 6
             logLine "FIELD 6 " & field "Typing" of stack "WMCheckA" & field "Typing" of stack "WMKeeper"
+
+            -- 6: a script goes to another card of the first stack and comes back, with nothing
+            -- in between (the browser is made again, and the last one's end is still to come)
+            put empty into sEvents
+            set the defaultStack to "WMCheckA"
+            lock screen
+            create card
+            go to card 1 of stack "WMCheckA"
+            unlock screen
+            if not waitFor(loadedMessage() & ": WMCheckA", 15) then logLine "ERROR the page did not load after another card: " & sEvents
+            wait 1 second with messages
+            logRect "WMCheckA"
+            logLine "READY 7"
+            waitGo 7
          end if
       end if
    catch tError

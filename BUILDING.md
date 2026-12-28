@@ -2342,7 +2342,8 @@ and mutter again on a screen at a desktop scale of 2 (`GDK_SCALE=2`), with
 [`tools/ci/browser-wm-check.livecodescript`](tools/ci/browser-wm-check.livecodescript),
 and checks from outside the engine (xdotool and ImageMagick's `import`)
 that the page is on the screen in a new stack, in that stack closed and
-opened again, in a second stack and in that stack at a scaleFactor of 2;
+opened again, in a second stack, in that stack at a scaleFactor of 2, and
+after a script has gone to another card and come back;
 that the page is drawn at the desktop's scale (its `devicePixelRatio`);
 that typing goes to a field of the stack after the page loaded, to the
 page's text box after a click into it, and to the field again after a
@@ -2355,7 +2356,8 @@ unmapped under openbox and kept the keyboard under xfwm4 (pull request
 #57); up to 0.2.7-rc.6.1 a click into a page gave it the keyboard under
 xfwm4 only, a page on a 2x desktop was drawn at half its size, and the
 browser kept its size and place at any scaleFactor; and up to 0.2.10
-nothing could be typed into a page of WebKitGTK's.
+nothing could be typed into a page of WebKitGTK's, which was empty after
+another card.
 
 ```sh
 sudo apt-get install xvfb xfwm4 openbox mutter xdotool x11-utils imagemagick libwebkit2gtk-4.1-0

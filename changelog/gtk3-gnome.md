@@ -8,3 +8,4 @@
 - Linux: an open menu closes when the user clicks a program for Wayland, on the desktops of GNOME, KDE and Raspberry Pi OS. It stayed open in front of that program (oxt-beyond/beyond-experimental-dev#NNN)
 - Linux: a web page that the user clicks gets what is typed where the browser widget uses WebKitGTK, as on 64-bit ARM, on the desktops of GNOME and Xfce too. The page got none of it there, and a field of the stack did (oxt-beyond/beyond-experimental-dev#NNN)
 - Linux: when a web page that has the keyboard is hidden, or its stack closes, a stack has the keyboard next, in GNOME on Wayland too. No window had it there until the user clicked one (oxt-beyond/beyond-experimental-dev#NNN)
+- Linux: a browser widget that uses WebKitGTK, as on 64-bit ARM, still shows its page after a script has gone to another card and come back. It stayed empty (oxt-beyond/beyond-experimental-dev#NNN)
