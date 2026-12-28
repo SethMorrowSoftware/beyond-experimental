@@ -245,7 +245,7 @@ another uses the same ones, so whoever starts one saves some of them, and puts t
 | `MCeerror`, `MCperror` (`mcerror.h`) | what failed while a script ran, and what does not compile |
 | `MCErrorsGetObject` (`mcerror.h`) | the object whose script had the error |
 | `MCErrorsLocked` (`mcerror.h`) | who wants no errors written down, for as long as there is one: a property that is only tried |
-| `MCErrorDialogsAreLocked`, `MCErrorDialogsGetReceiver` (`uncaughterror.h`) | `the lockErrorDialogs`, and who set it |
+| `MCErrorDialogsAreLocked`, `MCErrorDialogsGetReceiver` (`mcerror.h`) | `the lockErrorDialogs`, and who set it |
 | `MCOpenTry` (`scriptflow.h`) | the `try` that are open, in all messages together |
 | `MCExitToTop` (`scriptflow.h`) | everything ends now |
 | `MCScriptContexts` (`scriptcontexts.h`) | the handlers that wait, and the one that the debugger looks at |

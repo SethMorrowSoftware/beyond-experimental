@@ -66,6 +66,31 @@ void MCErrorsFinalize(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
+static bool s_dialogs_are_locked;
+static MCObjectHandle s_dialogs_receiver;
+
+bool MCErrorDialogsAreLocked(void)
+{
+	return s_dialogs_are_locked;
+}
+
+void MCErrorDialogsSetLocked(bool p_locked)
+{
+	s_dialogs_are_locked = p_locked;
+}
+
+MCObject *MCErrorDialogsGetReceiver(void)
+{
+	return s_dialogs_receiver.IsValid() ? s_dialogs_receiver.Get() : nil;
+}
+
+void MCErrorDialogsSetReceiver(const MCObjectHandle &p_object)
+{
+	s_dialogs_receiver = p_object;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
 void MCError::add(uint2 id, uint2 line, uint2 pos)
 {
 	add(id, line, pos, kMCEmptyString);

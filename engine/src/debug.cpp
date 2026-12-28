@@ -44,7 +44,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dispatch.h"
 #include "statemnt.h"
 
-#include "uncaughterror.h"
 #include "scriptflow.h"
 #include "globals.h"
 #include "scriptresult.h"

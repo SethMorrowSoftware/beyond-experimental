@@ -28,7 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 #include "sysdefs.h"
 
-#include "uncaughterror.h"
+#include "mcerror.h"
 #include "globals.h"
 #include "currentstacks.h"
 #include "lockmessages.h"

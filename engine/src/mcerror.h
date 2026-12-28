@@ -164,6 +164,41 @@ void MCErrorsFinalize(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// "lock error dialogs" and the lockErrorDialogs of a script. While they are locked the
+// debugger does not stop at an error. It ends when no script runs any more
+// (MCU_resetprops).
+bool MCErrorDialogsAreLocked(void);
+void MCErrorDialogsSetLocked(bool p_locked);
+
+// The object whose script has locked them, or has set the lockErrorDialogs: it gets
+// errorDialog in place of the one with the error. nil if there is none, or no more
+MCObject *MCErrorDialogsGetReceiver(void);
+void MCErrorDialogsSetReceiver(const MCObjectHandle &p_object);
+
+// While there is one of these, they are locked. Then it is as it was before
+class MCErrorDialogsLocked
+{
+public:
+	MCErrorDialogsLocked(void)
+		: m_before(MCErrorDialogsAreLocked())
+	{
+		MCErrorDialogsSetLocked(true);
+	}
+
+	~MCErrorDialogsLocked(void)
+	{
+		MCErrorDialogsSetLocked(m_before);
+	}
+
+private:
+	MCErrorDialogsLocked(const MCErrorDialogsLocked&);
+	MCErrorDialogsLocked& operator=(const MCErrorDialogsLocked&);
+
+	bool m_before;
+};
+
+////////////////////////////////////////////////////////////////////////////////
+
 // OXT-Beyond, QC 24321 (neville, openxtalk.org p=27608): the keys of a
 // "sort ... by" are evaluated with errors locked, as they always were, so
 // a failing key never changes whether the sort ends in an error, whether a

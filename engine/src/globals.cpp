@@ -64,7 +64,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "visual.h"
 #include "font.h"
 
-#include "uncaughterror.h"
 #include "scriptflow.h"
 #include "globals.h"
 #include "hooks.h"

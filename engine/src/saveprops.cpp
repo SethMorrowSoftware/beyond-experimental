@@ -42,7 +42,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sellst.h"
 #include "stack.h"
 #include "uidc.h"
-#include "uncaughterror.h"
 
 #include "saveprops.h"
 
