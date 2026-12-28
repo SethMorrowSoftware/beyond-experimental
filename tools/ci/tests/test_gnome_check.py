@@ -66,7 +66,8 @@ class TheSession(unittest.TestCase):
         for name in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'GDK_BACKEND', 'GTK_THEME', 'GTK_IM_MODULE'):
             self.assertNotIn(name, env)
         for name in ('HOME', 'XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS', 'DBUS_SYSTEM_BUS_ADDRESS'):
-            self.assertIn('/tmp/there/', env[name])
+            # (these tests run on Windows too)
+            self.assertIn('/tmp/there/', env[name].replace(os.sep, '/'))
 
     def test_one_that_does_not_start(self):
         # (without its __init__, which starts GNOME)
@@ -105,7 +106,7 @@ class TheCheck(unittest.TestCase):
                 with self.assertRaisesRegex(gnome_check.Wrong, 'there is no browser widget in '):
                     test.extensions()
                 os.makedirs(os.path.join(folder, extensions, 'com.livecode.widget.browser'))
-                self.assertEqual(test.extensions(), os.path.join(folder, extensions))
+                self.assertEqual(test.extensions(), os.path.normpath(os.path.join(folder, extensions)))
 
     def test_an_answer_is_that_to_the_last_question(self):
         # (without its __init__, which starts GNOME.) The second picture that is copied is waited for as well
