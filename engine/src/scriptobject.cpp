@@ -21,65 +21,70 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 
-#include "object.h"
-#include "stack.h"
-#include "parentscript.h"
-
-#ifdef _SERVER
-#include "srvscript.h"
-#endif
-
 #include "scriptobject.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
+static MCScriptObjectHost *s_object_host = nil;
+
+void MCScriptObjectSetHost(MCScriptObjectHost *p_host)
+{
+	s_object_host = p_host;
+}
+
 MCObjectHandle MCScriptObjectGetHandle(MCObject *p_object)
 {
-	return MCObjectHandle(p_object);
+	if (s_object_host == nil)
+		return nil;
+	return s_object_host -> GetHandle(p_object);
 }
 
 void MCScriptObjectGetLongId(MCExecContext& ctxt, MCObject *p_object, MCStringRef& r_long_id)
 {
-	p_object -> GetLongId(ctxt, 0, r_long_id);
+	if (s_object_host == nil)
+	{
+		r_long_id = MCValueRetain(kMCEmptyString);
+		return;
+	}
+	s_object_host -> GetLongId(ctxt, p_object, r_long_id);
 }
 
 bool MCScriptObjectIsHyperTalkCompatible(MCObject *p_object)
 {
-	if (p_object == nil)
-		return false;
-	MCStackHandle t_stack = p_object -> getstack();
-	return t_stack . IsValid() && t_stack -> ishypertalkcompatible();
+	return s_object_host != nil && s_object_host -> IsHyperTalkCompatible(p_object);
 }
 
 MCVarref *MCScriptObjectGetIt(MCObject *p_object)
 {
-#ifdef _SERVER
-	return static_cast<MCServerScript *>(p_object) -> GetIt();
-#else
-	return nil;
-#endif
+	if (s_object_host == nil)
+		return nil;
+	return s_object_host -> GetIt(p_object);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 bool MCScriptObjectIsBehavior(MCObject *p_object, MCHandlerlist *p_handlers)
 {
-	return p_object != nil && p_object -> gethandlers() == p_handlers && p_object -> getisparentscript();
+	return s_object_host != nil && s_object_host -> IsBehavior(p_object, p_handlers);
 }
 
 void MCScriptObjectKeepBehaviorVariables(MCObject *p_behavior, uint32_t *p_map, MCVariable *p_variables, MCValueRef *p_initial_values, uint32_t p_count)
 {
-	MCParentScript::PreserveVars(p_behavior, p_map, p_variables, p_initial_values, p_count);
+	if (s_object_host != nil)
+		s_object_host -> KeepBehaviorVariables(p_behavior, p_map, p_variables, p_initial_values, p_count);
 }
 
 void MCScriptObjectClearBehaviorVariables(MCObject *p_behavior)
 {
-	MCParentScript::ClearVars(p_behavior);
+	if (s_object_host != nil)
+		s_object_host -> ClearBehaviorVariables(p_behavior);
 }
 
 MCVariable *MCScriptObjectGetBehaviorVariable(MCParentScriptUse *p_use, MCObject *p_behavior, uint32_t p_index)
 {
-	return p_use -> GetVariable(p_behavior, p_index);
+	if (s_object_host == nil)
+		return nil;
+	return s_object_host -> GetBehaviorVariable(p_use, p_behavior, p_index);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -310,7 +310,7 @@ that is not:
 | --- | --- | --- |
 | what to make of a word that is a command, a function, an operator or a property | `newobj.h` | `newobj.cpp` |
 | to run what a call names | `scriptcalls.h` | `scriptcalls.cpp` |
-| what the object is like whose script runs, and its behavior's variables | `scriptobject.h` | `scriptobject.cpp` |
+| what the object is like whose script runs, and its behavior's variables | `scriptobject.h` | `language-host.cpp` |
 | whether the user stops the script | `scriptflow.h` | `uidc.cpp` |
 | to do what a statement has left for later | `actions.h` | `language-host.cpp` |
 | to stop at a breakpoint, a step or an error | `scriptdebugger.h` | `debug.cpp` |

@@ -115,12 +115,13 @@ LANGUAGE = re.compile(
     r'^(actions|scriptpt|lextable|hndlrlst|handler|statemnt|keywords|express|operator'
     r'|operatorchain|literal'
     r'|variable|param|mcerror|callstack|engine-settings|clipboard-keys'
-    r'|scriptresult|scriptcontexts|scriptflow|scriptdebugger|executionerrors|parseerrors'
+    r'|scriptresult|scriptcontexts|scriptflow|scriptdebugger|scriptobject'
+    r'|executionerrors|parseerrors'
     r'|randomnumbers|regex|patternmatcher|date|dateformat|calendardays'
     r'|colornames|rgb'
     r'|exec-(value|types|context|traits|keywords|logic|math'
     r'|strings|strings-chunk|array|filters|datetime))\.(cpp|h)$|^exec\.cpp$'
-    r'|^(newobj|scriptcalls|scriptobject)\.h$')
+    r'|^(newobj|scriptcalls)\.h$')
 # and what every part of the engine may include
 SHARED = re.compile(r'^(prefix|globdefs|filedefs|objdefs|parsedef|typedefs'
                     r'|sysdefs|util|mcutility|osspec|mcio|mcstring|mcsemaphore'

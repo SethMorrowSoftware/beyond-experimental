@@ -25,7 +25,14 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "language-host.h"
 #include "object.h"
 #include "osspec.h"
+#include "parentscript.h"
 #include "redraw.h"
+#include "scriptobject.h"
+#include "stack.h"
+
+#ifdef _SERVER
+#include "srvscript.h"
+#endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -59,12 +66,67 @@ public:
 	}
 };
 
+// The object whose script runs, and its behavior (scriptobject.h)
+class EngineScriptObjects : public MCScriptObjectHost
+{
+public:
+	MCObjectHandle GetHandle(MCObject *p_object) override
+	{
+		return MCObjectHandle(p_object);
+	}
+
+	void GetLongId(MCExecContext& ctxt, MCObject *p_object, MCStringRef& r_long_id) override
+	{
+		p_object -> GetLongId(ctxt, 0, r_long_id);
+	}
+
+	bool IsHyperTalkCompatible(MCObject *p_object) override
+	{
+		if (p_object == nil)
+			return false;
+		MCStackHandle t_stack = p_object -> getstack();
+		return t_stack . IsValid() && t_stack -> ishypertalkcompatible();
+	}
+
+	MCVarref *GetIt(MCObject *p_object) override
+	{
+#ifdef _SERVER
+		return static_cast<MCServerScript *>(p_object) -> GetIt();
+#else
+		return nil;
+#endif
+	}
+
+	bool IsBehavior(MCObject *p_object, MCHandlerlist *p_handlers) override
+	{
+		return p_object != nil && p_object -> gethandlers() == p_handlers && p_object -> getisparentscript();
+	}
+
+	void KeepBehaviorVariables(MCObject *p_behavior, uint32_t *p_map, MCVariable *p_variables, MCValueRef *p_initial_values, uint32_t p_count) override
+	{
+		MCParentScript::PreserveVars(p_behavior, p_map, p_variables, p_initial_values, p_count);
+	}
+
+	void ClearBehaviorVariables(MCObject *p_behavior) override
+	{
+		MCParentScript::ClearVars(p_behavior);
+	}
+
+	MCVariable *GetBehaviorVariable(MCParentScriptUse *p_use, MCObject *p_behavior, uint32_t p_index) override
+	{
+		return p_use -> GetVariable(p_behavior, p_index);
+	}
+};
+
 } // namespace
 
 void MCEngineConnectLanguage(void)
 {
 	static EngineActions s_actions;
 	MCActionsSetHost(&s_actions);
+
+	static EngineScriptObjects s_script_objects;
+	MCScriptObjectSetHost(&s_script_objects);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
