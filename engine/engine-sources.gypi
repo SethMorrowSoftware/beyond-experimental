@@ -61,6 +61,7 @@
 			'src/path.cpp',
 			'src/printer.cpp',
 			'src/redraw.cpp',
+			'src/screenlock.cpp',
 			'src/region.cpp',
 			'src/resolution.cpp',
 			'src/skiatypeface.cpp',

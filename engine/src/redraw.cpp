@@ -1218,63 +1218,14 @@ void MCCard::render(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool s_screen_is_dirty = false;
-static bool s_screen_updates_disabled = false;
-
-// OXT-Beyond: how many locks of the screen there are ("lock screen"): what has changed is
-// drawn once there are none
-static uint2 s_screen_locks = 0;
-
-void MCRedrawInitialize(void)
-{
-	s_screen_locks = 0;
-}
-
-bool MCRedrawIsScreenLocked(void)
-{
-	return s_screen_locks != 0;
-}
-
-void MCRedrawSaveLockScreen(uint2& r_lock)
-{
-	r_lock = s_screen_locks;
-}
-
-void MCRedrawRestoreLockScreen(uint2 p_lock)
-{
-	s_screen_locks = p_lock;
-	
-	if (s_screen_locks == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
-        MCActionsSchedule(kMCActionsUpdateScreen);
-}
-
-void MCRedrawLockScreen(void)
-{
-	s_screen_locks++;
-	
-	if (s_screen_locks == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
-        MCActionsSchedule(kMCActionsUpdateScreen);
-}
-
-void MCRedrawUnlockScreen(void)
-{
-	if (s_screen_locks == 0)
-		return;
-
-	s_screen_locks--;
-	
-	if (s_screen_locks == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
-        MCActionsSchedule(kMCActionsUpdateScreen);
-}
-
 void MCRedrawUnlockScreenWithEffects(void)
 {
 	// MW-2011-09-20: [[ Bug ]] If the screen is unlocked, do nothing.
-	if (s_screen_locks == 0)
+	if (!MCRedrawIsScreenLocked())
 		return;
 
-	s_screen_locks--;
-	if (s_screen_locks == 0 && MCEffectsAreWaiting())
+	MCRedrawTakeLock();
+	if (!MCRedrawIsScreenLocked() && MCEffectsAreWaiting())
 	{
 		Boolean t_abort;
 		
@@ -1282,58 +1233,15 @@ void MCRedrawUnlockScreenWithEffects(void)
 		MCDefaultStackGet() -> effectrect(MCEffectsGetRect(), t_abort);
 	}
 	
-	if (s_screen_locks == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
-        MCActionsSchedule(kMCActionsUpdateScreen);
-}
-
-void MCRedrawForceUnlockScreen(void)
-{
-	s_screen_locks = 0;
-	
-	if (s_screen_locks == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
-        MCActionsSchedule(kMCActionsUpdateScreen);
+	MCRedrawScheduleUpdate();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-bool MCRedrawIsScreenDirty(void)
-{
-	return s_screen_is_dirty;
-}
 
 void MCRedrawDirtyScreen(void)
 {
 	for (uindex_t i = MCOpenStacksGetCount(); i > 0; i--)
 		MCOpenStacksGet(i - 1) -> dirtyall();
-}
-
-void MCRedrawScheduleUpdateForStack(MCStack *stack)
-{
-	s_screen_is_dirty = true;
-	
-	if (s_screen_locks == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
-        MCActionsSchedule(kMCActionsUpdateScreen);
-}
-
-bool MCRedrawIsScreenUpdateEnabled(void)
-{
-	return !s_screen_updates_disabled;
-}
-
-void MCRedrawDisableScreenUpdates(void)
-{
-	s_screen_updates_disabled = true;
-	
-	if (s_screen_locks == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
-        MCActionsSchedule(kMCActionsUpdateScreen);
-}
-
-void MCRedrawEnableScreenUpdates(void)
-{
-	s_screen_updates_disabled = false;
-	
-	if (s_screen_locks == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
-        MCActionsSchedule(kMCActionsUpdateScreen);
 }
 
 // A script updates the screen after each of its statements that changed
@@ -1404,13 +1312,13 @@ void MCRedrawCatchUpScreen(void)
 
 void MCRedrawDoUpdateScreen(void)
 {
-	if (s_screen_locks != 0)
+	if (MCRedrawIsScreenLocked())
 		return;
 
-	if (!s_screen_is_dirty)
+	if (!MCRedrawIsScreenDirty())
 		return;
 	
-	if (s_screen_updates_disabled)
+	if (!MCRedrawIsScreenUpdateEnabled())
 		return;
 		
 	if (MCOpenStacksGetCount() == 0)
@@ -1446,8 +1354,7 @@ void MCRedrawDoUpdateScreen(void)
             //  also removes kMCActionUpdateScreen from the actions required,
             //  which was not the case beforehand - and the redrawing could nest
             //  here, and eventually set s_screen_is_dirty to false (l.1383)
-            if (s_screen_locks == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
-                MCActionsSchedule(kMCActionsUpdateScreen);
+            MCRedrawScheduleUpdate();
 
             MCRedrawUpdateScreen();
 			return;
@@ -1456,16 +1363,13 @@ void MCRedrawDoUpdateScreen(void)
 		sptr -> applyupdates();
 	}
 
-	s_screen_is_dirty = false;
+	MCRedrawScreenIsDrawn();
 
 #if defined(_MAC_DESKTOP)
 	real8 t_finished = MCRedrawClock();
 	s_screen_update_due = t_finished + MCMin(MCMax(2 * (t_finished - t_started), 1.0 / 60), 0.25);
 	s_screen_update_left = false;
 #endif
-	
-	if (s_screen_locks == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
-        MCActionsSchedule(kMCActionsUpdateScreen);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
