@@ -293,30 +293,6 @@ static MCExecCustomTypeInfo _kMCInterfaceBackdropTypeInfo =
 
 //////////
 
-void MCInterfaceStackFileVersionParse(MCExecContext& ctxt, MCStringRef p_input, MCInterfaceStackFileVersion& r_version)
-{
-	uint4 major = 0, minor = 0, revision = 0, version = 0;
-	uint4 count;
-	// MW-2006-03-24: This should be snscanf - except it doesn't exist on BSD!!
-	char *t_version;
-	/* UNCHECKED */ MCStringConvertToCString(p_input, t_version);
-    count = sscanf(t_version, "%d.%d.%d", &major, &minor, &revision);
-    MCMemoryDeleteArray(t_version);
-	
-	version = major * 1000 + minor * 100 + revision * 10;
-	
-	// MW-2012-03-04: [[ StackFile5500 ]] Allow versions up to 5500 to be set.
-	// MW-2013-12-05: [[ UnicodeFileFormat ]] Allow versions up to 7000 to be set.
-    // MW-2014-12-17: [[ Widgets ]] Allow versions up to 8000 to be set.
-	if (count < 2 || version < kMCStackFileFormatMinimumExportVersion || version > kMCStackFileFormatCurrentVersion)
-	{
-		ctxt . LegacyThrow(EE_PROPERTY_STACKFILEBADVERSION);
-		return;
-	}
-    
-    r_version . version = version;
-}
-
 void MCInterfaceStackFileVersionFormat(MCExecContext& ctxt, const MCInterfaceStackFileVersion& p_version, MCStringRef& r_output)
 {
 	if (p_version . version % 100 == 0)
