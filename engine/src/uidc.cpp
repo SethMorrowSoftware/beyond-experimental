@@ -28,7 +28,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 #include "mcio.h"
 
-#include "colornames.h"
 #include "sellst.h"
 #include "undolst.h"
 #include "util.h"
@@ -1676,28 +1675,6 @@ void MCUIDC::dropper(Window w, int2 mx, int2 my, MCColor *cptr)
 			MCInterfacePickPenColor(newcolor);
 		}
 	}
-}
-
-// (colornames.cpp)
-Boolean MCUIDC::lookupcolor(MCStringRef s, MCColor *color)
-{
-	return MCColorLookup(s, color);
-}
-
-/* WRAPPER */
-bool MCUIDC::parsecolor(MCStringRef p_string, MCColor& r_color)
-{
-	return True == MCColorParse(p_string, r_color, nil);
-}
-
-Boolean MCUIDC::parsecolor(MCStringRef s, MCColor& color, MCStringRef *cname)
-{
-	return MCColorParse(s, color, cname);
-}
-
-bool MCUIDC::getcolornames(MCStringRef& r_string)
-{
-	return MCColorListNames(r_string);
 }
 
 void MCUIDC::seticon(uint4 p_icon)
