@@ -73,49 +73,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// OXT-Beyond: what scripts set for scripts, and whether a person has asked to stop one
 // (engine-settings.h)
-static MCScriptSettings s_scripts;
-static bool s_interrupted = false;
-
-void MCEngineInitializeSettings(void)
-{
-	s_scripts = MCScriptSettings();
-	s_interrupted = false;
-	MCEngineInitializeStop();
-}
-
-const MCScriptSettings& MCEngineScriptSettings(void)
-{
-	return s_scripts;
-}
-
-void MCEngineChangeExplicitVariables(bool p_value)
-{
-	s_scripts . explicit_variables = p_value;
-}
-
-void MCEngineChangeAllowInterrupts(bool p_value)
-{
-	s_scripts . allow_interrupts = p_value;
-}
-
 bool MCEngineInterruptScript(void)
 {
-	if (s_scripts . allow_interrupts && MCDefaultStackGet() != nil && !MCDefaultStackGet() -> cantabort())
+	if (MCEngineScriptSettings() . allow_interrupts && MCDefaultStackGet() != nil && !MCDefaultStackGet() -> cantabort())
 		return true;
-	s_interrupted = true;
+	MCEngineSetIsInterrupted(true);
 	return false;
-}
-
-bool MCEngineIsInterrupted(void)
-{
-	return s_interrupted;
-}
-
-void MCEngineSetIsInterrupted(bool p_value)
-{
-	s_interrupted = p_value;
 }
 
 void MCEngineQuitAndExitHandlers(void)
@@ -546,7 +510,7 @@ void MCEngineEvalPendingMessages(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCEngineEvalInterrupt(MCExecContext& ctxt, bool& r_bool)
 {
-	r_bool = s_interrupted;
+	r_bool = MCEngineIsInterrupted();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1593,32 +1557,32 @@ void MCEngineGetScriptParsingErrors(MCExecContext& ctxt, MCStringRef &r_value)
 
 void MCEngineGetAllowInterrupts(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = s_scripts . allow_interrupts;
+	r_value = MCEngineScriptSettings() . allow_interrupts;
 }
 
 void MCEngineSetAllowInterrupts(MCExecContext& ctxt, bool p_value)
 {
-	s_scripts . allow_interrupts = p_value;
+	MCEngineChangeAllowInterrupts(p_value);
 }
 
 void MCEngineGetExplicitVariables(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = s_scripts . explicit_variables;
+	r_value = MCEngineScriptSettings() . explicit_variables;
 }
 
 void MCEngineSetExplicitVariables(MCExecContext& ctxt, bool p_value)
 {
-	s_scripts . explicit_variables = p_value;
+	MCEngineChangeExplicitVariables(p_value);
 }
 
 void MCEngineGetPreserveVariables(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = s_scripts . preserve_variables;
+	r_value = MCEngineScriptSettings() . preserve_variables;
 }
 
 void MCEngineSetPreserveVariables(MCExecContext& ctxt, bool p_value)
 {
-	s_scripts . preserve_variables = p_value;
+	MCEngineChangePreserveVariables(p_value);
 }
 
 ///////////////////////////////////////////////////////////////////////////////

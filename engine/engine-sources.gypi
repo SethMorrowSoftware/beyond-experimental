@@ -555,6 +555,7 @@
 			'src/exec-debugging.cpp',
 			'src/exec-dialog.cpp',
 			'src/exec-engine.cpp',
+			'src/engine-settings.cpp',
 			'src/exec-extension.cpp',
 			'src/exec-files.cpp',
 			'src/exec-filters.cpp',

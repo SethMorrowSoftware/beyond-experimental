@@ -314,7 +314,7 @@ that is not:
 | whether the user stops the script | `scriptflow.h` | `uidc.cpp` |
 | to do what a statement has left for later | `actions.h` | `globals.cpp` |
 | to stop at a breakpoint, a step or an error | `scriptdebugger.h` | `debug.cpp` |
-| what scripts have set for all scripts, such as `the explicitVariables` | `engine-settings.h` | `exec-engine.cpp` |
+| what scripts have set for all scripts, such as `the explicitVariables` | `engine-settings.h` | `engine-settings.cpp` |
 | what is on the clipboard, for `is among the keys of` | `clipboard-keys.h` | `exec-pasteboard.cpp` |
 
 If a change to the language needs something new from there, add the question to one of
