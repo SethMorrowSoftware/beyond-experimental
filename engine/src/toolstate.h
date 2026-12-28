@@ -35,7 +35,10 @@ void MCToolsInitialize(void);
 
 Tool MCToolsGetCurrent(void);
 
-// What "choose" does: the tool, or for T_UNDEFINED the one whose name begins with the three
+// Another one is, and that is all: nothing ends, and no one is told
+void MCToolsSetCurrent(Tool p_tool);
+
+// What "choose" does (choosetool.cpp): the tool, or for T_UNDEFINED the one whose name begins with the three
 // letters that p_name begins with. It is an error if there is none.
 void MCToolsChoose(MCExecContext& ctxt, MCStringRef p_name, Tool p_tool);
 

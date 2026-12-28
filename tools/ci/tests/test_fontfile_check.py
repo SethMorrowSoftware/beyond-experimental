@@ -558,7 +558,7 @@ class TheEngine(unittest.TestCase):
     def test_freeing_the_fonts_empties_the_measure_cache(self):
         # The cache keeps each width under the font's handle, which the next
         # font may be given once the old one is freed
-        with open(os.path.join(REPO, 'engine', 'src', 'dispatch.cpp'), encoding='utf-8') as f:
+        with open(os.path.join(REPO, 'engine', 'src', 'dispatchfonts.cpp'), encoding='utf-8') as f:
             src = f.read()
         body = src[src.index('void MCDispatch::flushfonts(void)'):]
         body = body[:body.index('\n}\n')]
@@ -794,7 +794,7 @@ class TheUnloadReleasesThePath(unittest.TestCase):
     variable fifty times and uses it after each."""
 
     def body(self, signature):
-        with open(os.path.join(REPO, 'engine', 'src', 'font.cpp'), encoding='utf-8') as f:
+        with open(os.path.join(REPO, 'engine', 'src', 'loadedfonts.cpp'), encoding='utf-8') as f:
             text = f.read()
         m = re.search(re.escape(signature) + r'.*?\n\}', text, re.S)
         self.assertIsNotNone(m, signature)

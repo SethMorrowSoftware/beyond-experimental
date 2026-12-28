@@ -36,9 +36,36 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "ask.h"
 #include "internal.h"
 
+#include "language-host.h"
 #include "mode.h"
 
-MCStatement *MCN_new_statement(int2 which)
+////////////////////////////////////////////////////////////////////////////////
+
+namespace
+{
+
+// All that a script can say (newobj.h)
+class EngineSyntax : public MCSyntaxFactory
+{
+public:
+	MCStatement *NewStatement(int2 which) override;
+	MCExpression *NewFunction(int2 which) override;
+	MCExpression *NewOperator(int2 which) override;
+	MCExpression *NewChunk(void) override;
+	MCExpression *NewProperty(void) override;
+};
+
+} // namespace
+
+MCSyntaxFactory *MCEngineGetSyntax(void)
+{
+	static EngineSyntax s_syntax;
+	return &s_syntax;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+MCStatement *EngineSyntax::NewStatement(int2 which)
 {
 	switch (which)
 	{
@@ -329,7 +356,7 @@ MCStatement *MCN_new_statement(int2 which)
 	return new MCStatement;
 }
 
-MCExpression *MCN_new_function(int2 which)
+MCExpression *EngineSyntax::NewFunction(int2 which)
 {
 	switch (which)
 	{
@@ -899,7 +926,7 @@ MCExpression *MCN_new_function(int2 which)
 	return t_new_function;
 }
 
-MCExpression *MCN_new_operator(int2 which)
+MCExpression *EngineSyntax::NewOperator(int2 which)
 {
 	switch (which)
 	{
@@ -966,12 +993,12 @@ MCExpression *MCN_new_operator(int2 which)
 	}
 }
 
-MCExpression *MCN_new_chunk(void)
+MCExpression *EngineSyntax::NewChunk(void)
 {
 	return new (nothrow) MCChunk(False);
 }
 
-MCExpression *MCN_new_property(void)
+MCExpression *EngineSyntax::NewProperty(void)
 {
 	return new (nothrow) MCProperty;
 }

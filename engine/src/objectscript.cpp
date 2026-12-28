@@ -311,4 +311,9 @@ MCObject *MCObjectScript::GetBehaviorObject(void) const
 	return m_behavior != nullptr ? m_behavior -> GetParent() -> GetObject() : nullptr;
 }
 
+MCParentScript *MCObject::getparentscript(void) const
+{
+	return m_script . GetBehavior() != NULL ? m_script . GetBehavior() -> GetParent() : NULL;
+}
+
 ////////////////////////////////////////////////////////////////////////////////

@@ -37,6 +37,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec-context.h"
 #include "globals.h"
 #include "hndlrlst.h"
+#include "language-host.h"
 #include "mcerror.h"
 #include "mcstring.h"
 #include "object.h"
@@ -95,6 +96,8 @@ protected:
 		X_initialize_names();
 		if (MCsystem == nil)
 			MCS_preinit();
+		// (what a script can say, and who runs what it calls)
+		MCEngineConnectLanguage();
 #if defined(_MACOSX)
 		// (an engine on a Mac makes these when it starts, the server too)
 		static uint1 s_upper[256], s_lower[256];

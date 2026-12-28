@@ -47,11 +47,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "templateobjects.h"
 #include "exec.h"
 
-MCAudioClipHandle MCAudioClip::playingclip;
-MCStackHandle MCAudioClip::messagestack;
-MCClipSound *MCAudioClip::playingsound = nil;
 Boolean MCAudioClip::supported = False;
-Boolean MCAudioClip::looping;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -92,32 +88,6 @@ MCAudioClip::~MCAudioClip()
 		setplaying(nil);
 	}
 	delete[] samples;
-}
-
-MCAudioClip *MCAudioClip::getplaying(void)
-{
-	return playingclip . IsValid() ? playingclip . Get() : nil;
-}
-
-void MCAudioClip::setplaying(MCAudioClip *clip)
-{
-	playingclip = clip;
-}
-
-MCStack *MCAudioClip::getmessagestack(void)
-{
-	return messagestack . IsValid() ? messagestack . Get() : nil;
-}
-
-void MCAudioClip::setmessagestack(MCStack *newstack)
-{
-	messagestack = newstack;
-}
-
-void MCAudioClip::initializeplaying(void)
-{
-	playingclip = nil;
-	messagestack = nil;
 }
 
 Chunk_term MCAudioClip::gettype() const
@@ -269,11 +239,6 @@ bool MCAudioClip::exportfile(int p_container, uint8_t *&r_file, size_t &r_file_s
 	                         r_file, r_file_size);
 }
 
-Boolean MCAudioClip::isdisposable()
-{
-	return disposable;
-}
-
 Boolean MCAudioClip::issupported()
 {
 	return supported;
@@ -282,11 +247,6 @@ Boolean MCAudioClip::issupported()
 void MCAudioClip::setdisposable()
 {
 	disposable = True;
-}
-
-void MCAudioClip::setlooping(Boolean loop)
-{
-	looping = loop;
 }
 
 Boolean MCAudioClip::import(MCStringRef fname, IO_handle stream)
@@ -324,62 +284,4 @@ Boolean MCAudioClip::import(MCStringRef fname, IO_handle stream)
         return False;
     setname(*t_name);
     return True;
-}
-
-Boolean MCAudioClip::play()
-{
-	if (playingsound == nil)
-	{
-		MCClipSamples t_samples;
-		t_samples . data = (const uint8_t *)samples;
-		t_samples . size = size;
-		t_samples . format = format;
-		t_samples . channels = nchannels;
-		t_samples . width = swidth;
-		t_samples . rate = rate;
-		playingsound = MCClipSound::play(t_samples, loudness, looping == True);
-		if (playingsound == nil)
-		{
-			// (It cannot be heard, but the script hears of it when it would have ended)
-			MCParameter *newparam = new (nothrow) MCParameter;
-			newparam->setvalueref_argument(getname());
-			MCscreen->addmessage(MCDefaultStackGet()->getcurcard(), MCM_play_stopped, MCS_time() + t_samples . seconds(), newparam);
-			return False;
-		}
-	}
-	if (getmessagestack() == nil)
-		messagestack = MCDefaultStackGet();
-
-	if (!playingsound->isplaying())
-	{
-		stop(False);
-		return False;
-	}
-	return True;
-}
-
-void MCAudioClip::stop(Boolean abort)
-{
-	MCscreen->cancelmessageobject(this, NULL);
-
-	delete playingsound;
-	playingsound = nil;
-}
-
-void MCAudioClip::lookagain(void)
-{
-	if (getplaying() != nil)
-		MCscreen->addtimer(getplaying(), MCM_internal, 0);
-}
-
-///////////////////////////////////////////////////////////////////////////////
-
-uint2 MCS_getplayloudness()
-{
-	return MCClipSound::getplayloudness(MCAudioClip::getplayingsound());
-}
-
-void MCS_setplayloudness(uint2 p_loudness)
-{
-	MCClipSound::setplayloudness(MCAudioClip::getplayingsound(), p_loudness);
 }

@@ -91,6 +91,7 @@ protected:
 		MCMessagesSetLocked(false);
 		ASSERT_TRUE(MCScriptResultInitialize());
 		MCSelectedObjectsInitialize();
+		MCSelectedObjectsInitializeMove();
 	}
 
 	void TearDown() override

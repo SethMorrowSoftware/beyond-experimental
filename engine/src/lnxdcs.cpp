@@ -506,8 +506,7 @@ Boolean MCScreenDC::open()
                     cmap = gdk_colormap_new(vis, FALSE);
 #endif
                     setupcolors();
-                    MCExecContext ctxt(nil, nil, nil);
-                    MCLegacySetPrivateColors(ctxt, true);
+                    MCInterfaceChangePrivateColors(true);
                     break;
                 }
             }
@@ -662,8 +661,6 @@ Boolean MCScreenDC::open()
 extern void gtk_file_tidy_up ( void );
 
 //XDND
-extern void MCLinuxDragAndDropFinalize();
-
 Boolean MCScreenDC::close(Boolean force)
 {
 	// TODO - We may need to do clipboard persistance here

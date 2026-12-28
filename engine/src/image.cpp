@@ -1466,67 +1466,6 @@ bool MCImage::setrlebitmap(MCImageBitmap *p_bitmap)
 
 ///////////////////////////////////////////////////////////////////////////////
 
-// IM-2013-11-06: [[ RefactorGraphics ]] Return a copy of the bitmap with the given transform applied
-// IM-2014-05-12: [[ ImageRepUpdate ]] Modify function to take MCGImage parameter
-// IM-2014-09-02: [[ Bug 13295 ]] Add optional target size param.
-bool MCImageBitmapCreateWithTransformedMCGImage(MCGImageRef p_src, MCGAffineTransform p_transform, MCGImageFilter p_quality, const MCGIntegerSize *p_target_size, MCImageBitmap *&r_bitmap)
-{
-	if (p_src == nil)
-		return false;
-	
-	bool t_success;
-	t_success = true;
-	
-	MCGRectangle t_image_rect;
-	t_image_rect = MCGRectangleMake(0, 0, MCGImageGetWidth(p_src), MCGImageGetHeight(p_src));
-	
-	// IM-2013-11-06: [[ Bug 11390 ]] Calculate target bitmap dimensions by transforming the source image rect.
-	MCGRectangle t_trans_rect;
-	t_trans_rect = MCGRectangleApplyAffineTransform(t_image_rect, p_transform);
-	
-	uint32_t t_trans_width = ceilf(t_trans_rect.size.width);
-	uint32_t t_trans_height = ceilf(t_trans_rect.size.height);
-	
-	if (p_target_size != nil)
-	{
-		// IM-2014-09-02: [[ Bug 13295 ]] Adjust transform to fit transformed image within target size
-		p_transform = MCGAffineTransformConcat(MCGAffineTransformMakeScale(p_target_size->width / t_trans_rect.size.width, p_target_size->height / t_trans_rect.size.height), p_transform);
-		t_trans_width = p_target_size->width;
-		t_trans_height = p_target_size->height;
-	}
-
-	MCImageBitmap *t_bitmap;
-	t_bitmap = nil;
-	
-	t_success = MCImageBitmapCreate(t_trans_width, t_trans_height, t_bitmap);
-	
-	MCGContextRef t_context;
-	t_context = nil;
-	
-	if (t_success)
-	{
-		MCImageBitmapClear(t_bitmap);
-		t_success = MCGContextCreateWithPixels(t_bitmap->width, t_bitmap->height, t_bitmap->stride, t_bitmap->data, true, t_context);
-	}
-	
-	if (t_success)
-	{
-		MCGContextConcatCTM(t_context, p_transform);
-		MCGContextDrawImage(t_context, p_src, t_image_rect, p_quality);
-		
-		MCImageBitmapCheckTransparency(t_bitmap);
-	}
-	
-	MCGContextRelease(t_context);
-	
-	if (t_success)
-		r_bitmap = t_bitmap;
-	else
-		MCImageFreeBitmap(t_bitmap);
-	
-	return t_success;
-}
-
 // IM-2014-05-12: [[ ImageRepUpdate ]] Refactor code common to lockbitmap/copybitmap to this method
 // IM-2013-07-26: [[ ResIndependence ]] render the image at the requested size,
 // with any transformations (scale, angle) applied

@@ -144,6 +144,49 @@ MCGradientFill *MCGradientFillCopy(const MCGradientFill *p_gradient)
 	return t_gradient;
 }
 
+// (exec-interface-types.h)
+static MCExecEnumTypeElementInfo _kMCInterfaceGradientFillKindElementInfo[] =
+{
+	{ "linear", kMCGradientKindLinear, false },
+    { "radial", kMCGradientKindRadial, false },
+	{ "conical", kMCGradientKindConical, false },
+    { "diamond", kMCGradientKindDiamond, false },
+	{ "spiral", kMCGradientKindSpiral, false },
+    { "xy", kMCGradientKindXY, false },
+	{ "sqrtxy", kMCGradientKindSqrtXY, false },
+    { "none", kMCGradientKindNone, false },
+    { "0", kMCGradientKindNone, false },
+};
+
+static MCExecEnumTypeInfo _kMCInterfaceGradientFillKindTypeInfo =
+{
+	"Interface.GradientFillKind",
+	sizeof(_kMCInterfaceGradientFillKindElementInfo) / sizeof(MCExecEnumTypeElementInfo),
+	_kMCInterfaceGradientFillKindElementInfo
+};
+
+//////////
+
+static MCExecEnumTypeElementInfo _kMCInterfaceGradientFillQualityElementInfo[] =
+{
+	{ "normal", kMCGradientQualityNormal, false },
+	{ "good", kMCGradientQualityGood, false },
+};
+
+static MCExecEnumTypeInfo _kMCInterfaceGradientFillQualityTypeInfo =
+{
+	"Interface.GradientFillQuality",
+	sizeof(_kMCInterfaceGradientFillQualityElementInfo) / sizeof(MCExecEnumTypeElementInfo),
+	_kMCInterfaceGradientFillQualityElementInfo
+};
+
+////////////////////////////////////////////////////////////////////////////////
+
+MCExecEnumTypeInfo *kMCInterfaceGradientFillKindTypeInfo = &_kMCInterfaceGradientFillKindTypeInfo;
+MCExecEnumTypeInfo *kMCInterfaceGradientFillQualityTypeInfo = &_kMCInterfaceGradientFillQualityTypeInfo;
+
+////////////////////////////////////////////////////////////////////////////////
+
 static bool MCGradientFillFetchProperty(MCExecContext& ctxt, MCGradientFill* p_gradient, MCGradientFillProperty p_property, MCExecValue& r_value)
 {
 	if (p_gradient == nil)

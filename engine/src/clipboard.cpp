@@ -45,40 +45,6 @@ bool MCClipboard::IsOwned() const
     return m_clipboard->IsOwned();
 }
 
-bool MCClipboard::Lock(bool p_skip_pull) const
-{
-    // Increase the lock count. If it moves from zero to one, update the
-    // contents of this clipboard.
-    //
-    // TODO: atomic operations
-    if (m_lock_count++ == 0 && !p_skip_pull)
-    {
-        return PullUpdates();
-    }
-    
-    return true;
-}
-
-bool MCClipboard::Unlock() const
-{
-    MCAssert(m_lock_count > 0);
-    // Decrement the lock count. If it moves from one to zero, push any changes
-    // out to the underlying OS clipboard.
-    //
-    // TODO: atomic operations
-    if (--m_lock_count == 0)
-    {
-        return PushUpdates();
-    }
-    
-    return true;
-}
-
-bool MCClipboard::IsLocked() const
-{
-    return m_lock_count != 0;
-}
-
 void MCClipboard::Clear()
 {
     // Clear the private data
@@ -96,37 +62,10 @@ void MCClipboard::ReleaseData()
         m_clipboard->Clear();
 }
 
-bool MCClipboard::PullUpdates() const
-{
-    // If ownership has changed, the private clipboard data needs to be cleared
-	if (!this->IsDragboard() && !m_clipboard->IsOwned())
-		const_cast<MCClipboard*>(this)->ClearPrivateData();
-	
-	// Pass on the request
-    return m_clipboard->PullUpdates();
-}
-
-bool MCClipboard::PushUpdates() const
-{
-    // Pass on the request. (It is the underlying clipboard that knows whether
-    // it has been changed: its items are changed without this one, too.)
-    return m_clipboard->PushUpdates();
-}
-
 void MCClipboard::FlushData()
 {
     // Pass on the request
     m_clipboard->FlushData();
-}
-
-MCRawClipboard* MCClipboard::GetRawClipboard()
-{
-    return m_clipboard;
-}
-
-const MCRawClipboard* MCClipboard::GetRawClipboard() const
-{
-    return m_clipboard;
 }
 
 bool MCClipboard::Rebind(MCRawClipboard* p_clipboard)
@@ -1170,11 +1109,6 @@ bool MCClipboard::CopyAsPrivateData(MCDataRef& r_data) const
     return true;
 }
 
-void MCClipboard::ClearPrivateData()
-{
-    m_private_data.Reset();
-}
-
 // Wrapper for MCStringIsEqualTo that handles NULL parameters
 static bool MCTypeMatches(MCStringRef p_one, MCStringRef p_two)
 {
@@ -1532,60 +1466,31 @@ MCClipboard* MCClipboard::Create(MCRawClipboard* p_clipboard, bool p_is_dragboar
     return new (nothrow) MCClipboard(p_clipboard, p_is_dragboard);
 }
 
-// The clipboards that this program uses (clipboard.h)
-struct MCSystemClipboards
-{
-    MCClipboard* clipboard = nullptr;
-    MCClipboard* selection = nullptr;
-    MCClipboard* dragboard = nullptr;
-};
-
-static MCSystemClipboards s_system_clipboards;
-
-MCClipboard* MCClipboard::GetSystemClipboard()
-{
-    return s_system_clipboards.clipboard;
-}
-
-MCClipboard* MCClipboard::GetSystemSelectionClipboard()
-{
-    return s_system_clipboards.selection;
-}
-
-MCClipboard* MCClipboard::GetSystemDragboard()
-{
-    return s_system_clipboards.dragboard;
-}
-
-void MCClipboard::InitializeSystemClipboards()
-{
-    s_system_clipboards = MCSystemClipboards();
-}
-
 void MCClipboard::OpenSystemClipboards()
 {
-    s_system_clipboards.clipboard = Create(MCRawClipboard::CreateSystemClipboard());
-    s_system_clipboards.selection = Create(MCRawClipboard::CreateSystemSelectionClipboard());
+    MCClipboard *t_clipboard = Create(MCRawClipboard::CreateSystemClipboard());
+    MCClipboard *t_selection = Create(MCRawClipboard::CreateSystemSelectionClipboard());
+    MCClipboard *t_dragboard = Create(MCRawClipboard::CreateSystemDragboard(), true);
+    SetSystemClipboards(t_clipboard, t_selection, t_dragboard);
     
     // Drag boards are created in a locked state
-    s_system_clipboards.dragboard = Create(MCRawClipboard::CreateSystemDragboard(), true);
-    s_system_clipboards.dragboard->Lock(true);
-    s_system_clipboards.dragboard->Clear();
+    t_dragboard->Lock(true);
+    t_dragboard->Clear();
 }
 
 void MCClipboard::FlushSystemClipboards()
 {
-    s_system_clipboards.clipboard->FlushData();
-    s_system_clipboards.selection->FlushData();
-    s_system_clipboards.dragboard->FlushData();
+    GetSystemClipboard()->FlushData();
+    GetSystemSelectionClipboard()->FlushData();
+    GetSystemDragboard()->FlushData();
 }
 
 void MCClipboard::CloseSystemClipboards()
 {
-    s_system_clipboards.clipboard->Release();
-    s_system_clipboards.selection->Release();
-    s_system_clipboards.dragboard->Release();
-    s_system_clipboards = MCSystemClipboards();
+    GetSystemClipboard()->Release();
+    GetSystemSelectionClipboard()->Release();
+    GetSystemDragboard()->Release();
+    InitializeSystemClipboards();
 }
 
 MCStringEncoding MCClipboard::GuessHTMLEncoding(MCDataRef p_html_data)
@@ -1601,7 +1506,3 @@ MCStringEncoding MCClipboard::GuessHTMLEncoding(MCDataRef p_html_data)
 	return kMCStringEncodingUTF8;
 }
 
-bool MCClipboard::IsDragboard() const
-{
-	return m_is_dragboard;
-}

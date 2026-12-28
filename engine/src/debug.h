@@ -41,9 +41,8 @@ public:
 	static void Initialize(void);
 	static void Finalize(void);
 
-	// Whether it is told of the next statement, whichever handler that is in. (For what sends
-	// the debugger its messages: debug.cpp, and srvdebug.cpp on a server)
-	static bool IsStepping(void) { return s_is_stepping; }
+	// IsStepping: whether it is told of the next statement, whichever handler that is in. (For
+	// what sends the debugger its messages: debug.cpp, and srvdebug.cpp on a server)
 	static void SetIsStepping(bool p_is_stepping) { s_is_stepping = p_is_stepping; }
 
 	// "the traceStack": the handlers of this stack are gone through step by step, from their

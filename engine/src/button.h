@@ -240,7 +240,8 @@ public:
 	virtual void getwidgetthemeinfo(MCWidgetInfo &widgetinfo);
 	
 	// MCButton functions
-	void activate(Boolean notify, KeySym p_key);
+	// (virtual: the keys of the menus and a new menu bar need the class of the button only)
+	virtual void activate(Boolean notify, KeySym p_key);
 	void clearmnemonic();
 	void setupmnemonic();
 	MCCdata *getbptr(uint4 cardid);
@@ -314,7 +315,7 @@ public:
 	
 	// MW-2011-02-08: [[ Bug 9384 ]] If 'just for accel' is true, then findmenu won't create
 	//   a Mac menu as its assumed its not needed.
-	Boolean findmenu(bool p_just_for_accel = false);
+	virtual Boolean findmenu(bool p_just_for_accel = false);
 	
 	void setmenuhandler(MCButtonMenuHandler *p_handler);
 	Exec_stat handlemenupick(MCValueRef p_pick, MCValueRef p_old_pick);

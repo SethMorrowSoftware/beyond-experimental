@@ -42,7 +42,7 @@ NOT_NOTES = [
     # OXT-Beyond's comments on the Mac's "menu bar hack" (a stack whose
     # menubar group is shifted up out of view): the name of what the engine
     # does there, not a note
-    ("HACK", r"^engine/src/stack2\.cpp$", r"menu bar hack|without the hack"),
+    ("HACK", r"^engine/src/stackredraw\.cpp$", r"menu bar hack|without the hack"),
 ]
 
 
@@ -60,7 +60,7 @@ Every FIXME, TODO and HACK comment in the code OXT-Beyond inherited: LiveCode Co
 
 Not covered: the third-party libraries in `thirdparty/` (each has its own upstream), the bundled copy of GYP in `gyp/`, the dictionary and guides in `docs/`, OXT-Beyond's own build and CI tools in `tools/ci/` and `tools/oxt/`, its website in `tools/pages/` and its workflows in `.github/`, and the scripts inside the IDE's binary stacks (`.livecode`, `.rev` and `.oxtstack` files), which a text search cannot read.
 
-How it is made: `tools/oxt/legacy_todo.py` writes this file from a case-insensitive whole-word search for `FIXME`, `TODO` and `HACK` (so `COCOA-TODO` and `V6-TODO` count, and so does "hack" in a sentence). A line with more than one marker is listed under each. Lines where the word is not a note are left out, each kind named in the script (`NOT_NOTES`): the start center's `lc-todo-list` icons, a `todo` variable in the time zone compiler, the TAP `TODO` directive of the test libraries, and OXT-Beyond's comments on the Mac's menu bar hack in `engine/src/stack2.cpp`. Each note is quoted as code, as it is in the source (cut at 160 characters), so that nothing in it is read as Markdown. Run `python3 tools/oxt/legacy_todo.py` after a change that adds, removes or moves notes; `--check` tells whether this file is up to date. The search is:
+How it is made: `tools/oxt/legacy_todo.py` writes this file from a case-insensitive whole-word search for `FIXME`, `TODO` and `HACK` (so `COCOA-TODO` and `V6-TODO` count, and so does "hack" in a sentence). A line with more than one marker is listed under each. Lines where the word is not a note are left out, each kind named in the script (`NOT_NOTES`): the start center's `lc-todo-list` icons, a `todo` variable in the time zone compiler, the TAP `TODO` directive of the test libraries, and OXT-Beyond's comments on the Mac's menu bar hack in `engine/src/stackredraw.cpp`. Each note is quoted as code, as it is in the source (cut at 160 characters), so that nothing in it is read as Markdown. Run `python3 tools/oxt/legacy_todo.py` after a change that adds, removes or moves notes; `--check` tells whether this file is up to date. The search is:
 
 ```sh
 git grep -n -I -i -w -E 'FIXME|TODO|HACK' -- . ':!thirdparty' ':!prebuilt/fetched' ':!gyp' ':!docs' \\

@@ -28,9 +28,9 @@ class MCVarref;
 // What the script language asks the object that a script belongs to.
 //
 // To the language an object is only what has a script. What else it is, and which stack it is
-// in, the rest of the engine knows, and answers here (scriptobject.cpp). It is not much: what
-// a script does with objects, such as reading a field, are commands and chunks, and those are
-// not the language's.
+// in, the rest of the engine knows, and answers here (MCScriptObjectHost, below). It is not
+// much: what a script does with objects, such as reading a field, are commands and chunks, and
+// those are not the language's.
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -66,6 +66,31 @@ void MCScriptObjectClearBehaviorVariables(MCObject *p_behavior);
 // The script local variable at this place, of the object that p_use is about
 // (MCExecContext::GetParentScript) as it runs the script of p_behavior
 MCVariable *MCScriptObjectGetBehaviorVariable(MCParentScriptUse *p_use, MCObject *p_behavior, uint32_t p_index);
+
+////////////////////////////////////////////////////////////////////////////////
+
+// Who answers: the same questions as above. The engine's own is in language-host.cpp, and a
+// test can have another.
+class MCScriptObjectHost
+{
+public:
+	virtual MCObjectHandle GetHandle(MCObject *p_object) = 0;
+	virtual void GetLongId(MCExecContext& ctxt, MCObject *p_object, MCStringRef& r_long_id) = 0;
+	virtual bool IsHyperTalkCompatible(MCObject *p_object) = 0;
+	virtual MCVarref *GetIt(MCObject *p_object) = 0;
+
+	virtual bool IsBehavior(MCObject *p_object, MCHandlerlist *p_handlers) = 0;
+	virtual void KeepBehaviorVariables(MCObject *p_behavior, uint32_t *p_map, MCVariable *p_variables, MCValueRef *p_initial_values, uint32_t p_count) = 0;
+	virtual void ClearBehaviorVariables(MCObject *p_behavior) = 0;
+	virtual MCVariable *GetBehaviorVariable(MCParentScriptUse *p_use, MCObject *p_behavior, uint32_t p_index) = 0;
+
+protected:
+	// (nobody deletes one)
+	~MCScriptObjectHost(void) = default;
+};
+
+// As long as there is none, no object is known: none has a name, and none is a behavior
+void MCScriptObjectSetHost(MCScriptObjectHost *p_host);
 
 ////////////////////////////////////////////////////////////////////////////////
 

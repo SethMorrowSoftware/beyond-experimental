@@ -455,7 +455,8 @@ public:
 	
 	// MW-2011-09-10: [[ Redraw ]] Perform a redraw of the window's content to the given surface.
 	// IM-2014-01-24: [[ HiDPI ]] Update region is given in surface coordinates.
-	void view_surface_redrawwindow(MCStackSurface *surface, MCGRegionRef region);
+	// (virtual: the surface of a window needs the class of the stack only)
+	virtual void view_surface_redrawwindow(MCStackSurface *surface, MCGRegionRef region);
 
 	// The platform's window asks for this: it is view_surface_redrawwindow, but for a
 	// picture of a visual effect (MCStackPaintedBy, stack-surface.h)
@@ -685,7 +686,8 @@ public:
 	void hidecursor();
 	void setcursor(MCCursorRef newcursor, Boolean force);
 	MCCursorRef getcursor();
-	void resetcursor(Boolean force);
+	// (virtual: a script that ends asks for it with the class of the stack only)
+	virtual void resetcursor(Boolean force);
 	void clearcursor(void);
 	void setibeam();
 	void clearibeam();
@@ -814,11 +816,13 @@ public:
 	void removeaccels(MCStack *stack);
 	void setwindowname();
 	
-	void openwindow(Boolean override);
+	// (virtual: a palette that comes back with the application needs the class of the stack only)
+	virtual void openwindow(Boolean override);
 	// IM-2014-09-23: [[ Bug 13349 ]] Platform-specific openwindow method
 	void platform_openwindow(Boolean override);
 	
-	void reopenwindow();
+	// (virtual: the list of the open stacks needs the class of the stack only)
+	virtual void reopenwindow();
 	void remakewindow();
 	Exec_stat openrect(const MCRectangle &rel, Window_mode wm, MCStack *parentwindow,
 	                   Window_position wpos,  Object_pos walign);
@@ -1161,7 +1165,7 @@ public:
 	MCRectangle recttoroot(const MCRectangle& orect);
 	MCRectangle rectfromroot(const MCRectangle& rrect);
 	
-	void enablewindow(bool p_enable);
+	virtual void enablewindow(bool p_enable);
 	bool haswindow(void);
 
     bool attach(void *ctxt, MCStackAttachmentCallback callback);

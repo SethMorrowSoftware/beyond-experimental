@@ -168,65 +168,8 @@ void MCThemeClear(void)
 	s_current . theme = nil;
 }
 
-void MCThemeOpen(void)
+void MCThemeSetCurrent(MCTheme *p_theme, uint2 p_look)
 {
-	MCTheme *t_theme;
-	t_theme = MCThemeCreateNative();
-	if (t_theme == nil)
-		return;
-
-	if (t_theme -> load())
-	{
-		s_current . theme = t_theme;
-		s_current . look = t_theme -> getthemefamilyid();
-	}
-	else
-	{
-		// Fall back to the Win95 theme if the Windows theme failed to load
-		if (t_theme -> getthemefamilyid() == LF_WIN95)
-			s_current . look = LF_WIN95;
-		delete t_theme;
-	}
-}
-
-static void MCThemeDelete(MCTheme *p_theme)
-{
-	if (p_theme != nil)
-		p_theme -> unload();
-	delete p_theme;
-}
-
-void MCThemeClose(void)
-{
-	MCThemeDelete(s_current . theme);
-	s_current . theme = nil;
-}
-
-bool MCThemeSetLook(uint2 p_look)
-{
-	MCTheme *t_theme;
-	t_theme = nil;
-	if (p_look == LF_AM)
-	{
-		if (s_current . theme != nil)
-			return false;
-
-		// (The web engine has none, and one may fail to load)
-		t_theme = MCThemeCreateNative();
-		if (t_theme == nil || !t_theme -> load())
-		{
-			delete t_theme;
-			return false;
-		}
-		p_look = t_theme -> getthemefamilyid();
-	}
-	else if (s_current . theme == nil && s_current . look == p_look)
-		return false;
-
-	MCTheme *t_old_theme;
-	t_old_theme = s_current . theme;
-	s_current . theme = t_theme;
+	s_current . theme = p_theme;
 	s_current . look = p_look;
-	MCThemeDelete(t_old_theme);
-	return true;
 }

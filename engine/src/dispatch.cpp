@@ -96,29 +96,16 @@ MCImage *MCDispatch::imagecache;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCDispatch *s_dispatcher = nil;
-MCDispatch *const& MCdispatcher = s_dispatcher;
-
-void MCDispatcherInitialize(void)
-{
-	s_dispatcher = nil;
-}
-
 void MCDispatcherOpen(void)
 {
-	s_dispatcher = new (nothrow) MCDispatch;
+	MCDispatcherReplace(new (nothrow) MCDispatch);
 }
 
 void MCDispatcherClose(void)
 {
 	// MW-2012-02-14: [[ FontRefs ]] Close the dispatcher before deleting it.
-	s_dispatcher -> close();
-	s_dispatcher -> deletecontents();
-}
-
-void MCDispatcherDelete(void)
-{
-	delete s_dispatcher;
+	MCdispatcher -> close();
+	MCdispatcher -> deletecontents();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -315,22 +302,6 @@ bool MCDispatch::getmainstacknames(MCListRef& r_list)
 	while (tstk != stacks);
 
 	return MCListCopy(*t_list, r_list);
-}
-
-void MCDispatch::appendstack(MCStack *sptr)
-{
-	sptr->appendto(stacks);
-	
-	// MW-2013-03-20: [[ MainStacksChanged ]]
-	m_mainstacks_changed = true;
-}
-
-void MCDispatch::removestack(MCStack *sptr)
-{
-	sptr->remove(stacks);
-	
-	// MW-2013-03-20: [[ MainStacksChanged ]]
-	m_mainstacks_changed = true;
 }
 
 void MCDispatch::destroystack(MCStack *sptr, Boolean needremove)
@@ -858,23 +829,6 @@ void MCDispatch::redraw(Window w, MCRegionRef p_dirty_region)
 	target -> updatewindow(p_dirty_region);
 }
 
-MCFontlist *MCDispatch::getfontlist()
-{
-	if (fonts == nil)
-		fonts = new (nothrow) MCFontlist(MCSystemFonts::open());
-	return fonts;
-}
-
-MCFontStruct *MCDispatch::loadfont(MCNameRef fname, uint2 size, uint2 style, Boolean printer)
-{
-	return getfontlist() -> getfont(fname, size, style, printer);
-}
-
-MCFontStruct *MCDispatch::loadfontwithhandle(MCSysFontHandle p_handle, MCNameRef p_name)
-{
-	return getfontlist() -> getfontbyhandle(p_handle, p_name);
-}
-
 MCStack *MCDispatch::findstackname(MCNameRef p_name)
 {
 	if (p_name == nil || MCNameIsEmpty(p_name))
@@ -997,58 +951,6 @@ bool MCDispatch::foreachchildstack(MCStack *p_stack, MCStackForEachCallback p_ca
 	return t_continue;
 }
 
-MCStack *MCDispatch::findstackwindowid(uintptr_t p_win_id)
-{
-	if (p_win_id == 0)
-		return NULL;
-	
-	if (stacks != NULL)
-	{
-		MCStack *tstk = stacks;
-		do
-		{
-			MCStack *foundstk;
-			if ((foundstk = tstk->findstackwindowid(p_win_id)) != NULL)
-				return foundstk;
-			tstk = (MCStack *)tstk->next();
-		}
-		while (tstk != stacks);
-	}
-	if (panels != NULL)
-	{
-		MCStack *tstk = panels;
-		do
-		{
-			MCStack *foundstk;
-			if ((foundstk = tstk->findstackwindowid(p_win_id)) != NULL)
-				return foundstk;
-			tstk = (MCStack *)tstk->next();
-		}
-		while (tstk != panels);
-	}
-
-	if (m_transient_stacks != nil)
-    {
-        MCStack *tstk = m_transient_stacks;
-        do
-        {
-            MCStack *foundstk;
-            if ((foundstk = tstk -> findstackwindowid(p_win_id)) != NULL)
-                return foundstk;
-			tstk = (MCStack *)tstk->next();
-        }
-        while(tstk != m_transient_stacks);
-    }
-    
-    return NULL;
-}
-
-MCStack *MCDispatch::findstackd(Window w)
-{
-	// IM-2014-07-09: [[ Bug 12225 ]] Use window ID to find stack
-	return findstackwindowid(MCscreen->dtouint((Drawable)w));
-}
-
 MCObject *MCDispatch::getobjid(Chunk_term type, uint4 inid)
 {
 	if (stacks != NULL)
@@ -1160,27 +1062,6 @@ check:
 	return NULL;
 }
 
-MCStack *MCDispatch::gethome()
-{
-	return stacks;
-}
-
-Boolean MCDispatch::ismainstack(MCStack *sptr)
-{
-	if (stacks != NULL)
-	{
-		MCStack *tstk = stacks;
-		do
-		{
-			if (tstk == sptr)
-				return True;
-			tstk = (MCStack *)tstk->next();
-		}
-		while (tstk != stacks);
-	}
-	return False;
-}
-
 void MCDispatch::addmenu(MCObject *target)
 {
 	menu = target->GetHandle();
@@ -1206,43 +1087,6 @@ void MCDispatch::closemenus()
 		// menuButton in menuPick. Here nothing is the menu object any more.
 		MCMenusForgetMenuObject(t_menu);
 	}
-}
-
-void MCDispatch::appendpanel(MCStack *sptr)
-{
-	sptr->appendto(panels);
-}
-
-void MCDispatch::removepanel(MCStack *sptr)
-{
-	sptr->remove(panels);
-}
-
-bool MCDispatch::is_transient_stack(MCStack *sptr)
-{
-	if (m_transient_stacks != NULL)
-	{
-		MCStack *tstk = m_transient_stacks;
-		do
-		{
-			if (tstk == sptr)
-				return true;
-			tstk = (MCStack *)tstk->next();
-		}
-		while (tstk != m_transient_stacks);
-	}
-	return false;
-}
-
-void MCDispatch::add_transient_stack(MCStack *sptr)
-{
-	sptr->appendto(m_transient_stacks);
-}
-
-void MCDispatch::remove_transient_stack(MCStack *sptr)
-{
-    
-	sptr->remove(m_transient_stacks);
 }
 
 void MCDispatch::timer(MCNameRef p_message, MCParameter *p_parameters)
@@ -1712,81 +1556,6 @@ void MCDispatch::clearcursors(void)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-void MCDispatch::changehome(MCStack *stack)
-{
-	MCStack *t_stack;
-	t_stack = stacks;
-	do
-	{
-		if (t_stack -> getparent() == stacks)
-			t_stack -> setparent(stack);
-		t_stack = t_stack -> next();
-	}
-	while(t_stack != stacks -> prev());
-
-	stack -> setparent(this);
-	stack -> totop(stacks);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-void MCDispatch::flushfonts(void)
-{
-	delete fonts;
-	fonts = nil;
-
-	// OXT-Beyond: the text measure cache (libgraphics/src/context.cpp) keeps
-	// each width under the font's handle (a PangoFontDescription's address
-	// on Linux, an HFONT on Windows, a CTFontRef on macOS). Deleting the font
-	// list frees them all, and MCFontRemap then makes new ones, often at
-	// freed addresses of other fonts: a font found widths measured in
-	// another, and bold text measured as plain had its words drawn against
-	// each other. `start using font file` and `stop using font file` come
-	// here, and the IDE loads a font file as Home and Learn open. Emptying
-	// the cache costs only measuring again. tools/ci/fontfile_check.py
-	MCGraphicsCompact();
-}
-
-// AL-2015-02-10: [[ Standalone Inclusions ]] Add functions to fetch relative paths present
-//  in the resource mapping array of MCdispatcher.
-void MCDispatch::addlibrarymapping(MCStringRef p_mapping)
-{
-    MCAutoStringRef t_name, t_target;
-    MCNewAutoNameRef t_name_as_nameRef;
-
-    if (!MCStringDivideAtChar(p_mapping, ':', kMCStringOptionCompareExact, &t_name, &t_target)
-            || !MCNameCreate(*t_name, &t_name_as_nameRef))
-        return;
-
-    MCArrayStoreValue(m_library_mapping, false, *t_name_as_nameRef, *t_target);
-}
-
-// SN-2015-04-07: [[ Bug 15164 ]] Change p_name to be a StringRef.
-bool MCDispatch::fetchlibrarymapping(MCStringRef p_name, MCStringRef& r_path)
-{
-    MCNewAutoNameRef t_name;
-    MCStringRef t_value;
-
-    if (!MCNameCreate(p_name, &t_name))
-        return false;
-
-    // m_library_mapping only stores strings (function above)
-    if (!MCArrayFetchValue(m_library_mapping, false, *t_name, (MCValueRef&)t_value))
-        return false;
-
-    if (MCStringIsEmpty(t_value))
-        return false;
-
-    r_path = MCValueRetain(t_value);
-    return true;
-}
-
-bool MCDispatch::haslibrarymapping(MCStringRef p_name)
-{
-    MCAutoStringRef t_mapping;
-    return fetchlibrarymapping(p_name, &t_mapping);
-}
 
 bool MCDispatch::recomputefonts(MCFontRef, bool p_force)
 {

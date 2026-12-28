@@ -1,0 +1,152 @@
+/* Copyright (C) 2003-2015 LiveCode Ltd.
+
+This file is part of LiveCode.
+
+LiveCode is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License v3 as published by the Free
+Software Foundation.
+
+LiveCode is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
+
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026), Tom Perry (2026) and Emily-Elizabeth Howard (2026);
+   its Git history and CHANGELOG.md say what changed. */
+
+#include "prefix.h"
+
+#include "globdefs.h"
+#include "filedefs.h"
+#include "objdefs.h"
+#include "parsedef.h"
+
+#include "currentstacks.h"
+#include "engine-settings.h"
+#include "stack.h"
+
+////////////////////////////////////////////////////////////////////////////////
+
+// What kind of stack this is, and what state its window is in: all that its flags say.
+
+Window_mode MCStack::getmode()
+{
+	if (!opened)
+		return WM_CLOSED;
+	if (state & CS_ICONIC)
+		return WM_ICONIC;
+	return mode;
+}
+
+uint2 MCStack::userlevel()
+{
+	return getstyleint(flags);
+}
+
+Boolean MCStack::hcaddress()
+{
+	return (flags & F_HC_ADDRESSING) != 0;
+}
+
+Boolean MCStack::hcstack()
+{
+	return (flags & F_HC_STACK) != 0;
+}
+
+/* OXT-Beyond: whether HyperCard's message rules apply to the objects of
+ * this stack: a background part's messages reach the card before the
+ * background (MCObject::handle), a handler can be called doMenu
+ * (MCHandler::parse) and doMenu is sent as a message before it runs
+ * (MCLegacyExecDoMenu). The importer's substacks (the HyperCard library,
+ * palettes) follow their mainstack. Off unless a script sets the
+ * stack's hyperTalkCompatible, as File > Import Stack does for a stack it
+ * imports. */
+bool MCStack::ishypertalkcompatible(void)
+{
+	if (m_hypertalk_compatible)
+		return true;
+	if (parent && parent -> gettype() == CT_STACK)
+		return parent.GetAs<MCStack>() -> m_hypertalk_compatible;
+	return false;
+}
+
+Boolean MCStack::islocked()
+{
+	return (flags & F_CANT_MODIFY) != 0;
+}
+
+Boolean MCStack::isiconic()
+{
+	return (state & CS_ICONIC) != 0;
+}
+
+Boolean MCStack::isediting()
+{
+	return editing != NULL;
+}
+
+Window MCStack::getwindow()
+{
+#if defined(_MACOSX) || defined(_LINUX)
+	if (!opened)
+#else
+	if (!opened || state & CS_ICONIC)
+#endif
+
+		return NULL;
+	else
+		return window;
+}
+
+// The window that an object is in, which is that of its stack
+Window MCObject::getw()
+{
+	return getstack()->getwindow();
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The stack whose window this one belongs to
+
+MCStack *MCStack::getparentstack()
+{
+	if (!m_parent_stack.IsBound())
+		return nil;
+	
+	if (!m_parent_stack.IsValid())
+	{
+		m_parent_stack = nil;
+		return nil;
+	}
+	
+	return m_parent_stack;
+}
+
+// IM-2014-07-23: [[ Bug 12930 ]] Reimplement to return the window of the parent stack
+Window MCStack::getparentwindow()
+{
+	MCStack *t_parent;
+	t_parent = getparentstack();
+	
+	if (t_parent == nil)
+		return nil;
+	
+	return t_parent->getwindow();
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+// (engine-settings.h) What a person presses stops a script, unless the current stack says that it
+// cannot be stopped (cantAbort)
+bool MCEngineInterruptScript(void)
+{
+	if (MCEngineScriptSettings() . allow_interrupts && MCDefaultStackGet() != nil && !MCDefaultStackGet() -> cantabort())
+		return true;
+	MCEngineSetIsInterrupted(true);
+	return false;
+}

@@ -95,6 +95,7 @@ on:
       - common.gypi
       - engine/linux-gtk.gypi
       # (the files of the engine that know which of the two builds they are in)
+      - engine/src/library-load.cpp
       - engine/src/linux*
       - engine/src/lnx*
       - engine/src/native-layer-x11.*

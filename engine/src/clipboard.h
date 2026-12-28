@@ -244,6 +244,9 @@ public:
 	bool IsDragboard() const;
 private:
     
+    // (systemclipboards.cpp has them)
+    static void SetSystemClipboards(MCClipboard *p_clipboard, MCClipboard *p_selection, MCClipboard *p_dragboard);
+    
     // The raw clipboard that is being wrapped
     MCAutoRefcounted<MCRawClipboard> m_clipboard;
     

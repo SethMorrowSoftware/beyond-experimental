@@ -39,7 +39,7 @@ CLASSES = ('MCObject MCStack MCCard MCGroup MCControl MCButton MCField MCParagra
 
 # Where else such a table or function may stand
 OTHERS = {
-    'objectprops.cpp': 'what every object has, and how a property is looked up',
+    'objectprops.cpp': 'how a property is looked up',
     'objectpropsets.cpp': 'custom properties',
     'mode_development.cpp': 'what a stack has in the IDE only',
     'mode_installer.cpp': 'and in the installer',
@@ -102,8 +102,7 @@ class TheSources(unittest.TestCase):
         self.assertGreater(len(tables), 14)
         self.assertEqual(len(tables), len(set(tables)))
         for kind in tables:
-            name = 'objectprops.cpp' if kind == 'MCObject' else \
-                'exec-interface-%s.cpp' % files.get(kind, kind[2:].lower())
+            name = 'exec-interface-%s.cpp' % files.get(kind, kind[2:].lower())
             with self.subTest(kind=kind):
                 self.assertIn(kind + '::kProperties', self.found.get(name, []))
 

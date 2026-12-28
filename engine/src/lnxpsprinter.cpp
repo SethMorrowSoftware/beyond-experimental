@@ -355,38 +355,6 @@ void MCPSPrinter::RemovePrintFile(void)
     m_print_file = nil;
 }
 
-// Adds a word to a command for the shell, whatever is in the word
-static bool AppendWord(MCStringRef x_command, MCStringRef p_word)
-{
-    MCAutoStringRef t_word;
-    return MCStringMutableCopy(p_word, &t_word) &&
-           MCStringFindAndReplace(*t_word, MCSTR("'"), MCSTR("'\\''"), kMCStringOptionCompareExact) &&
-           MCStringAppendFormat(x_command, " '%@'", *t_word);
-}
-
-bool MCLinuxPrintAppendOption(MCStringRef x_options, const char *p_name, const char *p_value)
-{
-    MCAutoStringRef t_value, t_option;
-    if (!MCStringCreateWithBytes((const byte_t *)p_value, strlen(p_value), kMCStringEncodingUTF8, false, &t_value) ||
-        !MCStringCreateMutable(0, &t_option) ||
-        !MCStringAppendFormat(*t_option, "%s=", p_name))
-        return false;
-
-    // lp takes a space for the start of another option, and reads quotes
-    for (uindex_t i = 0; i < MCStringGetLength(*t_value); i++)
-    {
-        unichar_t t_char = MCStringGetCharAtIndex(*t_value, i);
-        if ((t_char == ' ' || t_char == '\'' || t_char == '"' || t_char == '\\' || t_char == '{') &&
-            !MCStringAppendChar(*t_option, '\\'))
-            return false;
-        if (!MCStringAppendChar(*t_option, t_char))
-            return false;
-    }
-
-    return MCStringAppendFormat(x_options, " -o") &&
-           AppendWord(x_options, *t_option);
-}
-
 // A print job's title is one line of at most 255 bytes, which 80 characters are
 static bool CopyPrintTitle(MCStringRef p_title, MCStringRef& r_title)
 {
@@ -439,7 +407,7 @@ bool MCPSPrinter::FormatPrintCommand(MCStringRef& r_command)
     if (m_printersettings . printername != nil &&
         !MCStringIsEmpty(m_printersettings . printername) &&
         (!MCStringAppendFormat(*t_command, " -d") ||
-         !AppendWord(*t_command, m_printersettings . printername)))
+         !MCLinuxPrintAppendWord(*t_command, m_printersettings . printername)))
         return false;
 
     // (These come first: lp takes the last of two that are the same)
@@ -480,7 +448,7 @@ bool MCPSPrinter::FormatPrintCommand(MCStringRef& r_command)
         return false;
     if (!MCStringIsEmpty(*t_title) &&
         (!MCStringAppendFormat(*t_command, " -t") ||
-         !AppendWord(*t_command, *t_title)))
+         !MCLinuxPrintAppendWord(*t_command, *t_title)))
         return false;
 
     return MCStringAppendFormat(*t_command, " %@", m_print_file) &&

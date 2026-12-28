@@ -26,6 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define	UIDC_H
 
 #include "clock.h"
+#include "colornames.h"
 #include "mcsemaphore.h"
 #include "dllst.h"
 #include "filedefs.h"
@@ -752,12 +753,25 @@ public:
 	// Linux shutDownRequest. True when it has: a script may have sent a message
 	// that is due now
 	bool siguser();
-	Boolean lookupcolor(MCStringRef s, MCColor *color);
 	void dropper(Window w, int2 mx, int2 my, MCColor *cptr);
-	bool parsecolor(MCStringRef p_string, MCColor& r_color);
-	Boolean parsecolor(MCStringRef s, MCColor& r_color, MCStringRef *cname);
-	bool getcolornames(MCStringRef&);
-	void getpaletteentry(uint4 n, MCColor &c);
+
+	// (These need no screen: colornames.h)
+	Boolean lookupcolor(MCStringRef s, MCColor *color)
+	{
+		return MCColorLookup(s, color);
+	}
+	bool parsecolor(MCStringRef p_string, MCColor& r_color)
+	{
+		return True == MCColorParse(p_string, r_color, nil);
+	}
+	Boolean parsecolor(MCStringRef s, MCColor& r_color, MCStringRef *cname)
+	{
+		return MCColorParse(s, r_color, cname);
+	}
+	bool getcolornames(MCStringRef& r_string)
+	{
+		return MCColorListNames(r_string);
+	}
 
     
 	Boolean hasmessages()

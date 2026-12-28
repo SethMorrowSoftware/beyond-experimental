@@ -225,12 +225,16 @@ bool MCExternalHandlerList::HasHandler(MCNameRef p_name, Handler_type p_type)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern MCExternal *MCExternalCreateV0(void);
-extern MCExternal *MCExternalCreateV1(void);
-
-///////////////////
-
 MCExternal *MCExternal::s_externals = nil;
+
+MCExternalCreateCallback MCExternal::s_create_v0 = nil;
+MCExternalCreateCallback MCExternal::s_create_v1 = nil;
+
+void MCExternal::SetKinds(MCExternalCreateCallback p_create_v0, MCExternalCreateCallback p_create_v1)
+{
+	s_create_v0 = p_create_v0;
+	s_create_v1 = p_create_v1;
+}
 
 ///////////////////
 
@@ -284,9 +288,9 @@ MCExternal *MCExternal::Load(MCStringRef p_filename)
 		// First try and load it as a new style external.
         
 		if (MCU_library_lookup(*t_module, MCSTR("MCExternalDescribe")) != nil)
-			t_external = MCExternalCreateV1();
+			t_external = s_create_v1();
 		else if (MCU_library_lookup(*t_module, MCSTR("getXtable")) != nil)
-			t_external = MCExternalCreateV0();
+			t_external = s_create_v0();
 		
 		if (t_external != nil)
 		{

@@ -292,4 +292,10 @@ bool MCNativeLayer::GetCanRenderToContext()
 	return m_can_render_to_context;
 }
 
+// The one that an object has, or nil
+MCNativeLayer* MCObject::getNativeLayer() const
+{
+	return m_native_layer;
+}
+
 ////////////////////////////////////////////////////////////////////////////////

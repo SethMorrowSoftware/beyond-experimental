@@ -28,10 +28,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 #include "mcio.h"
 
-#include "colornames.h"
 #include "sellst.h"
 #include "undolst.h"
 #include "util.h"
+#include "saveprops.h"
 #include "param.h"
 #include "globals.h"
 #include "scriptresult.h"
@@ -51,7 +51,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "field.h"
 #include "paragraf.h"
 #include "mctheme.h"
-#include "printer.h"
 #include "osspec.h"
 #include "redraw.h"
 #include "notify.h"
@@ -59,13 +58,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "notify.h"
 #include "usersignals.h"
 #include "wakeup.h"
-#include "mode.h"
-#include "eventqueue.h"
 #include "socket_list.h"
 
 #include "graphicscontext.h"
 
 #include "resolution.h"
+#include "screen-host.h"
 
 #include "exec.h"
 #include "async.h"
@@ -74,74 +72,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <unistd.h>
 #endif
 
-class MCNullPrinter: public MCPrinter
+static MCScreenHost *s_screen_host = nil;
+
+void MCScreenSetHost(MCScreenHost *p_host)
 {
-protected:
-	void DoInitialize(void) {}
-	void DoFinalize(void) {}
+	s_screen_host = p_host;
+}
 
-	bool DoReset(MCStringRef p_name) {return false;}
-	bool DoResetSettings(MCDataRef p_settings) {return false;}
-
-	bool DoFetchName(MCStringRef& r_name) {return MCStringCopy(kMCEmptyString, r_name);}
-	void DoFetchSettings(void*& r_buffer, uint4& r_length) {r_buffer = NULL; r_length = 0;}
-
-	void DoResync(void) {}
-
-	MCPrinterDialogResult DoPrinterSetup(bool p_window_modal, Window p_owner) {return PRINTER_DIALOG_RESULT_ERROR;}
-	MCPrinterDialogResult DoPageSetup(bool p_window_modal, Window p_owner) {return PRINTER_DIALOG_RESULT_ERROR;}
-
-	MCPrinterResult DoBeginPrint(MCStringRef p_document, MCPrinterDevice*& r_device) {return PRINTER_RESULT_ERROR;}
-	MCPrinterResult DoEndPrint(MCPrinterDevice* p_device) {return PRINTER_RESULT_ERROR;}
-};
-
-static const uint4 stdcmap[256] =
-    {
-        0x000000, 0x800000, 0x008000, 0x808000, 0x000080,
-        0x800080, 0x008080, 0xC0C0C0, 0xC0DCC0, 0xA6CAF0,
-        0x000000, 0x000033, 0x000066, 0x000099, 0x0000CC, 0x0000FF,
-        0x003300, 0x003333, 0x003366, 0x003399, 0x0033CC, 0x0033FF,
-        0x006600, 0x006633, 0x006666, 0x006699, 0x0066CC, 0x0066FF,
-        0x009900, 0x009933, 0x009966, 0x009999, 0x0099CC, 0x0099FF,
-        0x00CC00, 0x00CC33, 0x00CC66, 0x00CC99, 0x00CCCC, 0x00CCFF,
-        0x00FF00, 0x00FF33, 0x00FF66, 0x00FF99, 0x00FFCC, 0x00FFFF,
-        0x330000, 0x330033, 0x330066, 0x330099, 0x3300CC, 0x3300FF,
-        0x333300, 0x333333, 0x333366, 0x333399, 0x3333CC, 0x3333FF,
-        0x336600, 0x336633, 0x336666, 0x336699, 0x3366CC, 0x3366FF,
-        0x339900, 0x339933, 0x339966, 0x339999, 0x3399CC, 0x3399FF,
-        0x33CC00, 0x33CC33, 0x33CC66, 0x33CC99, 0x33CCCC, 0x33CCFF,
-        0x33FF00, 0x33FF33, 0x33FF66, 0x33FF99, 0x33FFCC, 0x33FFFF,
-        0x660000, 0x660033, 0x660066, 0x660099, 0x6600CC, 0x6600FF,
-        0x663300, 0x663333, 0x663366, 0x663399, 0x6633CC, 0x6633FF,
-        0x666600, 0x666633, 0x666666, 0x666699, 0x6666CC, 0x6666FF,
-        0x669900, 0x669933, 0x669966, 0x669999, 0x6699CC, 0x6699FF,
-        0x66CC00, 0x66CC33, 0x66CC66, 0x66CC99, 0x66CCCC, 0x66CCFF,
-        0x66FF00, 0x66FF33, 0x66FF66, 0x66FF99, 0x66FFCC, 0x66FFFF,
-        0x990000, 0x990033, 0x990066, 0x990099, 0x9900CC, 0x9900FF,
-        0x993300, 0x993333, 0x993366, 0x993399, 0x9933CC, 0x9933FF,
-        0x996600, 0x996633, 0x996666, 0x996699, 0x9966CC, 0x9966FF,
-        0x999900, 0x999933, 0x999966, 0x999999, 0x9999CC, 0x9999FF,
-        0x99CC00, 0x99CC33, 0x99CC66, 0x99CC99, 0x99CCCC, 0x99CCFF,
-        0x99FF00, 0x99FF33, 0x99FF66, 0x99FF99, 0x99FFCC, 0x99FFFF,
-        0xCC0000, 0xCC0033, 0xCC0066, 0xCC0099, 0xCC00CC, 0xCC00FF,
-        0xCC3300, 0xCC3333, 0xCC3366, 0xCC3399, 0xCC33CC, 0xCC33FF,
-        0xCC6600, 0xCC6633, 0xCC6666, 0xCC6699, 0xCC66CC, 0xCC66FF,
-        0xCC9900, 0xCC9933, 0xCC9966, 0xCC9999, 0xCC99CC, 0xCC99FF,
-        0xCCCC00, 0xCCCC33, 0xCCCC66, 0xCCCC99, 0xCCCCCC, 0xCCCCFF,
-        0xCCFF00, 0xCCFF33, 0xCCFF66, 0xCCFF99, 0xCCFFCC, 0xCCFFFF,
-        0xFF0000, 0xFF0033, 0xFF0066, 0xFF0099, 0xFF00CC, 0xFF00FF,
-        0xFF3300, 0xFF3333, 0xFF3366, 0xFF3399, 0xFF33CC, 0xFF33FF,
-        0xFF6600, 0xFF6633, 0xFF6666, 0xFF6699, 0xFF66CC, 0xFF66FF,
-        0xFF9900, 0xFF9933, 0xFF9966, 0xFF9999, 0xFF99CC, 0xFF99FF,
-        0xFFCC00, 0xFFCC33, 0xFFCC66, 0xFFCC99, 0xFFCCCC, 0xFFCCFF,
-        0xFFFF00, 0xFFFF33, 0xFFFF66, 0xFFFF99, 0xFFFFCC, 0xFFFFFF,
-        0x101010, 0x1C1C1C, 0x282828, 0x343434, 0x404040,
-        0x4C4C4C, 0x585858, 0x646464, 0x707070, 0x7C7C7C,
-        0x888888, 0x949494, 0xA0A0A0, 0xACACAC, 0xB8B8B8,
-        0xC4C4C4, 0xD0D0D0, 0xDCDCDC, 0xE8E8E8, 0xF4F4F4,
-        0xFFF6F0, 0xA0A0A4, 0x808080, 0xFF0000, 0x00FF00,
-        0xFFFF00, 0x0000FF, 0xFF00FF, 0x00FFFF, 0xFFFFFF
-    };
+////////////////////////////////////////////////////////////////////////////////
 
 KeySym MCKeySymToLower(KeySym p_key)
 {
@@ -157,172 +95,6 @@ MCMovingList::~MCMovingList()
 {
 	// OXT-Beyond: pts is the array MCInterfaceExecMoveObject made with new[]
 	delete[] pts;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-MCPendingMessagesList::~MCPendingMessagesList()
-{
-    // Delete all messages remaining on the queue
-    for (size_t i = GetCount(); i > 0; i--)
-        DeleteMessage(i - 1, true);
-    
-    MCMemoryDelete(m_array);
-}
-
-void MCPendingMessage::DeleteParameters()
-{
-    while (m_params != NULL)
-    {
-        MCParameter *t_param = m_params;
-        m_params = m_params->getnext();
-        delete t_param;
-    }
-}
-
-// OXT-Beyond: move the messages down to the start of the array. Only done
-// when there is at least as much room before them as they take, so each
-// message is moved about once however many come and go.
-void MCPendingMessagesList::Compact()
-{
-    for (size_t i = 0; i < m_count; i++)
-    {
-        m_array[i] = m_array[m_first + i];
-        m_array[m_first + i] = MCPendingMessage();
-    }
-    m_first = 0;
-}
-
-bool MCPendingMessagesList::InsertMessageAtIndex(size_t p_index, const MCPendingMessage& p_msg)
-{
-    MCAssert(p_index <= m_count);
-    
-    // No room after the last message: move them down to the start if the
-    // room before them is as large as they are, otherwise make the array
-    // twice as large
-    if (m_first + m_count + 1 > m_capacity && m_first > 0 && m_first >= m_count)
-        Compact();
-    if (m_first + m_count + 1 > m_capacity)
-    {
-        size_t t_capacity = m_capacity * 2;
-        if (t_capacity < 16)
-            t_capacity = 16;
-        if (t_capacity < m_first + m_count + 1)
-            t_capacity = m_first + m_count + 1;
-        
-        if (!MCMemoryReallocate(m_array, t_capacity * sizeof(MCPendingMessage), m_array))
-            return false;
-        
-        // Ensure that the memory has been initialised
-        for (size_t i = m_capacity; i < t_capacity; i++)
-            new (&m_array[i]) MCPendingMessage;
-        
-        m_capacity = t_capacity;
-    }
-    
-    // Move all the messages in the range [p_index, m_count) up one
-    for (size_t i = m_count; i > p_index; i--)
-    {
-        m_array[m_first + i] = m_array[m_first + i - 1];
-    }
-    
-    // Insert the message into the newly-created space
-    m_array[m_first + p_index] = p_msg;
-    m_count += 1;
-    return true;
-}
-
-void MCPendingMessagesList::DeleteMessage(size_t p_index, bool p_delete_params)
-{
-    MCAssert(p_index < m_count);
-    
-    if (p_delete_params)
-        m_array[m_first + p_index].DeleteParameters();
-    
-    if (p_index < m_count / 2)
-    {
-        // Nearer the front: move the messages before it up one, and the
-        // list starts one later
-        for (size_t i = p_index; i > 0; i--)
-        {
-            m_array[m_first + i] = m_array[m_first + i - 1];
-        }
-        m_array[m_first] = MCPendingMessage();
-        m_first += 1;
-    }
-    else
-    {
-        // Shift the remaining messages to cover the hole
-        for (size_t i = p_index; i < m_count - 1; i++)
-        {
-            m_array[m_first + i] = m_array[m_first + i + 1];
-        }
-        
-        // Clear the vacated entry at the end
-        m_array[m_first + m_count - 1] = MCPendingMessage();
-    }
-    
-    m_count -= 1;
-    if (m_count == 0)
-        m_first = 0;
-}
-
-void MCPendingMessagesList::ShiftMessageTo(size_t p_to, size_t p_from, real64_t p_newtime)
-{
-    MCAssert(p_to < m_count);
-    MCAssert(p_from < m_count);
-    
-    // Capture the message that needs moving
-    MCPendingMessage t_msg = m_array[m_first + p_from];
-    
-    // Move all messages in the range [from + 1, to) down one
-    for (size_t i = p_from; i < p_to; i++)
-    {
-        m_array[m_first + i] = m_array[m_first + i + 1];
-    }
-    
-    // Move the message into place
-    m_array[m_first + p_to] = t_msg;
-    m_array[m_first + p_to].m_time = p_newtime;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-static MCUIDC *s_screen = nil;
-MCUIDC *const& MCscreen = s_screen;
-
-extern MCUIDC *MCCreateScreenDC(void);
-
-void MCScreenInitialize(void)
-{
-	s_screen = nil;
-}
-
-bool MCScreenOpen(bool p_has_windows)
-{
-	if (!p_has_windows)
-	{
-		s_screen = new (nothrow) MCUIDC;
-		return s_screen != nil;
-	}
-
-	s_screen = MCCreateScreenDC();
-	return s_screen != nil && s_screen->open();
-}
-
-void MCScreenReplace(MCUIDC *p_screen)
-{
-	s_screen = p_screen;
-}
-
-void MCScreenClose(void)
-{
-	s_screen->close(True);
-}
-
-void MCScreenDelete(void)
-{
-	delete s_screen;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -824,16 +596,6 @@ void MCUIDC::hidetaskbar()
 void MCUIDC::showtaskbar()
 { }
 
-void MCUIDC::getpaletteentry(uint4 n, MCColor &c)
-{
-	uint32_t t_pixel;
-	if (n < 256)
-		t_pixel = stdcmap[n];
-	else
-		t_pixel = 0;
-	MCColorSetPixel(c, t_pixel);
-}
-
 MCColor *MCUIDC::getaccentcolors()
 {
 	return NULL;
@@ -844,12 +606,6 @@ void MCUIDC::expose()
 Boolean MCUIDC::abortkey()
 {
 	return False;
-}
-
-// (scriptflow.h)
-bool MCScriptsAreStoppedByUser(void)
-{
-	return MCscreen != nil && MCscreen->abortkey();
 }
 
 void MCUIDC::waitfocus()
@@ -900,11 +656,12 @@ Boolean MCUIDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 
 		real8 eventtime = exittime;
         donepending = handlepending(curtime, eventtime, dispatch) ||
-            (dispatch && MCEventQueueDispatch());
+            (dispatch && s_screen_host != nil && s_screen_host -> DispatchEvent());
         
 		bool t_signalled = siguser();
         
-		MCModeQueueEvents();
+		if (s_screen_host != nil)
+			s_screen_host -> QueueEvents();
 
 		// OXT-Beyond: this can post a message (that a socket has been opened,
 		// say), which is not in eventtime yet, and so can the script that a
@@ -968,113 +725,6 @@ void MCUIDC::pingwait(void)
 #endif
 }
 
-bool MCUIDC::FindRunloopAction(MCRunloopActionCallback p_callback, void *p_context, MCRunloopActionRef &r_action)
-{
-	for (MCRunloopAction *t_action = m_runloop_actions; t_action != nil; t_action = t_action->next)
-	{
-		if (t_action->callback == p_callback && t_action->context == p_context)
-		{
-			r_action = t_action;
-			return true;
-		}
-	}
-	
-	return false;
-}
-
-// IM-2014-03-06: [[ revBrowserCEF ]] Add callback & context to runloop action list
-bool MCUIDC::AddRunloopAction(MCRunloopActionCallback p_callback, void *p_context, MCRunloopActionRef &r_action)
-{
-	MCRunloopAction *t_action;
-	t_action = nil;
-
-	if (FindRunloopAction(p_callback, p_context, t_action))
-	{
-		r_action = t_action;
-		r_action->references++;
-		
-		return true;
-	}
-	
-	if (!MCMemoryNew(t_action))
-		return false;
-
-	t_action->callback = p_callback;
-	t_action->context = p_context;
-
-	t_action->references = 1;
-	t_action->next = m_runloop_actions;
-	
-	m_runloop_actions = t_action;
-
-	r_action = t_action;
-
-	return true;
-}
-
-// IM-2014-03-06: [[ revBrowserCEF ]] Remove action from runloop action list
-void MCUIDC::RemoveRunloopAction(MCRunloopActionRef p_action)
-{
-	if (p_action == nil)
-		return;
-
-	if (p_action->references > 1)
-	{
-		p_action->references--;
-		return;
-	}
-	
-	MCRunloopAction *t_remove_action;
-	t_remove_action = nil;
-
-	if (p_action == m_runloop_actions)
-	{
-		t_remove_action = m_runloop_actions;
-		m_runloop_actions = p_action->next;
-	}
-	else
-	{
-		MCRunloopAction *t_action;
-		t_action = m_runloop_actions;
-
-		while (t_action != nil && t_remove_action == nil)
-		{
-			if (t_action->next == p_action)
-			{
-				t_remove_action = p_action;
-				t_action->next = p_action->next;
-			}
-
-			t_action = t_action->next;
-		}
-	}
-
-	if (t_remove_action != nil)
-		MCMemoryDelete(t_remove_action);
-}
-
-// IM-2014-03-06: [[ revBrowserCEF ]] Call runloop action callbacks
-void MCUIDC::DoRunloopActions(void)
-{
-	MCRunloopAction *t_action;
-	t_action = m_runloop_actions;
-
-	while (t_action != nil)
-	{
-		// IM-2014-05-06: [[ Bug 12364 ]] Guard against runloop action deletion within callback
-		MCRunloopAction *t_next;
-		t_next = t_action->next;
-
-		t_action->callback(t_action->context);
-		t_action = t_next;
-	}
-}
-
-bool MCUIDC::HasRunloopActions()
-{
-	return m_runloop_actions != nil;
-}
-
 void MCUIDC::flushevents(uint2 e)
 { }
 ;
@@ -1120,210 +770,6 @@ void MCUIDC::updatemenubar(Boolean force)
 			i = which;
 		}
 	}
-}
-
-// MW-2014-04-16: [[ Bug 11690 ]] Pending message list is now sorted by time, all
-//   pending message generation functions use 'doaddmessage()' to insert the
-//   message in the right place.
-void MCUIDC::doaddmessage(MCObject *optr, MCNameRef mptr, real8 time, uint4 id, MCParameter *params)
-{
-    // Find where in the list to insert the pending message.
-    // OXT-Beyond: looked for from the end, after the last message due no
-    // later than this one. The list is sorted by time, so this is the place
-    // the search from the start found (before the first message due later),
-    // and a new message nearly always goes at the end: from the start, each
-    // message took longer to add than the last while thousands waited.
-    size_t t_index;
-    t_index = m_messages.GetCount();
-    while (t_index > 0 && m_messages[t_index - 1].m_time > time)
-        t_index--;
-
-    m_messages.InsertMessageAtIndex(t_index, MCPendingMessage(optr, mptr, time, params, id));
-}
-
-// MW-2014-04-16: [[ Bug 11690 ]] Shift a message to a new time in the future.
-size_t MCUIDC::doshiftmessage(size_t index, real8 newtime)
-{
-    // Find the first message after the new time.
-    size_t t_index;
-    for(t_index = index; t_index < m_messages.GetCount() - 1; t_index++)
-        if (m_messages[t_index + 1].m_time > newtime)
-            break;
-    
-    // OXT-Beyond: a message already in its place still takes its new time
-    // (ShiftMessageTo moves nothing then). Kept at its old time, the idle
-    // message that a wait without messages shifts here stayed due, so
-    // handlepending gave the wait no later time to sleep until, and
-    // MCUIDC::wait, which reads the clock only after it sleeps, never
-    // ended: a headless engine hung in "wait 1 second" while an object
-    // with an idle handler was open
-    m_messages.ShiftMessageTo(t_index, index, newtime);
-    
-    return t_index;
-}
-
-void MCUIDC::delaymessage(MCObject *optr, MCNameRef mptr, MCStringRef p1, MCStringRef p2)
-{
-	MCParameter *params = NULL;
-	if (p1 != NULL)
-	{
-		params = new (nothrow) MCParameter;
-		params->setvalueref_argument(p1);
-		if (p2 != NULL)
-		{
-			params->setnext(new MCParameter);
-			params->getnext()->setvalueref_argument(p2);
-		}
-	}
-    
-    doaddmessage(optr, mptr, clocktime(), ++messageid, params);
-}
-
-void MCUIDC::addmessage(MCObject *optr, MCNameRef mptr, real8 time, MCParameter *params)
-{
-    uint4 t_id;
-    t_id = ++messageid;
-    doaddmessage(optr, mptr, time, t_id, params);
-    
-    // MW-2014-05-28: [[ Bug 12463 ]] Previously the result would have been set here which is
-    //   incorrect as engine pending messages should not set the result.
-}
-
-void MCUIDC::addtimer(MCObject *optr, MCNameRef mptr, uint4 delay)
-{
-    // Remove existing message from the queue.
-    cancelmessageobject(optr, mptr);
-    
-    doaddmessage(optr, mptr, clocktime() + delay / 1000.0, 0);
-}
-
-void MCUIDC::addsubtimer(MCObject *optr, MCValueRef suboptr, MCNameRef mptr, uint4 delay)
-{
-    cancelmessageobject(optr, mptr, suboptr);
-    
-    MCParameter *t_param;
-    t_param = new (nothrow) MCParameter;
-    t_param -> setvalueref_argument(suboptr);
-    doaddmessage(optr, mptr, clocktime() + delay / 1000.0, 0, t_param);
-}
-
-void MCUIDC::cancelsubtimer(MCObject *optr, MCNameRef mptr, MCValueRef suboptr)
-{
-    cancelmessageobject(optr, mptr, suboptr);
-}
-
-void MCUIDC::cancelmessageindex(size_t i, bool dodelete)
-{
-	m_messages.DeleteMessage(i, dodelete);
-}
-
-void MCUIDC::cancelmessageid(uint4 id)
-{
-	for(size_t i = 0 ; i < m_messages.GetCount(); i++)
-    {
-		if (m_messages[i].m_id == id)
-		{
-			cancelmessageindex(i, True);
-			return;
-		}
-    }
-}
-
-void MCUIDC::cancelmessageobject(MCObject *optr, MCNameRef mptr, MCValueRef subobject)
-{
-    // MW-2014-05-14: [[ Bug 12294 ]] Cancel list in reverse order to minimize movement.
-	for (size_t i = m_messages.GetCount(); i > 0; i--)
-    {
-        const MCPendingMessage& t_msg = m_messages[i - 1];
-        
-	// If this message refers to a dead object, take this opportunity to
-	// prune it from the pending queue
-	if (!t_msg.m_object.IsValid())
-	{
-	    cancelmessageindex(i - 1, true);
-	    continue;
-	}
-        
-        if (t_msg.m_object.Get() == optr
-		        && (mptr == NULL || MCNameIsEqualToCaseless(*t_msg.m_message, mptr))
-                && (subobject == NULL || (t_msg.m_params != nil &&
-                                          t_msg.m_params -> getvalueref_argument() == subobject)))
-			cancelmessageindex(i - 1, true);
-    }
-}
-
-bool MCUIDC::listmessages(MCExecContext& ctxt, MCListRef& r_list)
-{
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable('\n', &t_list))
-		return false;
-
-	for (size_t i = 0; i < m_messages.GetCount(); i++)
-	{
-		const MCPendingMessage& t_msg = m_messages[i];
-        
-        if (t_msg.m_id != 0)
-		{
-			MCAutoListRef t_msg_info;
-			MCAutoValueRef t_id_string;
-			MCAutoStringRef t_time_string;
-
-            if (!t_msg.m_object.IsValid())
-                continue;
-
-			if (!MCListCreateMutable(',', &t_msg_info))
-				return false;
-
-			if (!MCListAppendUnsignedInteger(*t_msg_info, t_msg.m_id))
-				return false;
-
-			if (!ctxt.FormatReal(t_msg.m_time, &t_time_string)
-				|| !MCListAppend(*t_msg_info, *t_time_string))
-				return false;
-
-			if (!MCListAppend(*t_msg_info, *t_msg.m_message))
-				return false;
-
-			if (!t_msg.m_object->names(P_LONG_ID, &t_id_string) ||
-				!MCListAppend(*t_msg_info, *t_id_string))
-				return false;
-
-			if (!MCListAppend(*t_list, *t_msg_info))
-				return false;
-		}
-	}
-
-	return MCListCopy(*t_list, r_list);
-}
-
-// MW-2014-05-28: [[ Bug 12463 ]] This is called by 'send in time' to queue a user defined message.
-//   It puts a limit on the number of script sent messages of 64k which should be enough for any
-//   reasonable app. Note that the engine's internal / sent messages are still allowed beyond this
-//   limit as they definitely do not have a double-propagation problem that could cause engine lock-up.
-bool MCUIDC::addusermessage(MCObject* optr, MCNameRef name, real8 time, MCParameter *params)
-{
-    // Arbitrary limit on the number of pending messages
-    if (m_messages.GetCount() >= UINT16_MAX)
-        return false;
-    
-    addmessage(optr, name, time, params);
-    
-    // MW-2014-05-28: [[ Bug 12463 ]] Set the result to the pending message id.
-	char buffer[U4L];
-	sprintf(buffer, "%u", messageid);
-	MCScriptResultSet(buffer);
-    
-    return true;
-}
-
-bool MCUIDC::hasmessagestodispatch(void)
-{
-    if (m_messages.GetCount() == 0)
-    {
-        return false;
-    }
-    
-    return m_messages[0].m_time <= clocktime();
 }
 
 // MW-2014-04-16: [[ Bug 11690 ]] Rework pending message handling to take advantage
@@ -1656,78 +1102,6 @@ bool MCUIDC::siguser()
 	return t_sent;
 }
 
-void MCUIDC::dropper(Window w, int2 mx, int2 my, MCColor *cptr)
-{
-	MCColor newcolor;
-	// MW-2012-03-30: [[ Bug ]] On Mac, use the snapshot method to get the mouseColor
-	//   otherwise things fail on Lion.
-	MCRectangle t_rect;
-	MCU_set_rect(t_rect, mx, my, 1, 1);
-	
-	// IM-2013-07-30: [[ Bug 11018 ]] if the target is a window, then convert local coords to global
-	if (w != nil)
-	{
-		MCRectangle t_stack_rect;
-		MCStack *t_stack;
-		t_stack = MCdispatcher->findstackd(w);
-		if (t_stack != nil)
-		{
-			t_stack_rect = t_stack->getrect();
-			t_rect.x += t_stack_rect.x;
-			t_rect.y += t_stack_rect.y;
-		}
-	}
-	
-	MCImageBitmap *image = snapshot(t_rect, 0, nil, nil);
-
-	// If fetching the mouse pixel fails, then just return black.
-	// (A click with the dropper picks nothing then.)
-	if (image == NULL)
-	{
-		if (cptr != NULL)
-			*cptr = MCscreen -> getblack();
-		return;
-	}
-
-	MCColorSetPixel(newcolor, MCImageBitmapGetPixel(image, 0, 0));
-	MCImageFreeBitmap(image);
-	if (cptr != NULL)
-		*cptr = newcolor;
-	else
-	{
-		if (MCInputGetModifiers() & MS_CONTROL)
-		{
-			MCInterfacePickBrushColor(newcolor);
-		}
-		else
-		{
-			MCInterfacePickPenColor(newcolor);
-		}
-	}
-}
-
-// (colornames.cpp)
-Boolean MCUIDC::lookupcolor(MCStringRef s, MCColor *color)
-{
-	return MCColorLookup(s, color);
-}
-
-/* WRAPPER */
-bool MCUIDC::parsecolor(MCStringRef p_string, MCColor& r_color)
-{
-	return True == MCColorParse(p_string, r_color, nil);
-}
-
-Boolean MCUIDC::parsecolor(MCStringRef s, MCColor& color, MCStringRef *cname)
-{
-	return MCColorParse(s, color, cname);
-}
-
-bool MCUIDC::getcolornames(MCStringRef& r_string)
-{
-	return MCColorListNames(r_string);
-}
-
 void MCUIDC::seticon(uint4 p_icon)
 {
 }
@@ -1742,7 +1116,7 @@ void MCUIDC::configurestatusicon(uint32_t icon_id, MCStringRef menu, MCStringRef
 
 MCPrinter *MCUIDC::createprinter(void)
 {
-	return new MCNullPrinter;
+	return s_screen_host != nil ? s_screen_host -> CreateNullPrinter() : nil;
 }
 
 bool MCUIDC::listprinters(MCStringRef& r_printers)

@@ -18,6 +18,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "globdefs.h"
 
+#include "globals.h"
 #include "startup.h"
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -101,6 +102,35 @@ bool MCStartupMapsFiles(void)
 void MCStartupSetMapsFiles(bool p_maps_files)
 {
 	s_startup . maps_files = p_maps_files;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+// (Not a part of the state: X_init has them before it calls MCStartupInitialize)
+static X_screen_options s_screen_options;
+
+const X_screen_options& X_get_screen_options(void)
+{
+	return s_screen_options;
+}
+
+X_screen_options& MCStartupResetScreenOptions(void)
+{
+	s_screen_options = X_screen_options();
+	return s_screen_options;
+}
+
+// OXT-Beyond: whether X_close has started (X_is_closing)
+static bool s_closing = false;
+
+bool X_is_closing(void)
+{
+	return s_closing;
+}
+
+void MCStartupSetClosing(bool p_closing)
+{
+	s_closing = p_closing;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

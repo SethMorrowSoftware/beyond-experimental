@@ -20,12 +20,13 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "engine-stop.h"
 
 // What scripts set for the scripts themselves, and what a person who wants to stop one
-// gets. exec-engine.cpp keeps it, with the functions of these global properties: the rest
-// of the engine reads it, and changes it, through what is here. All of it is on the
-// thread that scripts run on.
+// gets. The functions of these global properties are in exec-engine.cpp. All of it is on
+// the thread that scripts run on.
 //
 // It begins as it says here, and does so again when an engine starts in a process
-// that had one before (MCEngineInitializeSettings).
+// that had one before.
+
+void MCEngineInitializeSettings(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -43,8 +44,9 @@ struct MCScriptSettings
 
 const MCScriptSettings& MCEngineScriptSettings(void);
 
-// For "do", whose script needs to declare nothing
+// ("do" does so too: its script needs to declare nothing)
 void MCEngineChangeExplicitVariables(bool p_value);
+void MCEngineChangePreserveVariables(bool p_value);
 
 // An app's scripts cannot be stopped unless they say so, those of the IDE can. The
 // engine decides it once its first stack is there.

@@ -27,6 +27,7 @@
 
 
 #include "util.h"
+#include "saveprops.h"
 #include "mcerror.h"
 #include "sellst.h"
 #include "stack.h"

@@ -51,6 +51,14 @@ void MCStartupSetHasUI(bool p_has_ui);
 bool MCStartupMapsFiles(void);
 void MCStartupSetMapsFiles(bool p_maps_files);
 
+// What was asked of the screen (X_get_screen_options, globals.h): nothing, until X_init, which is
+// what calls this, puts it there
+struct X_screen_options;
+X_screen_options& MCStartupResetScreenOptions(void);
+
+// Whether X_close has started (X_is_closing, globals.h)
+void MCStartupSetClosing(bool p_closing);
+
 ////////////////////////////////////////////////////////////////////////////////
 
 // The stacks to open: what the command line has besides options, for which an engine that

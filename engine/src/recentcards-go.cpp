@@ -1,0 +1,63 @@
+/* Copyright (C) 2003-2015 LiveCode Ltd.
+
+This file is part of LiveCode.
+
+LiveCode is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License v3 as published by the Free
+Software Foundation.
+
+LiveCode is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
+
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026) and Emily-Elizabeth Howard (2026); its Git history and
+   CHANGELOG.md say what changed. */
+
+#include "prefix.h"
+
+#include "globdefs.h"
+#include "filedefs.h"
+#include "parsedef.h"
+#include "objdefs.h"
+
+#include "card.h"
+#include "cardlst.h"
+#include "currentstacks.h"
+#include "globals.h"
+#include "stack.h"
+
+////////////////////////////////////////////////////////////////////////////////
+
+// Going to a card that was visited (cardlst.h): cardlst.cpp knows which one that is.
+
+static void gotocurrent(void)
+{
+	MCStack *sptr = MCRecentCardsGetCurrent()->getstack();
+	if (sptr != MCDefaultStackGet() && MCDefaultStackGet()->hcstack())
+		MCDefaultStackGet()->close();
+	sptr->setcard(MCRecentCardsGetCurrent(), False, False);
+	sptr->openrect(sptr->getrect(), WM_LAST, NULL, WP_DEFAULT, OP_NONE);
+	// (A handler of its messages may have deleted it)
+	if (!sptr->isdeleted())
+		MCDefaultStackSet(sptr);
+}
+
+void MCRecentCardsGo(int2 p_offset)
+{
+	if (MCRecentCardsMove(p_offset))
+		gotocurrent();
+}
+
+void MCRecentCardsGoToEnd(bool p_start)
+{
+	if (MCRecentCardsMoveToEnd(p_start))
+		gotocurrent();
+}
+
+////////////////////////////////////////////////////////////////////////////////

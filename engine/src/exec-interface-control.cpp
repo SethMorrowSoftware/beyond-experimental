@@ -484,60 +484,6 @@ void MCControl::SetShadow(MCExecContext& ctxt, const MCInterfaceShadow& p_shadow
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCExecEnumTypeElementInfo _kMCInterfaceBitmapEffectBlendModeElementInfo[] =
-{
-	{ "normal", kMCBitmapEffectBlendModeNormal, false },
-	{ "multiply", kMCBitmapEffectBlendModeMultiply, false },
-	{ "colordodge", kMCBitmapEffectBlendModeColorDodge, false },
-};
-
-static MCExecEnumTypeInfo _kMCInterfaceBitmapEffectBlendModeTypeInfo =
-{
-	"Interface.BitmapEffectBlendMode",
-	sizeof(_kMCInterfaceBitmapEffectBlendModeElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCInterfaceBitmapEffectBlendModeElementInfo
-};
-
-////////////////////////////////////////////////////////////////////////////////
-
-static MCExecEnumTypeElementInfo _kMCInterfaceBitmapEffectFilterElementInfo[] =
-{
-	{ "gaussian", kMCBitmapEffectFilterFastGaussian, false },
-	{ "box1pass", kMCBitmapEffectFilterOnePassBox, false },
-	{ "box2pass", kMCBitmapEffectFilterTwoPassBox, false },
-	{ "box3pass", kMCBitmapEffectFilterThreePassBox, false },
-};
-
-static MCExecEnumTypeInfo _kMCInterfaceBitmapEffectFilterTypeInfo =
-{
-	"Interface.BitmapEffectFilter",
-	sizeof(_kMCInterfaceBitmapEffectFilterElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCInterfaceBitmapEffectFilterElementInfo
-};
-
-////////////////////////////////////////////////////////////////////////////////
-
-static MCExecEnumTypeElementInfo _kMCInterfaceBitmapEffectSourceElementInfo[] =
-{
-	{ "edge", kMCBitmapEffectSourceEdge, false },
-	{ "center", kMCBitmapEffectSourceCenter, false },
-};
-
-static MCExecEnumTypeInfo _kMCInterfaceBitmapEffectSourceTypeInfo =
-{
-	"Interface.BitmapEffectSource",
-	sizeof(_kMCInterfaceBitmapEffectSourceElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCInterfaceBitmapEffectSourceElementInfo
-};
-
-////////////////////////////////////////////////////////////////////////////////
-
-MCExecEnumTypeInfo *kMCInterfaceBitmapEffectBlendModeTypeInfo = &_kMCInterfaceBitmapEffectBlendModeTypeInfo;
-MCExecEnumTypeInfo *kMCInterfaceBitmapEffectFilterTypeInfo = &_kMCInterfaceBitmapEffectFilterTypeInfo;
-MCExecEnumTypeInfo *kMCInterfaceBitmapEffectSourceTypeInfo = &_kMCInterfaceBitmapEffectSourceTypeInfo;
-
-////////////////////////////////////////////////////////////////////////////////
-
 void MCControl::EffectRedraw(MCRectangle p_old_rect)
 {
     // MW-2011-09-21: [[ Layers ]] Mark the attrs as needing redrawn.

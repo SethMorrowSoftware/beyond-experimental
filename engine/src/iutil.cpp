@@ -200,94 +200,6 @@ MCGImageFilter MCImage::resizequalitytoimagefilter(uint8_t p_quality)
 
 //////////
 
-// composite image against black, opaque = alpha > 0
-void MCImageBitmapFlattenAlpha(MCImageBitmap *p_bitmap, bool p_preserve_mask)
-{
-	if (!p_bitmap->has_transparency || (!p_bitmap->has_alpha && p_preserve_mask))
-		return;
-
-	uint8_t *t_src_ptr = (uint8_t*)p_bitmap->data;
-	for (uindex_t y = 0; y < p_bitmap->height; y++)
-	{
-		uint32_t *t_src_row = (uint32_t*)t_src_ptr;
-		for (uindex_t x = 0; x < p_bitmap->width; x++)
-		{
-			uint8_t t_alpha = *t_src_row >> 24;
-			if (t_alpha == 0)
-				*t_src_row = p_preserve_mask ? 0x00000000 : 0xFF000000;
-			else if (t_alpha < 0xFF)
-				*t_src_row = 0xFF000000 | packed_scale_bounded(*t_src_row, t_alpha);
-			t_src_row++;
-		}
-		t_src_ptr += p_bitmap->stride;
-	}
-
-	p_bitmap->has_transparency = p_bitmap->has_alpha && p_preserve_mask;
-	p_bitmap->has_alpha = false;
-}
-
-bool MCImageQuantizeColors(MCImageBitmap *p_bitmap, MCImagePaletteSettings *p_palette_settings, bool p_dither, bool p_transparency_index, MCImageIndexedBitmap *&r_indexed)
-{
-	bool t_success = true;
-
-	bool t_has_transparency = false;
-	uint32_t t_bits = 0;
-	uint32_t t_maxcolours = 0;
-
-	MCImageBitmap *t_flattened = nil;
-	MCColor *t_colors = nil;
-	uindex_t t_color_count = 0;
-
-	t_success = MCImageCopyBitmap(p_bitmap, t_flattened);
-
-	if (t_success)
-	{
-		MCImageBitmapFlattenAlpha(t_flattened, p_transparency_index);
-		t_has_transparency = p_transparency_index && MCImageBitmapHasTransparency(t_flattened);
-
-		if (p_palette_settings->ncolors <= 2)
-			t_bits = 1;
-		else if (p_palette_settings->ncolors <= 4)
-			t_bits = 2;
-		else if (p_palette_settings->ncolors <= 16)
-			t_bits = 4;
-		else
-			t_bits = 8;
-
-		t_maxcolours = 1 << t_bits;
-		if (t_has_transparency)
-			t_maxcolours -= 1;
-
-		t_maxcolours = MCU_min(p_palette_settings->ncolors, t_maxcolours);
-
-		switch (p_palette_settings->type)
-		{
-		case kMCImagePaletteTypeOptimal:
-			t_color_count = t_maxcolours;
-			t_success = MCImageGenerateOptimalPaletteWithWeightedPixels(t_flattened, t_color_count, t_colors);
-			break;
-		case kMCImagePaletteTypeWebSafe:
-			t_success = MCImageGenerateWebsafePalette(t_color_count, t_colors);
-			break;
-		case kMCImagePaletteTypeCustom:
-			t_color_count = t_maxcolours;
-			t_colors = p_palette_settings->colors;
-			break;
-		default:
-			t_success = false;
-		}
-	}
-
-	if (t_success)
-		t_success = MCImageQuantizeImageBitmap(t_flattened, t_colors, t_color_count, p_dither, t_has_transparency, r_indexed);
-
-	MCImageFreeBitmap(t_flattened);
-	if (p_palette_settings->type != kMCImagePaletteTypeCustom)
-		MCMemoryDeallocate(t_colors);
-
-	return t_success;
-}
-
 Boolean MCImage::noblack()
 {
 	uint4 i = ncolors;
@@ -531,6 +443,11 @@ void MCImage::crop(MCRectangle *newrect)
 // of the image, but large enough to maintain the same pixel centre.
 //
 
+// OXT-Beyond: A turned image that has the size of its turned picture goes where
+//   rotate_transform brings it back from. It went to the same middle, rounded in
+//   another way, so when one of the two sizes was odd and the other even the image
+//   ended a pixel beside: one with alwaysBuffer on moved each time its card was
+//   opened, and every one each time that its filename or its text was set.
 void MCCalculateRotatedGeometry(uint32_t p_width, uint32_t p_height, int32_t p_angle, uint32_t &r_width, uint32_t &r_height)
 {
 	real8 t_angle = p_angle * M_PI / 180.0;
@@ -541,11 +458,6 @@ void MCCalculateRotatedGeometry(uint32_t p_width, uint32_t p_height, int32_t p_a
 	r_height = (uint32_t)ceil(p_width * fabs(t_sin) + p_height * fabs(t_cos));
 }
 
-// OXT-Beyond: A turned image that has the size of its turned picture goes where
-//   rotate_transform brings it back from. It went to the same middle, rounded in
-//   another way, so when one of the two sizes was odd and the other even the image
-//   ended a pixel beside: one with alwaysBuffer on moved each time its card was
-//   opened, and every one each time that its filename or its text was set.
 void MCImage::takepicturesize(uint32_t p_width, uint32_t p_height)
 {
 	uint32_t t_turned_width, t_turned_height;
@@ -908,229 +820,84 @@ bool MCImage::createpattern(MCPatternRef &r_image)
 	return t_success;
 }
 
-template <uint1 quality>
-bool MCImageRotateRotate(MCImageBitmap *p_src, real64_t p_angle, uint32_t p_backing_color, MCImageBitmap *&r_rotated);
+////////////////////////////////////////////////////////////////////////////////
 
-bool MCImageRotateBitmap(MCImageBitmap *p_src, real64_t p_angle, uint8_t p_quality, uint32_t p_backing_color, MCImageBitmap *&r_rotated)
+void MCImage::setframe(int32_t p_newframe)
 {
-	bool t_success = true;
+	// MW-2013-03-12: [[ Bug ]] Make sure we check we have a parent (an MCImage can have its frame set on
+	//   startup via the templateImage which has no parent).
+	MCStack *t_stack;
+	t_stack = getstack();
+	if (t_stack != nil && t_stack->getstate(CS_EFFECT))
+		return;
 
-	MCImageBitmap *t_midimage = nil;
+	uindex_t t_framecount = 0;
+	if (m_rep != nil)
+		t_framecount = m_rep->GetFrameCount();
 
-	if (p_angle > 45.0 && p_angle <= 135.0)
+	// IM-2013-03-11: [[ BZ 10723 ]] if there is no image data or there is only one frame then currentframe should be zero
+	if (t_framecount <= 1)
 	{
-		p_angle -= 90.0;
-		t_success = MCImageBitmapCreate(p_src->height, p_src->width, t_midimage);
-
-		if (t_success)
-		{
-			for (uindex_t y = 0; y < p_src->height; y++)
-				for (uindex_t x = 0; x < p_src->width; x++)
-					MCImageBitmapSetPixel(t_midimage, y, p_src->width - x - 1,
-					MCImageBitmapGetPixel(p_src, x, y));
-		}
-	}
-	else if (p_angle > 135.0 && p_angle <= 225.0)
-	{
-		p_angle -= 180.0;
-		t_success = MCImageBitmapCreate(p_src->width, p_src->height, t_midimage);
-
-		if (t_success)
-		{
-			for (uindex_t y = 0; y < p_src->height; y++)
-				for (uindex_t x = 0; x < p_src->width; x++)
-					MCImageBitmapSetPixel(t_midimage, p_src->width - x - 1, p_src->height - y - 1,
-					MCImageBitmapGetPixel(p_src, x, y));
-		}
-	}
-	else if ((p_angle > 225.0) && (p_angle <= 315.0))
-	{
-		p_angle -= 270.0;
-		t_success = MCImageBitmapCreate(p_src->height, p_src->width, t_midimage);
-
-		if (t_success)
-		{
-			for (uindex_t y = 0; y < p_src->height; y++)
-				for (uindex_t x = 0; x < p_src->width; x++)
-					MCImageBitmapSetPixel(t_midimage, p_src-> height - y - 1, x,
-					MCImageBitmapGetPixel(p_src, x, y));
-		}
+		currentframe = 0;
+		return;
 	}
 
-	if (t_success && t_midimage != nil)
-	{
-		t_midimage->has_transparency = p_src->has_transparency;
-		t_midimage->has_alpha = p_src->has_alpha;
-		p_src = t_midimage;
+	if (p_newframe < 0)
+		p_newframe = 0;
+	else if (p_newframe >= t_framecount)
+		p_newframe = t_framecount - 1;
+
+	if (p_newframe == currentframe)
+		return;
+
+	currentframe = p_newframe;
+
+	notifyneeds(false);
+
+	// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
+	// MW-2011-11-15: [[ Bug 9863 ]] Only invalidate the whole object if it has an
+	//   owner!
+	if (parent)
+		layer_redrawall();
 	}
 
-	if (t_success && p_angle == 0)
-	{
-		if (t_midimage == nil)
-			return MCImageCopyBitmap(p_src, r_rotated);
-
-		r_rotated = t_midimage;
-		return true;
-	}
-
-	if (t_success)
-	{
-		if (p_quality == INTERPOLATION_BOX)
-			t_success = MCImageRotateRotate<INTERPOLATION_BOX>(p_src, p_angle, p_backing_color, r_rotated);
-		else
-			t_success = MCImageRotateRotate<INTERPOLATION_BILINEAR>(p_src, p_angle, p_backing_color, r_rotated);
-	}
-
-	MCImageFreeBitmap(t_midimage);
-
-	return t_success;
-}
-
-template <uint1 quality>
-bool MCImageRotateRotate(MCImageBitmap *p_src, real64_t p_angle, uint32_t p_backing_color, MCImageBitmap *&r_rotated)
+void MCImage::advanceframe()
 {
-	if (p_angle == 0)
-		return MCImageCopyBitmap(p_src, r_rotated);
+	uindex_t t_framecount = 0;
+	if (m_rep != nil)
+		t_framecount = m_rep->GetFrameCount();
 
-	real8 t_angle = p_angle * M_PI / 180.0;
-	real8 t_cos = cos(t_angle);
-	real8 t_sin = sin(t_angle);
+	if (t_framecount <= 1)
+		return;
 
-	uint2 t_width = (uint2)ceil(p_src->width * fabs(t_cos) + p_src->height * fabs(t_sin));
-	uint2 t_height = (uint2)ceil(p_src->width * fabs(t_sin) + p_src->height * fabs(t_cos));
+	int32_t t_newframe = currentframe + (((state & CS_REVERSE) == 0) ? 1 : -1);
 
-	if (!MCImageBitmapCreate(t_width, t_height, r_rotated))
-		return false;
-
-	int4 t_icos = (int4) (256 * t_cos);
-	int4 t_isin = (int4) (256 * t_sin);
-
-	int4 t_isinh = t_isin * - (t_height >> 1);
-	int4 t_icosh = t_icos * - (t_height >> 1);
-	int4 t_icosw = t_icos * - (t_width >> 1);
-	int4 t_isinw = t_isin * - (t_width >> 1);
-
-	t_icosw += -t_isinh + (p_src->width << 7);
-	t_isinw += t_icosh + (p_src->height << 7);
-
-	uint8_t *t_dst_ptr = (uint8_t*)r_rotated->data;
-	for (uint2 t_y=0; t_y < t_height; t_y++)
+	if (t_newframe < 0 || t_newframe >= t_framecount)
 	{
-		int4 t_xinc = t_icosw;
-		int4 t_yinc = t_isinw;
+		if (irepeatcount > 0)
+			irepeatcount--;
 
-		uint32_t *t_dst_row = (uint32_t*)t_dst_ptr;
-		t_dst_ptr += r_rotated->stride;
-		for (uint2 t_x=0; t_x < t_width; t_x++)
+		if (irepeatcount == 0)
+			return;
+
+		if (flags & F_PALINDROME_FRAMES)
 		{
-			int4 t_ix, t_iy;
-			uint4 t_rem_x, t_rem_y;
-			t_ix = t_xinc >> 8;  t_iy = t_yinc >> 8;
-			t_rem_x = t_xinc & 0xFF;  t_rem_y = t_yinc & 0xFF;
-			t_xinc += t_icos;
-			t_yinc += t_isin;
-			
-			uint4 t_pixel;
-
-			if (quality == INTERPOLATION_BOX)
-			{
-				if (t_ix < 0 || t_ix >= p_src->width || t_iy < 0 || t_iy >= p_src->height)
-					t_pixel = p_backing_color;
-				else
-					t_pixel = MCImageBitmapGetPixel(p_src, t_ix, t_iy);
-			}
+			if (state & CS_REVERSE)
+				t_newframe = 1;
 			else
-			{
-				if (t_ix < -1 || t_ix >= p_src->width || t_iy < -1 || t_iy >= p_src->height)
-					t_pixel = p_backing_color;
-				else
-				{
-					uint4 t_p1, t_p2, t_p3, t_p4;
-					uint4 t_pleft, t_pright;
-					if (t_ix == -1)
-					{
-						t_pleft = p_backing_color;
-						if (t_iy == -1)
-						{
-							t_p2 = p_backing_color;
-							t_p4 = MCImageBitmapGetPixel(p_src, t_ix + 1, t_iy + 1);
-						}
-						else if (t_iy == p_src->height - 1)
-						{
-							t_p2 = MCImageBitmapGetPixel(p_src, t_ix + 1, t_iy);
-							t_p4 = p_backing_color;
-						}
-						else
-						{
-							t_p2 = MCImageBitmapGetPixel(p_src, t_ix + 1, t_iy);
-							t_p4 = MCImageBitmapGetPixel(p_src, t_ix + 1, t_iy + 1);
-						}
-						t_pright = packed_bilinear_bounded(t_p2, 255 - t_rem_y, t_p4, t_rem_y);
-						t_pixel = packed_bilinear_bounded(t_pleft, 255 - t_rem_x, t_pright, t_rem_x);
-					}
-					else if (t_iy == -1)
-					{
-						t_pleft = p_backing_color;
-						if (t_ix == p_src->width -1)
-						{
-							t_p3 = MCImageBitmapGetPixel(p_src, t_ix, t_iy + 1);
-							t_p4 = p_backing_color;
-						}
-						else
-						{
-							t_p3 = MCImageBitmapGetPixel(p_src, t_ix, t_iy + 1);
-							t_p4 = MCImageBitmapGetPixel(p_src, t_ix + 1, t_iy + 1);
-						}
-						t_pright = packed_bilinear_bounded(t_p3, 255 - t_rem_x, t_p4, t_rem_x);
-						t_pixel = packed_bilinear_bounded(t_pleft, 255 - t_rem_y, t_pright, t_rem_y);
-					}
-					else if (t_ix == p_src->width - 1)
-					{
-						t_pright = p_backing_color;
-						if (t_iy == p_src->height - 1)
-						{
-							t_p1 = MCImageBitmapGetPixel(p_src, t_ix, t_iy);
-							t_p3 = p_backing_color;
-						}
-						else
-						{
-							t_p1 = MCImageBitmapGetPixel(p_src, t_ix, t_iy);
-							t_p3 = MCImageBitmapGetPixel(p_src, t_ix, t_iy + 1);
-						}
-						t_pleft = packed_bilinear_bounded(t_p1, 255 - t_rem_y, t_p3, t_rem_y);
-						t_pixel = packed_bilinear_bounded(t_pleft, 255 - t_rem_x, t_pright, t_rem_x);
-					}
-					else if (t_iy == p_src->height - 1)
-					{
-						t_pright = p_backing_color;
-						t_p1 = MCImageBitmapGetPixel(p_src, t_ix, t_iy);
-						t_p2 = MCImageBitmapGetPixel(p_src, t_ix + 1, t_iy);
-						t_pleft = packed_bilinear_bounded(t_p1, 255 - t_rem_x, t_p2, t_rem_x);
-						t_pixel = packed_bilinear_bounded(t_pleft, 255 - t_rem_y, t_pright, t_rem_y);
-					}
-					else
-					{
-						t_p1 = MCImageBitmapGetPixel(p_src, t_ix, t_iy);
-						t_p2 = MCImageBitmapGetPixel(p_src, t_ix + 1, t_iy);
-						t_p3 = MCImageBitmapGetPixel(p_src, t_ix, t_iy + 1);
-						t_p4 = MCImageBitmapGetPixel(p_src, t_ix + 1, t_iy + 1);
-
-						t_pleft = packed_bilinear_bounded(t_p1, 255 - t_rem_y, t_p3, t_rem_y);
-						t_pright = packed_bilinear_bounded(t_p2, 255 - t_rem_y, t_p4, t_rem_y);
-						t_pixel = packed_bilinear_bounded(t_pleft, 255 - t_rem_x, t_pright, t_rem_x);
-					}
-				}
-			}
-			*t_dst_row++ = t_pixel;
+				t_newframe = t_framecount - 2;
+			state ^= CS_REVERSE;
 		}
-		t_icosw -= t_isin;
-		t_isinw += t_icos;
+		else
+		{
+			if (state & CS_REVERSE)
+				t_newframe = t_framecount - 1;
+			else
+				t_newframe = 0;
+		}
 	}
-	
-	/* OVERHAUL - REVISIT - rotated images will have added transparency & alpha at the edges */
-	r_rotated->has_transparency = r_rotated->has_alpha = true;
 
-	return true;
+	setframe(t_newframe);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1166,128 +933,6 @@ void MCImage::resetimage()
 
 	if (parent)
 		layer_redrawall();
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-void MCImageFreeFrames(MCBitmapFrame *p_frames, uindex_t p_count)
-{
-	if (p_frames != nil)
-	{
-		for (uindex_t i = 0; i < p_count; i++)
-			MCImageFreeBitmap(p_frames[i].image);
-		MCMemoryDeleteArray(p_frames);
-	}
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-bool MCImageBitmapApplyColorTransform(MCImageBitmap *p_bitmap, MCColorTransformRef p_transform)
-{
-	return MCscreen->transformimagecolors(p_transform, p_bitmap);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-// Legacy Functions
-
-void MCImageBitmapSetAlphaValue(MCImageBitmap *p_bitmap, uint8_t p_alpha)
-{
-	uint8_t *t_dst_ptr = (uint8_t*)p_bitmap->data;
-	uindex_t t_height = p_bitmap->height;
-	while (t_height--)
-	{
-		uint32_t *t_dst_row = (uint32_t*)t_dst_ptr;
-		uindex_t t_width = p_bitmap->width;
-		while (t_width--)
-		{
-			*t_dst_row = (*t_dst_row & 0x00FFFFFF) | p_alpha << 24;
-			t_dst_row++;
-		}
-		t_dst_ptr += p_bitmap->stride;
-	}
-	
-	p_bitmap->has_transparency = p_alpha != 0xFF;
-	p_bitmap->has_alpha = p_alpha != 0x00 && p_alpha != 0xFF;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-bool MCImageCreateCompressedBitmap(uint32_t p_compression, MCImageCompressedBitmap *&r_compressed)
-{
-	if (!MCMemoryNew(r_compressed))
-		return false;
-
-	r_compressed->compression = p_compression;
-	return true;
-}
-
-bool MCImageCopyCompressedBitmap(MCImageCompressedBitmap *p_src, MCImageCompressedBitmap *&r_dst)
-{
-	bool t_success = true;
-
-	MCImageCompressedBitmap *t_copy = nil;
-
-	t_success = MCImageCreateCompressedBitmap(p_src->compression, t_copy);
-	if (t_success && p_src->data != nil)
-	{
-		t_copy->size = p_src->size;
-		t_success = MCMemoryAllocateCopy(p_src->data, p_src->size, t_copy->data);
-	}
-
-	if (t_success && p_src->colors != nil)
-	{
-		t_copy->color_count = p_src->color_count;
-		t_success = MCMemoryAllocateCopy(p_src->colors, sizeof(MCColor) * p_src->color_count, t_copy->colors);
-	}
-
-	if (t_success && p_src->mask != nil)
-	{
-		t_copy->mask_size = p_src->mask_size;
-		t_success = MCMemoryAllocateCopy(p_src->mask, p_src->mask_size, t_copy->mask);
-	}
-
-	if (t_success && p_src->planes != nil)
-	{
-		t_success = MCMemoryNewArray(p_src->color_count, t_copy->planes) &&
-			MCMemoryAllocateCopy(p_src->plane_sizes, sizeof(p_src->plane_sizes[0]) * p_src->color_count, t_copy->plane_sizes);
-
-		for (uindex_t i = 0; t_success && i < p_src->color_count; i++)
-			t_success = MCMemoryAllocateCopy(p_src->planes[i], p_src->plane_sizes[i], t_copy->planes[i]);
-	}
-
-	if (t_success)
-	{
-		t_copy->width = p_src->width;
-		t_copy->height = p_src->height;
-
-		r_dst = t_copy;
-	}
-	else
-		MCImageFreeCompressedBitmap(t_copy);
-
-	return t_success;
-}
-
-void MCImageFreeCompressedBitmap(MCImageCompressedBitmap *p_compressed)
-{
-	if (p_compressed != nil)
-	{
-		MCMemoryDeleteArray(p_compressed->data);
-
-		if (p_compressed->planes != nil)
-		{
-			for (uindex_t i = 0; i < p_compressed->color_count; i++)
-				MCMemoryDeleteArray(p_compressed->planes[i]);
-		}
-		MCMemoryDeleteArray(p_compressed->planes);
-		MCMemoryDeleteArray(p_compressed->plane_sizes);
-
-		MCMemoryDeleteArray(p_compressed->colors);
-		MCMemoryDeleteArray(p_compressed->mask);
-
-		MCMemoryDelete(p_compressed);
-	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////

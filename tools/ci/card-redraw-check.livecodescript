@@ -22,7 +22,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- Mac, "go to card" did not redraw the bottom of the window, as tall as
 -- the menu bar group, which the hack shifts up out of view (the stack's
 -- vScroll). MCStack::dirtyall handed dirtyrect() the visible rect in stack
--- coordinates where it takes card ones (engine/src/stack2.cpp).
+-- coordinates where it takes card ones (engine/src/stackredraw.cpp).
 --
 -- It runs as the development engine's home stack (copied to
 -- <folder>/Startup.rev with REV_TOOLS_PATH set to <folder>).

@@ -404,79 +404,87 @@ void MCImage::reopen(bool p_newfile, bool p_lock_size)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCImageGetRepForReferenceWithStackContext(MCStringRef p_reference, MCStack *p_stack, MCImageRep *&r_rep)
+IO_stat MCImage::import(MCStringRef newname, IO_handle stream, IO_handle mstream)
 {
 	bool t_success = true;
-	
-	MCImageRep *t_rep;
-	t_rep = nil;
-	
-    MCAutoStringRef t_prefixless;
-	// skip over any file: / binfile: url prefix
-	if (MCStringBeginsWith(p_reference, MCSTR("file:"), kMCStringOptionCompareCaseless))
-    {
-		MCStringCopySubstring(p_reference, MCRangeMake(5, UINDEX_MAX), &t_prefixless);
-        p_reference = *t_prefixless;
-    }
-	else if (MCStringBeginsWith(p_reference, MCSTR("binfile:"), kMCStringOptionCompareCaseless))
-    {
-		MCStringCopySubstring(p_reference, MCRangeMake(8, UINDEX_MAX), &t_prefixless);
-        p_reference = *t_prefixless;
-    }
 
-	if (MCPathIsRemoteURL(p_reference))
-		t_success = MCImageRepGetReferenced(p_reference, t_rep);
-	else
-		t_success = MCImageGetRepForFileWithStackContext(p_reference, p_stack, t_rep);
-	
+	MCImageCompressedBitmap *t_compressed = nil;
+	MCImageBitmap *t_bitmap = nil;
+	MCStringRef t_name = nil;
+	MCPoint t_hotspot = {1, 1};
+    
+	t_success = MCImageImport(stream, mstream, t_hotspot, t_name, t_compressed, t_bitmap);
+
 	if (t_success)
-		r_rep = t_rep;
-	
-	return t_success;
-}
-
-bool MCImageGetRepForFileWithStackContext(MCStringRef p_filename, MCStack *p_stack, MCImageRep *&r_rep)
-{
-	bool t_success;
-	t_success = true;
-	
-	MCImageRep *t_rep;
-	t_rep = nil;
-	
-	// with local filenames, first check if absolute path
-	if (MCPathIsAbsolute(p_filename))
-		t_success = MCImageRepGetDensityMapped(p_filename, t_rep);
-	else
 	{
-		// else try to resolve from stack file location
-		MCAutoStringRef t_path;
-		t_success = p_stack->resolve_relative_path(p_filename, &t_path);
-		if (t_success && MCS_exists(*t_path, True))
-			t_success = MCImageRepGetDensityMapped(*t_path, t_rep);
-		
-		// else try to resolve from current folder
-		if (t_success && t_rep == nil)
+		if (t_compressed == nil)
+			t_success = setbitmap(t_bitmap, 1.0);
+		else
+			t_success = setcompressedbitmap(t_compressed);
+	}
+
+	MCImageFreeCompressedBitmap(t_compressed);
+	MCImageFreeBitmap(t_bitmap);
+
+	uindex_t t_width, t_height;
+	if (t_success)
+		t_success = getsourcegeometry(t_width, t_height);
+
+	if (t_success)
+	{
+		xhot = t_hotspot.x;
+		yhot = t_hotspot.y;
+
+		bool t_resize = true;
+		t_resize = !(flags & F_LOCK_LOCATION);
+		if (t_resize)
 		{
-			MCAutoStringRef t_resolved;
-			t_success = MCS_resolvepath(p_filename, &t_resolved);
-			if (t_success)
-				t_success = MCImageRepGetDensityMapped(*t_resolved, t_rep);
+			rect.width = t_width;
+			rect.height = t_height;
+		}
+
+		if (m_rep->GetFrameCount() > 1)
+		{
+			if ((flags & F_REPEAT_COUNT) == 0)
+				repeatcount = -1;
+			irepeatcount = repeatcount;
+			state |= CS_DO_START;
+		}
+
+		if (isunnamed() && t_name != nil)
+        {
+            MCNewAutoNameRef t_name_nameref;
+            /* UNCHECKED */ MCNameCreate(t_name, &t_name_nameref);
+			setname(*t_name_nameref);
+        }
+		if (isunnamed() && newname != nil)
+		{
+            MCNewAutoNameRef t_name_nameref;
+            uindex_t t_offset;
+            if (MCStringLastIndexOfChar(newname, PATH_SEPARATOR, UINDEX_MAX, kMCCompareExact, t_offset))
+            {
+                /* UNCHECKED */ MCStringCopySubstring(newname, MCRangeMakeMinMax(t_offset + 1, MCStringGetLength(newname)), t_name);
+                /* UNCHECKED */ MCNameCreate(t_name, &t_name_nameref);
+            }
+            else
+                /* UNCHECKED */ MCNameCreate(newname, &t_name_nameref);
+
+			setname(*t_name_nameref);
 		}
 	}
-	
-	if (t_success)
-		r_rep = t_rep;
-	
-	return t_success;
+
+	MCValueRelease(t_name);
+
+	return t_success ? IO_NORMAL : IO_ERROR;
 }
 
-bool MCImageGetRepForResource(MCStringRef p_resource_file, MCImageRep *&r_rep)
+void MCImage::set_gif(uint1 *data, uint4 length)
 {
-	MCAutoStringRef t_path;
-	if (!MCResourceResolvePath(p_resource_file, &t_path))
-		return false;
-	
-	return MCImageRepGetDensityMapped(*t_path, r_rep);
-}
+	if (data == nil)
+		setrep(nil);
+	else
+		setdata(data, length);
 
-////////////////////////////////////////////////////////////////////////////////
+	flags |= F_GIF;
+	obj_id = 1;
+}

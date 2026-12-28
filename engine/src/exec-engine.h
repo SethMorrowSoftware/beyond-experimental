@@ -161,7 +161,6 @@ void MCEngineGetUseUnicode(MCExecContext& ctxt, bool& r_value);
 void MCEngineSetNumberFormat(MCExecContext& ctxt, const MCEngineNumberFormat& format);
 void MCEngineGetNumberFormat(MCExecContext& ctxt, MCEngineNumberFormat& r_format);
 
-void MCEngineInitializeSettings(void);
 
 void MCEngineGetScriptExecutionErrors(MCExecContext& ctxt, MCStringRef &r_value);
 void MCEngineGetScriptParsingErrors(MCExecContext& ctxt, MCStringRef &r_value);

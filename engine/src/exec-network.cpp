@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "scriptresult.h"
 #include "lockmessages.h"
 #include "socket.h"
@@ -986,4 +987,147 @@ void MCNetworkMarkUrl(MCExecContext& ctxt, MCStringRef p_url, MCMarkedText& r_ma
     
     r_mark . start = 0;
     r_mark . finish = MAXUINT4;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+// (util.h)
+void MCU_geturl(MCExecContext& ctxt, MCStringRef p_url, MCValueRef &r_output)
+// SJT-2014-09-10: [[ URLMessages ]] Send "getURL" messages on all platforms.
+{
+	MCAutoStringRef t_filename;
+	if (MCStringGetLength(p_url) > 5 && MCStringBeginsWithCString(p_url, (const char_t*)"file:", kMCCompareCaseless))
+	{
+		MCStringCopySubstring(p_url, MCRangeMakeMinMax(5, MCStringGetLength(p_url)), &t_filename);
+		MCS_loadtextfile(*t_filename, (MCStringRef&)r_output);
+	}
+	else if (MCStringGetLength(p_url) > 8 && MCStringBeginsWithCString(p_url, (const char_t*)"binfile:", kMCCompareCaseless))
+	{
+		MCStringCopySubstring(p_url, MCRangeMakeMinMax(8, MCStringGetLength(p_url)), &t_filename);
+		MCS_loadbinaryfile(*t_filename, (MCDataRef&)r_output);
+	}
+	else if (MCStringGetLength(p_url) > 8 && MCStringBeginsWithCString(p_url, (const char_t*)"resfile:", kMCCompareCaseless))
+	{
+		MCStringCopySubstring(p_url, MCRangeMakeMinMax(8, MCStringGetLength(p_url)), &t_filename);
+		MCS_loadresfile(*t_filename, (MCStringRef&)r_output);
+	}
+	else if (MCU_couldbeurl(p_url))
+	{
+		// Send a "getURL" message
+		MCParameter p1;
+		p1 . setvalueref_argument(p_url);
+		Exec_stat t_stat;
+		{
+			MCMessagesUnlocked t_unlocked;
+			t_stat = ctxt . GetObject() -> message(MCM_get_url, &p1, True, True);
+		}
+
+		switch (t_stat) 
+		{
+		case ES_NOT_HANDLED:
+		case ES_PASS:
+			// Either there was no message handler, or the handler passed the message,
+			// so process the URL in the engine.
+			MCS_geturl(ctxt . GetObject(), p_url);
+			break;
+
+		case ES_ERROR:
+			ctxt . Throw();
+			break;
+
+		default:
+			break;
+		}
+
+		MCUrlResultCopy((MCValueRef&)r_output);
+	}
+	else
+	{
+		// MM-2014-08-12: [[ Bug 2902 ]] Make sure we set the result accordingly if the URL is invalid.
+		MCAutoStringRef t_err;
+		MCStringFormat(&t_err, "invalid URL: %@", p_url);
+		MCScriptResultSetValue(*t_err);
+	}
+
+	if (r_output == nil)
+		r_output = MCValueRetain(kMCEmptyString);
+}
+
+// (util.h)
+bool MCU_fetchurl(MCStringRef p_url, MCDataRef& r_data)
+{
+	MCExecContext ctxt(MCDefaultStackGet(), nil, nil);
+	MCAutoValueRef t_data;
+	MCU_geturl(ctxt, p_url, &t_data);
+	if (ctxt.HasError() || MCValueIsEmpty(*t_data))
+		return false;
+	return ctxt . ConvertToData(*t_data, r_data);
+}
+
+void MCU_puturl(MCExecContext &ctxt, MCStringRef p_url, MCValueRef p_data)
+// SJT-2014-09-10: [[ URLMessages ]] Send "putURL" messages on all platforms.
+{
+	if (MCStringBeginsWithCString(p_url, (const char_t*)"file:", kMCCompareCaseless))
+	{
+		MCAutoStringRef t_path, t_data;
+		/* UNCHECKED */ ctxt . ConvertToString(p_data, &t_data);
+		/* UNCHECKED */ MCStringCopySubstring(p_url, MCRangeMakeMinMax(5, MCStringGetLength(p_url)), &t_path);
+		MCS_savetextfile(*t_path, *t_data);
+	}
+	else if (MCStringBeginsWithCString(p_url, (const char_t*)"binfile:", kMCCompareCaseless))
+	{
+		MCAutoStringRef t_path;
+		MCAutoDataRef t_data;
+		/* UNCHECKED */ MCStringCopySubstring(p_url, MCRangeMakeMinMax(8, MCStringGetLength(p_url)), &t_path);
+		/* UNCHECKED */ ctxt.ConvertToData(p_data, &t_data);
+		MCS_savebinaryfile(*t_path, *t_data);
+	}
+	else if (MCStringBeginsWithCString(p_url, (const char_t*)"resfile:", kMCCompareCaseless))
+	{
+		MCAutoStringRef t_path;
+		MCAutoDataRef t_data;
+		/* UNCHECKED */ MCStringCopySubstring(p_url, MCRangeMakeMinMax(8, MCStringGetLength(p_url)), &t_path);
+		/* UNCHECKED */ ctxt.ConvertToData(p_data, &t_data);
+		MCS_saveresfile(*t_path, *t_data);
+	}
+	else if (MCU_couldbeurl(p_url))
+	{
+		MCAutoDataRef t_data;
+
+		// Send "putURL" message
+		MCParameter p1;
+		p1 . setvalueref_argument(p_data);
+		MCParameter p2;
+		p2 . setvalueref_argument(p_url);
+		p1.setnext(&p2);
+		Exec_stat t_stat;
+		{
+			MCMessagesUnlocked t_unlocked;
+			t_stat = ctxt . GetObject() -> message(MCM_put_url, &p1, False, True);
+		}
+
+		switch (t_stat)
+		{
+		case ES_NOT_HANDLED:
+		case ES_PASS:
+			// Either there was no message handler, or the handler passed the message,
+			// so process the URL in the engine.
+			/* UNCHECKED */ ctxt.ConvertToData(p_data, &t_data);
+			MCS_putintourl(ctxt.GetObject(), *t_data, p_url);
+			break;
+
+		case ES_ERROR:
+			ctxt . Throw();
+			break;
+
+		default:
+			break;
+		}
+	}
+	else
+	{
+		MCAutoStringRef t_err;
+		MCStringFormat(&t_err, "invalid URL: %@", p_url);
+		MCScriptResultSetValue(*t_err);
+	}
 }

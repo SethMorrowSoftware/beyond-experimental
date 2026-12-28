@@ -419,6 +419,13 @@ bool MCImageBitmapCreateWithGdkPixbuf(GdkPixbuf *p_image, MCImageBitmap *&r_bitm
 // backdrop (lnx-backdrop.cpp); nil when no stack is on the screen
 Window MCLinuxGetFocusOfBackdrop(void);
 
+// The cursors of a drag that began in this app (lnx-drag-cursors.cpp): made as the first one
+// starts, and freed with the screen
+void MCLinuxDragAndDropInitialize(GdkDisplay *p_display);
+void MCLinuxDragAndDropFinalize(void);
+void MCLinuxDragAndDropSetCursorDragStart(GdkWindow *p_window, MCImage *p_image);
+void MCLinuxDragAndDropSetCursorForAction(GdkWindow *p_window, MCDragAction p_action, MCImage *p_image);
+
 // Whether libgnome is there to open a document or a URL with (LaunchUrl in
 // dsklnx.cpp). An engine without windows does not look for it
 bool MCLinuxHasLibGnome(void);

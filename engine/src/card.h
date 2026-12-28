@@ -179,7 +179,8 @@ public:
 	// ungrouped its group: it has it on the card itself then, unless the handler has given
 	// it to another one. False when no control of the card has it
 	bool followfocus(MCControl *p_control);
-	MCCard *clone(Boolean attach, Boolean controls, MCStack *p_parent = nullptr);
+	// (Virtual, so that a stack without a card can get one where nothing else of a card is needed)
+	virtual MCCard *clone(Boolean attach, Boolean controls, MCStack *p_parent = nullptr);
 	void clonedata(MCCard *source);
 	void replacedata(MCStack *source);
 	Exec_stat relayer(MCControl *optr, uint2 newlayer);

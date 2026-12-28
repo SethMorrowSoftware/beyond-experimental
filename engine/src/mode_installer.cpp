@@ -124,14 +124,6 @@ __attribute__((section("__PROJECT,__project"),__used__)) volatile MCCapsuleInfo 
 
 #endif
 
-// The default license parameters to use for the installer engine.
-MCLicenseParameters MClicenseparameters =
-{
-	NULL, NULL, NULL, kMCLicenseClassNone, 0,
-	0,
-	NULL,
-};
-
 // This method is implemented per-platform and locates a named section in the 
 // current exe.
 static void *MCExecutableFindSection(const char *p_name);
@@ -1505,69 +1497,11 @@ IO_stat MCModeCheckSaveStack(MCStack *sptr, const MCStringRef filename)
 	return IO_NORMAL;
 }
 
-// In installer mode, the environment depends on the command line args
-MCNameRef MCModeGetEnvironment(void)
-{
-    if (!MCStartupHasUI())
-        return MCN_installer_cmdline;
-    
-	return MCN_installer;
-}
-
-uint32_t MCModeGetEnvironmentType(void)
-{
-	return kMCModeEnvironmentTypeInstaller;
-}
-
-// SN-2015-01-16: [[ Bug 14295 ]] Installer-mode is standalone
-void MCModeGetResourcesFolder(MCStringRef &r_resources_folder)
-{
-    MCS_getresourcesfolder(true, r_resources_folder);
-}
-
-// In standalone mode, we are never licensed.
-bool MCModeGetLicensed(void)
-{
-	return false;
-}
-
-// In standalone mode, the executable is $0 if there is an embedded stack.
-bool MCModeIsExecutableFirstArgument(void)
-{
-	return true;
-}
-
-// In installer mode, we have command line name / arguments
-bool MCModeHasCommandLineArguments(void)
-{
-    return true;
-}
-
-// In installer mode, we have environment variables
-bool
-MCModeHasEnvironmentVariables()
-{
-	return true;
-}
-
-// In standalone mode, we only automatically open stacks if there isn't an
-// embedded stack.
-bool MCModeShouldLoadStacksOnStartup(void)
-{
-	return false;
-}
-
 // In installer mode, we say what went wrong.
 void MCModeGetStartupErrorMessage(MCStringRef p_reason, MCStringRef& r_caption, MCStringRef& r_text)
 {
 	r_caption = MCValueRetain(MCSTR("Initialization Error"));
 	r_text = MCValueRetain(p_reason);
-}
-
-// In standalone mode, we can only set an object's script if has non-zero id.
-bool MCModeCanSetObjectScript(uint4 obj_id)
-{
-	return obj_id != 0;
 }
 
 // The standalone mode causes a relaunch message.
@@ -1581,11 +1515,6 @@ bool MCModeHandleRelaunch(MCStringRef &r_id)
 #else
 	return false;
 #endif
-}
-
-bool MCModeCanLoadHome(void)
-{
-	return false;
 }
 
 MCStatement *MCModeNewCommand(int2 which)
@@ -1632,18 +1561,6 @@ void MCModeConfigureIme(MCStack *p_stack, bool p_enabled, int32_t x, int32_t y)
 		MCscreen -> clearIME(p_stack -> getwindow());
     else
         MCscreen -> configureIME(x, y);
-}
-
-bool MCModeCollectEntropy(void)
-{
-	return false;
-}
-
-// We return false here as at present, in installers, the first stack does not
-// sit in the message path of all stacks.
-bool MCModeHasHomeStack(void)
-{
-	return false;
 }
 
 // Pixel scaling can be enabled in the installer

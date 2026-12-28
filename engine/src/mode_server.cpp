@@ -63,21 +63,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 //
-//  Globals specific to SERVER mode
-//
-
-// AL-2014-11-07: [[ Bug 13919 ]] Set the script limits to 0 for server community
-//  as script only stacks are subjected to license parameter checks
-
-MCLicenseParameters MClicenseparameters =
-{
-	NULL, NULL, NULL, kMCLicenseClassNone, 0,
-	0,
-	NULL,
-};
-
-////////////////////////////////////////////////////////////////////////////////
-//
 //  Property tables specific to SERVER mode
 //
 
@@ -217,57 +202,6 @@ IO_stat MCModeCheckSaveStack(MCStack *sptr, const MCStringRef filename)
 	return IO_NORMAL;
 }
 
-// In standalone mode, the environment depends on various command-line/runtime
-// globals.
-MCNameRef MCModeGetEnvironment(void)
-{
-	return MCN_server;
-}
-
-uint32_t MCModeGetEnvironmentType(void)
-{
-	return kMCModeEnvironmentTypeServer;
-}
-
-// SN-2015-01-16: [[ Bug 14295 ]] Not implemented for server
-void MCModeGetResourcesFolder(MCStringRef &r_resources_folder)
-{
-    // Not implemented on server
-    r_resources_folder = MCValueRetain(kMCEmptyString);
-}
-
-// In standalone mode, we are never licensed.
-bool MCModeGetLicensed(void)
-{
-	return false;
-}
-
-// In standalone mode, the executable is $0 if there is an embedded stack.
-bool MCModeIsExecutableFirstArgument(void)
-{
-	return true;
-}
-
-// In server mode, we have command line name / arguments
-bool MCModeHasCommandLineArguments(void)
-{
-    return true;
-}
-
-// In server mode, we have environment variables
-bool
-MCModeHasEnvironmentVariables()
-{
-	return true;
-}
-
-// In standalone mode, we only automatically open stacks if there isn't an
-// embedded stack.
-bool MCModeShouldLoadStacksOnStartup(void)
-{
-	return false;
-}
-
 // In server mode, we say what went wrong.
 void MCModeGetStartupErrorMessage(MCStringRef p_reason, MCStringRef& r_caption, MCStringRef& r_text)
 {
@@ -275,19 +209,8 @@ void MCModeGetStartupErrorMessage(MCStringRef p_reason, MCStringRef& r_caption, 
 	r_text = MCValueRetain(p_reason);
 }
 
-// In standalone mode, we can only set an object's script if has non-zero id.
-bool MCModeCanSetObjectScript(uint4 obj_id)
-{
-	return obj_id != 0;
-}
-
 // The standalone mode causes a relaunch message.
 bool MCModeHandleRelaunch(MCStringRef & r_id)
-{
-	return false;
-}
-
-bool MCModeCanLoadHome(void)
 {
 	return false;
 }
@@ -324,18 +247,6 @@ void MCModeConfigureIme(MCStack *p_stack, bool p_enabled, int32_t x, int32_t y)
 {
 }
 
-bool MCModeCollectEntropy(void)
-{
-	return true;
-}
-
-// The server engine has its home stack sit in the message path for all stacks so
-// we return true here.
-bool MCModeHasHomeStack(void)
-{
-	return true;
-}
-
 // Pixel scaling is disabled on the server.
 bool MCModeCanEnablePixelScaling()
 {
@@ -357,14 +268,3 @@ void MCModeFinalize(void)
 //
 //  Implementation of remote dialog methods
 //
-
-////////////////////////////////////////////////////////////////////////////////
-//
-// Implementation of internal verbs
-//
-
-// The internal verb table used by the '_internal' command
-MCInternalVerbInfo MCinternalverbs[] =
-{
-	{ nil, nil, nil }
-};

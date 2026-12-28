@@ -84,26 +84,7 @@ findex_t MCField::composeconvertingei = 0;
 Boolean MCField::composing = False;
 findex_t MCField::composecursorindex = 0;
 
-MCFieldHandle MCField::activefield;
-MCFieldHandle MCField::clickedfield;
-MCFieldHandle MCField::foundfield;
-
 ////////////////////////////////////////////////////////////////////////////////
-
-MCField *MCField::getactive(void)
-{
-	return activefield . IsValid() ? activefield . Get() : nil;
-}
-
-MCField *MCField::getclicked(void)
-{
-	return clickedfield . IsValid() ? clickedfield . Get() : nil;
-}
-
-MCField *MCField::getfound(void)
-{
-	return foundfield . IsValid() ? foundfield . Get() : nil;
-}
 
 void MCField::initializeinuse(void)
 {

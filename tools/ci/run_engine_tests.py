@@ -434,6 +434,21 @@ NEEDS_WINDOWS = re.compile(r'(?m)^ok\b.*# SKIP test requires ui\s*$')
 WITH_WINDOWS = ' (with windows)'
 
 
+# How long a program that was asked to end may take, in seconds
+END_TIME = 10
+
+
+def end_process(process):
+    """Ends a program that was started here. One that does not end when it is asked to is
+    killed: an Xvfb missed the signal once, and the run waited for it without an end."""
+    process.terminate()
+    try:
+        process.wait(END_TIME)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait()
+
+
 class Screen:
     """A screen for one test (--xvfb): an X server that starts for it and ends
     with it. "with Screen() as display" gives its DISPLAY."""
@@ -465,8 +480,7 @@ class Screen:
         return ':' + number.decode('ascii').strip()
 
     def __exit__(self, *exception):
-        self.server.terminate()
-        self.server.wait()
+        end_process(self.server)
 
 
 def describe_status(status):

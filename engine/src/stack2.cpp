@@ -48,6 +48,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "hndlrlst.h"
 #include "mcerror.h"
 #include "util.h"
+#include "saveprops.h"
 #include "printer.h"
 #include "license.h"
 #include "globals.h"
@@ -250,78 +251,6 @@ void MCStack::uniconify()
 	}
 }
 
-Window_mode MCStack::getmode()
-{
-	if (!opened)
-		return WM_CLOSED;
-	if (state & CS_ICONIC)
-		return WM_ICONIC;
-	return mode;
-}
-
-uint2 MCStack::userlevel()
-{
-	return getstyleint(flags);
-}
-
-Boolean MCStack::hcaddress()
-{
-	return (flags & F_HC_ADDRESSING) != 0;
-}
-
-Boolean MCStack::hcstack()
-{
-	return (flags & F_HC_STACK) != 0;
-}
-
-/* OXT-Beyond: whether HyperCard's message rules apply to the objects of
- * this stack: a background part's messages reach the card before the
- * background (MCObject::handle), a handler can be called doMenu
- * (MCHandler::parse) and doMenu is sent as a message before it runs
- * (MCLegacyExecDoMenu). The importer's substacks (the HyperCard library,
- * palettes) follow their mainstack. Off unless a script sets the
- * stack's hyperTalkCompatible, as File > Import Stack does for a stack it
- * imports. */
-bool MCStack::ishypertalkcompatible(void)
-{
-	if (m_hypertalk_compatible)
-		return true;
-	if (parent && parent -> gettype() == CT_STACK)
-		return parent.GetAs<MCStack>() -> m_hypertalk_compatible;
-	return false;
-}
-
-Boolean MCStack::islocked()
-{
-	return (flags & F_CANT_MODIFY) != 0;
-}
-
-Boolean MCStack::isiconic()
-{
-	return (state & CS_ICONIC) != 0;
-}
-
-Boolean MCStack::isediting()
-{
-	return editing != NULL;
-}
-
-Tool MCStack::gettool(MCObject *optr) const
-{
-	if (MCToolsGetCurrent() == T_HELP)
-		return T_HELP;
-
-	// MW-2008-01-30: [[ Bug 5749 ]] Recurse up the object tree to see if any
-	//   parent of the object (up to card level) has CANT_SELECT set, if so
-	//   force browse mode.
-    // AL-2014-01-14: [[ Bug 11419 ]] Allow graphic drawing to begin in non-selectable regions.
-    // AL-2014-01-23: [[ Bug 11702 ]] Change in cantSelect behavior makes it possible to create graphics on IDE stacks.
-	if (mode == WM_TOP_LEVEL && (MCToolsGetCurrent() != T_POINTER || optr -> isselectable()))
-		return MCToolsGetCurrent();
-
-	return T_BROWSE;
-}
-
 void MCStack::hidecursor()
 {
 	if (MCInputGetMouseStack() == this)
@@ -411,6 +340,29 @@ void MCStack::resetcursor(Boolean force)
 	setcursor(getcursor(), force);
 }
 
+// (util.h)
+void MCU_watchcursor(MCStack *sptr, Boolean force)
+{
+	if (!MCCursorsAreLocked())
+	{
+		MCCursorsSetWatch(true);
+		if (sptr == NULL)
+			sptr = MCInputGetMouseStack() != nil ? MCInputGetMouseStack() : MCDefaultStackGet();
+		sptr->resetcursor(force);
+	}
+}
+
+void MCU_unwatchcursor(MCStack *sptr, Boolean force)
+{
+	if (!MCCursorsAreLocked())
+	{
+		MCCursorsSetWatch(false);
+		if (sptr == NULL)
+			sptr = MCInputGetMouseStack() != nil ? MCInputGetMouseStack() : MCDefaultStackGet();
+		sptr -> resetcursor(force);
+	}
+}
+
 void MCStack::clearcursor(void)
 {
 	if (MCCursorsIsStandard(cursor))
@@ -461,31 +413,6 @@ void MCStack::extraclose(bool p_force)
 		}
 	}
 
-Window MCStack::getwindow()
-{
-#if defined(_MACOSX) || defined(_LINUX)
-	if (!opened)
-#else
-	if (!opened || state & CS_ICONIC)
-#endif
-
-		return NULL;
-	else
-		return window;
-}
-
-// IM-2014-07-23: [[ Bug 12930 ]] Reimplement to return the window of the parent stack
-Window MCStack::getparentwindow()
-{
-	MCStack *t_parent;
-	t_parent = getparentstack();
-	
-	if (t_parent == nil)
-		return nil;
-	
-	return t_parent->getwindow();
-}
-
 void MCStack::setparentstack(MCStack *p_parent)
 {
 	MCStack *t_parent = getparentstack();
@@ -497,20 +424,6 @@ void MCStack::setparentstack(MCStack *p_parent)
 		m_parent_stack = p_parent->GetHandle();
     else
         m_parent_stack = nil;
-}
-
-MCStack *MCStack::getparentstack()
-{
-	if (!m_parent_stack.IsBound())
-		return nil;
-	
-	if (!m_parent_stack.IsValid())
-	{
-		m_parent_stack = nil;
-		return nil;
-	}
-	
-	return m_parent_stack;
 }
 
 static bool _MCStackTakeWindowCallback(MCStack *p_stack, void *p_context)
@@ -1150,13 +1063,6 @@ int32_t MCStack::getnextscroll(bool p_ignore_opened)
 	return 0;
 }
 
-// MW-2011-09-12: [[ MacScroll ]] Return the scroll of the stack as currently
-//   applied.
-int32_t MCStack::getscroll(void) const
-{
-	return m_scroll;
-}
- 
 void MCStack::scrollintoview()
 {
 	MCControl *cptr = curcard->getkfocused();
@@ -1326,89 +1232,6 @@ void MCStack::clipmenu(MCContext *context, MCRectangle &crect)
 	}
 }
 
-Boolean MCStack::count(Chunk_term otype, Chunk_term ptype, MCObject *stop, uint2 &num)
-{
-	num = 0;
-	switch (otype)
-	{
-	case CT_AUDIO_CLIP:
-		if (aclips != NULL)
-		{
-			MCAudioClip *aptr = aclips;
-			do
-			{
-				num++;
-				aptr = aptr->next();
-			}
-			while (aptr != aclips);
-		}
-		break;
-	case CT_VIDEO_CLIP:
-		if (vclips != NULL)
-		{
-			MCVideoClip *vptr = vclips;
-			do
-			{
-				num++;
-				vptr = vptr->next();
-			}
-			while (vptr != vclips);
-		}
-		break;
-	case CT_CARD:
-		if (cards != NULL)
-		{
-			MCCard *cptr = cards;
-			do
-			{
-				if (cptr->countme(backgroundid, (state & CS_MARKED) != 0))
-					num++;
-				if (cptr == stop)
-					break;
-				cptr = cptr->next();
-			}
-			while (cptr != cards);
-		}
-		break;
-	case CT_STACK:
-		if (substacks != NULL)
-		{
-			MCStack *sptr = substacks;
-			do
-			{
-				num++;
-				if (sptr == stop)
-					break;
-				sptr = sptr->next();
-			}
-			while (sptr != substacks);
-		}
-		break;
-	default:
-		if (controls != NULL)
-		{
-			MCControl *cptr = controls;
-			if (otype == CT_BACKGROUND)
-				do
-				{
-					if (cptr->gettype() == CT_GROUP)
-						num++;
-					if (cptr == stop)
-						break;
-					cptr = cptr->next();
-				}
-				while (cptr != controls);
-			// OXT-Beyond: a stack with no card (the templateStack) has
-			//   no control on one (this went to no card, and the engine
-			//   crashed)
-			else if (curcard != nil)
-				curcard->count(otype, ptype, stop, num, True);
-		}
-		break;
-	}
-	return True;
-}
-
 void MCStack::renumber(MCCard *card, uint4 newnumber)
 {
 	card->remove
@@ -1505,151 +1328,6 @@ MCObject *MCStack::getAV(Chunk_term etype, MCStringRef s, Chunk_term otype)
 			return NULL;
 	}
 	return tobj;
-}
-
-MCCard *MCStack::getchild(Chunk_term etype, MCStringRef p_expression, Chunk_term otype)
-{
-	if (otype != CT_CARD)
-		return NULL;
-
-	uint2 num = 0;
-
-	if (cards == NULL)
-	{
-		curcard = cards = MCTemplatesGetCard()->clone(False, False);
-		cards->setparent(this);
-	}
-
-	// OK-2007-04-09 : Allow cards to be found by ID when in edit group mode.
-	MCCard *cptr;
-	if (editing != NULL && savecards != NULL)
-		cptr = savecards;
-	else
-		cptr = cards;
-
-	MCCard *found = NULL;
-	if (etype == CT_EXPRESSION && MCStringIsEqualToCString(p_expression, "window", kMCCompareCaseless))
-		etype = CT_THIS;
-	switch (etype)
-	{
-	case CT_THIS:
-		if (curcard != NULL)
-			return curcard;
-		return cards;
-	case CT_FIRST:
-	case CT_SECOND:
-	case CT_THIRD:
-	case CT_FOURTH:
-	case CT_FIFTH:
-	case CT_SIXTH:
-	case CT_SEVENTH:
-	case CT_EIGHTH:
-	case CT_NINTH:
-	case CT_TENTH:
-		num = etype - CT_FIRST;
-		break;
-	case CT_NEXT:
-		cptr = curcard;
-		do
-		{
-			cptr = cptr->next();
-			if (cptr->countme(backgroundid, (state & CS_MARKED) != 0))
-				return cptr;
-		}
-		while (cptr != curcard);
-		return NULL;
-	case CT_PREV:
-		cptr = curcard;
-		do
-		{
-			cptr = cptr->prev();
-			if (cptr->countme(backgroundid, (state & CS_MARKED) != 0))
-				return cptr;
-		}
-		while (cptr != curcard);
-		return NULL;
-	case CT_LAST:
-	case CT_MIDDLE:
-	case CT_ANY:
-		count(otype, CT_UNDEFINED, NULL, num);
-		switch (etype)
-		{
-		case CT_LAST:
-			num--;
-			break;
-		case CT_MIDDLE:
-			num >>= 1;
-			break;
-		case CT_ANY:
-			num = MCU_any(num);
-			break;
-		default:
-			break;
-		}
-		break;
-	case CT_ID:
-		uint4 inid;
-		if (MCU_stoui4(p_expression, inid))
-		{
-			// OK-2008-06-27: <Bug where looking up a card by id when in edit group mode could cause an infinite loop>
-			MCCard *t_cards;
-			if (editing != NULL && savecards != NULL)
-				t_cards = savecards;
-			else
-				t_cards = cards;
-		
-			// OK-2007-04-09 : Allow cards to be found by ID when in edit group mode.
-			if (editing == NULL)
-				found = curcard -> findid(CT_CARD, inid, True);
-			else
-				found = NULL;
-
-			if (found == NULL)
-				do
-				{
-					found = cptr->findid(CT_CARD, inid, True);
-					if (found != NULL
-							&& found->countme(backgroundid, (state & CS_MARKED) != 0))
-						break;
-					cptr = cptr->next();
-				}
-				while (cptr != t_cards);
-		}
-		return found;
-	case CT_EXPRESSION:
-		if (MCU_stoui2(p_expression, num))
-		{
-			if (num < 1)
-				return NULL;
-			num--;
-			break;
-		}
-		else
-		{
-			do
-			{
-                MCNewAutoNameRef t_expression;
-                /* UNCHECKED */ MCNameCreate(p_expression, &t_expression);
-				found = cptr->findname(otype, *t_expression);
-				if (found != NULL
-				        && found->countme(backgroundid, (state & CS_MARKED) != 0))
-					break;
-				cptr = cptr->next();
-			}
-			while (cptr != cards);
-		}
-		return found;
-	default:
-		return NULL;
-	}
-	do
-	{
-		if (cptr->countme(backgroundid, (state & CS_MARKED) != 0) && num-- == 0)
-			return cptr;
-		cptr = cptr->next();
-	}
-	while (cptr != cards);
-	return NULL;
 }
 
 MCCard *MCStack::getchildbyordinal(Chunk_term p_ordinal)
@@ -3094,75 +2772,6 @@ void MCStack::loadwindowshape()
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCStack::dirtyrect(const MCRectangle& p_dirty_rect)
-{
-	// Make sure we are open and visible.
-	if (!opened || !getflag(F_VISIBLE))
-		return;
-
-	// Make sure we have a card.
-	if (curcard == nil)
-		return;
-
-	// IM-2013-12-19: [[ ShowAll ]] clip the transformed dirty rect to the visible viewport
-	MCRectangle t_dirty_rect;
-	t_dirty_rect = MCRectangleGetTransformedBounds(p_dirty_rect, gettransform());
-	
-	t_dirty_rect = MCU_intersect_rect(view_getstackvisiblerect(), t_dirty_rect);
-
-	// Make sure the dirty rect falls within the windowshape bounds.
-	if (m_window_shape != nil)
-		t_dirty_rect = MCU_intersect_rect(MCU_make_rect(0, 0, m_window_shape -> width, m_window_shape -> height), t_dirty_rect);
-
-	if (MCU_empty_rect(t_dirty_rect))
-		return;
-	
-	MCRectangle t_view_rect;
-	t_view_rect = MCRectangleGetTransformedBounds(t_dirty_rect, view_getviewtransform());
-	
-	view_dirty_rect(t_view_rect);
-}
-
-void MCStack::dirtyall(void)
-{
-	// Make sure we are open and visible.
-	if (!opened || !getflag(F_VISIBLE))
-		return;
-
-	// Make sure we have a card.
-	if (curcard == nil)
-		return;
-
-	// MW-2011-09-08: [[ TileCache ]] A 'dirtyall' request means wipe all cached
-	//   data.
-	view_flushtilecache();
-
-	// MW-2011-09-21: [[ Layers ]] Make sure all the layers on the current card
-	//   recompute their id's and other attrs.
-	MCObjptr *t_objptr;
-	t_objptr = curcard -> getobjptrs();
-	if (t_objptr != nil)
-	{
-		do
-		{
-			t_objptr -> getref() -> layer_resetattrs();
-			t_objptr = t_objptr -> next();
-		}
-		while(t_objptr != curcard -> getobjptrs());
-	}
-
-    // The forum's report of 2026-11-28 (neville, p=27062; inherited from
-    //   LiveCode): on a Mac, with the menu bar hack (a stack whose menubar
-    //   group is shifted up out of view, editMenus false), "go to card"
-    //   left the bottom of the window drawn as the card before, as tall as
-    //   the menu bar. The visible rect is in stack coordinates; dirtyrect()
-    //   takes card coordinates and shifts them up by the scroll, so the
-    //   bottom 'scroll' pixels were never dirtied. Hand it the visible rect
-    //   in card coordinates. Where the scroll is 0 (every other platform,
-    //   and a Mac stack without the hack) the two are the same rect.
-    dirtyrect(getvisiblerect());
-}
-
 void MCStack::dirtywindowname(void)
 {
 	state |= CS_TITLE_CHANGED;
@@ -3448,28 +3057,6 @@ void MCStack::updatewindow(MCRegionRef p_region)
 	view_updatestack(p_region);
 }
 
-MCGAffineTransform MCStack::gettransform(void) const
-{
-	MCGAffineTransform t_transform;
-	// IM-2013-10-11: [[ FullscreenMode ]] Add scroll offset to stack transform
-	t_transform = MCGAffineTransformMakeTranslation(0.0, -(MCGFloat)getscroll());
-	
-	return t_transform;
-}
-
-MCGAffineTransform MCStack::getviewtransform(void) const
-{
-	return MCGAffineTransformConcat(view_getviewtransform(), gettransform());
-}
-
-MCGAffineTransform MCStack::getdevicetransform(void) const
-{
-	MCGFloat t_scale;
-	t_scale = view_getbackingscale();
-	
-	return MCGAffineTransformConcat(MCGAffineTransformMakeScale(t_scale, t_scale), getviewtransform());
-}
-
 MCGAffineTransform MCStack::getroottransform(void) const
 {
 	return MCGAffineTransformConcat(view_getroottransform(), getviewtransform());
@@ -3501,20 +3088,6 @@ MCRectangle MCStack::constrainstackrect(const MCRectangle &p_rect) const
 	t_height = MCMin(p_rect.height, maxheight);
 	
 	return MCRectangleMake(p_rect.x, p_rect.y, t_width, t_height);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-MCPoint MCStack::windowtostackloc(const MCPoint &p_windowloc) const
-{
-	// IM-2014-01-07: [[ StackScale ]] Use view->stack transform to convert coords
-	return MCGPointToMCPoint(MCGPointApplyAffineTransform(MCPointToMCGPoint(p_windowloc), MCGAffineTransformInvert(getviewtransform())));
-}
-
-MCPoint MCStack::stacktowindowloc(const MCPoint &p_stackloc) const
-{
-	// IM-2014-01-07: [[ StackScale ]] Use stack->view transform to convert coords
-	return MCGPointToMCPoint(MCGPointApplyAffineTransform(MCPointToMCGPoint(p_stackloc), getviewtransform()));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -3555,14 +3128,6 @@ void MCStack::updatecardsize()
 	// MW-2011-08-19: [[ Layers ]] Notify of change in size of canvas.
 	//   This call also calls MCCard::resize to update the rect.
 	curcard -> layer_setviewport(0, 0, t_cardrect.width, t_cardrect.height);
-}
-
-MCRectangle MCStack::getvisiblerect(void)
-{
-	MCRectangle t_rect;
-	t_rect = view_getstackvisiblerect();
-	
-	return MCRectangleGetTransformedBounds(t_rect, MCGAffineTransformInvert(gettransform()));
 }
 
 ////////////////////////////////////////////////////////////////////////////////

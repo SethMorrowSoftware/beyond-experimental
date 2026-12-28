@@ -82,8 +82,15 @@ void MCFocusedStackSet(MCStack *p_stack);
 ////////////////////////////////////////////////////////////////////////////////
 
 // This stack is being deleted. If it was one of them, the next one in front is the top stack,
-// and that, or else the home stack, is the default stack
+// and that, or else the home stack, is the default stack (stacklst.cpp, which knows the stacks
+// that are open)
 void MCCurrentStacksForget(MCStack *p_stack);
+
+// Its two steps. Whether this was the top stack: then there is none
+bool MCTopStackForget(MCStack *p_stack);
+// If this was the default stack, that is the one that p_get_next gives. (It is only asked then:
+// some stacks are deleted when the engine ends, after the home stack.)
+void MCDefaultStackForget(MCStack *p_stack, MCStack *(*p_get_next)(MCStack *p_deleted));
 
 // There is none (as when the engine starts, and when it starts anew)
 void MCCurrentStacksForgetAll(void);
