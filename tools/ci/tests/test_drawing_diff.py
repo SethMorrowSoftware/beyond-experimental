@@ -1047,11 +1047,13 @@ class Files(unittest.TestCase):
                 re.findall(r'(?:textCase|fieldCase|openPDF|snapshotCase|put) "(\w+(?:-\w+)+)"', self.script))
 
     def shapes(self):
-        """The names of its cases without text: gradients, lines, effects and inks."""
+        """The names of its cases without text: shapes, gradients, lines, effects and inks."""
         found = re.findall(r'(?:gradient|stroke|blend)Case "([\w-]+)"', self.script)
+        styles = re.search(r'repeat for each item tStyle in "([\w,]+)"\n\s+shapeCase', self.script).group(1).split(',')
+        found += ['shape-%s-%s' % (style, how) for style in styles for how in ('aa', 'plain')]
         inks = re.search(r'repeat for each item tInk in ((?:"[^"]*"|&|\\|\s)+)\n', self.script).group(1)
         inks = ''.join(re.findall('"([^"]*)"', inks)).split(',')
-        self.assertLess({'gradient-xy', 'stroke-arrows', 'effect-innerGlow'}, set(found))
+        self.assertLess({'gradient-xy', 'stroke-arrows', 'effect-innerGlow', 'shape-polygon-aa'}, set(found))
         self.assertLess({'srcCopy', 'blendSrc'}, set(inks))
         return found + ['ink-' + ink for ink in inks]
 
@@ -1224,6 +1226,8 @@ class Files(unittest.TestCase):
     IN_A_PDF_OTHERWISE = PRINTED_OTHERWISE + '|pdf-(links|pages|paper|pictures|places)$|styled-html$'
     # and on Windows, the theme's check marks, arrows and knobs
     THEMED_OTHERWISE = '|controls-buttons$'
+    # and on its paper, a closed line, and a see-through object, which is a picture there
+    ON_WINDOWS_PAPER_OTHERWISE = PRINTED_OTHERWISE + THEMED_OTHERWISE + '|shape-(polygon|regular)-|blend-(30|75)$'
 
     def test_the_entries_of_the_changed_file_stand_for_cases(self):
         cases = self.cases() + self.shapes()
@@ -1235,7 +1239,7 @@ class Files(unittest.TestCase):
         for entry in changed:
             self.assertTrue([x for x in every if drawing_diff.why_changed(x, [entry])], entry)
         for case in cases:
-            otherwise = re.match(self.PRINTED_OTHERWISE + self.THEMED_OTHERWISE, case)
+            otherwise = re.match(self.ON_WINDOWS_PAPER_OTHERWISE, case)
             # not one PDF or picture of a plain text
             if not re.search('arabic|hebrew|mixed|nofont|thai|emoji|bidi', case):
                 self.assertEqual(bool(drawing_diff.why_changed(case, changed)),

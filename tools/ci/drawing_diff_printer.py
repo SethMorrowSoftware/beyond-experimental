@@ -38,9 +38,10 @@ pdf"): Windows draws the page, with GDI, in the fonts that it has for that.
       printed-ideal/<case> for that with the stack's formatForPrinting set. The
       text of such a page may differ, and nothing else on it. With
       behind-text/printed/<case> as well, the colour behind its text may be
-      smaller, too: Windows draws it with the text, as large as that is. With
-      drawn/printed/<case> as well, its shapes, lines and pictures may differ in
-      any way, and only what the page says of itself is held to the old one.
+      smaller, too, and begin up to a point further right: Windows draws it with
+      the text, where that is and as large. With drawn/printed/<case> as well, its
+      shapes, lines and pictures may differ in any way, and only what the page
+      says of itself is held to the old one.
 
 Exit status 0 when all pages are the same, 1 when one differs, 2 when they
 could not be compared. What is compared is each page's drawing, with the text
@@ -52,6 +53,8 @@ Only the Python 3 standard library is used.
 
 import argparse
 import hashlib
+import itertools
+import math
 import os
 import re
 import sys
@@ -73,6 +76,9 @@ PRINTER = 'Microsoft Print to PDF'
 # both are laid over what is there
 FILL, STROKE = ('g', 'rg', 'k', 'cs', 'sc', 'scn'), ('G', 'RG', 'K', 'CS', 'SC', 'SCN')
 LINE, BOTH = ('w', 'J', 'j', 'M', 'd'), ('gs', 'i', 'ri')
+
+# A point and a dot of the printer, in the units of its pages, which are 96 to the inch
+POINT, DOT = 96 / 72, 96 / 600
 
 
 def painted(drawing):
@@ -120,6 +126,71 @@ def painted(drawing):
     return out
 
 
+def has_corner_beyond(limit, path):
+    """Whether the line along a path has a corner that is sharper than this miter limit
+    allows, and so is cut off. (True too where that can't be told, as of a curve)"""
+    parts = []
+    for word, where in path:
+        if word == 'm' or not parts:
+            parts.append([])
+        if word in ('m', 'l') and len(where) == 2:
+            if where not in parts[-1][-1:]:
+                parts[-1].append(where)
+        elif word == 'h':
+            if parts[-1][:1] == parts[-1][-1:]:
+                parts[-1].pop()
+            # (the first corner is one as well, and what comes behind begins there)
+            parts[-1] += parts[-1][:2]
+            parts.append(parts[-1][:1])
+        else:
+            return True
+    for corners in parts:
+        for (a, b), (c, d), (e, f) in zip(corners, corners[1:], corners[2:]):
+            before, behind = math.atan2(b - d, a - c), math.atan2(f - d, e - c)
+            if abs(math.sin((before - behind) / 2)) * limit < 1:
+                return True
+    return False
+
+
+def without_idle_limits(drawing):
+    """A page's drawing without the miter limits that show nothing: how far a corner may
+    reach is said before each line, and no corner that is drawn with it reaches so far."""
+    idle, stack, words, path, start = {}, [], [], [], 0
+    state = {'M': (None, 10.0), 'j': 0}
+    for word, end in pdf_page.values(drawing):
+        if not isinstance(word, pdf_page.Word):
+            if not words:
+                first = start
+            words.append(word)
+            start = end
+            continue
+        if word == 'q':
+            stack.append(dict(state))
+        elif word == 'Q':
+            state = stack.pop()
+        elif word == 'j':
+            state['j'] = words[0]
+        elif word == 'M':
+            state['M'] = (first, end), words[0]
+            idle[first, end] = True
+        elif word in ('m', 'l', 'c', 'v', 'y', 'h', 're'):
+            path.append((word, words))
+        elif word in ('S', 's', 'B', 'B*', 'b', 'b*'):
+            place, limit = state['M']
+            # (0 is a corner that has its point)
+            if place and state['j'] == 0 and has_corner_beyond(limit, path + ([('h', [])] if word in ('s', 'b', 'b*') else [])):
+                idle[place] = False
+        if word in ('n', 'f', 'f*', 'S', 's', 'B', 'B*', 'b', 'b*'):
+            path = []
+        words, start = [], end
+    out, at = [], 0
+    for (first, end), is_idle in idle.items():
+        if is_idle:
+            out.append(drawing[at:first])
+            at = end
+    return b''.join(out) + drawing[at:]
+
+
 def filled_rectangle(what):
     """The left, top, right and bottom of what is one, or None."""
     word, path = what
@@ -130,11 +201,13 @@ def filled_rectangle(what):
 
 
 def but_for_colour_behind_text(was, now):
-    """Whether two lists of painted are the same but for filled rectangles that
-    begin where they did and got smaller, as the colour behind smaller text."""
+    """Whether two lists of painted are the same but for filled rectangles that got
+    smaller and begin where they did or up to a point further right, as the colour
+    behind smaller text that begins between two points."""
     def smaller(old, new):
         old, new = filled_rectangle(old), filled_rectangle(new)
-        return bool(old and new) and old[0] == new[0] and old[1] <= new[1] and new[2] <= old[2] and new[3] <= old[3]
+        return (bool(old and new) and -DOT <= new[0] - old[0] <= POINT + DOT and old[1] <= new[1] and
+                new[2] <= old[2] + POINT + DOT and new[3] <= old[3])
     return len(was) == len(now) and all(how == other and (what == new or smaller(what, new))
                                         for (what, how), (new, other) in zip(was, now))
 
@@ -243,7 +316,10 @@ def compare(old, new, changed=()):
         if page not in old or page not in new:
             found.append(('cases', page, 'is printed by the %s engine only' % ('old' if page in old else 'new')))
         elif old[page] != new[page]:
-            (was_says, was), (now_says, now) = old[page], new[page]
+            (was_says, was), (now_says, now) = [(says, without_idle_limits(drawing))
+                                                for says, drawing in (old[page], new[page])]
+            if (was_says, was) == (now_says, now):
+                continue
             why = was_says == now_says and drawing_diff.why_changed(page, changed)
             behind = why and drawing_diff.why_changed(drawing_diff.BEHIND_TEXT + page, changed)
             if why and painted(was) == painted(now):
@@ -253,9 +329,15 @@ def compare(old, new, changed=()):
             elif why and drawing_diff.why_changed(drawing_diff.DRAWN + page, changed):
                 found.append(('changed drawing', page, drawing_diff.why_changed(drawing_diff.DRAWN + page, changed)))
             else:
+                width = 60
                 if was_says != now_says:
                     was, now = was_says, now_says
-                found.append(('page', page, '`%s` was, `%s` is' % drawing_diff.first_difference(was, now)))
+                elif why:
+                    # (its text may differ, so what else does is told)
+                    pairs = itertools.zip_longest(painted(was), painted(now))
+                    was, now = next([repr(x).encode() for x in pair] for pair in pairs if pair[0] != pair[1])
+                    width = 240
+                found.append(('page', page, '`%s` was, `%s` is' % drawing_diff.first_difference(was, now, width)))
     return found
 
 
