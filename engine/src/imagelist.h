@@ -31,7 +31,7 @@ typedef MCPattern *MCPatternRef;
 class MCImage;
 class MCImageRep;
 
-//////////
+////////// (pattern.cpp)
 
 // IM-2014-05-13: [[ HiResPatterns ]] Create pattern from bitmap image at given scale
 // IM-2014-05-21: [[ HiResPatterns ]] Add filter param to pattern creation functions

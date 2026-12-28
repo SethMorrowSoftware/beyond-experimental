@@ -53,6 +53,7 @@
 			'src/graphics_util.cpp',
 			'src/graphicscontext.cpp',
 			'src/imagelist.cpp',
+			'src/pattern.cpp',
 			'src/mctheme.cpp',
 			'src/theme-geometry.cpp',
 			'src/metacontext.cpp',
