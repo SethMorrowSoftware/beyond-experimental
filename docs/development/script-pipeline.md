@@ -13,7 +13,7 @@ cannot go on naming what has moved.
 
 | | Station | What comes in | What goes out | Where |
 | --- | --- | --- | --- | --- |
-| 1 | Send | a click, a timer, `send`, `dispatch` | a message with a target | `object.cpp` |
+| 1 | Send | a click, a timer, `send`, `dispatch` | a message with a target | `objectmessages.cpp` |
 | 2 | Message path | the message | the objects that may handle it, one after the other | `object.cpp`, `card.cpp`, `stack.cpp`, `dispatch.cpp` |
 | 3 | Compile | an object's script, when its first message comes | a list of handlers, each a tree of statements and expressions | `hndlrlst.cpp`, `handler.cpp`, `scriptpt.cpp` |
 | 4 | Run | a handler and its parameters | how it ended | `handler.cpp`, `exec-keywords.cpp` |
@@ -33,7 +33,7 @@ on mouseUp
 end mouseUp
 ```
 
-1. The button gets a click, and `MCObject::message` (`object.cpp`) sends `mouseUp`.
+1. The button gets a click, and `MCObject::message` (`objectmessages.cpp`) sends `mouseUp`.
 2. No front script takes it, so it goes to the button: `MCObject::handleself`
    (`object.cpp`).
 3. The button's script has not been compiled yet, so `MCHandlerlist::parse`
@@ -50,13 +50,13 @@ end mouseUp
 
 ## 1. Send
 
-- `MCObject::message` (`object.cpp`) sends what the engine has to say: clicks, keys,
+- `MCObject::message` (`objectmessages.cpp`) sends what the engine has to say: clicks, keys,
   timers, `openCard`. It sends nothing when the object is deleted, when messages are
   locked (`MCMessagesAreLocked`, `lockmessages.h`), after an `exit to top` (`MCExitToTop`,
   `scriptflow.h`), or to a disabled control under the browse tool. It sets `the
   target` and `the defaultStack` and puts them back afterwards. When the message is over, it
   empties `the result`, and tells of an error that no script caught (station 7).
-- `MCObject::dispatch` (`object.cpp`) does it for `send` and `dispatch`: the error
+- `MCObject::dispatch` (`objectmessages.cpp`) does it for `send` and `dispatch`: the error
   and the result go to the script that has sent it.
 - `send ... in` waits in a list with its time, and goes the first way when it is due.
 
