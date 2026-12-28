@@ -310,6 +310,7 @@ Figure 8 – Standalone Settings – Android
 | **Idle Timer**                  | Request permission for the idle timer                                                                                                                                                                                                 |
 | **Ad Support**                  | Request permission for ad support                                                                                                                                                                                                     |
 | **Post Notifications**          | Request permission to post notifications: Android 13 and newer show an app's notifications only once the user allows it, and ask the first time the app schedules a local notification                                                |
+| **Local Network**               | Request permission to reach the other devices on the local network: Android 17 asks the user for it, for an application that is made for API 37, and for no other application                                                         |
 
 The API level an Android application targets decides how Android treats
 it, and Google Play takes new applications and updates only when they
@@ -335,6 +336,23 @@ To make an application for Android 17, choose **API 37**. The build stops
 with an error when the Android runtime is older than this choice. The stack
 keeps its orientation on tablets and other large screens as at API 36,
 although Android 17 itself no longer does that for such an application.
+
+On Android 17 such an application also reaches the other devices on the
+local network (a printer, a board, another phone) only when its user allows
+it. Without that a connection to one of them ends with a timeout, and
+nothing says why; a datagram is not sent (`error sending datagram`). Tick
+**Local Network** among the Application Permissions, and the application
+asks its user the first time that it loads a URL from the local network, or
+shows a page or a video from there. Before it does anything else there
+(opens a socket, accepts connections, plays background audio, or shows a
+page of its own that loads something from there), the script asks:
+
+    androidRequestPermission "android.permission.ACCESS_LOCAL_NETWORK"
+
+This asks nothing where no permission is needed, on older versions of
+Android and for an application that is made for API 36 or older. The box
+changes nothing for such an application, which reaches the local network
+with the **Internet** permission, as before.
 
 On a tablet, or a foldable that is open, an application that is made for
 one orientation stands in the middle of a screen that has the other, with

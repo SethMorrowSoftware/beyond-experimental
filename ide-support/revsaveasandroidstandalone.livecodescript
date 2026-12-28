@@ -556,6 +556,9 @@ private command revSaveAsMobileStandaloneMain pStack, pApkFile, pTarget, pSettin
          put tUsesPermission & return after tPermissions
       end repeat
       repeat for each key tPermission in pSettings["android,application permissions"]
+         if not androidDeclaresPermission(tPermission, tTargetAPI) then
+            next repeat
+         end if
          if tPermission is "AD" then
             put true into tAd
             put "  <uses-permission android:name="&quote&"android.permission.ACCESS_NETWORK_STATE"&quote&"/>" & return into tUsesPermission
@@ -2170,6 +2173,16 @@ function androidTargetAPI pSettings, pRuntimeFolder
    end if
    return targetSDKVersion()
 end androidTargetAPI
+
+-- OXT-Beyond: whether an app that targets this API declares one of the
+-- permissions that are ticked on the Android card. All but one, as before:
+-- "Local Network" is for API 37 and newer, whose apps Android 17 keeps from
+-- the local network until their user allows it. An app that targets less has
+-- the local network with the Internet permission, and Google asks for it not
+-- to be declared there
+function androidDeclaresPermission pPermission, pTargetAPI
+   return pPermission is not "ACCESS_LOCAL_NETWORK" or pTargetAPI >= 37
+end androidDeclaresPermission
 
 -- OXT-Beyond: whether the runtime's Java layer (its Classes jar) is ready
 -- for the default target: it sends the back callback to the stack's backKey

@@ -352,6 +352,7 @@ private command androidUnits
    unitDebugKeystore
    unitJavaHome tWork
    unitTargetAPI tWork
+   unitPermissions
    unitRelaunch tWork
    unitEdgeToEdge tWork
    unitAdaptiveIcon tWork
@@ -434,6 +435,25 @@ private command unitTargetAPI pWork
    androidUnit "large-screen-37", builderCall("androidKeepLargeScreenLayout", tManifest, 37, tSettings) is tAnswer, \
          builderCall("androidKeepLargeScreenLayout", tManifest, 37, tSettings)
 end unitTargetAPI
+
+-- The permissions that a stack ticks, as its manifest declares them: every
+-- one at every target, but for "Local Network", which only an app that
+-- targets API 37 or newer declares
+private command unitPermissions
+   local tPermission, tAPI, tAnswer
+   repeat for each item tPermission in "INTERNET,AD,POST_NOTIFICATIONS,WRITE_EXTERNAL_STORAGE,LOCAL_NETWORK"
+      put empty into tAnswer
+      repeat with tAPI = 33 to 38
+         put builderCall("androidDeclaresPermission", tPermission, tAPI) & comma after tAnswer
+      end repeat
+      androidUnit "permission-" & tPermission, tAnswer is "true,true,true,true,true,true,", tAnswer
+   end repeat
+   put empty into tAnswer
+   repeat with tAPI = 33 to 38
+      put builderCall("androidDeclaresPermission", "ACCESS_LOCAL_NETWORK", tAPI) & comma after tAnswer
+   end repeat
+   androidUnit "permission-local-network", tAnswer is "false,false,false,false,true,true,", tAnswer
+end unitPermissions
 
 -- The Android engine a build takes (androidRuntimeFolder): LiveCode
 -- 9.6.3's, Runtime/Android, for a stack that names none or "9.6.3", and

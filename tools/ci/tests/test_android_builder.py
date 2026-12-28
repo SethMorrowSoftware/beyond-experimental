@@ -1280,6 +1280,22 @@ class TargetAPI(unittest.TestCase):
                                  r'if androidJavaLayerIsReady\(pRuntimeFolder\) then\s+'
                                  r'return defaultTargetSDKVersion\(\)\s+end if\s+return targetSDKVersion\(\)\s+end')
 
+    def test_the_local_network_is_declared_for_the_newest_only(self):
+        # Android gives it to an app that targets less with INTERNET, and
+        # Google asks for it not to be declared there; any other permission
+        # that a stack ticks is declared at every target, as before
+        self.assertRegex(handler(self.src, 'androidDeclaresPermission'),
+                         r'return pPermission is not "ACCESS_LOCAL_NETWORK" or pTargetAPI >= 37\s+end')
+        main = handler(self.src, 'revSaveAsMobileStandaloneMain')
+        choose = main.find('put androidTargetAPI(pSettings, tRuntime) into tTargetAPI')
+        self.assertRegex(main[choose:], r'repeat for each key tPermission in pSettings\["android,application permissions"\]\s+'
+                                        r'if not androidDeclaresPermission\(tPermission, tTargetAPI\) then\s+next repeat\s+end if\s+'
+                                        r'if tPermission is "AD" then')
+        units = read(UNITS)
+        self.assertIn('unitPermissions\n', handler(units, 'androidUnits'))
+        self.assertIn('androidUnit "permission-local-network", tAnswer is "false,false,false,false,true,true,", tAnswer',
+                      handler(units, 'unitPermissions'))
+
     def test_the_newest_is_known_by_a_class_the_java_layer_has(self):
         # an app that targets 37 needs the layout that keeps a stack's shape
         # on Android 17's large screens
@@ -1423,7 +1439,7 @@ class TargetAPIMenu(unittest.TestCase):
         self.assertNotIn('object: group "Android Settings" of card "Android"', groups)
         grown = patch_lines('android-card-post-notifications-2.txt')
         at = grown.index('object: group "Android Settings" of card "Android"')
-        self.assertEqual(grown[at + 2:at + 4], ['from: -43,99,740,674', 'to: -43,99,%d,678' % (menu[2] + 8)])
+        self.assertEqual(grown[at + 2:at + 4], ['from: -43,99,740,674', 'to: -43,99,%d,697' % (menu[2] + 8)])
 
     def test_the_rows_menus_have_their_words_at_the_left(self):
         # Centred, as the minimum version's menu had its words (a button's

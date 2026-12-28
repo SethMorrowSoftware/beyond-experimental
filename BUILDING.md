@@ -2133,6 +2133,18 @@ target: the manifest's `targetSdkVersion` decides how Android treats the
 app (and build-tools 34's aapt failed on `android-36`'s resources when
 tried).
 
+Android 17 also keeps an app that targets 37 from the local network until
+its user allows it, a permission that the app asks for while it runs
+(`ACCESS_LOCAL_NETWORK`). A stack that needs it ticks the Android card's
+**Local Network** box, made by the `android-card-local-network.txt` IDE
+stack patch and stored as every application permission is; the builder
+declares it for 37 and newer only (`androidDeclaresPermission`), as Android
+gives it to an app that targets less with `INTERNET`. The Java layer asks
+before it connects to a URL of the local network, or shows a page from there
+in a browser (`LocalNetwork`); which hosts those are is in `LocalAddress`,
+which knows nothing of Android and is tested by
+`test_android_local_network.py`.
+
 Android 15 and newer draw an app that targets 35 or newer edge to edge,
 and the Java layer pads the view that holds the stack by the bars, the
 display's cutout and the keyboard (`keepOutOfSystemBars`), so the stack
