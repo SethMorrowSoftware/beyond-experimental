@@ -122,9 +122,11 @@ MCLinuxRawClipboard::MCLinuxRawClipboard(GdkAtom p_selection) :
 
 MCLinuxRawClipboard::~MCLinuxRawClipboard()
 {
-    // Relinquish the selection, if held
-    if (HasGDK() && IsOwned())
-        gdk_selection_owner_set_for_display(GetDisplay(), NULL, m_selection, GDK_CURRENT_TIME, FALSE);
+    // OXT-Beyond: A selection that is held is not given up here. The X server
+    // takes it as the display is closed, which is soon: these live as long as the
+    // engine does. GNOME keeps what a program had copied that is gone, by itself
+    // and without the manager that FlushData asks, but not what a program has
+    // given up: what a user had copied went with the app.
     
     // Ensure all resources are freed
     LostSelection();
@@ -316,8 +318,14 @@ bool MCLinuxRawClipboard::PushUpdates()
         return true;
     
 #ifndef _SERVER
-    // Without GDK there is nobody to share the clipboard with
-    if (HasGDK())
+    // Without GDK there is nobody to share the clipboard with.
+    //
+    // OXT-Beyond: What is dragged belongs to the window that it comes from, which takes
+    // that selection as the drag starts (MCScreenDC::dodragdrop). The helper window took
+    // it here first. GNOME on Wayland starts a drag for each that takes it while the
+    // button is down, and ended only the last of them: what was dropped on one of its
+    // own programs did not arrive, and the app waited for the end of that drag for ever.
+    if (HasGDK() && m_selection != MCLinuxGetDragSelection())
     {
         // Take ownership of the selection
         if (!gdk_selection_owner_set_for_display(GetDisplay(), GetClipboardWindow(), m_selection, GDK_CURRENT_TIME, TRUE))
@@ -1134,8 +1142,39 @@ void MCLinuxRawClipboardItem::FetchExternalRepresentations(GdkDragContext* p_dra
             m_reps[t_index] = new (nothrow) MCLinuxRawClipboardItemRep(m_clipboard, (GdkAtom)t_atom);
         }
     }
+    
+    // OXT-Beyond: Text has another name on Wayland than on X11, and GNOME hands a drag on
+    // with the names that the program gave: nothing of a text arrived that was dragged
+    // from one of its own. (For the clipboard it adds the name that X11 has)
+    ListTextByName();
 #endif
 }
+
+#ifndef _SERVER
+void MCLinuxRawClipboardItem::ListTextByName() const
+{
+    GdkAtom t_text = GDK_NONE;
+    for (uindex_t i = 0; i < m_reps.Size(); i++)
+    {
+        if (m_reps[i] == NULL || !m_reps[i]->m_type.IsSet())
+            continue;
+        if (MCStringIsEqualToCString(*m_reps[i]->m_type, "UTF8_STRING", kMCStringOptionCompareExact))
+            return;
+        if (MCStringIsEqualToCString(*m_reps[i]->m_type, "text/plain;charset=utf-8", kMCStringOptionCompareCaseless))
+            t_text = m_reps[i]->m_atom;
+    }
+    if (t_text == GDK_NONE)
+        return;
+    
+    // (it is asked for by the name that its owner knows)
+    MCLinuxRawClipboardItemRep *t_rep = new (nothrow) MCLinuxRawClipboardItemRep(m_clipboard, t_text);
+    if (t_rep == NULL)
+        return;
+    t_rep->m_type.Reset(MCSTR("UTF8_STRING"));
+    if (!m_reps.Push(t_rep))
+        delete t_rep;
+}
+#endif
 
 
 MCLinuxRawClipboardItemRep::MCLinuxRawClipboardItemRep(MCLinuxRawClipboard* p_clipboard, GdkAtom p_atom) :

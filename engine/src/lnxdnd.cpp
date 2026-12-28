@@ -378,6 +378,12 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
         gdk_drag_abort(t_context, GDK_CURRENT_TIME);
     }
     
+    // OXT-Beyond: and what was dragged is nobody's now, as GTK leaves it. That is how
+    // GNOME on Wayland finds out that a drag is over that was not dropped. (Another
+    // program may drag something by now)
+    if (gdk_selection_owner_get_for_display(dpy, t_selection) == w)
+        gdk_selection_owner_set_for_display(dpy, NULL, t_selection, GDK_CURRENT_TIME, TRUE);
+    
     // Other people can now use the pointer
     g_object_unref(t_context);
     gdk_display_pointer_ungrab(dpy, GDK_CURRENT_TIME);

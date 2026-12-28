@@ -105,6 +105,7 @@ RECTS = {
     'Low': (80, 110, 160, 130), 'Lower': (80, 134, 160, 150), 'Narrow': (240, 50, 256, 130),
     'Menu true': (10, 100, 70, 124), 'Menu false': (10, 130, 70, 154),
     'Box': (260, 50, 284, 70), 'Dot': (260, 72, 284, 92), 'Arrows': (260, 96, 280, 120), 'Bar': (170, 134, 186, 174),
+    'Bar off': (190, 134, 206, 174),
 }
 WHITE, GREY, BLACK = (255, 255, 255), (180, 180, 180), (20, 20, 20)
 
@@ -156,11 +157,11 @@ class Painter:
         self.fill((left + 6, top + 5, right - 6, top + 8), up)
         self.fill((left + 6, bottom - 8, right - 6, bottom - 5), down)
 
-    def bar(self, name, by=4, right_by=None):
+    def bar(self, name, by=4, right_by=None, colour=GREY):
         """A track, and a thumb in its upper half: by points from its sides."""
         left, top, right, bottom = RECTS[name]
         self.fill(RECTS[name], WHITE)
-        self.fill((left + by, top, right - (by if right_by is None else right_by), (top + bottom) // 2), GREY)
+        self.fill((left + by, top, right - (by if right_by is None else right_by), (top + bottom) // 2), colour)
 
     def picture(self):
         return lgc.Picture(self.width, self.height, bytes(self.rgba), RECTS)
@@ -182,6 +183,7 @@ def painted(**faults):
         p.box(name, lgc.CARD if name == faults.get('no_box') else GREY)
     p.arrows('Arrows', *faults.get('arrows', ()))
     p.bar('Bar', *faults.get('thumb', ()))
+    p.bar('Bar off', colour=faults.get('disabled_thumb', (215, 215, 215)))
     return p.picture()
 
 
@@ -272,6 +274,13 @@ class LookTest(unittest.TestCase):
             picture = painted(thumb=thumb)
             self.assertEqual(lgc.thumb_sides(picture, 'Bar'), sides)
             self.assertEqual(failed(lgc.look_checks(picture)), ["a scrollbar's thumb is not cut off at its sides"])
+
+    def test_the_thumb_of_a_disabled_scrollbar(self):
+        self.assertEqual([round(lgc.thumb_contrast(painted(), name)) for name in ('Bar', 'Bar off')], [75, 40])
+        # (none, one that is hardly seen, and that of an enabled one)
+        for colour in (WHITE, (245, 245, 245), GREY):
+            self.assertEqual(failed(lgc.look_checks(painted(disabled_thumb=colour))),
+                             ["a disabled scrollbar's thumb is seen, and is fainter than an enabled one's"])
 
     def test_a_disabled_field(self):
         for enabled, disabled, ok in (('255,255,255', '246,245,244', True), ('45,45,45', '50,50,50', True),

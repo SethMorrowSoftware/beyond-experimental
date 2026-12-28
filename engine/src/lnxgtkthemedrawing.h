@@ -129,7 +129,8 @@ extern "C"
 	    /* Paints the trough (track) of a GtkScrollbar. */
 	    MOZ_GTK_SCROLLBAR_TRACK_HORIZONTAL,
 	    MOZ_GTK_SCROLLBAR_TRACK_VERTICAL,
-	    /* Paints the slider (thumb) of a GtkScrollbar. */
+	    /* Paints the slider (thumb) of a GtkScrollbar. flags is a boolean,
+	     * 1=it can be at more than one place (only GTK 3's reads it). */
 	    MOZ_GTK_SCROLLBAR_THUMB_HORIZONTAL,
 	    MOZ_GTK_SCROLLBAR_THUMB_VERTICAL,
 	    /* Paints a GtkEntry. */

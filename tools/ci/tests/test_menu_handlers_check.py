@@ -69,6 +69,24 @@ class Verdicts(unittest.TestCase):
         self.assertIn('DEED ERROR 347', self.failure(['READY', 'DEED ERROR 347', 'CLICK ""']))
 
 
+class Keyboard(unittest.TestCase):
+    def failure(self, lines, stays, exit_code=None):
+        (ok, what, detail), = mhc.keyboard_verdict('a desktop', lines, exit_code, stays)
+        self.assertEqual(what, 'a desktop: an open menu %s' % ('stays' if stays else 'closes'))
+        return None if ok else detail
+
+    def test_a_menu_that_is_open_takes_the_click(self):
+        self.assertIsNone(self.failure(['READY'], True))
+        self.assertEqual(self.failure(['READY'], False), 'it stayed open')
+
+    def test_the_click_arrives_when_it_has_closed(self):
+        self.assertIsNone(self.failure(['READY', 'CLICK ""'], False))
+        self.assertEqual(self.failure(['READY', 'CLICK ""'], True), 'it closed')
+
+    def test_a_crash_fails(self):
+        self.assertIn('exit code -11', self.failure(['READY'], True, -11))
+
+
 class Cases(unittest.TestCase):
     def test_the_script_knows_what_each_does(self):
         script = read(mhc.SCRIPT)

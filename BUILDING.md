@@ -2411,23 +2411,31 @@ and mutter again on a screen at a desktop scale of 2 (`GDK_SCALE=2`), with
 [`tools/ci/browser-wm-check.livecodescript`](tools/ci/browser-wm-check.livecodescript),
 and checks from outside the engine (xdotool and ImageMagick's `import`)
 that the page is on the screen in a new stack, in that stack closed and
-opened again, in a second stack and in that stack at a scaleFactor of 2;
+opened again, in a second stack, in that stack at a scaleFactor of 2, and
+after a script has gone to another card and come back;
 that the page is drawn at the desktop's scale (its `devicePixelRatio`);
 that typing goes to a field of the stack after the page loaded, to the
 page's text box after a click into it, and to the field again after a
-click on it; and that the application gets no `suspend` while the
-keyboard is in the browser. Up to 0.2.3 the browser's window could stay
+click on it; that it goes to the next stack when the one with the page
+closes; and that the application gets no `suspend` while the
+keyboard is in the browser. `--browser` says which browsers it takes: the
+widget with the one that it chooses itself, revBrowser, and `webkitgtk`,
+the widget with WebKitGTK. Up to 0.2.3 the browser's window could stay
 unmapped under openbox and kept the keyboard under xfwm4 (pull request
 #57); up to 0.2.7-rc.6.1 a click into a page gave it the keyboard under
 xfwm4 only, a page on a 2x desktop was drawn at half its size, and the
-browser kept its size and place at any scaleFactor.
+browser kept its size and place at any scaleFactor; and up to 0.2.10
+nothing could be typed into a page of WebKitGTK's, which was empty after
+another card.
 
 ```sh
-sudo apt-get install xvfb xfwm4 openbox mutter xdotool x11-utils imagemagick
+sudo apt-get install xvfb xfwm4 openbox mutter xdotool x11-utils imagemagick libwebkit2gtk-4.1-0
 python3 tools/ci/browser_wm_check.py --install <folder> --shots <folder>
+python3 tools/ci/browser_wm_check.py --install <folder> --browser webkitgtk --shots <folder>
 ```
 
-The Linux build runs it on its package after the browser and player check.
+The Linux build runs it on its packages after the browser and player check:
+with all three on x86-64, and with WebKitGTK on 64-bit ARM, which has no other.
 
 ### Raspberry Pi OS check (Linux arm64)
 
@@ -4229,7 +4237,7 @@ one. [`test_linux_gtk3_workflow.py`](tools/ci/tests/test_linux_gtk3_workflow.py)
 holds the two together: a check that is added to one, or changed, must be
 in the other as well, or the test must say why it is not.
 [`test_linux_gtk3.py`](tools/ci/tests/test_linux_gtk3.py) checks what each
-build is made of. These five look at what depends on the GTK; both
+build is made of. These six look at what depends on the GTK; both
 workflows run them, and each takes the `standalone-community` of either
 build:
 
@@ -4239,6 +4247,7 @@ python3 tools/ci/linux_print_check.py --engine linux-x86_64-gtk3-bin/standalone-
 python3 tools/ci/drag_drop_check.py --engine linux-x86_64-gtk3-bin/standalone-community \
   --other linux-x86_64-bin/standalone-community
 python3 tools/ci/term_check.py --engine linux-x86_64-gtk3-bin/standalone-community
+python3 tools/ci/gnome_check.py --engine linux-x86_64-gtk3-bin/standalone-community
 python3 tools/ci/drawing_diff.py check --other-theme --old linux-x86_64-bin/standalone-community \
   --new linux-x86_64-gtk3-bin/standalone-community --out /tmp/drawing
 ```
@@ -4251,10 +4260,29 @@ themes have. The second prints, with stand-ins for `lp` and `lpstat`,
 and answers GTK's two print dialogs with the keyboard. The third drags
 text and files inside a program and between two, here one of each build.
 The fourth sends the engine the signal of a logout while it is busy with
-other things. The last compares what the two draw, print to a PDF and
-measure: with `--other-theme` a picture and a PDF may differ where the
-theme draws, and nowhere else. They need Xvfb, xdotool, openbox and
-ImageMagick.
+other things. The fifth starts a session of GNOME on Wayland, without a
+screen and apart from the desktop that it is started on, with the engine in
+it and a program for Wayland beside it: the accents that are typed, what is
+copied and dragged from each to the other, a dialog, a menu, where the keyboard
+is when a web page that had it goes, whether a movie is seen, and what is left on
+the clipboard when the app has quit. The last compares what the two draw, print
+to a PDF and measure: with `--other-theme` a picture and a PDF may differ
+where the theme draws, and nowhere else. They need Xvfb, xdotool, openbox and
+ImageMagick, and `gnome_check.py` needs `gnome-shell`,
+`gnome-settings-daemon`, `ibus`, `python3-gi`, `gir1.2-gtk-3.0`,
+`gstreamer1.0-plugins-good`, `gstreamer1.0-x` and IBus's part for the engine's
+GTK (`ibus-gtk3`, or `ibus-gtk` for the GTK 2 build). It takes the browser widget
+from the build folder or the package that the engine is in, with CEF, or else
+`libwebkit2gtk-4.1-0`.
+
+How each control looks, and what a click on every place of it does, is
+compared with a release of the same GTK ([`theme_check.py`](tools/ci/theme_check.py)):
+`build-linux.yml` takes the newest release for it, and `linux-gtk3.yml` the
+newest that has a GTK 3 build. No pixel may differ but for what is named,
+with the reason, in [`theme-changed-linux.txt`](tools/ci/theme-changed-linux.txt)
+for both builds and in
+[`theme-changed-linux-gtk3.txt`](tools/ci/theme-changed-linux-gtk3.txt) for the
+GTK 3 one alone.
 
 ## 13. Building on macOS
 

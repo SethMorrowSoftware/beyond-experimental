@@ -248,6 +248,14 @@ void MCScreenDC::IME_OnCommit(GtkIMContext*, gchar *p_utf8_string)
     MCAutoStringRef t_text;
     /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)p_utf8_string, strlen(p_utf8_string), kMCStringEncodingUTF8, false, &t_text);
     
+    // OXT-Beyond: What was shown while it was composed is not part of the text. Some
+    // input methods take it back only after this (IBus, that of GNOME: the accent of a dead
+    // key stayed before the letter that it was typed for), and a key leaves it where it is.
+    t_field->stopcomposition(True, False);
+    t_field = MCField::getactive();
+    if (t_field == nil)
+        return;
+    
     // One character comes as a key does. (OXT-Beyond: also one that is two of UTF-16.)
     codepoint_t t_first = MCStringGetCodepointAtIndex(*t_text, 0);
     if (MCStringGetLength(*t_text) == (t_first < 0x10000 ? 1u : 2u))
@@ -260,7 +268,6 @@ void MCScreenDC::IME_OnCommit(GtkIMContext*, gchar *p_utf8_string)
     else
     {
         // Insert the text from the IME into the active field
-        t_field->stopcomposition(True, False);
         t_field->finsertnew(FT_IMEINSERT, *t_text, LCH_UNICODE);
     }
 }
@@ -366,4 +373,32 @@ void MCScreenDC::configureIME(int32_t x, int32_t y)
     t_cursor.width = t_cursor.height = 1;
     
     gtk_im_context_set_cursor_location(m_im_context, &t_cursor);
+}
+
+void MCLinuxTakeKeyboardFrom(GdkWindow *p_layer, GdkWindow *p_window)
+{
+    x11::Display *t_display = x11::gdk_x11_display_get_xdisplay(MCLinuxGetDisplay());
+    x11::Window t_layer = x11::gdk_x11_drawable_get_xid(p_layer);
+    x11::Window t_window;
+    int t_revert;
+    
+    // From the window that has the focus out to the layer's, or to none (the focus can be nowhere,
+    // or follow the pointer: 0 and 1 are no windows). One of them can go while this runs
+    gdk_error_trap_push();
+    x11::XGetInputFocus(t_display, &t_window, &t_revert);
+    while (t_window > 1 && t_window != t_layer)
+    {
+        x11::Window t_root, t_parent;
+        x11::Window *t_children = NULL;
+        unsigned int t_child_count = 0;
+        if (!x11::XQueryTree(t_display, t_window, &t_root, &t_parent, &t_children, &t_child_count))
+            break;
+        if (t_children != NULL)
+            x11::XFree(t_children);
+        t_window = t_parent;
+    }
+    if (t_window == t_layer)
+        x11::XSetInputFocus(t_display, x11::gdk_x11_drawable_get_xid(p_window), RevertToParent, CurrentTime);
+    gdk_flush();
+    gdk_error_trap_pop();
 }

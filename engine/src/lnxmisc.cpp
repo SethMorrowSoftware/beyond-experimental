@@ -352,7 +352,7 @@ void MCLinuxWindowOpensAgain(GdkWindow *p_window)
 // OXT-Beyond: is the window manager one of the Wayland desktops made with
 // wlroots (labwc, the Raspberry Pi OS desktop, among them)? Every one gives
 // its X11 side this name.
-static bool MCLinuxWindowManagerIsWlroots(void)
+bool MCLinuxWindowManagerIsWlroots(void)
 {
 	return strcmp(MCLinuxWindowManagerName(), "wlroots wm") == 0;
 }

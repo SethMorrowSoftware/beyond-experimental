@@ -116,6 +116,9 @@ void MCLinuxInitGDK(void);
 // Open a display as the engine needs it, instead of with gdk_display_open
 GdkDisplay *MCLinuxOpenDisplay(const char *p_name);
 
+// The visual that the screen has without a compositor: no transparency (lnxdcs.cpp)
+GdkVisual *MCLinuxGetScreenVisual(GdkDisplay *p_display);
+
 #ifdef _LINUX_GTK3
 // OXT-Beyond: [[ HiDPI ]] What the desktop itself says of its scale, whatever
 // GDK_SCALE is: the factor that GTK 3 programs scale their windows by, and how
@@ -410,6 +413,10 @@ private:
     void HandleSelectionClear(const GdkEventSelection&);
     void DnDClientEvent(GdkEvent*);
 };
+
+// Gives p_window the keyboard if p_layer has it, a window in it, or one of another program that
+// is embedded there (lnx-keyboard.cpp)
+void MCLinuxTakeKeyboardFrom(GdkWindow *p_layer, GdkWindow *p_window);
 
 // An image of the pixels of that picture, which has 8 bits for each of red, green, blue and
 // alpha; all of the image is opaque (lnximage.cpp)

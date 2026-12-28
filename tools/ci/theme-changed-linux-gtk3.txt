@@ -1,0 +1,20 @@
+# What was changed on purpose in the GTK 3 build alone since the newest release that has
+# one, of what the theme check compares there (tools/ci/theme_check.py --changed; the step
+# "Theme check with the newest release" of linux-gtk3.yml). What was changed in both
+# builds is in theme-changed-linux.txt, which that step reads first, and which says how a
+# line is written. An entry here that the check names as needed by nothing can go. Whether
+# one can go there, only the step of build-linux.yml says.
+
+# engine/src/lnxgtk3themedrawing.cpp; tools/ci/linux_gtk_check.py
+screen/*-native-across                a disabled scrollbar shows where its thumb is
+screen/*-native-across-card           a disabled scrollbar shows where its thumb is
+screen/*-native-along                 a disabled scrollbar shows where its thumb is
+screen/*-native-along-card            a disabled scrollbar shows where its thumb is
+screen/*-native-fields                the scrollbars of a disabled field show where their thumbs are
+screen/*-native-fields-card           the scrollbars of a disabled field show where their thumbs are
+screen/*-native-fixed                 a disabled scrollbar shows where its thumb is
+screen/*-native-fixed-card            a disabled scrollbar shows where its thumb is
+*-native-across                       a disabled scrollbar shows where its thumb is
+*-native-along                        a disabled scrollbar shows where its thumb is
+*-native-fields                       the scrollbars of a disabled field show where their thumbs are
+*-native-fixed                        a disabled scrollbar shows where its thumb is

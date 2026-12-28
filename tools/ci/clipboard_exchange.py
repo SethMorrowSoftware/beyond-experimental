@@ -117,6 +117,8 @@ class Other:
         with open(self.out, 'wb') as out:
             self.proc = subprocess.Popen((command or test.other_command()) + args, stdin=subprocess.PIPE,
                                          stdout=out, stderr=subprocess.STDOUT, env=test.env)
+        # How many of its lines have been waited for
+        self.over = 0
 
     def lines(self):
         """The whole lines that it has written"""
@@ -127,12 +129,13 @@ class Other:
         return [line[6:] for line in self.lines() if line.startswith('ASKED ')]
 
     def wait_for(self, word, seconds=20):
-        """The first line that begins so"""
+        """The next line that begins so, after the one that was waited for before"""
         end = time.time() + seconds
         while time.time() < end:
             has_ended = self.proc.poll() is not None
-            for line in self.lines():
+            for n, line in enumerate(self.lines()[self.over:], self.over + 1):
                 if line.split(' ')[0] == word:
+                    self.over = n
                     return line
             if has_ended:
                 break
@@ -259,8 +262,9 @@ class Test:
     # The other program
 
     def forms(self, forms):
-        """FORM=NAME[:HOW] with the files that are meant"""
-        return [f.partition('=')[0] + '=' + self.named(f.partition('=')[2]) for f in forms]
+        """FORM=NAME[:HOW] with the files that are meant (a form's own name can have an
+        equals sign)"""
+        return [f.rpartition('=')[0] + '=' + self.named(f.rpartition('=')[2]) for f in forms]
 
     @contextlib.contextmanager
     def other(self, *args):
