@@ -882,6 +882,58 @@ class TheFiles(unittest.TestCase):
         self.assertNotIn('@someone', text)
         self.assertIn('* A fix (https://github.com/o/r/pull/720)', text)
 
+    def test_the_changes_are_sorted_by_system(self):
+        # titles of 0.2.10's nightlies, and where a reader looks for them
+        every, project = nightly.EVERY, nightly.PROJECT
+        for title, section in (
+                ('macOS: a screen update keeps the value a function is returning', 'macOS'),
+                ('Linux: print to a printer, and use what the print dialogs give', 'Linux'),
+                ('Browser widget, Windows: a page that needs a name and a password asks for them in a box', 'Windows'),
+                ('Windows: the installer asks once', 'Windows'),
+                ('The GTK 3 build starts in GNOME 50', 'Linux'),
+                ('Server: a page that ends early is sent whole', 'Server and Private Back Ends'),
+                ('Private Back Ends: a call is sent once', 'Server and Private Back Ends'),
+                ('Web IDE: a stack opens from an address', 'Web'),
+                ('Android: the keyboard hides', 'Android and iOS'),
+                ('CI: LiveCode 9.6.3\'s Android engine is not run with three tests', project),
+                ('Website: the pages for LiveCode users offer 0.2.10', project),
+                # about several systems, or not surely about one: where everybody reads
+                ('Fields: a flaggedRange that ends before it starts no longer crashes the engine', every),
+                ('Browsers: no calls to Google by themselves, and revBrowser on Linux desktops; '
+                 'Linux: a window has the size a script gave it last', every),
+                ('Printing on Windows: check marks are as large on a page as on the screen; '
+                 'Linux: accents no longer end the engine', every),
+                ('Text with no width of its own, emoji on Linux, Undo after typing over a selection', every),
+                ('Windows and macOS: a dialog has its owner\'s colours', every),
+                # the plural, not the system
+                ('Windows stay where they were put', every),
+                ('Windows and dialogs in their owner\'s colours', every),
+                ('IDE windows: nothing cut off or out of place', every)):
+            self.assertEqual(nightly.change_section(title), section, title)
+
+    def test_the_sorted_list_loses_nothing(self):
+        changes = ("## What's Changed\n"
+                   '* Linux: b (https://github.com/o/r/pull/3)\n'
+                   '* Groups: a (https://github.com/o/r/pull/2)\n'
+                   '* Linux: c (https://github.com/o/r/pull/1)\n'
+                   '* CI: d (https://github.com/o/r/pull/4)\n'
+                   '\n\n**Full Changelog**: https://github.com/o/r/compare/v1...v2\n')
+        self.assertEqual(nightly.sorted_changes(changes),
+                         '### %s\n\n* Groups: a (https://github.com/o/r/pull/2)\n\n'
+                         '### Linux\n\n* Linux: b (https://github.com/o/r/pull/3)\n'
+                         '* Linux: c (https://github.com/o/r/pull/1)\n\n'
+                         '### %s\n\n* CI: d (https://github.com/o/r/pull/4)\n\n'
+                         '**Full Changelog**: https://github.com/o/r/compare/v1...v2'
+                         % (nightly.EVERY, nightly.PROJECT))
+        # the changelog's own lines, which a repository with no release has
+        self.assertEqual(nightly.sorted_changes('- macOS: a (#1)\n- Fields: b (#2)\n'),
+                         '### %s\n\n* Fields: b (#2)\n\n### macOS\n\n* macOS: a (#1)' % nightly.EVERY)
+        # an address that names a system does not sort the change
+        self.assertEqual(nightly.sorted_changes('* Fields: b (https://github.com/o/Linux/pull/2)'),
+                         '### %s\n\n* Fields: b (https://github.com/o/Linux/pull/2)' % nightly.EVERY)
+        # and what is not such a list stays as it is
+        self.assertEqual(nightly.sorted_changes('No changes.\n'), 'No changes.')
+
     def test_a_development_repository_s_notes_are_for_the_public_one(self):
         self.assertTrue(nightly.READ_IN)
         for dev, public in nightly.READ_IN.items():

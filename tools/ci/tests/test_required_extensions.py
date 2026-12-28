@@ -112,6 +112,42 @@ class TheBuilderIncludesWhatIsRequired(unittest.TestCase):
         self.assertEqual(sorted(kept), sorted(['com.livecode.library.mobileweb'] + found_by))
 
 
+class TheRemoteClientComesWithWhatItNeeds(unittest.TestCase):
+    """The Remote Client library, which calls a private back end: found by
+    remoteConnect, and never without JSON Codec, libURL and revsecurity
+    (neville, openxtalk.org, 2026-12-28)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.sb = read('ide-support', 'revsblibrary.livecodescript')
+
+    def test_the_word_it_is_found_by(self):
+        pattern = re.search(r'^constant kSBRemoteClientPattern = "([^"]*)"', self.sb, re.M).group(1)
+        for script in ('remoteConnect "https://example.org/app/remote.lc"', '   REMOTECONNECT the cUrl of me',
+                       'send "remoteConnect tUrl" to me'):
+            self.assertRegex(script, pattern)
+        # names that only begin or end like it
+        for script in ('put 1 into sRemoteConnection', 'myRemoteConnect tUrl', 'remoteConnected', 'get remoteError()'):
+            self.assertNotRegex(script, pattern)
+        # the library has that command
+        client = read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
+        self.assertRegex(client, r'(?m)^command remoteConnect ')
+
+    def test_only_an_installed_library_is_found(self):
+        cache = handler(self.sb, 'private command', '__SBCacheSearchExtensions')
+        self.assertLess(cache.index('put false into sSBSearchRemoteClient'),
+                        cache.index('if tLibrary is kSBRemoteClientLibrary then put true into sSBSearchRemoteClient'))
+        check = handler(self.sb, 'private command', 'revCheckObject')
+        self.assertIn('if sSBSearchRemoteClient and not xWidgetKinds[kSBRemoteClientLibrary] then', check)
+
+    def test_what_goes_in_with_it(self):
+        deps = handler(self.sb, 'private command', '__InitialiseInclusionDependencies')
+        found = re.findall(r'revSBAddDependencyForInclusion "extensions", kSBRemoteClientLibrary, (.*)', deps)
+        self.assertEqual(found, ['"extensions", "com.livecode.library.jsoncodec"',
+                                 '"scriptLibraries", "Internet", tDesktops',
+                                 '"scriptLibraries", "SSL & Encryption", tDesktops'])
+
+
 class TheManifestNamesTheHandlers(unittest.TestCase):
 
     @classmethod

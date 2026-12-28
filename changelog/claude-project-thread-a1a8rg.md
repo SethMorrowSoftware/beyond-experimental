@@ -1,0 +1,3 @@
+- Standalone Builder: "Search for required inclusions" finds the Remote Client library in a stack that calls `remoteConnect`, and what the library needs goes into the standalone with it, also when it is ticked by hand: JSON Codec, and on the desktop Internet and SSL & Encryption. Before, no call of a private back end left a standalone until each was ticked (#44)
+- Private Back Ends guide: how to add a back end to a site you have already, step by step; hosts that run the engine only under a name that ends in `.cgi`; and services such as Cloudflare that answer in the back end's place (#44)
+- Nightly builds: the list of changes is sorted by system (every system, Windows, macOS, Linux, Server, Web, phones), so that you can read only yours (#44)

@@ -1644,7 +1644,19 @@ a database's tables.
 A back end does not need a site, or a virtual host, of its own. Its
 page can be in any folder of a site that runs `.lc` pages with
 OXT-Beyond Server, under any name that ends in `.lc`, and a site can
-have as many as you like:
+have as many as you like. Where the site runs `.lc` pages already, there
+is nothing to set up in the web server:
+
+1. **Deploy** into an empty folder on your computer, as above.
+2. Upload what is in its `private/` to a new folder beside the document
+   root, `private/getdata/` say, and let the web server's user write in
+   the `state` folder there.
+3. Upload `remote.lc` from its `site/` to a folder of the site,
+   `getdata/` say, and change the paths in it (the first point below).
+4. Open the page's address in a browser. `Calls are sent with POST.`
+   means that it works, and `remoteConnect` takes the same address.
+
+So a site with two back ends has:
 
     DocumentRoot/getdata/remote.lc
     DocumentRoot/stock/remote.lc
@@ -1674,6 +1686,19 @@ have as many as you like:
         <Files "oxt-beyond-server">
             Require env REDIRECT_STATUS
         </Files>
+
+- **Some servers run a program only when its name ends in `.cgi`**:
+  Apache as it comes on a Mac, and shared Linux hosts such as DreamHost,
+  where it has to be in the site's `cgi-bin` folder as well. Rename the
+  engine there, to `oxt-beyond-server.cgi` say, leave the files and
+  folders that came with it beside it, and use the new name wherever the
+  web server's settings name the engine, in the `<Files>` lines above
+  too.
+- **A service in front of the site**, such as Cloudflare, can answer in
+  the back end's place, with a page that checks for a browser. A stack
+  cannot pass that check, so its calls fail while the page opens in a
+  browser. Add a rule in the service's settings that leaves the page's
+  address out of the check, and out of its cache.
 
 `beyond-remote.js` is for web pages alone. A back end that only stacks
 call does not need it.
@@ -1775,9 +1800,13 @@ writes is what that server reads.
 
 ## Calling from a stack
 
-The Remote Client library is loaded in the IDE. For a standalone, tick
-**Remote Client Library** and **JSON Codec Library** in the Inclusions pane of the
-Standalone Application Settings.
+The Remote Client library is loaded in the IDE. A standalone gets it
+when **Search for required inclusions** is chosen in the Inclusions pane
+of the Standalone Application Settings and a script of the stack calls
+`remoteConnect`. If you select the inclusions yourself, tick **Remote
+Client Library**. What it needs goes in with it either way: **JSON Codec
+Library**, and on the desktop the Internet and the SSL & Encryption
+libraries. The curlxt library is not needed.
 
     remoteConnect "https://example.org/app/remote.lc"
 
@@ -1848,8 +1877,10 @@ says where to look:
   `remoteSetTimeout` allows.
 - `bad_answer`: something answered that is not Beyond Remote. The
   address is wrong (a 404), the server does not run `.lc` pages in that
-  folder, or the page stopped with an error (a 500, often a wrong path
-  in a `start using` line; the web server's error log names the line).
+  folder, a service in front of the site answered with a page of its own
+  (a 403 from Cloudflare, say; see "A site you have already"), or the
+  page stopped with an error (a 500, often a wrong path in a `start
+  using` line; the web server's error log names the line).
 - `redirect`: connect to the address it leads to.
 - `no_such_call`: the page does not name the handler in `remoteExpose`.
 - `internal`: the page ran and the call could not be completed. The
