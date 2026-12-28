@@ -233,6 +233,28 @@ static MCStringRef AEAnswerData;
 static MCStringRef AEAnswerErr;
 static const AppleEvent *aePtr; //current apple event for mcs_request_ae()
 
+// The current Apple event is one for as long as it is handled: after that the system takes it
+// away. (Another one can come while a handler waits)
+class MCCurrentAppleEvent
+{
+	const AppleEvent *m_before;
+
+public:
+	explicit MCCurrentAppleEvent(const AppleEvent *p_event)
+		: m_before(aePtr)
+	{
+		aePtr = p_event;
+	}
+
+	~MCCurrentAppleEvent()
+	{
+		aePtr = m_before;
+	}
+
+	MCCurrentAppleEvent(const MCCurrentAppleEvent&) = delete;
+	MCCurrentAppleEvent& operator = (const MCCurrentAppleEvent&) = delete;
+};
+
 /***************************************************************************
  * utility functions used by this module only		                   *
  ***************************************************************************/
@@ -299,7 +321,7 @@ OSErr MCAppleEventHandlerDoSpecial(const AppleEvent *ae, AppleEvent *reply, long
 	else
 		p3val[0] = '\0';
     
-	aePtr = ae; //saving the current AE pointer for use in mcs_request_ae()
+	MCCurrentAppleEvent t_current(ae); //saving the current AE pointer for use in mcs_request_ae()
 	MCParameter p1, p2, p3;
 	MCAutoStringRef s1;
 	MCAutoStringRef s2;
@@ -406,6 +428,9 @@ OSErr MCAppleEventHandlerDoOpenDoc(const AppleEvent *theAppleEvent, AppleEvent *
 	if (!MCSecureModeCanAccessAppleScript())
 		return errAEEventNotHandled;
     
+	// (Scripts of a stack that opens ask about the event too)
+	MCCurrentAppleEvent t_current(theAppleEvent);
+
 	AEDescList docList; //get a list of alias records for the documents
 	errno = AEGetParamDesc(theAppleEvent, keyDirectObject, typeAEList, &docList);
 	if (errno != noErr)

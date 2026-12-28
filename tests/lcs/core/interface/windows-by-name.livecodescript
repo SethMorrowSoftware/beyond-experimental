@@ -64,12 +64,17 @@ private function __Quoted pText
 end __Quoted
 
 on TestModesByName
+   -- (On a Mac a sheet belongs to a window that shows. For a stack that has none, as with -ui,
+   -- it is a modal dialog)
+   local tSheet
+   put "6/" into tSheet
+   if the platform is "MacOS" and the environment ends with "command line" then put "5/" into tSheet
    TestAssertIs "topLevel", __ModeOf(__Quoted("topLevel 'WindowsChild'")), "1/"
    TestAssertIs "palette", __ModeOf(__Quoted("palette 'WindowsChild'")), "4/"
    TestAssertIs "modal", __ModeOf(__Quoted("modal 'WindowsChild'")), "5/"
    TestAssertIs "modeless", __ModeOf(__Quoted("modeless 'WindowsChild'")), "3/"
-   TestAssertIs "sheet", __ModeOf(__Quoted("sheet 'WindowsChild'")), "6/"
-   TestAssertIs "sheet in a stack", __ModeOf(__Quoted("sheet 'WindowsChild' in stack 'WindowsParent'")), "6/"
+   TestAssertIs "sheet", __ModeOf(__Quoted("sheet 'WindowsChild'")), tSheet
+   TestAssertIs "sheet in a stack", __ModeOf(__Quoted("sheet 'WindowsChild' in stack 'WindowsParent'")), tSheet
    TestAssertIs "drawer", __ModeOf(__Quoted("drawer 'WindowsChild'")), "13/"
    TestAssertIs "drawer at a side", __ModeOf(__Quoted("drawer 'WindowsChild' at left")), "13/"
    TestAssertIs "drawer at a side, aligned", __ModeOf(__Quoted("drawer 'WindowsChild' at 'right,top'")), "13/"
@@ -140,7 +145,6 @@ end TestVisualEffectsOfTheSystem
 
 on TestTaskBarAndMenuBar
    -- (they are the system's: nothing answers, and nothing fails)
-   TestSkipIf "platform", "mac"
    local tError
    try
       hide taskBar

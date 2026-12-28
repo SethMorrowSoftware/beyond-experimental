@@ -36,6 +36,8 @@ on TestSetup
       create button tName in group "Bar"
       set the style of button tName of group "Bar" to "menu"
       set the menuMode of button tName of group "Bar" to "pulldown"
+      -- (As the menus of a menu bar are. With a border it is the system's own menu on a Mac)
+      set the showBorder of button tName of group "Bar" to false
       set the script of button tName of group "Bar" to _Script(tName, "menuPick", "the params")
    end repeat
    put "New/N" & return & "Open/O" & return & "Print/shift command P|print" & return & "Zoom/option T" & return & "(Off/D" into button "File" of group "Bar"
@@ -62,16 +64,16 @@ private function _Script pName, pMessage, pWhat
    return tScript
 end _Script
 
--- What is told when a key is typed
+-- What is told when a key is typed. (The commandKey is Control where there is no Command key)
 private function _Typed pKey, pWith
    put empty into sLog
    set the defaultStack to "Menu Keys"
    switch pWith
-      case "control"
-         type pKey with controlKey
+      case "command"
+         type pKey with commandKey
          break
-      case "control shift"
-         type pKey with controlKey, shiftKey
+      case "command shift"
+         type pKey with commandKey, shiftKey
          break
       case "option"
          type pKey with optionKey
@@ -83,57 +85,57 @@ private function _Typed pKey, pWith
 end _Typed
 
 on TestItemsOfAMenu
-   TestAssertIs "an item", _Typed("n", "control"), "File:New,"
-   TestAssertIs "the next one", _Typed("o", "control"), "File:Open,"
-   TestAssertIs "one of another menu", _Typed("z", "control"), "Edit:Undo,"
-   TestAssertIs "one of a menu in a menu", _Typed("k", "control"), "Edit:More|Deep,"
+   TestAssertIs "an item", _Typed("n", "command"), "File:New,"
+   TestAssertIs "the next one", _Typed("o", "command"), "File:Open,"
+   TestAssertIs "one of another menu", _Typed("z", "command"), "Edit:Undo,"
+   TestAssertIs "one of a menu in a menu", _Typed("k", "command"), "Edit:More|Deep,"
    TestAssertIs "with the option key", _Typed("t", "option"), "File:Zoom,"
-   TestAssertIs "with the wrong modifier", _Typed("t", "control"), empty
-   TestAssertIs "with shift, and its tag", _Typed("P", "control shift"), "File:print,"
-   TestAssertIs "without shift", _Typed("p", "control"), empty
-   TestAssertIs "one that is disabled", _Typed("d", "control"), empty
+   TestAssertIs "with the wrong modifier", _Typed("t", "command"), empty
+   TestAssertIs "with shift, and its tag", _Typed("P", "command shift"), "File:print,"
+   TestAssertIs "without shift", _Typed("p", "command"), empty
+   TestAssertIs "one that is disabled", _Typed("d", "command"), empty
    TestAssertIs "no modifier", _Typed("n"), empty
 end TestItemsOfAMenu
 
 on TestItemsThatChange
    set the defaultStack to "Menu Keys"
    put "Renew/R" into button "File" of group "Bar"
-   TestAssertIs "a new item", _Typed("r", "control"), "File:Renew,"
-   TestAssertIs "one that is gone", _Typed("n", "control"), empty
-   TestAssertIs "one of the other menu", _Typed("z", "control"), "Edit:Undo,"
+   TestAssertIs "a new item", _Typed("r", "command"), "File:Renew,"
+   TestAssertIs "one that is gone", _Typed("n", "command"), empty
+   TestAssertIs "one of the other menu", _Typed("z", "command"), "Edit:Undo,"
    set the defaultStack to "Menu Keys"
    delete button "File" of group "Bar"
-   TestAssertIs "of a menu that is gone", _Typed("r", "control"), empty
-   TestAssertIs "of the other one", _Typed("z", "control"), "Edit:Undo,"
+   TestAssertIs "of a menu that is gone", _Typed("r", "command"), empty
+   TestAssertIs "of the other one", _Typed("z", "command"), "Edit:Undo,"
    put empty into button "Edit" of group "Bar"
-   TestAssertIs "of a menu that is empty", _Typed("z", "control"), empty
+   TestAssertIs "of a menu that is empty", _Typed("z", "command"), empty
 end TestItemsThatChange
 
 on TestAccelKey
    set the defaultStack to "Menu Keys"
    set the accelKey of button "Go" to "g"
-   TestAssertIs "no modifier is asked for", _Typed("g", "control"), empty
+   TestAssertIs "no modifier is asked for", _Typed("g", "command"), empty
    set the defaultStack to "Menu Keys"
    set the accelMods of button "Go" to "command"
-   TestAssertIs "the key", _Typed("g", "control"), "Go:1,"
+   TestAssertIs "the key", _Typed("g", "command"), "Go:1,"
    TestAssertIs "with another modifier", _Typed("g", "option"), empty
-   TestAssertIs "with shift", _Typed("G", "control shift"), empty
+   TestAssertIs "with shift", _Typed("G", "command shift"), empty
    set the defaultStack to "Menu Keys"
    set the accelMods of button "Go" to "command,shift"
-   TestAssertIs "with shift, when it asks for it", _Typed("G", "control shift"), "Go:1,"
+   TestAssertIs "with shift, when it asks for it", _Typed("G", "command shift"), "Go:1,"
    set the defaultStack to "Menu Keys"
    set the accelMods of button "Go" to "command"
    set the accelKey of button "Go" to "h"
-   TestAssertIs "the key it had", _Typed("g", "control"), empty
-   TestAssertIs "the key it has", _Typed("h", "control"), "Go:1,"
+   TestAssertIs "the key it had", _Typed("g", "command"), empty
+   TestAssertIs "the key it has", _Typed("h", "command"), "Go:1,"
    set the defaultStack to "Menu Keys"
    set the accelKey of button "Go" to empty
-   TestAssertIs "no key", _Typed("h", "control"), empty
+   TestAssertIs "no key", _Typed("h", "command"), empty
    set the defaultStack to "Menu Keys"
    set the accelKey of button "Go" to "h"
-   TestAssertIs "a key again", _Typed("h", "control"), "Go:1,"
+   TestAssertIs "a key again", _Typed("h", "command"), "Go:1,"
    delete button "Go" of stack "Menu Keys"
-   TestAssertIs "of a button that is gone", _Typed("h", "control"), empty
+   TestAssertIs "of a button that is gone", _Typed("h", "command"), empty
 end TestAccelKey
 
 on TestAccelKeyThatHasAName
@@ -152,9 +154,9 @@ on TestTheFirstOfTwo
    set the defaultStack to "Menu Keys"
    set the accelKey of button "Go" to "n"
    set the accelMods of button "Go" to "command"
-   TestAssertIs "the menu had the key first", _Typed("n", "control"), "File:New,"
+   TestAssertIs "the menu had the key first", _Typed("n", "command"), "File:New,"
    delete button "File" of group "Bar" of stack "Menu Keys"
-   TestAssertIs "the button has it then", _Typed("n", "control"), "Go:1,"
+   TestAssertIs "the button has it then", _Typed("n", "command"), "Go:1,"
 end TestTheFirstOfTwo
 
 on TestCards
@@ -162,32 +164,36 @@ on TestCards
    set the accelKey of button "Go" to "g"
    set the accelMods of button "Go" to "command"
    go card 2
-   TestAssertIs "a menu of the card that was left", _Typed("n", "control"), empty
-   TestAssertIs "a button of it", _Typed("g", "control"), empty
+   TestAssertIs "a menu of the card that was left", _Typed("n", "command"), empty
+   TestAssertIs "a button of it", _Typed("g", "command"), empty
    set the defaultStack to "Menu Keys"
    set the accelKey of button "Go" of card 1 to "h"
-   TestAssertIs "a key that is given to a button of a card that is not open", _Typed("h", "control"), "Go:1,"
+   TestAssertIs "a key that is given to a button of a card that is not open", _Typed("h", "command"), "Go:1,"
    set the defaultStack to "Menu Keys"
    go card 1
-   TestAssertIs "a menu of the card that is open again", _Typed("n", "control"), "File:New,"
-   TestAssertIs "a button of it", _Typed("h", "control"), "Go:1,"
+   TestAssertIs "a menu of the card that is open again", _Typed("n", "command"), "File:New,"
+   TestAssertIs "a button of it", _Typed("h", "command"), "Go:1,"
 end TestCards
 
 on TestStacks
+   -- (On a Mac a key is for the stack that has the keyboard, which is the first one here)
+   local tThere
+   put "There:1," into tThere
+   if the platform is "MacOS" then put empty into tThere
    create stack "Menu Keys Two"
    set the defaultStack to "Menu Keys Two"
    create button "There"
    set the script of button "There" to _Script("There", "mouseUp")
    set the accelKey of button "There" to "g"
    set the accelMods of button "There" to "command"
-   TestAssertIs "a button of another stack", _Typed("g", "control"), "There:1,"
+   TestAssertIs "a button of another stack", _Typed("g", "command"), tThere
    close stack "Menu Keys Two"
-   TestAssertIs "of one that is closed", _Typed("g", "control"), empty
+   TestAssertIs "of one that is closed", _Typed("g", "command"), empty
    go stack "Menu Keys Two"
-   TestAssertIs "of one that is open again", _Typed("g", "control"), "There:1,"
+   TestAssertIs "of one that is open again", _Typed("g", "command"), tThere
    delete stack "Menu Keys Two"
-   TestAssertIs "of one that is gone", _Typed("g", "control"), empty
-   TestAssertIs "the keys of the first stack", _Typed("n", "control"), "File:New,"
+   TestAssertIs "of one that is gone", _Typed("g", "command"), empty
+   TestAssertIs "the keys of the first stack", _Typed("n", "command"), "File:New,"
 end TestStacks
 
 -- The menu of the button opens too where the mouse is in a stack, as it always is on a phone.
@@ -242,7 +248,7 @@ on TestAButtonThatHadAKey
    repeat with i = 1 to 20
       put empty into sLog
       set the defaultStack to "Menu Keys Two"
-      type numToChar(96 + i) with controlKey
+      type numToChar(96 + i) with commandKey
       if sLog is not "Has:1," then
          add 1 to tWrong
       end if
@@ -274,7 +280,7 @@ on TestDeleteWhatHasTheKeyboard
       insert the script of button "Front" of card 1 of stack "Menu Keys Two" into front
       set the defaultStack to "Menu Keys"
       focus on field "Typed"
-      type "n" with controlKey
+      type "n" with commandKey
       remove the script of button "Front" of card 1 of stack "Menu Keys Two" from front
       wait 0 milliseconds with messages
       if tWhat is "stack" then

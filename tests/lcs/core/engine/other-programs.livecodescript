@@ -36,7 +36,7 @@ private command __AssertRefused pLine, pName, pWhat
 end __AssertRefused
 
 on TestSendAndReply
-   TestSkipIf "platform", "mac"
+   TestSkipIf "platform", "MacOS"
    __SayNothing
    send "beep" to program "Nobody"
    TestAssertIs "send", the result, "not supported"
@@ -58,7 +58,7 @@ end TestSendAnEventWithAShortName
 
 -- In LiveCode each of these ends the engine where there are no Apple events
 on TestRequest
-   TestSkipIf "platform", "mac"
+   TestSkipIf "platform", "MacOS"
    local tIt, tSaid
    request "2 + 2" from program "Nobody"
    put it into tIt
@@ -75,10 +75,25 @@ on TestRequest
    TestAssertIs "data with a keyword: it", tIt, empty
 end TestRequest
 
+on TestRequestOnAMac
+   TestSkipIfNot "platform", "MacOS"
+   local tIt
+   request "2 + 2" from program "Nobody"
+   put it into tIt
+   TestAssertIs "from a program", the result, "no such program"
+   TestAssertIs "from a program: it", tIt, empty
+end TestRequestOnAMac
+
+-- (The system sends the engine an event when it starts. When that had been handled, the
+-- words asked about what was left of it, which could end the engine)
 on TestRequestWithoutAnEvent
-   TestSkipIfNot "platform", "mac"
-   request appleEvent class
-   TestAssertIs "it", it, "No current Apple event"
+   TestSkipIfNot "platform", "MacOS"
+   local tIt
+   repeat for each item tWhat in "class,data,id,sender,returnId,data with keyword 'abcd'"
+      replace "'" with quote in tWhat
+      do "request appleEvent" && tWhat & return & "put it into tIt"
+      TestAssertIs tWhat, tIt, "No current Apple event"
+   end repeat
 end TestRequestWithoutAnEvent
 
 on TestALanguageThatIsNotThere

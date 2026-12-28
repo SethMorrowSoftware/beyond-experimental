@@ -118,7 +118,7 @@ end TestLineEndsAtTheEnd
 
 -- What follows a CR is given back, whatever its bytes are
 private function __Accented
-   return numToChar(233)
+   return numToCodepoint(0xE9)
 end __Accented
 
 on TestLinesThatBeginWithOtherLetters
