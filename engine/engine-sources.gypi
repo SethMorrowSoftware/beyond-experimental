@@ -234,6 +234,8 @@
 			'src/capsule.cpp',
 			'src/clock.cpp',
 			'src/debug.cpp',
+			'src/debuggerstate.cpp',
+			'src/debuggerstate.h',
 			'src/diagnostics.cpp',
 			'src/dllst.cpp',
 			'src/engine-host.cpp',

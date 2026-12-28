@@ -38,6 +38,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "saveprops.h"
 #include "debug.h"
+#include "debuggerstate.h"
 #include "language-host.h"
 #include "parentscript.h"
 #include "chunk.h"
@@ -56,125 +57,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec.h"
 #include "system.h"
 
-#include <vector>
-
 ////////////////////////////////////////////////////////////////////////////////
-
-namespace
-{
-
-// MW-2009-11-03: Add an 'info' field to the breakpoints
-// "button 1, 3, some info"
-struct Breakpoint
-{
-	// (none if that object has been deleted)
-	MCObjectHandle object;
-	uint4 line = 0;
-	MCAutoStringRef info;
-};
-
-// "button 1, somehandler, somevar, someexp"
-struct WatchedVariable
-{
-	// (none for a global variable, which is watched in all scripts)
-	MCObjectHandle object;
-	// (none if it is watched in the whole script of the object)
-	MCNewAutoNameRef handlername;
-	MCNewAutoNameRef varname;
-	MCAutoStringRef expression;
-};
-
-std::vector<Breakpoint> s_breakpoints;
-std::vector<WatchedVariable> s_watched_variables;
-
-bool s_trace_abort = false;
-uint4 s_trace_until = MAXUINT2;
-
-// The object whose script has stood still last. It hears that it is over when nothing runs
-MCObjectHandle s_stopped_object;
-
-// While the debugger is told of an error: one in its own scripts is not told to it
-bool s_in_trace_error = false;
-
-} // namespace
-
-MCStackHandle MCDebugger::s_trace_stack;
-bool MCDebugger::s_trace_return = true;
-Window MCDebugger::s_window = nil;
-
-void MCDebugger::Initialize(void)
-{
-	Finalize();
-	s_is_stepping = false;
-	s_trace_return = true;
-	s_trace_abort = false;
-	s_trace_until = MAXUINT2;
-	s_window = nil;
-	s_in_trace_error = false;
-}
-
-void MCDebugger::Finalize(void)
-{
-	s_watched_variables.clear();
-	s_watch_count = 0;
-	s_breakpoints.clear();
-	s_breakpoint_count = 0;
-	s_trace_stack = nil;
-	s_stopped_object = nil;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-MCStack *MCDebugger::GetTraceStack(void)
-{
-	return s_trace_stack.IsValid() ? s_trace_stack.Get() : nil;
-}
-
-void MCDebugger::SetTraceStack(MCStack *p_stack)
-{
-	s_trace_stack = p_stack;
-}
-
-bool MCDebugger::GetTraceAbort(void)
-{
-	return s_trace_abort;
-}
-
-void MCDebugger::SetTraceAbort(bool p_abort)
-{
-	s_trace_abort = p_abort;
-}
-
-uint4 MCDebugger::GetTraceUntil(void)
-{
-	return s_trace_until;
-}
-
-void MCDebugger::SetTraceUntil(uint4 p_until)
-{
-	s_trace_until = p_until;
-}
-
-void MCDebugger::LetGo(void)
-{
-	s_trace_stack = nil;
-	s_trace_abort = true;
-	s_trace_return = true;
-}
 
 void MCDebugger::NoneRuns(void)
 {
-	if (!s_stopped_object)
+	if (!MCDebuggerGetState().stopped_object)
 		return;
 
-	s_stopped_object->message(MCM_trace_done);
-	s_stopped_object = nil;
-}
-
-void MCDebugger::ForgetWindow(Window p_window)
-{
-	if (s_window == p_window)
-		s_window = nil;
+	MCDebuggerGetState().stopped_object->message(MCM_trace_done);
+	MCDebuggerGetState().stopped_object = nil;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -320,7 +211,7 @@ Exec_stat MCB_message(MCExecContext &ctxt, MCNameRef mess, MCParameter *p)
 		MCDebugger::s_window = ctxt.GetObject()->getw();
 	MCScriptResultKeeper t_result;
 	MCDebugger::SetTraceReturn(false);
-	s_trace_abort = false;
+	MCDebuggerGetState().trace_abort = false;
 
 	// OK-2008-05-19 : Bug 3915. If the object is disabled, message() will not send messages to it
 	// unless the "send" parameter is specified.
@@ -341,12 +232,12 @@ Exec_stat MCB_message(MCExecContext &ctxt, MCNameRef mess, MCParameter *p)
 			MCscreen->wait(REFRESH_INTERVAL, True, True);
 		}
 		
-		if (!s_stopped_object)
-			s_stopped_object = ctxt.GetObject();
+		if (!MCDebuggerGetState().stopped_object)
+			MCDebuggerGetState().stopped_object = ctxt.GetObject();
 
-		if (s_trace_abort)
+		if (MCDebuggerGetState().trace_abort)
 		{
-			s_trace_abort = false;
+			MCDebuggerGetState().trace_abort = false;
 			exitall = True;
 		}
 		else
@@ -407,9 +298,10 @@ void EngineDebugger::Trace(MCExecContext &ctxt, uint2 line, uint2 pos)
     if (ctxt . GetHandler() -> getname() == MCM_message)
         return;
 	
-    if (MCDebugger::IsStepping() && (s_trace_until == MAXUINT2 || MCScriptContexts::GetCount() == s_trace_until))
+	MCDebuggerState& t_state = MCDebuggerGetState();
+    if (MCDebugger::IsStepping() && (t_state.trace_until == MAXUINT2 || MCScriptContexts::GetCount() == t_state.trace_until))
 	{
-		s_trace_until = MAXUINT2;
+		t_state.trace_until = MAXUINT2;
 		MCB_prepmessage(ctxt, MCM_trace, line, pos, 0);
 	}
 	else
@@ -418,13 +310,13 @@ void EngineDebugger::Trace(MCExecContext &ctxt, uint2 line, uint2 pos)
 		// If in parentScript context, we check against the parentScript's object
 		// rather than the ep's object.
 		// (The debugger can set other ones while the script stands still)
-		for (size_t i = 0 ; i < s_breakpoints.size() ; i++)
-			if (s_breakpoints[i].line == line)
+		for (size_t i = 0 ; i < t_state.breakpoints.size() ; i++)
+			if (t_state.breakpoints[i].line == line)
 			{
 				bool t_is_parentscript;
 				t_is_parentscript = ctxt . GetParentScript() != NULL;
-				if (s_breakpoints[i].object == (t_is_parentscript ? ctxt.GetParentScriptObject() : ctxt.GetObject()))
-                    MCB_prepmessage(ctxt, MCM_trace_break, line, pos, 0, *s_breakpoints[i].info);
+				if (t_state.breakpoints[i].object == (t_is_parentscript ? ctxt.GetParentScriptObject() : ctxt.GetObject()))
+                    MCB_prepmessage(ctxt, MCM_trace_break, line, pos, 0, *t_state.breakpoints[i].info);
 			}
 	}
 }
@@ -444,15 +336,15 @@ bool EngineDebugger::Error(MCExecContext &ctxt, uint2 line, uint2 pos, uint2 id)
 
 	// OK-2009-03-25: [[Bug 7517]] - The crash described in this bug report is probably caused by a stack overflow. This overflow is due to
 	// errors being thrown in the IDE (or in this case GLX2) component of the debugger. This should prevent traceError from recursing.
-	if (s_in_trace_error)
+	if (MCDebuggerGetState().in_trace_error)
 		return false;
 
 
 	// MCB_error should not be called again if 'traceError' was not handled
 	bool t_handled;
-	s_in_trace_error = true;
+	MCDebuggerGetState().in_trace_error = true;
 	t_handled = MCB_prepmessage(ctxt, MCM_trace_error, line, pos, id) == ES_NORMAL;
-	s_in_trace_error = false;
+	MCDebuggerGetState().in_trace_error = false;
 	MCErrorsLocked::StayLocked(); // suppress errors as stack unwinds
 
 	return t_handled;
@@ -501,52 +393,9 @@ Exec_stat MCDebugger::Run(MCHandler *p_handler, MCExecContext& ctxt, MCParameter
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCDebugger::ForgetObject(MCObject *p_object)
-{
-	// (They stay in the list, with no object: as long as there is one there, the debugger
-	// hears of what fails)
-	for (Breakpoint& t_breakpoint : s_breakpoints)
-	{
-		if (!t_breakpoint.object || t_breakpoint.object == p_object)
-		{
-			t_breakpoint.object = nil;
-			t_breakpoint.line = 0;
-			t_breakpoint.info.Reset();
-		}
-	}
-}
-
-bool MCDebugger::CopyBreakpoints(MCStringRef& r_text)
-{
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable('\n', &t_list))
-		return false;
-
-	for (const Breakpoint& t_breakpoint : s_breakpoints)
-	{
-		// MW-2005-06-26: Fix breakpoint crash issue - ignore any breakpoints with NULL object
-		if (!t_breakpoint.object)
-			continue;
-
-		MCAutoListRef t_items;
-		MCAutoValueRef t_id;
-		MCAutoStringRef t_line;
-		if (!MCListCreateMutable(',', &t_items) ||
-			!t_breakpoint.object->names(P_LONG_ID, &t_id) ||
-			!MCListAppend(*t_items, *t_id) ||
-			!MCStringFormat(&t_line, "%d", t_breakpoint.line) ||
-			!MCListAppend(*t_items, *t_line) ||
-			(!MCStringIsEmpty(*t_breakpoint.info) && !MCListAppend(*t_items, *t_breakpoint.info)) ||
-			!MCListAppend(*t_list, *t_items))
-			return false;
-	}
-
-	return MCListCopyAsString(*t_list, r_text);
-}
-
 void MCDebugger::SetBreakpoints(MCExecContext& ctxt, MCStringRef p_input)
 {
-	s_breakpoints.clear();
+	MCDebuggerGetState().breakpoints.clear();
 	s_breakpoint_count = 0;
 
 	uindex_t t_return_offset = 0;
@@ -620,12 +469,12 @@ void MCDebugger::SetBreakpoints(MCExecContext& ctxt, MCStringRef p_input)
             
             if (t_valid_break)
 			{
-				Breakpoint t_breakpoint;
+				MCBreakpoint t_breakpoint;
 				t_breakpoint.object = t_object.object;
 				t_breakpoint.line = t_line;
 				t_breakpoint.info.Reset(*t_info);
-				s_breakpoints.push_back(t_breakpoint);
-				s_breakpoint_count = s_breakpoints.size();
+				MCDebuggerGetState().breakpoints.push_back(t_breakpoint);
+				s_breakpoint_count = MCDebuggerGetState().breakpoints.size();
 			}
 		}
 		t_last_offset = t_return_offset + 1;
@@ -636,7 +485,7 @@ void MCDebugger::SetBreakpoints(MCExecContext& ctxt, MCStringRef p_input)
 
 void MCDebugger::SetWatchedVariables(MCExecContext& ctxt, MCStringRef p_input)
 {
-	s_watched_variables.clear();
+	MCDebuggerGetState().watched_variables.clear();
 	s_watch_count = 0;
 
 	uindex_t t_return_offset = 0;
@@ -700,47 +549,23 @@ void MCDebugger::SetWatchedVariables(MCExecContext& ctxt, MCStringRef p_input)
 			if ((MCStringIsEmpty(*t_obj) && MCStringIsEmpty(*t_hname)) ||
 				t_object . object != nil)
 			{
-				WatchedVariable t_watched;
+				MCWatchedVariable t_watched;
 				if (t_resolved_object)
 					t_watched.object = t_object.object;
 				if (!MCStringIsEmpty(*t_hname))
 					/* UNCHECKED */ MCNameCreate(*t_hname, &t_watched.handlername);
 				/* UNCHECKED */ MCNameCreate(*t_vname, &t_watched.varname);
 				t_watched.expression.Reset(*t_express);
-				s_watched_variables.push_back(t_watched);
-				s_watch_count = s_watched_variables.size();
+				MCDebuggerGetState().watched_variables.push_back(t_watched);
+				s_watch_count = MCDebuggerGetState().watched_variables.size();
 			}
 		}
 		t_last_offset = t_return_offset + 1;
 	}
 }
 
-bool MCDebugger::CopyWatchedVariables(MCStringRef& r_text)
-{
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable('\n', &t_list))
-		return false;
-
-	for (const WatchedVariable& t_watched : s_watched_variables)
-	{
-		MCAutoListRef t_items;
-		MCAutoValueRef t_id;
-		if (!MCListCreateMutable(',', &t_items) ||
-			(t_watched.object && !t_watched.object->names(P_LONG_ID, &t_id)) ||
-			!MCListAppend(*t_items, t_id.IsSet() ? *t_id : kMCEmptyString) ||
-			!MCListAppend(*t_items, t_watched.handlername.IsSet() ? *t_watched.handlername : kMCEmptyName) ||
-			!MCListAppend(*t_items, *t_watched.varname) ||
-			// SN-2014-09-18: [[ Bug 13453 ]] A watched variable's expression is never nil
-			!MCListAppend(*t_items, *t_watched.expression) ||
-			!MCListAppend(*t_list, *t_items))
-			return false;
-	}
-
-	return MCListCopyAsString(*t_list, r_text);
-}
-
 // Whether this is the variable p_name of the handler that ctxt runs
-static bool MCB_iswatched(const WatchedVariable& p_watched, MCExecContext& ctxt, MCNameRef p_name, bool p_is_global)
+static bool MCB_iswatched(const MCWatchedVariable& p_watched, MCExecContext& ctxt, MCNameRef p_name, bool p_is_global)
 {
 	if (!MCNameIsEqualToCaseless(p_name, *p_watched.varname))
 		return false;
@@ -783,7 +608,7 @@ static bool MCB_conditionistrue(MCExecContext& ctxt, MCStringRef p_condition)
 void EngineDebugger::VariableChanged(MCExecContext &ctxt, MCNameRef p_name, bool p_is_global, const MCExecValue& p_value)
 {
 	// (The first that there is for it counts)
-	for (const WatchedVariable& t_watched : s_watched_variables)
+	for (const MCWatchedVariable& t_watched : MCDebuggerGetState().watched_variables)
 	{
 		if (!MCB_iswatched(t_watched, ctxt, p_name, p_is_global))
 			continue;
