@@ -23,8 +23,6 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "globals.h"
 #include "currentstacks.h"
-#include "dispatch.h"
-#include "stacklst.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -108,29 +106,18 @@ void MCFocusedStackSet(MCStack *p_stack)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// When no window is open there is no top stack (an engine that runs with -ui, or a standalone
-// that has closed all of its windows). There has to be a default stack all the same, as many
-// statements use it without asking whether there is one
-static MCStack *get_next_default_stack(MCStack *p_deleted)
+bool MCTopStackForget(MCStack *p_stack)
 {
-	if (MCTopStackGet() != nil)
-		return MCTopStackGet();
-
-	MCStack *t_home;
-	t_home = MCdispatcher != nil ? MCdispatcher -> gethome() : nil;
-	return t_home != p_deleted ? t_home : nil;
+	if (!s_top_stack . IsBoundTo(p_stack))
+		return false;
+	s_top_stack = nil;
+	return true;
 }
 
-void MCCurrentStacksForget(MCStack *p_stack)
+void MCDefaultStackForget(MCStack *p_stack, MCStack *(*p_get_next)(MCStack *p_deleted))
 {
-	if (s_top_stack . IsBoundTo(p_stack))
-	{
-		s_top_stack = nil;
-		MCOpenStacksTop(nil);
-	}
-
 	if (s_default_stack_for_good . IsBoundTo(p_stack))
-		s_default_stack_for_good = get_next_default_stack(p_stack);
+		s_default_stack_for_good = p_get_next(p_stack);
 	if (s_default_stack . IsBoundTo(p_stack))
 		s_default_stack = s_default_stack_for_good;
 }

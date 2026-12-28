@@ -413,3 +413,25 @@ void MCOpenStacksReopenWindows(void)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+
+// When no window is open there is no top stack (an engine that runs with -ui, or a standalone
+// that has closed all of its windows). There has to be a default stack all the same, as many
+// statements use it without asking whether there is one
+static MCStack *get_next_default_stack(MCStack *p_deleted)
+{
+	if (MCTopStackGet() != nil)
+		return MCTopStackGet();
+
+	MCStack *t_home;
+	t_home = MCdispatcher != nil ? MCdispatcher -> gethome() : nil;
+	return t_home != p_deleted ? t_home : nil;
+}
+
+// (currentstacks.h)
+void MCCurrentStacksForget(MCStack *p_stack)
+{
+	if (MCTopStackForget(p_stack))
+		MCOpenStacksTop(nil);
+
+	MCDefaultStackForget(p_stack, get_next_default_stack);
+}
