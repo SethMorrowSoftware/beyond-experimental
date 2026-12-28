@@ -450,7 +450,7 @@ class Workflow(unittest.TestCase):
         # need an external or an extension that came with it. By hand and on a
         # pull request it is the commit that started the run (an empty ref).
         names = [s['name'] for s in self.job['steps']]
-        self.assertEqual(names[:2], ['Find the build', 'Check out'])
+        self.assertEqual(names[:3], ['Find the build', "Limit git's fetches", 'Check out'])
         self.assertEqual(self.steps['Check out']['with']['ref'],
                          "${{ github.event_name == 'schedule' && steps.find.outputs.sha || '' }}")
         self.assertEqual(self.steps['Find the build']['id'], 'find')

@@ -561,6 +561,17 @@ jobs:
             /var/lib/apt/lists
           key: ${{ steps.apt-key.outputs.key }}
 
+      # GitHub lets one fetch in 300 stand still, for up to half an hour, and the
+      # limits above do not end each of them. This ends a fetch after three
+      # minutes, where 10 seconds are usual, and the check-out step tries again.
+      - &limit-git
+        name: Limit git's fetches
+        if: runner.os == 'Linux'
+        run: |
+          real=$(command -v git) dir=$RUNNER_TEMP/limit-git; mkdir -p "$dir"
+          printf '#!/bin/sh\ncase " $* " in *" fetch "*) exec timeout -k 5 180 %s "$@";; esac\nexec %s "$@"\n' "$real" "$real" > "$dir/git"
+          chmod +x "$dir/git"; echo "$dir" >> "$GITHUB_PATH"
+
       - name: Check out
         uses: actions/checkout@v7
         with:
@@ -1184,6 +1195,8 @@ jobs:
       MODE: release
       BUILDTYPE: Release
     steps:
+      - *limit-git
+
       - name: Check out
         uses: actions/checkout@v7
         with:
@@ -1531,6 +1544,8 @@ jobs:
       POSTGRES_IMAGE: ${{ matrix.postgres_image }}
       POSTGRES_AUTH: ${{ matrix.postgres_auth }}
     steps:
+      - *limit-git
+
       - name: Check out
         uses: actions/checkout@v7
         with:
@@ -1737,6 +1752,8 @@ jobs:
         run: |
           echo "::error::The job Web did not succeed ($WEB_RESULT): there is no web runtime to package"
           exit 1
+
+      - *limit-git
 
       - name: Check out
         uses: actions/checkout@v7
@@ -2113,6 +2130,8 @@ jobs:
       DEBIAN_FRONTEND: noninteractive
       ARCH: ${{ matrix.arch }}
     steps:
+      - *limit-git
+
       - name: Check out
         uses: actions/checkout@v7
         with:

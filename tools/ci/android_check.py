@@ -3239,9 +3239,12 @@ def takes_every_size(args, adb, a, pid, names):
         Android will turn the screen upright, which is waited for. covered:
         the keyboard is over it, so only its width can be
         known for sure, and how much of the screen is its green says
-        nothing"""
-        started = time.time()
-        size, looks = None, 0
+        nothing. Another app's "isn't responding" dialog, which dims the
+        green, is answered, at most ANR_TAPS times, and the wait begins
+        again: in run 52338734898 com.android.systemui did not respond
+        through the whole step, and the green was nowhere for 30 s"""
+        started = since = time.time()
+        size, looks, taps = None, 0, 0
         while True:
             earlier, size = size, (said() or [None])[-1]
             looks = looks + 1 if size == earlier else 1
@@ -3259,7 +3262,11 @@ def takes_every_size(args, adb, a, pid, names):
                 if size != known and not (covered and near):
                     wrong = ['the stack is %d by %d, and was %d by %d in this window before' % (size + known)]
             settled = known or looks >= SIZE_LOOKS and not (upright and shot and shot[0] > shot[1])
-            if (not wrong and settled) or time.time() - started >= SIZE_WAIT:
+            if not wrong and settled:
+                break
+            if wrong and taps < ANR_TAPS and answer_other_anr(a):
+                taps, since = taps + 1, time.time()
+            elif time.time() - since >= SIZE_WAIT:
                 break
             time.sleep(1)
         box = shot and green_box(shot[2], shot[0], shot[1])
@@ -3274,6 +3281,20 @@ def takes_every_size(args, adb, a, pid, names):
             wrong = ['the app did not go on in its process (%s before it, %s after)' % (pid, after or 'none')]
         problems.extend('the window %s: %s' % (what, x) for x in wrong)
         return size
+
+    def keyboard(window, shown, do=a):
+        """Taps the probe, which brings the keyboard (shown) or sends it
+        away: whether it did. A tap that another app's "isn't responding"
+        dialog had is given again, once that is answered"""
+        for _ in range(ANR_TAPS + 1):
+            if answer_other_anr(a):
+                time.sleep(1)
+            do('shell', 'input', 'tap', str(window[0] // 2), str(window[1] * 2 // 5))
+            if keyboard_comes(a, shown):
+                return True
+            if not other_anr(a('shell', 'dumpsys', 'window')[1]):
+                break
+        return False
 
     shots = []
     keys = a('shell', 'settings', 'get', 'secure', 'show_ime_with_hard_keyboard')[1].strip()
@@ -3290,9 +3311,7 @@ def takes_every_size(args, adb, a, pid, names):
         # the keyboard: the emulator has a keyboard of its own, with which
         # Android shows none on the screen unless it is told to
         a('shell', 'settings', 'put', 'secure', 'show_ime_with_hard_keyboard', '1')
-        tap = ('shell', 'input', 'tap', str(own[0] // 2), str(own[1] * 2 // 5))
-        change(*tap)
-        if not keyboard_comes(a, True):
+        if not keyboard(own, True, change):
             problems.append('a tap on the probe did not bring the keyboard in %d s' % KEYBOARD_WAIT)
         else:
             time.sleep(KEYBOARD_STILL)
@@ -3304,9 +3323,7 @@ def takes_every_size(args, adb, a, pid, names):
             what, across, down, share = SIZES[0]
             window, density = resize(across, down, share)
             look(what + ' while the keyboard shows', window, sizes[window], covered=True, density=density)
-            if keyboard_shown(a):
-                a('shell', 'input', 'tap', str(window[0] // 2), str(window[1] * 2 // 5))
-            if not keyboard_comes(a, False):
+            if keyboard_shown(a) is not False and not keyboard(window, False):
                 problems.append('the keyboard did not go in %d s' % KEYBOARD_WAIT)
             else:
                 look(what + ' once the keyboard has gone', window, sizes[window], density=density)

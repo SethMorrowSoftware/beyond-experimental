@@ -318,7 +318,8 @@ class TheWorkflows(unittest.TestCase):
         self.assertEqual(job['runs-on'], 'ubuntu-24.04')
         self.assertLessEqual(job['timeout-minutes'], 10)
         self.assertEqual(job['if'], "github.event_name == 'pull_request' || github.ref == 'refs/heads/main'")
-        checkout, step = job['steps']
+        limit, checkout, step = job['steps']
+        self.assertEqual(limit['name'], "Limit git's fetches")
         self.assertIs(checkout['with']['persist-credentials'], False)
         self.assertEqual(step['env']['DRY_RUN'], "${{ github.event_name == 'pull_request' && '--dry-run' || '' }}")
         self.assertEqual(step['env']['GH_TOKEN'], '${{ github.token }}')
