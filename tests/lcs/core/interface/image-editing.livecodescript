@@ -595,8 +595,12 @@ end TestImageEditingLeftByUndoChanged
 
 -- (In several tests, as an emulated phone takes long over so many strokes)
 on TestImageEditingToolChosenByUndoChanged
-   _TestToolChosenByUndoChanged item 1 to 4 of kTools
+   _TestToolChosenByUndoChanged item 1 to 2 of kTools
 end TestImageEditingToolChosenByUndoChanged
+
+on TestImageEditingToolChosenByUndoChangedOfAnEraser
+   _TestToolChosenByUndoChanged item 3 to 4 of kTools
+end TestImageEditingToolChosenByUndoChangedOfAnEraser
 
 on TestImageEditingToolChosenByUndoChangedOfALine
    _TestToolChosenByUndoChanged item 5 to 8 of kTools

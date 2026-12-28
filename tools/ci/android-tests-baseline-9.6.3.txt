@@ -745,6 +745,7 @@ lcs: core/interface/image-editing: TestImageEditingSelectedPart  # an image cann
 lcs: core/interface/image-editing: TestImageEditingToolChosenByUndoChanged  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/image-editing: TestImageEditingToolChosenByUndoChangedOfALine  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/image-editing: TestImageEditingToolChosenByUndoChangedOfAPolygon  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/image-editing: TestImageEditingToolChosenByUndoChangedOfAnEraser  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/image-editing: TestImageEditingUndoAfterItsSize  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/image-editing: TestImageEditingUndoAfterwards  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/image-editing: TestImageEditingWholeImage  # an image cannot be rotated in an Android standalone (as TestRotateImageWorks); the same with OXT-Beyond's engine
