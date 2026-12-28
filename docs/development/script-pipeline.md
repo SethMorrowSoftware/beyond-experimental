@@ -321,7 +321,8 @@ that is not:
 Who answers is not called by name: the header has an interface, such as
 `MCScriptObjectHost` (`scriptobject.h`), and the engine gives the language its own when it starts
 (`MCEngineConnectLanguage`, `language-host.cpp`). So the files of the language need none
-of the engine's others, and a test can answer in the engine's place.
+of the engine's others, and a test can answer in the engine's place, as
+`engine/test/test_language_host.cpp` does.
 
 If a change to the language needs something new from there, add the question to one of
 these, or make a header for it, and say in it what is asked and why. Two things to look
