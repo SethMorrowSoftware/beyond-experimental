@@ -1567,8 +1567,10 @@ public:
         swap(*this, other);
     }
 
-    MCObjectPartHandle(MCObject* p_object, uint32_t p_part_id = 0);
-    MCObjectPartHandle(const MCObjectPtr&);
+    MCObjectPartHandle(MCObject* p_object, uint32_t p_part_id = 0)
+      : MCObjectHandle(p_object), m_part_id(p_part_id) {}
+    MCObjectPartHandle(const MCObjectPtr& p_ptr)
+      : MCObjectHandle(p_ptr.object), m_part_id(p_ptr.part_id) {}
 
     /* TODO[C++11] MCObjectPartHandle& operator=(const MCObjectPartHandle&) = default; */
     MCObjectPartHandle& operator=(const MCObjectPartHandle& other)
@@ -1585,13 +1587,35 @@ public:
         return *this;
     }
 
-    MCObjectPartHandle& operator=(decltype(nullptr));
-    MCObjectPartHandle& operator=(const MCObjectPtr&);
+    MCObjectPartHandle& operator=(decltype(nullptr))
+    {
+        MCObjectHandle::operator=(nullptr);
+        m_part_id = 0;
+        return *this;
+    }
+    MCObjectPartHandle& operator=(const MCObjectPtr& p_ptr)
+    {
+        MCObjectHandle::operator=(p_ptr.object);
+        m_part_id = p_ptr.part_id;
+        return *this;
+    }
 
     uint32_t getPart() const { return m_part_id; }
-    MCObjectPtr getObjectPtr() const;
+    MCObjectPtr getObjectPtr() const
+    {
+        if (IsValid())
+            return MCObjectPtr(Get(), getPart());
+        else
+            return MCObjectPtr(nullptr, 0);
+    }
 
-    friend void swap(MCObjectPartHandle&, MCObjectPartHandle&);
+    friend void swap(MCObjectPartHandle& x_left, MCObjectPartHandle& x_right)
+    {
+        using std::swap;
+        swap(x_left.m_part_id, x_right.m_part_id);
+        swap(static_cast<MCObjectHandle&>(x_left),
+             static_cast<MCObjectHandle&>(x_right));
+    }
 };
 
 ////////////////////////////////////////////////////////////////////////////////
