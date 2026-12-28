@@ -28,6 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "dispatch.h"
 #include "stack.h"
+#include "uidc.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -130,3 +131,77 @@ void MCDispatch::remove_transient_stack(MCStack *sptr)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+
+// Which of them a window belongs to
+
+MCStack *MCStack::findstackwindowid(uintptr_t p_win_id)
+{
+	if (p_win_id == 0)
+		return NULL;
+	if (MCscreen->dtouint((Drawable)window) == p_win_id)
+		return this;
+	if (substacks != NULL)
+	{
+		MCStack *tptr = substacks;
+		do
+		{
+			if (MCscreen->dtouint((Drawable)tptr->window) == p_win_id)
+				return tptr;
+			tptr = (MCStack *)tptr->next();
+		}
+		while (tptr != substacks);
+	}
+	return NULL;
+}
+
+MCStack *MCDispatch::findstackwindowid(uintptr_t p_win_id)
+{
+	if (p_win_id == 0)
+		return NULL;
+	
+	if (stacks != NULL)
+	{
+		MCStack *tstk = stacks;
+		do
+		{
+			MCStack *foundstk;
+			if ((foundstk = tstk->findstackwindowid(p_win_id)) != NULL)
+				return foundstk;
+			tstk = (MCStack *)tstk->next();
+		}
+		while (tstk != stacks);
+	}
+	if (panels != NULL)
+	{
+		MCStack *tstk = panels;
+		do
+		{
+			MCStack *foundstk;
+			if ((foundstk = tstk->findstackwindowid(p_win_id)) != NULL)
+				return foundstk;
+			tstk = (MCStack *)tstk->next();
+		}
+		while (tstk != panels);
+	}
+
+	if (m_transient_stacks != nil)
+    {
+        MCStack *tstk = m_transient_stacks;
+        do
+        {
+            MCStack *foundstk;
+            if ((foundstk = tstk -> findstackwindowid(p_win_id)) != NULL)
+                return foundstk;
+			tstk = (MCStack *)tstk->next();
+        }
+        while(tstk != m_transient_stacks);
+    }
+    
+    return NULL;
+}
+
+MCStack *MCDispatch::findstackd(Window w)
+{
+	// IM-2014-07-09: [[ Bug 12225 ]] Use window ID to find stack
+	return findstackwindowid(MCscreen->dtouint((Drawable)w));
+}

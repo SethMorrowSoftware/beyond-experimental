@@ -951,58 +951,6 @@ bool MCDispatch::foreachchildstack(MCStack *p_stack, MCStackForEachCallback p_ca
 	return t_continue;
 }
 
-MCStack *MCDispatch::findstackwindowid(uintptr_t p_win_id)
-{
-	if (p_win_id == 0)
-		return NULL;
-	
-	if (stacks != NULL)
-	{
-		MCStack *tstk = stacks;
-		do
-		{
-			MCStack *foundstk;
-			if ((foundstk = tstk->findstackwindowid(p_win_id)) != NULL)
-				return foundstk;
-			tstk = (MCStack *)tstk->next();
-		}
-		while (tstk != stacks);
-	}
-	if (panels != NULL)
-	{
-		MCStack *tstk = panels;
-		do
-		{
-			MCStack *foundstk;
-			if ((foundstk = tstk->findstackwindowid(p_win_id)) != NULL)
-				return foundstk;
-			tstk = (MCStack *)tstk->next();
-		}
-		while (tstk != panels);
-	}
-
-	if (m_transient_stacks != nil)
-    {
-        MCStack *tstk = m_transient_stacks;
-        do
-        {
-            MCStack *foundstk;
-            if ((foundstk = tstk -> findstackwindowid(p_win_id)) != NULL)
-                return foundstk;
-			tstk = (MCStack *)tstk->next();
-        }
-        while(tstk != m_transient_stacks);
-    }
-    
-    return NULL;
-}
-
-MCStack *MCDispatch::findstackd(Window w)
-{
-	// IM-2014-07-09: [[ Bug 12225 ]] Use window ID to find stack
-	return findstackwindowid(MCscreen->dtouint((Drawable)w));
-}
-
 MCObject *MCDispatch::getobjid(Chunk_term type, uint4 inid)
 {
 	if (stacks != NULL)
