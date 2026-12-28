@@ -10458,8 +10458,13 @@ end brTryWorked
 
 -- Takes one out of the count kept in pFile (of brOverLimit). Nothing
 -- here can fail a call.
+-- The new count is written beside the old one and moved into its place:
+-- another call that reads it at that moment finds one of the two. (When
+-- it was written anew where it was, it held nothing for a moment. The
+-- engine of 0.2.10 ends when that happens to a file that it has just
+-- opened: of people who signed up at once, one could get "502".)
 private command brUncount pFile
-   local tFile, tSize, tUmask, tError
+   local tFile, tSize, tUmask, tTemp, tCount, tWhy, tError
    put pFile into tFile
    if tFile is empty then exit brUncount
    try
@@ -10471,13 +10476,28 @@ private command brUncount pFile
       if tSize <= 1 then
          delete file tFile
       else
-         put brPrivateMask() into tUmask
-         open file tFile for binary write
          repeat tSize - 1
-            write "x" to file tFile
+            put "x" after tCount
          end repeat
-         close file tFile
+         put tFile into tTemp
+         -- (Windows does not move a file onto another, and does not let
+         -- a file be written that another engine reads)
+         if the platform is not "win32" then
+            -- (a name that brSweepRateFolder clears away in the end,
+            -- should this engine be stopped before the move)
+            set the itemDelimiter to "/"
+            put char 1 to 12 of brNewToken() & "-" before item -1 of tTemp
+         end if
+         put brPrivateMask() into tUmask
+         put tCount into url ("binfile:" & tTemp)
+         put the result into tWhy
          brRestoreMask tUmask
+         if tWhy is empty and tTemp is not tFile then
+            rename file tTemp to tFile
+            put the result into tWhy
+            if tWhy is not empty then delete file tTemp
+         end if
+         if tWhy is not empty then throw tWhy
       end if
    catch tError
       get brLog("rate limit", "a sign-in that worked could not be taken out of the count:" && tError)
