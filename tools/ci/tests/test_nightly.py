@@ -882,6 +882,58 @@ class TheFiles(unittest.TestCase):
         self.assertNotIn('@someone', text)
         self.assertIn('* A fix (https://github.com/o/r/pull/720)', text)
 
+    def test_the_changes_are_sorted_by_system(self):
+        # titles of 0.2.10's nightlies, and where a reader looks for them
+        every, project = nightly.EVERY, nightly.PROJECT
+        for title, section in (
+                ('macOS: a screen update keeps the value a function is returning', 'macOS'),
+                ('Linux: print to a printer, and use what the print dialogs give', 'Linux'),
+                ('Browser widget, Windows: a page that needs a name and a password asks for them in a box', 'Windows'),
+                ('Windows: the installer asks once', 'Windows'),
+                ('The GTK 3 build starts in GNOME 50', 'Linux'),
+                ('Server: a page that ends early is sent whole', 'Server and Private Back Ends'),
+                ('Private Back Ends: a call is sent once', 'Server and Private Back Ends'),
+                ('Web IDE: a stack opens from an address', 'Web'),
+                ('Android: the keyboard hides', 'Android and iOS'),
+                ('CI: LiveCode 9.6.3\'s Android engine is not run with three tests', project),
+                ('Website: the pages for LiveCode users offer 0.2.10', project),
+                # about several systems, or not surely about one: where everybody reads
+                ('Fields: a flaggedRange that ends before it starts no longer crashes the engine', every),
+                ('Browsers: no calls to Google by themselves, and revBrowser on Linux desktops; '
+                 'Linux: a window has the size a script gave it last', every),
+                ('Printing on Windows: check marks are as large on a page as on the screen; '
+                 'Linux: accents no longer end the engine', every),
+                ('Text with no width of its own, emoji on Linux, Undo after typing over a selection', every),
+                ('Windows and macOS: a dialog has its owner\'s colours', every),
+                # the plural, not the system
+                ('Windows stay where they were put', every),
+                ('Windows and dialogs in their owner\'s colours', every),
+                ('IDE windows: nothing cut off or out of place', every)):
+            self.assertEqual(nightly.change_section(title), section, title)
+
+    def test_the_sorted_list_loses_nothing(self):
+        changes = ("## What's Changed\n"
+                   '* Linux: b (https://github.com/o/r/pull/3)\n'
+                   '* Groups: a (https://github.com/o/r/pull/2)\n'
+                   '* Linux: c (https://github.com/o/r/pull/1)\n'
+                   '* CI: d (https://github.com/o/r/pull/4)\n'
+                   '\n\n**Full Changelog**: https://github.com/o/r/compare/v1...v2\n')
+        self.assertEqual(nightly.sorted_changes(changes),
+                         '### %s\n\n* Groups: a (https://github.com/o/r/pull/2)\n\n'
+                         '### Linux\n\n* Linux: b (https://github.com/o/r/pull/3)\n'
+                         '* Linux: c (https://github.com/o/r/pull/1)\n\n'
+                         '### %s\n\n* CI: d (https://github.com/o/r/pull/4)\n\n'
+                         '**Full Changelog**: https://github.com/o/r/compare/v1...v2'
+                         % (nightly.EVERY, nightly.PROJECT))
+        # the changelog's own lines, which a repository with no release has
+        self.assertEqual(nightly.sorted_changes('- macOS: a (#1)\n- Fields: b (#2)\n'),
+                         '### %s\n\n* Fields: b (#2)\n\n### macOS\n\n* macOS: a (#1)' % nightly.EVERY)
+        # an address that names a system does not sort the change
+        self.assertEqual(nightly.sorted_changes('* Fields: b (https://github.com/o/Linux/pull/2)'),
+                         '### %s\n\n* Fields: b (https://github.com/o/Linux/pull/2)' % nightly.EVERY)
+        # and what is not such a list stays as it is
+        self.assertEqual(nightly.sorted_changes('No changes.\n'), 'No changes.')
+
     def test_a_development_repository_s_notes_are_for_the_public_one(self):
         self.assertTrue(nightly.READ_IN)
         for dev, public in nightly.READ_IN.items():
@@ -962,7 +1014,7 @@ class TheWorkflow(unittest.TestCase):
         self.assertIn("github.ref == 'refs/heads/main'", due_if)
         self.assertNotIn('github.event.schedule', due_if)
         self.assertIn("!(github.event_name == 'workflow_dispatch' && inputs.cutoff)", due_if)
-        self.assertIn('nightly.py due', jobs['due']['steps'][1]['run'])
+        self.assertIn('nightly.py due', jobs['due']['steps'][2]['run'])
         self.assertEqual(jobs['due']['outputs']['due'], '${{ steps.due.outputs.due }}')
         cut = jobs['cutoff']
         self.assertEqual(cut['needs'], 'due')
@@ -972,7 +1024,7 @@ class TheWorkflow(unittest.TestCase):
         self.assertNotIn('github.event.schedule', cut['if'])
         # asked again under the cutoff's lock, but for a run by hand that
         # asks for a new cutoff
-        step = cut['steps'][1]
+        step = cut['steps'][2]
         self.assertIn('$IF_DUE', step['run'])
         self.assertIn("'--if-due'", step['env']['IF_DUE'])
         self.assertIn("!(github.event_name == 'workflow_dispatch' && inputs.cutoff)", step['env']['IF_DUE'])
@@ -1039,13 +1091,14 @@ class TheWorkflow(unittest.TestCase):
         self.assertIn('$RETRY', plan['run'])
         self.assertEqual(plan['env']['RETRY'], "${{ github.event_name != 'pull_request' && '--retry' || '' }}")
         for job in jobs.values():
-            checkout = job['steps'][0]
+            limit, checkout = job['steps'][:2]
+            self.assertEqual(limit['name'], "Limit git's fetches")
             self.assertIs(checkout['with']['persist-credentials'], False)
 
     def test_a_pull_request_is_a_dry_run(self):
-        cut = self.data['jobs']['cutoff']['steps'][1]
+        cut = self.data['jobs']['cutoff']['steps'][2]
         self.assertEqual(cut['env']['DRY_RUN'], "${{ github.event_name == 'pull_request' && '--dry-run' || '' }}")
-        for step in self.data['jobs']['publish']['steps'][1:]:
+        for step in self.data['jobs']['publish']['steps'][2:]:
             if step.get('id') == 'plan':
                 continue  # it only reads
             self.assertIn("github.event_name != 'pull_request'", step['if'], step['name'])

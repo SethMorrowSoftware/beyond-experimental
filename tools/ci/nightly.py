@@ -109,7 +109,8 @@ has its own nightly's to add.
 notes writes the release's notes: what the nightly is, the commit and
 cutoff, the runs it took, the changes since the last release (GitHub's
 generated list, --generated, without the authors it names, as in a
-release's notes) and the SHA256SUMS.
+release's notes, and sorted by the system each is about: sorted_changes)
+and the SHA256SUMS.
 
 The publish run uploads the files to the draft and publishes it where it
 stands; then retire deletes the published nightlies but the newest two,
@@ -777,6 +778,76 @@ def built(commit):
     return '<!-- nightly: built from %s -->' % commit
 
 
+# The nightly's list of changes, sorted by the system each is about
+# (sorted_changes), so that nobody has to read past the others' to find
+# their own (micmac, openxtalk.org, 2026-12-28). Each section's heading,
+# in the order they are shown, and what in a title names it. "Windows" at
+# the start of a title is more often the plural (WINDOWS_PLURAL).
+EVERY, PROJECT = 'For every system, or for several', 'Builds, tests and the project\'s pages'
+SYSTEMS = (
+    ('Windows', re.compile(r'\bWindows\b')),
+    ('macOS', re.compile(r'\b(macOS|Macs?)\b')),
+    ('Linux', re.compile(r'\b(Linux|GTK|GNOME|KDE|Wayland|X11|Raspberry Pi)\b')),
+    ('Server and Private Back Ends', re.compile(r'\b(Server|Beyond Remote|Private Back Ends?)\b', re.I)),
+    ('Web', re.compile(r'\b(Web(?! page)|web (IDE|standalones?|engine|player)|HTML5)\b')),
+    ('Android and iOS', re.compile(r'\b(Android|iOS|iPhones?|iPads?)\b')),
+)
+WINDOWS_PLURAL = re.compile(r'^Windows (?!on Arm|and (?:macOS|Macs?|Linux|Android|iOS)\b|packages?\b|installer|engine|IDE|download|[0-9])')
+PROJECT_AREA = re.compile(r'^(CI|Checks?|Tests?|Builds?|Releases?|Nightl(y|ies)|Website|Welcome pages?|Workflows?)\b[^:]*:')
+CHANGE = re.compile(r'^[*-] (.*\S)[ \t\r]*$')
+
+
+def change_section(title):
+    """The section a change goes to, by its title ("Linux: a window has the
+    size a script gave it"). A system's own section takes it only when the
+    title is about that system alone: its area (what stands before the
+    first colon) names one system and nothing follows a semicolon, or a
+    title that says one thing names one. Anything less sure goes to EVERY,
+    which everybody reads, so that nobody misses a change."""
+    if PROJECT_AREA.match(title):
+        return PROJECT
+    plain = WINDOWS_PLURAL.sub('windows ', title)
+
+    def named(text):
+        return [name for name, words in SYSTEMS if words.search(text)]
+    everywhere = named(plain)
+    if len(everywhere) != 1 or ';' in plain:
+        return EVERY
+    area, colon, _ = plain.partition(':')
+    if colon and named(area):
+        return everywhere[0]
+    if re.search(r',| and ', plain):
+        return EVERY
+    return everywhere[0]
+
+
+def sorted_changes(changes):
+    """A list of changes (Markdown, a change on each line that begins "* "
+    or "- "), under a heading for each system. The sections with nothing in
+    them are left out, a section keeps the list's order, and what follows
+    the list stays behind it. A text with no such line comes back as it is."""
+    lines = changes.strip().splitlines()
+    first = next((i for i, line in enumerate(lines) if CHANGE.match(line)), None)
+    if first is None:
+        return changes.strip()
+    last = first
+    while last < len(lines) and (CHANGE.match(lines[last]) or not lines[last].strip()):
+        last += 1
+    sections = {}
+    for line in lines[first:last]:
+        change = CHANGE.match(line)
+        if change:
+            # (the address or number at the end is not part of the title)
+            title = re.sub(r' \((https?://\S+|[^()]*#[0-9]+)\)$', '', change.group(1))
+            sections.setdefault(change_section(title), []).append('* ' + change.group(1))
+    out = [line for line in lines[:first] if line.strip() and line.strip() != "## What's Changed"]
+    for name in (EVERY,) + tuple(name for name, _ in SYSTEMS) + (PROJECT,):
+        if name in sections:
+            out += ([''] if out else []) + ['### ' + name, ''] + sections[name]
+    rest = '\n'.join(lines[last:]).strip()
+    return '\n'.join(out + (['', rest] if rest else []))
+
+
 def notes(commit, when, version, runs, server, repo, generated='', sums='', builds=None):
     """The nightly's notes (Markdown); runs: {platform: run id}; builds:
     {platform: the commit its run was built from}, which may be earlier
@@ -819,7 +890,8 @@ def notes(commit, when, version, runs, server, repo, generated='', sums='', buil
            'carry the kit yet.' % release_assets.package_root(version),
            '']
     if generated.strip():
-        out += ['## Changes since the last release', '', release_notes.without_authors(generated).strip(), '']
+        out += ['## Changes since the last release', '',
+                sorted_changes(release_notes.without_authors(generated)), '']
     if sums.strip():
         out += ['## SHA256SUMS', '', '```', sums.strip(), '```', '']
     return '\n'.join(out)

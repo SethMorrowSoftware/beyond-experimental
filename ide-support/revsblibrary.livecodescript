@@ -33,6 +33,17 @@ end extensionFinalize
 -- manifest names no handlers is never found, whatever this list says
 constant kSBLibrariesKeptWhenFound = "com.livecode.library.mobileweb,tsNetCompat,liburlHttp"
 
+-- OXT-Beyond: the Remote Client library (Private Back Ends), which the
+-- search keeps in a stack whose scripts say remoteConnect, the command
+-- every use of it begins with. It is looked for as a whole word, not as
+-- the handlers above are: a script with a name such as
+-- "sRemoteConnection" in it, or with remoteError for a variable, may be
+-- older than the library and has no use for it (revCheckObject). What the
+-- library needs goes in with it, however it was chosen
+-- (__InitialiseInclusionDependencies)
+constant kSBRemoteClientLibrary = "com.livecode.library.remoteclient"
+constant kSBRemoteClientPattern = "(?i)\bremoteConnect\b"
+
 local sScriptLibraries
 
 -- Some higher level wrappers..
@@ -2950,6 +2961,18 @@ private command __InitialiseInclusionDependencies
    
    // XMLRPC requires revxml
    revSBAddDependencyForInclusion "scriptLibraries", "XMLRPC", "scriptLibraries", "XML"
+   
+   -- OXT-Beyond: the Remote Client library writes its calls with the JSON
+   -- Codec library and sends them with "post", to an https address as a
+   -- rule. Ticked alone, or found alone, it could not make one call in a
+   -- standalone (neville, openxtalk.org, 2026-12-28). On a phone and in a
+   -- browser the engine itself posts, so libURL and revsecurity are for the
+   -- desktop
+   revSBAddDependencyForInclusion "extensions", kSBRemoteClientLibrary, "extensions", "com.livecode.library.jsoncodec"
+   local tDesktops
+   put kMacPlatform & comma & kWindowsPlatform & comma & kLinuxPlatform into tDesktops
+   revSBAddDependencyForInclusion "extensions", kSBRemoteClientLibrary, "scriptLibraries", "Internet", tDesktops
+   revSBAddDependencyForInclusion "extensions", kSBRemoteClientLibrary, "scriptLibraries", "SSL & Encryption", tDesktops
 end __InitialiseInclusionDependencies
 
 command revSBAddDependencyForInclusion pInclusionType, pInclusion, pDependencyType, pDependency, pPlatforms
@@ -3351,12 +3374,16 @@ end revSBSearchForInclusions
 -- name is one line, and an empty one is found in none, as before), so
 -- the standalone gets the same inclusions.
 local sSBSearchWidgets, sSBSearchLibrariesA, sSBSearchCached = false
+-- whether the Remote Client library is installed, for the same search
+local sSBSearchRemoteClient = false
 
 private command __SBCacheSearchExtensions
    local tLibrary, tHandler, tHandlers
    put the keys of revIDEExtensions("widget","installed", false) into sSBSearchWidgets
    put empty into sSBSearchLibrariesA
+   put false into sSBSearchRemoteClient
    repeat for each key tLibrary in revIDEExtensions("library","installed", false)
+      if tLibrary is kSBRemoteClientLibrary then put true into sSBSearchRemoteClient
       if tLibrary is not among the items of kSBLibrariesKeptWhenFound then next repeat
       put empty into tHandlers
       repeat for each line tHandler in revIDEExtensionLibraryHandlers(tLibrary)
@@ -3552,6 +3579,14 @@ private command revCheckObject pObject,pUserLibraries, @xSettings, @xWidgetKinds
             put true into xWidgetKinds[tWidget]
          end if
       end repeat
+      
+      -- OXT-Beyond: detect use of the Remote Client library, by its first
+      -- command as a whole word (kSBRemoteClientPattern)
+      if sSBSearchRemoteClient and not xWidgetKinds[kSBRemoteClientLibrary] then
+         if matchText(tScript, kSBRemoteClientPattern) then
+            put true into xWidgetKinds[kSBRemoteClientLibrary]
+         end if
+      end if
       
       -- Detect use of library extensions
       local tHandlers

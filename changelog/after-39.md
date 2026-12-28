@@ -1,1 +1,0 @@
-- macOS: `getResource`, `setResource`, `deleteResource` and `copyResource` find a resource again whose type has fewer than four characters. Whatever was in the engine's memory after such a type was taken with it (oxt-beyond/beyond-experimental-dev#40)

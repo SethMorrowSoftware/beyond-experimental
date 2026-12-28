@@ -1,1 +1,0 @@
-- After `card 1 of` a background or group that a variable holds, or an error in a function in `card f() of background`, a script counts all cards of the stack again: `the number of cards` was that of the cards with the background (oxt-beyond/beyond-experimental-dev#39)

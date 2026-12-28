@@ -1,1 +1,0 @@
-- Windows look, which every web page has: where only a part of a scrollbar is drawn again, the dots of its trough go on where those around it end. They were out of step there, and a line or an edge was left (oxt-beyond/beyond-experimental-dev#36)

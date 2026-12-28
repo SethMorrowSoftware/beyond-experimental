@@ -1,1 +1,0 @@
-- The IDE makes a `Plugins` and an `Externals` folder beside `Extensions` in the folder for your own additions when it starts, if they are not there, so that people can see where theirs go. It has always read both, and a folder that is there already is left as it is (#851)

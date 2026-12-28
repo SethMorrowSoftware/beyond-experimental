@@ -1,3 +1,0 @@
-- Scrollbars and sliders: Shift-click on the first arrow, and the Home key, go to the `startValue`. They went to 0, which is the middle of a scrollbar from -100 to 100, and the end of one from 100 to 0 (oxt-beyond/beyond-experimental-dev#39)
-- Holding the button down beside the thumb brings it to the mouse. It often went a page past it (oxt-beyond/beyond-experimental-dev#39)
-- No crash any more when a handler of `scrollbarDrag`, or of another message of a scrollbar, deletes the scrollbar, the field or the group that sent it, or takes its scrollbars away (oxt-beyond/beyond-experimental-dev#39)

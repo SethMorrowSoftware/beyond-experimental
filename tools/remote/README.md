@@ -294,8 +294,8 @@ files into `site/` beside `remote.lc` and the stack calls
 `remoteConnect` with the address of the page beside it (the result of
 `do "window.location.origin" as "JavaScript"`, then `/remote.lc`).
 The browser keeps the session cookie for it. Tick Remote Client Library
-and JSON Codec Library in the standalone's Inclusions, and include
-nothing from `private/`.
+in the standalone's Inclusions (JSON Codec Library goes in with it), or
+let the builder search for them, and include nothing from `private/`.
 
 The kit's stacks (`quote-desk`, the player, and the Deploy to Server,
 Try Out and Users windows) are script-only stacks that build their

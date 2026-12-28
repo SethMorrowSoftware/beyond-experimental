@@ -21,6 +21,7 @@ repository, on throwaway git repositories and a GitHub of its own.
 """
 
 import argparse
+import concurrent.futures
 import contextlib
 import io
 import os
@@ -68,6 +69,8 @@ class Hub:
         # copies: what was uploaded, how often one fails first, and how many
         # went at once (each waits until as many as may are there)
         self.uploaded, self.failing, self.together = [], {}, None
+        # what the upload of a file waits for
+        self.held = {}
         self.lock = threading.Lock()
 
     def pages(self, path, key=None):
@@ -114,6 +117,8 @@ class Hub:
         assert os.listdir(os.path.dirname(path)) == [name], 'more than one file kept'
         if self.together:
             self.together.wait(30)
+        if name in self.held:
+            self.held[name].wait(30)
         size = os.path.getsize(path)
         with self.lock:
             r['assets'] = [a for a in r['assets'] if a['name'] != name]
@@ -292,11 +297,21 @@ class Publishing(unittest.TestCase):
         self.release('v1.0.0')
         self.files(*names)
         self.pub.failing = dict((n, pp.TRIES) for n in names)
-        with self.assertRaises(pp.Refused):
+        # those that begin after the first ones wait until the copying ends: on a
+        # busy computer all of them had failed before it had heard of the first
+        ended = threading.Event()
+        self.pub.held = dict((n, ended) for n in names[pp.COPIES:])
+
+        class Pool(concurrent.futures.ThreadPoolExecutor):
+            def shutdown(self, wait=True, cancel_futures=False):
+                super().shutdown(wait=False, cancel_futures=cancel_futures)
+                ended.set()
+                super().shutdown(wait=wait)
+        with mock.patch.object(concurrent.futures, 'ThreadPoolExecutor', Pool), self.assertRaises(pp.Refused):
             self.run_it()
         self.assertEqual((self.published(), self.pub.uploaded), ([], []))
         # not every one of them was tried: the first failure ended it
-        self.assertGreater(len([n for n in names if self.pub.failing[n] == pp.TRIES]), 0)
+        self.assertGreaterEqual(len([n for n in names if self.pub.failing[n] == pp.TRIES]), 20 - pp.COPIES)
         self.pub.failing = {}
         self.run_it()
         self.assertEqual((self.published(), sorted(self.pub.uploaded)), (['v1.0.0'], names))

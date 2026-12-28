@@ -1,1 +1,0 @@
-- The other 37 of the engine's 306 global variables have an owner too, or are gone. Nothing changes for scripts by it (oxt-beyond/beyond-experimental-dev#39)

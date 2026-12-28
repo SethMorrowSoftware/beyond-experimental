@@ -23,8 +23,8 @@ that read it), and the package must be named as its stack is.  */
 
 -- Beyond Remote, the client half for stacks (EXPERIMENTAL;
 -- tools/remote/README.md). A stack uses this library and the JSON Codec
--- library (in the IDE both are loaded; a standalone includes "Remote
--- Client" and "JSON Codec" in its Standalone Settings; the kit's copy,
+-- library (in the IDE both are loaded; the Standalone Builder includes
+-- both in a stack that calls remoteConnect; the kit's copy,
 -- client/beyond-remote-client.livecodescript, is this file), names the
 -- server's page once, and calls its handlers:
 --

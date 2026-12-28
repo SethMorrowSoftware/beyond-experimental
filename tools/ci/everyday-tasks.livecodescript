@@ -72,6 +72,7 @@ constant kNetStack = "Everyday Net"
 constant kNetFile = "everyday-net.livecode"
 constant kNetName = "EverydayNet"
 constant kNetLibrary = "tsNetCompat"
+constant kRemoteLibrary = "com.livecode.library.remoteclient"
 -- Learn's first example, the Quick Start Guide (its file in the IDE's
 -- Resources folder, and its name), and the lesson done in it
 constant kGuideFile = "Examples/Remastered/Quick Start Guide.oxtstack"
@@ -2149,6 +2150,9 @@ on ed_dictionary_search
       set the itemDelimiter to "|"
       if not (item 1 of tGot > 0) then throw "the Dictionary's search for answer file found nothing:" && tGot
       if not (item 2 of tGot contains "answer file") then throw "the Dictionary's first result for answer file is" && item 2 of tGot
+      -- (with thousands of them WebKitGTK was busy for minutes when its
+      -- window became active: the page was blank and answered nothing)
+      if the last item of tGot is not 0 then throw "cells of the Dictionary's list that scroll for themselves:" && the last item of tGot
       set the itemDelimiter to comma
       edShotStack tDict, "31-dictionary-search"
    catch tError
@@ -2172,20 +2176,23 @@ end edDictionaryPageIn
 -- field's text then as the last search, so a term typed before it would
 -- be lost, and typed again ignored), pTerm is typed in; once the
 -- first line of its list has pTerm it answers the list's length, its
--- first line, and where the entry's text is in the page. It answers so
+-- first line, where the entry's text is in the page, and how many cells
+-- of the whole list, before pTerm, scrolled for themselves. It answers so
 -- whatever the page shows 15 s after pTerm was typed, or 50 s after it was
 -- run if the page is not ready for pTerm by then: both come within the
 -- time that edPageReport waits
 function edDictionarySearchJS pTerm
-   return "(function(){var t0=Date.now(),typed=0,told=0;" & \
+   return "(function(){var t0=Date.now(),typed=0,told=0,areas=-1;" & \
          "function rows(){return $('#table_list tr');}" & \
          "function first(r){return r.length?$(r[0]).text().replace(/\s+/g,' ').substr(0,80):'';}" & \
+         "function scrolling(){var c=$('#table_list td').toArray(),n=0;" & \
+         "for(var i=0;i<c.length;i++){var s=getComputedStyle(c[i]);if(/auto|scroll/.test(s.overflowX+s.overflowY))n++;}return n;}" & \
          "function report(){var r=window.jQuery?rows():[];told=told||Date.now();" & \
          "if(!(window.liveCode&&liveCode.oxtEdReport)){if(Date.now()-told<20000)setTimeout(report,250);return;}" & \
-         "liveCode.oxtEdReport(r.length+'|'+first(r)+'|'+(document.body?document.body.innerText.indexOf('Displays a standard file dialog'):-1));}" & \
+         "liveCode.oxtEdReport(r.length+'|'+first(r)+'|'+(document.body?document.body.innerText.indexOf('Displays a standard file dialog'):-1)+'|'+areas);}" & \
          "function step(){" & \
          "if(!typed&&window.jQuery&&$.isReady&&typeof dictionary_data!=='undefined'&&$('#ui_filer').length&&$('#table_list tr').length){" & \
-         "typed=Date.now();try{$('#ui_filer').val('" & pTerm & "').keyup();}catch(e){}}" & \
+         "areas=scrolling();typed=Date.now();try{$('#ui_filer').val('" & pTerm & "').keyup();}catch(e){}}" & \
          "var r=typed?rows():[];" & \
          "if((typed&&Date.now()-typed>=500&&first(r).indexOf('" & pTerm & "')>=0)||(typed?Date.now()-typed>=15000:Date.now()-t0>=50000)){report();return;}" & \
          "setTimeout(step,250);}" & \
@@ -2496,22 +2503,34 @@ end ed_standalone_built_and_run
 -- standalone, and every call into curlHelpers or the curlxt library
 -- failed there (neville, openxtalk.org, 2026-12-08). And "Search for
 -- required inclusions" finds tsNetCompat in a stack that calls tsNetPost,
--- and not in one that does not (revsblibrary kSBLibrariesKeptWhenFound)
+-- and not in one that does not (revsblibrary kSBLibrariesKeptWhenFound).
+-- The Remote Client library is ticked beside it: up to 0.2.10 it went in
+-- without the JSON Codec library and libURL it calls, so that no call of a
+-- private back end left a standalone, and the search did not find it
+-- (neville, openxtalk.org, 2026-12-28)
 on ed_standalone_required_extensions
-   local tWhy, tPath, tRan, tExe, tCommand, tOutput, tExit, tReport, tWant, tFound, tKind
+   local tWhy, tPath, tRan, tExe, tCommand, tOutput, tExit, tReport, tWant, tFound, tKind, tLibrary, tWanted
    put edBuildSkip() into sSkip
    if sSkip is not empty then return "skipped"
    if edDialogCopies() is not empty then throw "a build before this one left in memory:" && edDialogCopies() & "; no build is tried over it"
-   if not edExtensionInstalled(kNetLibrary) then throw "the script library" && kNetLibrary && "is not installed in this IDE"
-   -- the search, on a stack that calls tsNetPost and on one that does not
-   repeat for each item tKind in "calls tsNetPost,does not call it"
-      put edSearchFinds(tKind is "calls tsNetPost") into tFound
+   repeat for each item tLibrary in kNetLibrary & comma & kRemoteLibrary
+      if not edExtensionInstalled(tLibrary) then throw "the script library" && tLibrary && "is not installed in this IDE"
+   end repeat
+   -- the search, on a stack that calls tsNetPost, on one that calls
+   -- remoteConnect, and on two that call neither (one of them has a
+   -- variable whose name begins like the command)
+   repeat for each item tKind in "calls tsNetPost,calls remoteConnect,names a remoteConnection,calls neither"
+      put edSearchFinds(tKind) into tFound
       edRecord "INFO the search for inclusions in a stack that" && tKind && "found:" && edJoin(tFound)
-      if (kNetLibrary is among the lines of tFound) is not (tKind is "calls tsNetPost") then
-         throw "the search for inclusions found" && quote & edJoin(tFound) & quote && \
-               "in a stack that" && tKind && "(it must find" && kNetLibrary && \
-               "there only when the stack calls it)"
-      end if
+      repeat for each item tLibrary in kNetLibrary & comma & kRemoteLibrary
+         put (tLibrary is kNetLibrary and tKind is "calls tsNetPost") or \
+               (tLibrary is kRemoteLibrary and tKind is "calls remoteConnect") into tWanted
+         if (tLibrary is among the lines of tFound) is not tWanted then
+            throw "the search for inclusions found" && quote & edJoin(tFound) & quote && \
+                  "in a stack that" && tKind && "(it must find" && tLibrary && \
+                  "there only when the stack calls it)"
+         end if
+      end repeat
    end repeat
    put sWork & "/" & kNetFile into tPath
    put sWork & "/everyday-net-ran.txt" into tRan
@@ -2526,7 +2545,7 @@ on ed_standalone_required_extensions
    edBuildSettings kNetStack, kNetName
    -- (the setting the Inclusions pane makes when the library's row is
    -- ticked, revSBUpdateInclusions: its id, and nothing it requires)
-   set the cRevStandaloneSettings["extensions"] of stack kNetStack to kNetLibrary
+   set the cRevStandaloneSettings["extensions"] of stack kNetStack to kNetLibrary & return & kRemoteLibrary
    edSaveForBuild kNetStack
    put edFullBuild(kNetStack, "39a-standalone-required-said") into tWhy
    if tWhy is not empty then throw tWhy
@@ -2547,12 +2566,18 @@ on ed_standalone_required_extensions
    repeat for each line tWant in "EVERYDAY NET RAN" & return & \
          "environment: standalone application" & return & \
          "tsNetVersion: 1.4.5" & return & \
-         "cuWaitingCount: 0"
+         "cuWaitingCount: 0" & return & \
+         "cipherNames: true" & return & \
+         "remoteCall: network"
       if tWant is not among the lines of tReport then throw "the standalone did not report" && quote & tWant & quote & ": it reported" && edJoin(tReport)
    end repeat
    -- (the curlxt library's own answer: its native code went in too)
    if not (line lineOffset("cuLibraryVersion:", tReport) of tReport begins with "cuLibraryVersion: curlxt ABI") then
       throw "the curlxt library did not answer in the standalone: it reported" && edJoin(tReport)
+   end if
+   -- (and libURL's: it was there to post the Remote Client's call)
+   if line lineOffset("libUrlVersion:", tReport) of tReport is among the items of "libUrlVersion:,libUrlVersion: " then
+      throw "libURL did not answer in the standalone: it reported" && edJoin(tReport)
    end if
    edShotStack kNetStack, "39b-standalone-required-run"
    edRemoveBuiltStack kNetStack
@@ -2570,20 +2595,28 @@ end edExtensionInstalled
 
 -- What "Search for required inclusions" (revSBSearchForInclusions, which
 -- the builder runs when that is the stack's setting) finds in a saved
--- stack whose script calls tsNetPost (pCalls true) or only beeps: its
--- "extensions", one a line
-function edSearchFinds pCalls
-   local tName, tFile, tSettings
+-- stack whose script does what pKind says ("calls tsNetPost", "calls
+-- remoteConnect", "names a remoteConnection"; anything else only beeps):
+-- its "extensions", one a line
+function edSearchFinds pKind
+   local tName, tFile, tSettings, tLine
    put "Everyday Net Search" into tName
    if edInMemory(tName) then delete stack tName
    create invisible stack tName
-   if pCalls then
-      set the script of stack tName to "on mouseUp" & return & \
-            "   get tsNetPost(" & quote & "c1" & quote & comma && quote & "https://example.com/" & quote & comma && "empty, empty)" & return & \
-            "end mouseUp"
-   else
-      set the script of stack tName to "on mouseUp" & return & "   beep" & return & "end mouseUp"
-   end if
+   switch pKind
+      case "calls tsNetPost"
+         put "get tsNetPost(" & quote & "c1" & quote & comma && quote & "https://example.com/" & quote & comma && "empty, empty)" into tLine
+         break
+      case "calls remoteConnect"
+         put "remoteConnect the cAddress of me" into tLine
+         break
+      case "names a remoteConnection"
+         put "put 1 into sRemoteConnection" into tLine
+         break
+      default
+         put "beep" into tLine
+   end switch
+   set the script of stack tName to "on mouseUp" & return & "   " & tLine & return & "end mouseUp"
    -- (saved, as a stack is when it is built: the search reads the stacks
    -- of the stack's file)
    put sWork & "/everyday-net-search.livecode" into tFile
@@ -4660,7 +4693,7 @@ function edNetScript
          "   if the environment is not 'standalone application' then pass openStack" & return & \
          "   local tReport, tCall, tValue, tError" & return & \
          "   put 'EVERYDAY NET RAN' & return & 'environment: ' & the environment & return into tReport" & return & \
-         "   repeat for each item tCall in 'tsNetVersion,cuWaitingCount,cuLibraryVersion'" & return & \
+         "   repeat for each item tCall in 'tsNetVersion,cuWaitingCount,cuLibraryVersion,libUrlVersion'" & return & \
          "      try" & return & \
          "         put value(tCall & '()') into tValue" & return & \
          "         put tCall & ': ' & tValue & return after tReport" & return & \
@@ -4668,6 +4701,15 @@ function edNetScript
          "         put tCall & ' failed: ' & line 1 of tError & return after tReport" & return & \
          "      end try" & return & \
          "   end repeat" & return & \
+         "   put 'cipherNames: ' & (the cipherNames is not empty) & return after tReport" & return & \
+         "   -- an address where nothing listens: the call is written and sent" & return & \
+         "   try" & return & \
+         "      remoteConnect 'http://127.0.0.1:9/remote.lc'" & return & \
+         "      get remoteCall('quoteFor', 250, 'gold')" & return & \
+         "      put 'remoteCall: ' & remoteError() & return & 'remoteErrorMessage: ' & line 1 of remoteErrorMessage() & return after tReport" & return & \
+         "   catch tError" & return & \
+         "      put 'remoteCall failed: ' & line 1 of tError & return after tReport" & return & \
+         "   end try" & return & \
          "   put tReport into URL ('file:' & the cEverydayRan of me)" & return & \
          "   quit 0" & return & \
          "end openStack" into tScript
