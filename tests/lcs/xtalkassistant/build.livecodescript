@@ -5989,6 +5989,17 @@ private command TestStartShowStandIn
    start using stack "xtaTestShowIDE"
 end TestStartShowStandIn
 
+-- Waits until the stand-in for the Script Editor shows pObject. It does so 60
+-- milliseconds after the IDE was asked to, and later on a busy computer: a Mac
+-- of the checks once took more than 200
+private command TestWaitForShown pEditor, pObject
+   local tEnd
+   put the milliseconds + 5000 into tEnd
+   repeat until the cShows of pEditor is pObject or the milliseconds > tEnd
+      wait 10 milliseconds with messages
+   end repeat
+end TestWaitForShown
+
 -- Whether the stack pName is in front. On a phone a stack comes to the front
 -- as an event that waits its turn, and one of the app's own stack can come
 -- first, at any time, and make that one the topStack: there it is enough
@@ -6751,7 +6762,7 @@ on TestAScriptOnlyStackShowsItsScript
    put xtaOpenStackFile(xtaOpenStackPlan(tFile, empty), false) into tOpened
    TestDiagnostic tOpened["text"]
    TestAssert "it opens, and is said to be one", tOpened["ok"] is true and tOpened["text"] contains "It is a script-only stack" and not (tOpened["text"] contains "Its window is hidden")
-   wait 200 milliseconds with messages
+   TestWaitForShown tEditor, the long id of stack "xtaTestScript"
    TestAssert "its script is in the Script Editor", the cShows of tEditor is the long id of stack "xtaTestScript" and tOpened["text"] contains "The IDE opens its script in the Script Editor."
    put TestShow("stack=xtaTestScript;handler=xtaTestLine", empty) into tShown
    TestDiagnostic tShown["text"]
@@ -6761,7 +6772,7 @@ on TestAScriptOnlyStackShowsItsScript
    set the cShows of tEditor to empty
    put xtaOpenStackFile(xtaOpenStackPlan(tFile, empty), false) into tOpened
    TestDiagnostic tOpened["text"]
-   wait 200 milliseconds with messages
+   TestWaitForShown tEditor, the long id of stack "xtaTestScript"
    TestAssert "opened again, its script comes back", tOpened["ok"] is true and tOpened["text"] contains "was open already" and the cShows of tEditor is the long id of stack "xtaTestScript"
    xtaBuildTestOnlyStackFileRule empty
    lock messages
