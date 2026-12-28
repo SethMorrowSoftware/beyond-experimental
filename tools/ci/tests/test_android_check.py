@@ -5771,10 +5771,11 @@ class OneSystem(unittest.TestCase):
 
     def test_network_probe(self):
         # the network probe is the app probe that first gets a file from the
-        # computer its emulator runs on, with the permissions for that; what
-        # device --serve answers is what it wants
+        # computer its emulator runs on, by its URL and then over a socket, with
+        # the permissions for that; what device --serve answers is what it wants
         script = read('tools', 'ci', 'android-check.livecodescript')
         self.assertIn('constant kNetworkFile = "http://10.0.2.2:%d/oxt-probe.txt"\n' % ac.NETWORK_PORT, script)
+        self.assertIn('constant kNetworkHost = "10.0.2.2:%d"\n' % ac.NETWORK_PORT, script)
         self.assertIn('constant kNetworkText = "%s"\n' % ac.NETWORK_TEXT, script)
         settings = re.search(r'(?s)private function buildSettings pName\n(.*?)\nend buildSettings', script).group(1)
         self.assertIn('   if probeName() is "AndroidNetworkProbe" then\n'
@@ -5789,6 +5790,17 @@ class OneSystem(unittest.TestCase):
         for part in ('" && quote & kNetworkFile & quote && "into tFile"', 'quote & kNetworkText & quote && "then"',
                      'quote & kFailColor & quote', '"OXT-Beyond probe: network file"'):
             self.assertIn(part, probe)
+        # the socket once the file has come, which is when the user has
+        # allowed it, and its answer is the one that counts then
+        order = [probe.index(x) for x in ('"   if tFile is" && quote & kNetworkText & quote && "then"',
+                                          '"      put empty into tFile"',
+                                          '"      open socket to" && quote & kNetworkHost & quote',
+                                          '"until" && quote & kNetworkText & quote',
+                                          '"         put the last line of it into tFile"',
+                                          '"OXT-Beyond probe: network socket"',
+                                          '"   if tFile is not" && quote & kNetworkText & quote && "then"',
+                                          'quote & kFailColor & quote')]
+        self.assertEqual(order, sorted(order))
         self.assertLess(body.index(probe), body.index('to" && quote & kRunColor & quote & return after tScript\n   if'))
 
     def test_sound_probe(self):

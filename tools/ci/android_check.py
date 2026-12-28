@@ -319,7 +319,8 @@ PROBES = {'app': 'AndroidProbe.livecode', 'java': 'AndroidJavaProbe.livecode', '
 # The network probe (--probe network; kNetworkFile in
 # android-check.livecodescript) gets a file from the computer that the
 # emulator runs on, which it reaches as a device of its local network
-# (10.0.2.2). device --serve answers there while the probe runs
+# (10.0.2.2), by its URL and then over a socket. device --serve answers there
+# while the probe runs
 NETWORK_PORT = 8017
 NETWORK_TEXT = 'OXT-Beyond probe network file'
 # The permission that an app for API 37 and newer needs to reach it, on

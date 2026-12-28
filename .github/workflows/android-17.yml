@@ -31,9 +31,9 @@
 #     Java layer gives the same part of (LiveCodeActivity.ShapeLayout). Both
 #     must stand upright in the middle, in the same place, inside the bars;
 #   - the network probe, which gets a file from the computer that the emulator
-#     runs on, a device of its local network to Android: for API 37 Android's
-#     question comes first, which the check answers with Allow (LocalNetwork),
-#     and for API 36 none;
+#     runs on, a device of its local network to Android, by its URL and then
+#     over a socket: for API 37 Android's question comes first, which the check
+#     answers with Allow (LocalNetwork), and for API 36 none;
 #   - the sound probe, which plays a tone with the Android Background Audio
 #     library: Android 17 ends the sound of an app that has left the screen,
 #     whichever API it targets, unless a service of it is in the foreground

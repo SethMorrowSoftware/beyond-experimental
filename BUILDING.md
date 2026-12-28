@@ -1836,8 +1836,9 @@ keyboard and hides it.
 `ide --probe network` builds the network probe (`AndroidNetworkProbe`): the
 app probe whose `openStack` first gets a file from the computer that the
 emulator runs on (`http://10.0.2.2:8017/`), which Android counts as a
-device of the local network, and turns green once it has it, with the
-Internet permission, the "Local Network" box and "Allow HTTP connections".
+device of the local network, by its URL and then over a socket, and turns
+green once it has it both ways, with the Internet permission, the "Local
+Network" box and "Allow HTTP connections".
 `ide --probe sound` builds the sound probe (`AndroidSoundProbe`): the app
 probe that plays a quiet tone of three minutes (`kSoundSeconds`) with the
 Android Background Audio library, from a file that its `openStack` makes.

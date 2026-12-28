@@ -192,12 +192,15 @@ constant kTurns = "portrait,landscape left,landscape right"
 -- kNetworkFile: the network probe (OXT_ANDROID_PROBE "network") is the app
 -- probe that, before it turns green, gets a file from the computer that its
 -- emulator runs on (kNetworkFile, which android_check.py device --serve
--- answers with kNetworkText), an address of the local network to Android. It
--- ticks the Android card's Internet, "Local Network" and "Allow HTTP
--- connections". Android 17 keeps an app that targets API 37 from that address
--- until its user allows it, so the Java layer asks first (LocalNetwork):
--- android_check.py device --allow taps Allow. Built for API 36 it asks nothing
--- and gets the file at once, as on older Android
+-- answers with kNetworkText), an address of the local network to Android, and
+-- then gets it again over a socket (kNetworkHost). It ticks the Android card's
+-- Internet, "Local Network" and "Allow HTTP connections". Android 17 keeps an
+-- app that targets API 37 from that address until its user allows it, so the
+-- Java layer asks before the first of the two (LocalNetwork):
+-- android_check.py device --allow taps Allow, and the answer counts for the
+-- socket too, for which the engine asks nothing. Built for API 36 it asks
+-- nothing and gets both at once, as on older Android
+constant kNetworkHost = "10.0.2.2:8017"
 constant kNetworkFile = "http://10.0.2.2:8017/oxt-probe.txt"
 constant kNetworkText = "OXT-Beyond probe network file"
 -- kSoundFile: the sound probe (OXT_ANDROID_PROBE "sound") is the app probe
@@ -1400,6 +1403,20 @@ private function probeScript
             "   put url" && quote & kNetworkFile & quote && "into tFile" & return & \
             "   put the result into tResult" & return & \
             "   put" && quote & "OXT-Beyond probe: network file" & quote && "&& tFile && tResult" & return & \
+            "   if tFile is" && quote & kNetworkText & quote && "then" & return & \
+            "      put empty into tFile" & return & \
+            "      open socket to" && quote & kNetworkHost & quote & return & \
+            "      put the result into tResult" & return & \
+            "      if tResult is empty then" & return & \
+            "         write" && quote & "GET /oxt-probe.txt HTTP/1.0" & quote && "& crlf & crlf to socket" && \
+            quote & kNetworkHost & quote & return & \
+            "         read from socket" && quote & kNetworkHost & quote && "until" && quote & kNetworkText & quote & return & \
+            "         put the result into tResult" & return & \
+            "         put the last line of it into tFile" & return & \
+            "         close socket" && quote & kNetworkHost & quote & return & \
+            "      end if" & return & \
+            "      put" && quote & "OXT-Beyond probe: network socket" & quote && "&& tFile && tResult" & return & \
+            "   end if" & return & \
             "   if tFile is not" && quote & kNetworkText & quote && "then" & return & \
             "      set the backgroundColor of me to" && quote & kFailColor & quote & return & \
             "      exit openStack" & return & \
