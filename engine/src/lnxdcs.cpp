@@ -506,8 +506,7 @@ Boolean MCScreenDC::open()
                     cmap = gdk_colormap_new(vis, FALSE);
 #endif
                     setupcolors();
-                    MCExecContext ctxt(nil, nil, nil);
-                    MCLegacySetPrivateColors(ctxt, true);
+                    MCInterfaceChangePrivateColors(true);
                     break;
                 }
             }

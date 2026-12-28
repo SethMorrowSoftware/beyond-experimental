@@ -140,6 +140,11 @@ void MCInterfaceChangeWindowBoundingRect(const MCRectangle& p_rect)
 	s_settings . windows . bounding_rect = p_rect;
 }
 
+void MCInterfaceChangePrivateColors(bool p_value)
+{
+	s_settings . windows . private_colors = p_value;
+}
+
 void MCInterfaceChangeRelayerGroupedControls(bool p_value)
 {
 	s_settings . controls . relayer_grouped_controls = p_value;

@@ -108,6 +108,9 @@ struct MCWindowSettings
 	// The part of the screen that a stack opens in (windowBoundingRect). A screen
 	// that opens says which: all of it but for the system's own bars
 	MCRectangle bounding_rect = {0, 0, 0, 0};
+	// Whether the windows have tables of colors of their own (privateColors), as those of an
+	// X11 screen of 256 colors had. Such a screen says so as it opens. Only scripts ask for it
+	bool private_colors = false;
 };
 
 const MCWindowSettings& MCInterfaceWindowSettings(void);
@@ -180,6 +183,7 @@ void MCInterfaceChangeRelayerGroupedControls(bool p_value);
 void MCInterfaceChangeUnderlineHyperTalkGroups(bool p_value);
 void MCInterfaceChangeUnderlineLinks(bool p_value);
 void MCInterfaceChangeWindowBoundingRect(const MCRectangle& p_rect);
+void MCInterfaceChangePrivateColors(bool p_value);
 
 // Without what a script's change of these does besides: the names of the colors stay
 // as they are, and so do the patterns
