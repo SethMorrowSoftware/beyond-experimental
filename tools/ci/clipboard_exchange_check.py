@@ -127,6 +127,8 @@ class X11Test(Test):
                'mousemove', '701', '211', 'sleep', '0.2', 'mouseup', '1'], self.env)
             said = other.wait_for('GOT')
             ended = self.ended()
+            time.sleep(0.2)
+            self.owners = [line.partition(' ')[2] for line in other.lines() if line.startswith('SELECTION ')]
         return said, self.read('got'), ended
 
 
@@ -379,6 +381,13 @@ def dragged_across(t):
 def drags_text(t):
     said, got, ended = t.is_dragged('text', 'latin', 'UTF8_STRING')
     same((said, got, ended), ('GOT 5 in 0', b'words', 'copy'))
+
+
+@check('it is the stack\'s that it is dragged from, and nobody\'s afterwards')
+def drags_once(t):
+    # GNOME on Wayland starts a drag for each window that takes it, and ends only one
+    t.is_dragged('text', 'latin', 'UTF8_STRING')
+    same(t.owners, [WINDOW, 'nobody'], 'whose it was')
 
 
 @check('and a picture of 20 MB')

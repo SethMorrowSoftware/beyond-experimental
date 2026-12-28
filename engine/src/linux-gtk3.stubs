@@ -82,6 +82,7 @@ gdk libgdk-3.so.0
 	gdk_screen_get_width_mm: (pointer) -> (integer)
 	gdk_screen_is_composited: (pointer) -> (integer)
 	gdk_selection_convert: (pointer, pointer, pointer, integer) -> ()
+	gdk_selection_owner_get_for_display: (pointer, pointer) -> (pointer)
 	gdk_selection_owner_set_for_display: (pointer, pointer, pointer, integer, integer) -> (integer)
 	gdk_selection_property_get: (pointer, pointer, pointer, pointer) -> (integer)
 	gdk_selection_send_notify_for_display: (pointer, pointer, pointer, pointer, pointer, integer) -> ()

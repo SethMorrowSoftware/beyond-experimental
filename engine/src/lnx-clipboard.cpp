@@ -318,8 +318,14 @@ bool MCLinuxRawClipboard::PushUpdates()
         return true;
     
 #ifndef _SERVER
-    // Without GDK there is nobody to share the clipboard with
-    if (HasGDK())
+    // Without GDK there is nobody to share the clipboard with.
+    //
+    // OXT-Beyond: What is dragged belongs to the window that it comes from, which takes
+    // that selection as the drag starts (MCScreenDC::dodragdrop). The helper window took
+    // it here first. GNOME on Wayland starts a drag for each that takes it while the
+    // button is down, and ended only the last of them: what was dropped on one of its
+    // own programs did not arrive, and the app waited for the end of that drag for ever.
+    if (HasGDK() && m_selection != MCLinuxGetDragSelection())
     {
         // Take ownership of the selection
         if (!gdk_selection_owner_set_for_display(GetDisplay(), GetClipboardWindow(), m_selection, GDK_CURRENT_TIME, TRUE))

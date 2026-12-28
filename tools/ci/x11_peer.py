@@ -60,8 +60,9 @@ What happens is written to the output, one line each: "READY", "ASKED form",
 "SENT form bytes", "LOST" (another program took the selection), "GOT bytes in
 parts" ("in 0" when it came at once), "REFUSED", "NO ANSWER", "STATUS
 accept|refuse action", "FINISHED accept|refuse action", "ENTER forms", "LEAVE",
-"DROPPED", "WINDOW" and what is known of it (JSON), "OWNER given|taken", "GONE",
-"ASKED", "ANSWERED", "GROUPS GONE", "STAYS". Needs python3-xlib.
+"DROPPED", "SELECTION title|nobody" (whose what is dragged is now), "WINDOW" and
+what is known of it (JSON), "OWNER given|taken", "GONE", "ASKED", "ANSWERED",
+"GROUPS GONE", "STAYS". Needs python3-xlib.
 """
 
 import json
@@ -297,6 +298,12 @@ class Peer:
             if ev.type == X.ClientMessage and kind and ev.client_type == self.atom(kind):
                 return list(ev.data[1])
 
+    def watch_owners(self, selection):
+        """Hears from now on whose a selection is, each time that a window takes it or
+        gives it up"""
+        self.d.xfixes_query_version()
+        self.d.xfixes_select_selection_input(self.root, self.atom(selection), 7)
+
     def target(self, geometry, form, path, timeout=60.0):
         size, x, y = geometry.split('+')
         width, height = size.split('x')
@@ -305,6 +312,7 @@ class Peer:
                                          background_pixel=self.d.screen().black_pixel)
         window.change_property(self.atom('XdndAware'), Xatom.ATOM, 32, [5])
         window.map()
+        self.watch_owners('XdndSelection')
         self.d.sync()
         say('READY')
         end, offered = time.time() + timeout, []
@@ -312,6 +320,9 @@ class Peer:
             ev = self.next_event(end, [sys.stdin])
             if ev is None:
                 return
+            if hasattr(ev, 'selection_timestamp'):
+                # (nobody is a window whose number is 0)
+                say('SELECTION', self.title(ev.owner) if getattr(ev.owner, 'id', 0) else 'nobody')
             if ev.type != X.ClientMessage:
                 continue
             kind, longs = self.name(ev.client_type), list(ev.data[1])
