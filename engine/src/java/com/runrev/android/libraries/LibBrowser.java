@@ -14,9 +14,14 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 package com.runrev.android.libraries;
 
 import com.runrev.android.Engine;
+import com.runrev.android.LocalNetwork;
 import com.runrev.android.nativecontrol.NativeControlModule;
 
 import android.app.AlertDialog;
@@ -476,7 +481,9 @@ class LibBrowserWebView extends WebView
 		// HH-2017-01-11: [[ Bug 19036  ]] If p_url is point to asset folder change prefix to "file:///android_asset/".
 		p_url = LibBrowser.fromAssetPath(p_url);
 
-		loadUrl(p_url);
+        // OXT-Beyond: loadUrl, at once but for a page of the local network that
+        // the user has not allowed yet
+        LocalNetwork.loadPage(this, p_url);
 	}
 	
 	//public String getUrl()

@@ -2270,6 +2270,9 @@ public class Engine extends View implements EngineApi
     // notifications (NotificationModule.requestPostNotifications), whose
     // answer nothing waits for
     public static final int POST_NOTIFICATIONS_REQUEST_CODE = 2;
+    // OXT-Beyond: the request to reach the local network (LocalNetwork), whose
+    // answer the connections and pages that need it wait for
+    public static final int LOCAL_NETWORK_REQUEST_CODE = 3;
     // OXT-Beyond: WRITE_EXTERNAL_STORAGE on Android 13 (API 33) and newer.
     // It gives an app that targets API 30 or newer nothing on Android 11 and
     // newer, and from Android 13 on Android never grants it: a request is
@@ -2438,6 +2441,8 @@ public class Engine extends View implements EngineApi
     // where reading the first result threw.
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults)
     {
+        if (requestCode == LOCAL_NETWORK_REQUEST_CODE)
+            LocalNetwork.onAnswer(grantResults);
         if (requestCode != PERMISSION_REQUEST_CODE)
             return;
         onAskPermissionDone(grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED);

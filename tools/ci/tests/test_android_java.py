@@ -509,15 +509,17 @@ class Compare(unittest.TestCase):
                 self.assertEqual(entries.get(key), reason, sha)
         # 0.2.9's differs in nothing else but a wait that is broken
         # (test_a_broken_wait_is_not_put_off), the sizes of the window
-        # (test_every_size_of_the_window_is_the_stacks) and a stack that keeps
-        # its shape (test_a_stack_keeps_its_shape), and
-        # 0.2.10-experimental.1's in the last two alone
+        # (test_every_size_of_the_window_is_the_stacks), a stack that keeps
+        # its shape (test_a_stack_keeps_its_shape) and the local network
+        # (test_the_user_is_asked_for_the_local_network), and
+        # 0.2.10-experimental.1's in the last three alone
         self.assertEqual(aj.EXPECTED[RUNTIMES_029_CLASSES], dict(
             aj.FILES_FROM_PAGES, **aj.BREAK_WAIT, **aj.WINDOW_SIZES, **aj.WINDOW_SIZES_KEEP_OUT,
-            **aj.WINDOW_SIZES_EDGE_TO_EDGE, **aj.KEPT_SHAPE, **aj.KEPT_SHAPE_SINCE_EDGE_TO_EDGE))
+            **aj.WINDOW_SIZES_EDGE_TO_EDGE, **aj.KEPT_SHAPE, **aj.KEPT_SHAPE_SINCE_EDGE_TO_EDGE,
+            **aj.LOCAL_NETWORK, **aj.LOCAL_NETWORK_SINCE_PERMISSIONS))
         self.assertEqual(aj.EXPECTED[RUNTIMES_0210_E1_CLASSES], dict(
             aj.WINDOW_SIZES, **aj.WINDOW_SIZES_KEEP_OUT, **aj.WINDOW_SIZES_EDGE_TO_EDGE, **aj.KEPT_SHAPE,
-            **aj.KEPT_SHAPE_SINCE_EDGE_TO_EDGE))
+            **aj.KEPT_SHAPE_SINCE_EDGE_TO_EDGE, **aj.LOCAL_NETWORK, **aj.LOCAL_NETWORK_SINCE_PERMISSIONS))
         java = os.path.join(REPO, 'engine', 'src', 'java', 'com', 'runrev', 'android')
         with open(os.path.join(java, 'nativecontrol', 'BrowserControl.java')) as f:
             browser = f.read()
@@ -566,7 +568,8 @@ class Compare(unittest.TestCase):
             'code com/runrev/android/LiveCodeActivity.keepOutOfSystemBars:()V',
             'code com/runrev/android/LiveCodeActivity.drawEdgeToEdge:()V'} | set(aj.FILES_FROM_PAGES)
             | set(aj.BREAK_WAIT) | set(aj.WINDOW_SIZES) | set(aj.WINDOW_SIZES_KEEP_OUT)
-            | set(aj.WINDOW_SIZES_EDGE_TO_EDGE) | set(aj.KEPT_SHAPE) | set(aj.KEPT_SHAPE_SINCE_EDGE_TO_EDGE))
+            | set(aj.WINDOW_SIZES_EDGE_TO_EDGE) | set(aj.KEPT_SHAPE) | set(aj.KEPT_SHAPE_SINCE_EDGE_TO_EDGE)
+            | set(aj.LOCAL_NETWORK) | set(aj.LOCAL_NETWORK_SINCE_PERMISSIONS))
         for key, reason in aj.PERMISSION_EXISTS.items():
             self.assertEqual(aj.EXPECTED[dp1][key], reason)
         # dp.2's (the runtimes asset pinned now) differs from dp.1's only by
@@ -1953,10 +1956,12 @@ class OneSystem(unittest.TestCase):
         # and nothing else does
         engine = read('engine', 'src', 'java', 'com', 'runrev', 'android', 'Engine.java')
         codes = dict(re.findall(r'public static final int (\w+_REQUEST_CODE) = (\d+);', engine))
-        self.assertEqual(codes, {'PERMISSION_REQUEST_CODE': '1', 'POST_NOTIFICATIONS_REQUEST_CODE': '2'})
+        self.assertEqual(codes, {'PERMISSION_REQUEST_CODE': '1', 'POST_NOTIFICATIONS_REQUEST_CODE': '2',
+                                 'LOCAL_NETWORK_REQUEST_CODE': '3'})
         result = re.search(r'(?s)public void onRequestPermissionsResult\(int requestCode, String\[\] permissions, '
                            r'int\[\] grantResults\)\n    {\n(.*?)\n    }\n', engine).group(1)
         self.assertEqual(result.split(), (
+            'if (requestCode == LOCAL_NETWORK_REQUEST_CODE) LocalNetwork.onAnswer(grantResults); '
             'if (requestCode != PERMISSION_REQUEST_CODE) return; onAskPermissionDone(grantResults.length > 0 && '
             'grantResults[0] == PackageManager.PERMISSION_GRANTED);').split())
         self.assertIn('t_activity.requestPermissions(new String[]{p_permission}, PERMISSION_REQUEST_CODE);', engine)
@@ -2185,10 +2190,12 @@ class OneSystem(unittest.TestCase):
         # and every size of the window given to the stack
         # (test_every_size_of_the_window_is_the_stacks)
         # and a stack that keeps its shape (test_a_stack_keeps_its_shape)
+        # and the local network (test_the_user_is_asked_for_the_local_network)
         self.assertEqual(aj.EXPECTED['e28f35a674222e798ed824ab2a22b0c6370dc37e86573a34565af0dbd6050360'],
                          dict(aj.RELAUNCH_GUARDS, **aj.FINISH_DRAWING, **aj.EDGE_TO_EDGE, **aj.PERMISSION_EXISTS,
                               **aj.KEYBOARD_BY_INSETS, **aj.FILES_FROM_PAGES, **aj.WINDOW_SIZES,
-                              **aj.WINDOW_SIZES_KEEP_OUT, **aj.KEPT_SHAPE, **{
+                              **aj.WINDOW_SIZES_KEEP_OUT, **aj.KEPT_SHAPE, **aj.LOCAL_NETWORK,
+                              **aj.LOCAL_NETWORK_SINCE_PERMISSIONS, **{
                              'code com/runrev/android/LiveCodeActivity.keepOutOfSystemBars:()V':
                                  aj.KEYBOARD_BY_INSETS_KEEP_OUT,
                              'code com/runrev/android/LiveCodeActivity.onDestroy:()V':
@@ -2275,11 +2282,13 @@ class OneSystem(unittest.TestCase):
         # rc.6.19's differs in nothing else, bar a stack drawn edge to edge
         # (test_edge_to_edge_when_the_app_asks), the keyboard read from the
         # insets (test_keyboard_from_the_insets_where_the_stack_is_laid_out_by_them),
-        # every size of the window (test_every_size_of_the_window_is_the_stacks)
-        # and a stack that keeps its shape (test_a_stack_keeps_its_shape)
+        # every size of the window (test_every_size_of_the_window_is_the_stacks),
+        # a stack that keeps its shape (test_a_stack_keeps_its_shape) and the
+        # local network (test_the_user_is_asked_for_the_local_network)
         self.assertEqual(aj.EXPECTED['328a531ae3d1f5845fbaa4174760187f2e7435855a5481541f9f8927880e414d'],
                          dict(aj.FINISH_DRAWING, **aj.EDGE_TO_EDGE, **aj.PERMISSION_EXISTS, **aj.KEYBOARD_BY_INSETS,
-                              **aj.FILES_FROM_PAGES, **aj.WINDOW_SIZES, **aj.WINDOW_SIZES_KEEP_OUT, **aj.KEPT_SHAPE, **{
+                              **aj.FILES_FROM_PAGES, **aj.WINDOW_SIZES, **aj.WINDOW_SIZES_KEEP_OUT, **aj.KEPT_SHAPE,
+                              **aj.LOCAL_NETWORK, **aj.LOCAL_NETWORK_SINCE_PERMISSIONS, **{
                              'code com/runrev/android/LiveCodeActivity.keepOutOfSystemBars:()V':
                                  aj.KEYBOARD_BY_INSETS_KEEP_OUT,
                              'code com/runrev/android/LiveCodeActivity.onDestroy:()V':
@@ -2699,6 +2708,62 @@ class OneSystem(unittest.TestCase):
                     self.assertNotIn(key, entries, sha)     # an addition there
                 else:
                     self.assertIn(reason, entries[key], (sha, key))
+
+    def test_the_user_is_asked_for_the_local_network(self):
+        # Android 17 keeps an app that targets API 37 from the local network
+        # until its user allows it: the app asks before it loads a URL or a
+        # page of that (LocalNetwork; test_android_local_network.py says what
+        # is local). Below that, and on older Android, nothing is looked up
+        # and nothing waits
+        java = read('engine', 'src', 'java', 'com', 'runrev', 'android', 'LocalNetwork.java')
+
+        def method(text, head):
+            body = re.search(r'(?s)\n(\t| {4})%s\n\1{\n(.*?)\n\1}\n' % re.escape(head), text).group(2)
+            return ' '.join(re.sub(r'//[^\n]*', '', body).split())
+        self.assertTrue(method(java, 'protected static void askFor(Context p_context, String p_host)').startswith(
+            'if (Build.VERSION.SDK_INT < 37 || !mustAsk(p_context) || !LocalAddress.isLocalHost(p_host)) return; '))
+        self.assertTrue(method(java, 'public static void explain(String p_host)').startswith(
+            'Context t_app = getApp(); if (Build.VERSION.SDK_INT < 37 || t_app == null || !isKeptOut(t_app) || '
+            '!LocalAddress.isLocalHost(p_host)) return; '))
+        self.assertIn('if (s_waiting_views == 0 && (Build.VERSION.SDK_INT < 37 || TextUtils.isEmpty(t_host) || !mustAsk(p_context))) '
+                      '{ p_show.run(); return; }',
+                      method(java, 'public static void show(final Context p_context, String p_url, final Runnable p_show)'))
+        self.assertEqual(method(java, 'public static void loadPage(final WebView p_view, final String p_url)'),
+                         'show(p_view.getContext(), p_url, new Runnable() { @Override public void run() '
+                         '{ p_view.loadUrl(p_url); } });')
+        self.assertIn('getApplicationInfo().targetSdkVersion >= 37 && '
+                      'p_context.checkSelfPermission(ACCESS_LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED;',
+                      method(java, 'protected static boolean isKeptOut(Context p_context)'))
+        self.assertIn('isKeptOut(p_context) && Utils.declaresPermission(p_context, ACCESS_LOCAL_NETWORK);',
+                      method(java, 'protected static boolean mustAsk(Context p_context)'))
+        # the four that ask: the URL's own thread, before it connects, both
+        # browsers, and the player
+        loader = read('engine', 'src', 'java', 'com', 'runrev', 'android', 'URLLoader.java')
+        self.assertRegex(loader, r'LocalNetwork\.askFor\(m_url\.getHost\(\)\);\s+m_connection\.connect\(\);')
+        self.assertRegex(loader, r'(?s)catch \(SocketTimeoutException e\)\s+\{\s+m_err_string = "timeout";\s+onURLError\(\);\s+'
+                                 r'LocalNetwork\.explain\(m_url\.getHost\(\)\);\s+\}')
+        # an engine that has finished is not asked for its app, here or there
+        self.assertNotIn('Engine.getEngine()', loader)
+        for folder, name, view in ('nativecontrol', 'BrowserControl', '(WebView)m_control_view'), \
+                ('libraries', 'LibBrowser', 'this'):
+            browser = read('engine', 'src', 'java', 'com', 'runrev', 'android', folder, name + '.java')
+            self.assertTrue(method(browser, 'public void setUrl(String p_url)').endswith(
+                'LocalNetwork.loadPage(%s, p_url);' % view), name)
+        # (whose video is not to come in place of one that it was given later)
+        player = read('engine', 'src', 'java', 'com', 'runrev', 'android', 'nativecontrol', 'VideoControl.java')
+        self.assertEqual(method(player, 'public boolean setUrl(final String url)'),
+                         'final Object t_video = new Object(); m_last_video = t_video; '
+                         'LocalNetwork.show(m_video_view.getContext(), url, new Runnable() { @Override public void run() '
+                         '{ if (m_last_video == t_video) m_video_view.setVideoPath(url); } }); return true;')
+        self.assertTrue(method(player, 'public boolean setFile(String path, boolean isAsset)').startswith(
+            'm_last_video = null; try { '))
+        self.assertEqual(player.count('setVideoPath('), 1)
+        # named, with its reason, against every Classes compare knows
+        for sha, entries in aj.EXPECTED.items():
+            for key, reason in aj.LOCAL_NETWORK.items():
+                self.assertEqual(entries[key], reason, (sha, key))
+            for key in aj.LOCAL_NETWORK_SINCE_PERMISSIONS:
+                self.assertIn(aj.LOCAL_NETWORK_ANSWER, entries[key], (sha, key))
 
     def test_opengl_view_serves_both_engines(self):
         # the runtime's engine is LiveCode Community 9.6.3's, which draws

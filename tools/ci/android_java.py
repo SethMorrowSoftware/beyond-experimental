@@ -254,6 +254,35 @@ KEPT_SHAPE_SINCE_EDGE_TO_EDGE = {
     'code com/runrev/android/LiveCodeActivity.onDestroy:()V': KEPT_SHAPE_ON_DESTROY,
 }
 
+# compare: the user's permission for the local network, which Android 17 and
+# newer want for an app that targets API 37 (LocalNetwork), each with the
+# reason: a difference from LiveCode 9.6.3's Classes and from every one built
+# here before it alike. An app that does not declare the permission, one that
+# targets less, and any on older Android goes on at once, as before
+LOCAL_NETWORK_REASON = (
+    'the user\'s permission for the local network is asked for first, once in a run, by an app that targets API 37 '
+    'and declares it, on Android 17 and newer (LocalNetwork); any other goes on at once, as before')
+LOCAL_NETWORK = {
+    'code com/runrev/android/URLLoader.run:()V':
+        'before it connects to a host of the local network, ' + LOCAL_NETWORK_REASON + '. After a connection that '
+        'was not made in time it says in Android\'s log when the missing permission is why; the script is told '
+        '"timeout", as before',
+    'code com/runrev/android/nativecontrol/BrowserControl.setUrl:(Ljava/lang/String;)V':
+        'before it loads a page of the local network, ' + LOCAL_NETWORK_REASON,
+    'code com/runrev/android/libraries/LibBrowserWebView.setUrl:(Ljava/lang/String;)V':
+        'before it loads a page of the local network, ' + LOCAL_NETWORK_REASON,
+    'code com/runrev/android/nativecontrol/VideoControl.setUrl:(Ljava/lang/String;)Z':
+        'before it plays a video of the local network, ' + LOCAL_NETWORK_REASON,
+    'code com/runrev/android/nativecontrol/VideoControl.setFile:(Ljava/lang/String;Z)Z':
+        'a video of the local network that waits for that permission does not come in place of the file; the rest as '
+        'before',
+}
+LOCAL_NETWORK_ANSWER = 'the answer to the request for the local network (its own code, 3) goes to LocalNetwork'
+LOCAL_NETWORK_SINCE_PERMISSIONS = {
+    'code com/runrev/android/Engine.onRequestPermissionsResult:(I[Ljava/lang/String;[I)V':
+        LOCAL_NETWORK_ANSWER + '; any other as before',
+}
+
 # compare: what the activity and the engine view do to draw a stack edge to
 # edge where the app asks for it (LiveCodeActivity.drawEdgeToEdge), each
 # with the reason: a difference from LiveCode 9.6.3's Classes and from every
@@ -366,6 +395,7 @@ EXPECTED = {
     'c10841215d429fdc084025805c1abfcaef2e2f8086da4af9cf5935f36159dbc0': {
         **WINDOW_SIZES,
         **KEPT_SHAPE,
+        **LOCAL_NETWORK,
         **FILES_FROM_PAGES,
         # LiveCode's later edits of the same code, which this tree has
         'code com/runrev/android/Engine.updateKeyboardVisible:()V':
@@ -404,7 +434,7 @@ EXPECTED = {
         'code com/runrev/android/Engine.onRequestPermissionsResult:(I[Ljava/lang/String;[I)V':
             'only androidRequestPermission\'s request code answers it, not the notification module\'s; and '
             'a request that Android answers with no results (interrupted, or made while another showed) answers '
-            'false, where reading the first result threw',
+            'false, where reading the first result threw. And ' + LOCAL_NETWORK_ANSWER,
         'code com/runrev/android/Engine.askPermission:(Ljava/lang/String;)Z':
             'on Android 13 and newer, WRITE_EXTERNAL_STORAGE counts as granted without asking for an app that '
             'declares it (the Android card\'s "Write External Storage") and targets API 30 or newer '
@@ -467,7 +497,9 @@ EXPECTED = {
     'e28f35a674222e798ed824ab2a22b0c6370dc37e86573a34565af0dbd6050360': {
         **WINDOW_SIZES,
         **KEPT_SHAPE,
+        **LOCAL_NETWORK,
         **WINDOW_SIZES_KEEP_OUT,
+        **LOCAL_NETWORK_SINCE_PERMISSIONS,
         **FILES_FROM_PAGES,
         **RELAUNCH_GUARDS,
         **FINISH_DRAWING,
@@ -488,7 +520,9 @@ EXPECTED = {
     '328a531ae3d1f5845fbaa4174760187f2e7435855a5481541f9f8927880e414d': {
         **WINDOW_SIZES,
         **KEPT_SHAPE,
+        **LOCAL_NETWORK,
         **WINDOW_SIZES_KEEP_OUT,
+        **LOCAL_NETWORK_SINCE_PERMISSIONS,
         **FILES_FROM_PAGES,
         **FINISH_DRAWING,
         **EDGE_TO_EDGE,
@@ -511,7 +545,9 @@ EXPECTED = {
     '21d7e424af1d19470144f84382ba0ec0a2792e49ee513997dfd3f1c1cb306abe': {
         **WINDOW_SIZES,
         **KEPT_SHAPE,
+        **LOCAL_NETWORK,
         **WINDOW_SIZES_KEEP_OUT,
+        **LOCAL_NETWORK_SINCE_PERMISSIONS,
         **WINDOW_SIZES_EDGE_TO_EDGE,
         **KEPT_SHAPE_SINCE_EDGE_TO_EDGE,
         **FILES_FROM_PAGES,
@@ -527,7 +563,9 @@ EXPECTED = {
     '763a89804b090c24e4916f3fb753e36c2b49e2fa1971d47f01a9e233f0f81e54': {
         **WINDOW_SIZES,
         **KEPT_SHAPE,
+        **LOCAL_NETWORK,
         **WINDOW_SIZES_KEEP_OUT,
+        **LOCAL_NETWORK_SINCE_PERMISSIONS,
         **WINDOW_SIZES_EDGE_TO_EDGE,
         **KEPT_SHAPE_SINCE_EDGE_TO_EDGE,
         **FILES_FROM_PAGES,
@@ -544,7 +582,9 @@ EXPECTED = {
     '056eb6c6847ff6116fed65eaeff974fa4fc4f19ad33d717a8b400d6f2e7a6406': {
         **WINDOW_SIZES,
         **KEPT_SHAPE,
+        **LOCAL_NETWORK,
         **WINDOW_SIZES_KEEP_OUT,
+        **LOCAL_NETWORK_SINCE_PERMISSIONS,
         **WINDOW_SIZES_EDGE_TO_EDGE,
         **KEPT_SHAPE_SINCE_EDGE_TO_EDGE,
         **FILES_FROM_PAGES,
@@ -555,7 +595,9 @@ EXPECTED = {
     'c421ea2e7a5db5c730b5132d78a799841820c20c9fab669736689da6369ed908': {
         **WINDOW_SIZES,
         **KEPT_SHAPE,
+        **LOCAL_NETWORK,
         **WINDOW_SIZES_KEEP_OUT,
+        **LOCAL_NETWORK_SINCE_PERMISSIONS,
         **WINDOW_SIZES_EDGE_TO_EDGE,
         **KEPT_SHAPE_SINCE_EDGE_TO_EDGE,
     },
@@ -1973,6 +2015,12 @@ REQUIRES_API = {
         (37, 'the layout\'s own m_settle'),
     A + '$ShapeLayout$2':
         (37, 'made only by the layout\'s ask'),
+    'com/runrev/android/LocalNetwork.isKeptOut:(Landroid/content/Context;)Z':
+        (37, 'mustAsk and explain call it only where SDK_INT >= 37, where Android wants a permission for it'),
+    'com/runrev/android/LocalNetwork.mustAsk:(Landroid/content/Context;)Z':
+        (37, 'askFor and show call it only where SDK_INT >= 37'),
+    'com/runrev/android/LocalNetwork$Question':
+        (37, 'made only by askFor, past its check of SDK_INT'),
 }
 
 # Uses of newer Android, or of REQUIRES_API's methods, that no compare of
