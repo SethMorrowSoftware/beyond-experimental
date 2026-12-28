@@ -150,6 +150,7 @@ void X_clear_globals(void)
 {
 	MCEngineConnectLanguage();
 	MCReferencedImageRep::SetFetcher(MCU_fetchurl);
+	MCExternal::SetKinds(MCExternalCreateV0, MCExternalCreateV1);
 	MCStartupInitialize();
 	MCSecureModeInitialize();
 	MCPatternsClear();
