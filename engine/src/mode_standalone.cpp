@@ -1015,84 +1015,11 @@ IO_stat MCModeCheckSaveStack(MCStack *sptr, const MCStringRef p_filename)
 	return IO_NORMAL;
 }
 
-// In standalone mode, the environment depends on various command-line/runtime
-// globals.
-MCNameRef MCModeGetEnvironment(void)
-{
-#ifdef _MOBILE
-	return MCN_mobile;
-#else
-	// MW-2011-09-19: [[ Bug 9734 ]] If in '-ui' mode, return 'command line'.
-	if (!MCStartupHasUI())
-		return MCN_command_line;
-
-	if (MCSecureModeIsHelper())
-		return MCN_helper_application;
-
-	return MCN_standalone_application;
-#endif
-}
-
-uint32_t MCModeGetEnvironmentType(void)
-{
-	if (MCSecureModeIsHelper())
-		return kMCModeEnvironmentTypeHelper;
-	return kMCModeEnvironmentTypeDesktop;
-}
-
-// SN-2015-01-16: [[ Bug 14295 ]] Get the standalone, redirected resources folder.
-void MCModeGetResourcesFolder(MCStringRef &r_resources_folder)
-{
-    MCS_getresourcesfolder(true, r_resources_folder);
-}
-
-// In standalone mode, we are never licensed.
-bool MCModeGetLicensed(void)
-{
-	return false;
-}
-
-// In standalone mode, the executable is $0 if there is an embedded stack.
-bool MCModeIsExecutableFirstArgument(void)
-{
-	return true;
-}
-
-// Desktop standalone have command line arguments - not mobile platforms
-bool MCModeHasCommandLineArguments(void)
-{
-#ifdef _MOBILE
-    return false;
-#else
-    return true;
-#endif
-}
-
-// Standalones have environment variables
-bool
-MCModeHasEnvironmentVariables()
-{
-	return true;
-}
-
-// In standalone mode, we only automatically open stacks if there isn't an
-// embedded stack.
-bool MCModeShouldLoadStacksOnStartup(void)
-{
-	return false;
-}
-
 // In standalone mode, we say what went wrong.
 void MCModeGetStartupErrorMessage(MCStringRef p_reason, MCStringRef& r_caption, MCStringRef& r_text)
 {
 	r_caption = MCValueRetain(MCSTR("Initialization Error"));
 	r_text = MCValueRetain(p_reason);
-}
-
-// In standalone mode, we can only set an object's script if has non-zero id.
-bool MCModeCanSetObjectScript(uint4 obj_id)
-{
-	return obj_id != 0;
 }
 
 // The standalone mode causes a relaunch message.
@@ -1106,11 +1033,6 @@ bool MCModeHandleRelaunch(MCStringRef &r_id)
 #else
 	return false;
 #endif
-}
-
-bool MCModeCanLoadHome(void)
-{
-	return false;
 }
 
 MCStatement *MCModeNewCommand(int2 which)
@@ -1157,18 +1079,6 @@ void MCModeConfigureIme(MCStack *p_stack, bool p_enabled, int32_t x, int32_t y)
 		MCscreen -> clearIME(p_stack -> getwindow());
     else
         MCscreen -> configureIME(x, y);
-}
-
-bool MCModeCollectEntropy(void)
-{
-	return true;
-}
-
-// We return false here as at present, in standalones, the first stack does not
-// sit in the message path of all stacks.
-bool MCModeHasHomeStack(void)
-{
-	return false;
 }
 
 void MCModeFinalize(void)

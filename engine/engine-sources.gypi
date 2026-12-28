@@ -1060,6 +1060,7 @@
 		# Sources that need to be compiled separately for each mode
 		'engine_mode_dependent_files':
 		[
+			'src/enginekind.cpp',
 			'src/lextable.cpp',
 			'<(INTERMEDIATE_DIR)/src/encodederrors.cpp',
 			#'<(INTERMEDIATE_DIR)/src/hashedstrings.cpp',
