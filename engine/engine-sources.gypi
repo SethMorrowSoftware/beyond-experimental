@@ -492,6 +492,7 @@
 			'src/stackview.cpp',
 			'src/styledtext.cpp',
 			'src/templateobjects.cpp',
+			'src/templateobjects-make.cpp',
 			'src/tooltip.cpp',
 			'src/undolst.cpp',
 			'src/vclip.cpp',
