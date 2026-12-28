@@ -49,4 +49,4 @@ measured/text-arabic-*/formattedHeight   a line wraps where its words end
 measured/text-arabic-*/themedAreas       the button is as wide as its label
 screen/text-mixed-*                      joined letters are as wide as they are drawn
 measured/text-mixed-*/*Width             joined letters are as wide as they are drawn
-measured/text-mixed-*/themedAreas        the button is as wide as its label
+screen/field-bidi                        joined letters are as wide as they are drawn

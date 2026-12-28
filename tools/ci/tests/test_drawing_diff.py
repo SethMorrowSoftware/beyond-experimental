@@ -1281,8 +1281,8 @@ class Files(unittest.TestCase):
             self.assertTrue([x for x in every if drawing_diff.why_changed(x, [entry])], entry)
         # Joined letters are as wide as they are drawn: a text of them wraps elsewhere then,
         # which two of them in another text are too few for
-        joined = (r'screen/text-(arabic|mixed)-|measured/(text-(arabic|mixed)-.*/(\w*Width|themedAreas)'
-                  r'|text-arabic-.*/(lines|formattedText|formattedHeight))$')
+        joined = (r'screen/(text-(arabic|mixed)-|field-bidi$)|measured/(text-(arabic|mixed)-.*/\w*Width'
+                  r'|text-arabic-.*/(themedAreas|lines|formattedText|formattedHeight))$')
         for name in every:
             if self.measured_otherwise(name):
                 continue
@@ -1294,16 +1294,23 @@ class Files(unittest.TestCase):
                 if name not in ('measured/text-emoji-cousine-12/formattedHeight', drawing_diff.ON_SCREEN + 'field-runs'):
                     self.assertIsNone(drawing_diff.why_changed(name, changed), name)
 
-    def test_on_the_mac_only_the_thumbs_of_scrollbars_were_changed_on_the_screen(self):
+    def test_on_the_mac_only_the_thumbs_of_scrollbars_and_joined_letters_were_changed_on_the_screen(self):
         # (the thumb is a picture on paper too)
         cases = self.cases() + self.shapes()
         changed = drawing_diff.read_changed(os.path.join(CI, 'drawing-changed-macos.txt'))
         every = cases + [drawing_diff.ON_SCREEN + case for case in cases] + self.measurements()
         for entry in changed:
             self.assertTrue([x for x in every if drawing_diff.why_changed(x, [entry])], entry)
-        self.assertEqual([case for case in cases if drawing_diff.why_changed(drawing_diff.ON_SCREEN + case, changed)],
-                         ['controls-buttons'])
+        for case in cases:
+            self.assertEqual(bool(drawing_diff.why_changed(drawing_diff.ON_SCREEN + case, changed)),
+                             bool(re.match('text-(arabic|mixed)-|(controls-buttons|field-bidi)$', case)), case)
         self.assertTrue(drawing_diff.why_changed('controls-buttons', changed))
+        # Joined letters are as wide as they are drawn, and a text of them wraps elsewhere then
+        joined = (r'measured/(text-(arabic|mixed)-.*/(\w*Width|themedAreas|formattedText)'
+                  r'|text-arabic-.*/(lines|formattedHeight))$')
+        for name in self.measurements():
+            self.assertEqual(bool(drawing_diff.why_changed(name, changed)),
+                             self.measured_otherwise(name) or bool(re.match(joined, name)), name)
 
     def test_the_mac_builds_run_it_against_the_newest_release(self):
         with open(os.path.join(REPO, '.github', 'workflows', 'build-macos.yml'), encoding='utf-8') as f:
