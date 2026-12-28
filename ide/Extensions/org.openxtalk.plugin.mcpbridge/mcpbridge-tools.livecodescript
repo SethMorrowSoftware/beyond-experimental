@@ -4519,10 +4519,9 @@ private command mcbQuietOff
    mcbQuietNote empty
 end mcbQuietOff
 
--- Whether a playLoudness of pLevel is what 0 gives. Windows' engine rounds
--- the level down as it is set and up as it is asked for
--- (MCS_getplayloudness), so that 0 reads as 1 there (and as 0 on a
--- computer with no sound device, which keeps none)
+-- Whether a playLoudness of pLevel is what 0 gives. On Windows the engine
+-- of 0.2.10-experimental.1, and each before it, gave 0 back as 1, and this
+-- can run in one of those
 function mcbIsSilent pLevel, pPlatform
    return pLevel is 0 or (pLevel is 1 and pPlatform is "Win32")
 end mcbIsSilent

@@ -228,6 +228,25 @@ on TestThePlayLoudness
    TestAssertIs "a clip's own", the playLoudness of audioClip "first" of stack kOne, 100
 end TestThePlayLoudness
 
+-- Windows keeps a volume of 65535: 0, 20, 40, 60 and 80 came back as one more, and a
+-- script that put a loudness of 0 back made it 1
+on TestThePlayLoudnessOnWindows
+   TestSkipIfNot "platform", "Win32"
+   local tWas
+   put the playLoudness into tWas
+   set the playLoudness to 55
+   if the playLoudness is not 55 then
+      TestSkip "the playLoudness on Windows", "this computer has no sound output, which keeps it"
+      exit TestThePlayLoudnessOnWindows
+   end if
+   repeat for each item tLoudness in "0,1,20,37,40,60,80,99,100"
+      set the playLoudness to tLoudness
+      TestAssertIs "set to" && tLoudness, the playLoudness, tLoudness
+   end repeat
+   set the playLoudness to tWas
+   TestAssertIs "as it was", the playLoudness, tWas
+end TestThePlayLoudnessOnWindows
+
 on TestAStoppedClipIsDeletedByItsStack
    local tCanPlay
    set the defaultStack to kOne

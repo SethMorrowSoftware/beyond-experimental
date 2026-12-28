@@ -1856,8 +1856,7 @@ on TestSetQuiet
    put the playLoudness into tQuiet
    TestAssert "quiet: said, with what it was", not TestIsError(tReply) and TestText(tReply) contains "sounds are off" \
          and TestText(tReply) contains ("it was" && tWas)
-   -- A computer with no sound device may keep no loudness at all, and
-   -- Windows gives 0 back as 1
+   -- A computer with no sound device may keep no loudness at all
    TestAssert "the playLoudness is silent, where the system keeps one", mcbIsSilent(tQuiet, the platform) or tQuiet is tWas
    TestAssert "what it was is noted beside the bridge's file", there is a file TestQuietNote() \
          and url ("file:" & TestQuietNote()) contains ("play=" & tWas)
