@@ -2179,10 +2179,12 @@ its user allows it, a permission that the app asks for while it runs
 stack patch and stored as every application permission is; the builder
 declares it for 37 and newer only (`androidDeclaresPermission`), as Android
 gives it to an app that targets less with `INTERNET`. The Java layer asks
-before it connects to a URL of the local network, or shows a page from there
-in a browser (`LocalNetwork`); which hosts those are is in `LocalAddress`,
-which knows nothing of Android and is tested by
-`test_android_local_network.py`.
+before it connects to a URL of the local network, or shows a page or a video
+from there (`LocalNetwork`); which hosts those are is in `LocalAddress`,
+which knows nothing of Android (`test_android_local_network.py` tries both).
+Sockets do not go through Java, so a script
+asks for them itself; the builder warns when an app that targets 37 has
+sockets in its scripts and the box is not ticked (`androidWarnLocalNetwork`).
 
 Whatever it targets, an app that is not on the screen sounds on Android 17
 only while a service of it is in the foreground, which shows a notice. The

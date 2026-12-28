@@ -544,6 +544,9 @@ private command revSaveAsMobileStandaloneMain pStack, pApkFile, pTarget, pSettin
       local tTargetAPI
       put androidTargetAPI(pSettings, tRuntime) into tTargetAPI
       replace "${TARGET_SDK_VERSION}" with tTargetAPI in tManifest
+      if pTarget contains "build" then
+         androidWarnLocalNetwork tTargetAPI, pSettings["android,application permissions"], tStackFiles["full"]
+      end if
       
       local tUsesFeature, tUsesPermission, tFeatures, tPermissions, tAd
       repeat for each key tFeature in pSettings["android,device capabilities"]
@@ -2196,6 +2199,35 @@ function androidServiceType pPermissions
    end if
    return " android:foregroundServiceType=" & quote & "mediaPlayback" & quote
 end androidServiceType
+
+-- OXT-Beyond: an app that targets API 37 and does not declare "Local
+-- Network" is kept from the devices there by Android 17, and nothing says
+-- why: a socket to one of them ends with socketTimeout. So the builder says
+-- it, when a script of the app's stacks uses sockets (pStackFiles: their
+-- files, one a line). Warns, never changes the build: the sockets may all go
+-- to the Internet, for which an app needs no such permission.
+command androidWarnLocalNetwork pTargetAPI, pPermissions, pStackFiles
+   local tFile
+   if pTargetAPI < 37 or "INTERNET" is not among the keys of pPermissions or \
+         "ACCESS_LOCAL_NETWORK" is among the keys of pPermissions then
+      exit androidWarnLocalNetwork
+   end if
+   repeat for each line tFile in pStackFiles
+      if androidUsesSockets(url ("binfile:" & tFile)) then
+         revStandaloneAddWarning "Android: the app's scripts use sockets, and Android 17 keeps an app that targets API 37" && \
+               "from the devices on the local network;" && \
+               "tick Local Network in the Android standalone settings if the app talks to one"
+         exit repeat
+      end if
+   end repeat
+end androidWarnLocalNetwork
+
+-- Whether a stack's file has a script that opens a socket or takes
+-- connections. (A script is in the file as it was written, but for a stack
+-- with a password, whose scripts are not looked into.)
+function androidUsesSockets pStackFile
+   return matchText(pStackFile, "(?i)\b(open\s+((secure|datagram)\s+)?socket|accept\s+((secure|datagram)\s+)?connections)\b")
+end androidUsesSockets
 
 -- OXT-Beyond: whether the runtime's Java layer (its Classes jar) is ready
 -- for the default target: it sends the back callback to the stack's backKey

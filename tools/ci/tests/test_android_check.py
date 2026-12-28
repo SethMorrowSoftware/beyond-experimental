@@ -5782,7 +5782,7 @@ class OneSystem(unittest.TestCase):
                       '      put true into tSettings["android,application permissions"]["ACCESS_LOCAL_NETWORK"]\n'
                       '      put true into tSettings["android,allow http"]\n'
                       '   end if\n', settings)
-        self.assertEqual(script.count('"ACCESS_LOCAL_NETWORK"]'), 1)
+        self.assertEqual(script.count('tSettings["android,application permissions"]["ACCESS_LOCAL_NETWORK"]'), 1)
         self.assertEqual(ac.LOCAL_NETWORK, 'android.permission.ACCESS_LOCAL_NETWORK')
         body = re.search(r'(?s)private function probeScript\n(.*?)\nend probeScript', script).group(1)
         probe = re.search(r'(?s)   if probeName\(\) is "AndroidNetworkProbe" then\n(.*?)\n   end if\n', body).group(1)

@@ -349,7 +349,11 @@ page of its own that loads something from there), the script asks:
 
     androidRequestPermission "android.permission.ACCESS_LOCAL_NETWORK"
 
-This asks nothing where no permission is needed, on older versions of
+When the application's scripts use sockets and the box is not ticked, the
+standalone builder warns of that, as it cannot know whom they talk to. The
+Internet needs neither the box nor the question.
+
+The question asks nothing where no permission is needed, on older versions of
 Android and for an application that is made for API 36 or older. The box
 changes nothing for such an application, which reaches the local network
 with the **Internet** permission, as before.

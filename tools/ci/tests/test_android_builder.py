@@ -228,7 +228,7 @@ class Compatibility(unittest.TestCase):
 
     def test_64bit_warnings_only_warn(self):
         src = code(read(BUILDER))
-        for name in ('androidWarnMissing64Bit', 'androidWarnMissingExtensionCode'):
+        for name in ('androidWarnMissing64Bit', 'androidWarnMissingExtensionCode', 'androidWarnLocalNetwork'):
             body = handler(src, name)
             self.assertIn('revStandaloneAddWarning', body)
             self.assertNotIn('throw', body)
@@ -1295,6 +1295,30 @@ class TargetAPI(unittest.TestCase):
         self.assertIn('unitPermissions\n', handler(units, 'androidUnits'))
         self.assertIn('androidUnit "permission-local-network", tAnswer is "false,false,false,false,true,true,", tAnswer',
                       handler(units, 'unitPermissions'))
+
+    def test_the_builder_warns_of_sockets_without_the_local_network(self):
+        # Android 17 lets them end with no reason. Once the target is known,
+        # for an app that is given out, as the other warnings about it, and
+        # of all the files that the app's stacks are in (the units run it)
+        main = handler(self.src, 'revSaveAsMobileStandaloneMain')
+        self.assertRegex(main, r'put androidTargetAPI\(pSettings, tRuntime\) into tTargetAPI\s+'
+                               r'replace "\$\{TARGET_SDK_VERSION\}" with tTargetAPI in tManifest\s+'
+                               r'if pTarget contains "build" then\s+androidWarnLocalNetwork tTargetAPI, '
+                               r'pSettings\["android,application permissions"\], tStackFiles\["full"\]\s+end if')
+        self.assertLess(main.find('revSBRelativeStackFilesList pStack, tStackFiles'), main.find('androidWarnLocalNetwork'))
+        self.assertLess(main.find('revSBUpdateSettingsForExtensions "android", pSettings'), main.find('androidWarnLocalNetwork'),
+                        'the permissions that the extensions bring are known')
+        warn = handler(self.src, 'androidWarnLocalNetwork')
+        self.assertRegex(warn, r'if pTargetAPI < 37 or "INTERNET" is not among the keys of pPermissions or\s+'
+                               r'"ACCESS_LOCAL_NETWORK" is among the keys of pPermissions then\s+exit androidWarnLocalNetwork')
+        self.assertEqual(warn.count('revStandaloneAddWarning'), 1)
+        # the box by the name that it has on the card
+        self.assertIn('tick Local Network in the Android standalone settings', warn)
+        units = read(UNITS)
+        self.assertIn('unitLocalNetwork tWork\n', handler(units, 'androidUnits'))
+        for name in ('sockets-used', 'sockets-not-used', 'local-network-sockets', 'local-network-api-36',
+                     'local-network-no-sockets', 'local-network-ticked', 'local-network-no-internet'):
+            self.assertIn('androidUnit "%s", ' % name, handler(units, 'unitLocalNetwork'))
 
     def test_the_service_says_that_it_plays_sound(self):
         # of an app with the permission for that alone; any other app's

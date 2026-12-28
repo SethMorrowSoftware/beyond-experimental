@@ -380,6 +380,7 @@ private command androidUnits
    unitJavaHome tWork
    unitTargetAPI tWork
    unitPermissions
+   unitLocalNetwork tWork
    unitRelaunch tWork
    unitEdgeToEdge tWork
    unitAdaptiveIcon tWork
@@ -494,6 +495,57 @@ private command unitPermissions
          " android:foregroundServiceType=" & quote & "mediaPlayback" & quote, \
          builderCall("androidServiceType", tPermissions)
 end unitPermissions
+
+-- What the builder says of an app that targets API 37 when its scripts use
+-- sockets and "Local Network" is not ticked, and of no other app
+private command unitLocalNetwork pWork
+   local tFolder, tFiles, tWith, tWithout, tPermissions, tScript, tAnswer, tWarnings
+   repeat for each line tScript in "open socket to tHost" & return & "Open  Socket tHost" & return & \
+         "open secure socket to tHost" & return & "open datagram socket to tHost" & return & \
+         "accept connections on port 80 with message" && quote & "m" & quote & return & \
+         "accept secure connections on port 80 with message" && quote & "m" & quote & return & \
+         "accept datagram connections on port 80 with message" && quote & "m" & quote
+      put builderCall("androidUsesSockets", "on mouseUp" & return & "   " & tScript & return & "end mouseUp") & comma after tAnswer
+   end repeat
+   androidUnit "sockets-used", tAnswer is "true,true,true,true,true,true,true,", tAnswer
+   put empty into tAnswer
+   repeat for each line tScript in "close socket tHost" & return & "reopen socket" & return & "put the openSockets" & return & \
+         "open file tFile" & return & "open sockets" & return & "accept tConnections" & return & "get URL tHost"
+      put builderCall("androidUsesSockets", tScript) & comma after tAnswer
+   end repeat
+   androidUnit "sockets-not-used", tAnswer is "false,false,false,false,false,false,false,", tAnswer
+
+   -- a stack's file as the IDE saves it, with the script in a card
+   put pWork & "/local-network" into tFolder
+   removeTree tFolder
+   revSBEnsureFolder tFolder
+   put tFolder & "/with.livecode" into tWith
+   put tFolder & "/without.livecode" into tWithout
+   lock messages
+   create invisible stack "OXT Units Sockets"
+   save stack "OXT Units Sockets" as tWithout
+   set the script of card 1 of stack "OXT Units Sockets" to "on openCard" & return & \
+         "   open socket to" && quote & "192.168.1.20:80" & quote & return & "end openCard"
+   save stack "OXT Units Sockets" as tWith
+   delete stack "OXT Units Sockets"
+   unlock messages
+
+   put true into tPermissions["Internet"]
+   put tWithout & return & tWith into tFiles
+   put warningsFor("androidWarnLocalNetwork", 37, tPermissions, tFiles) into tWarnings
+   androidUnit "local-network-sockets", tWarnings contains "tick Local Network in the Android standalone settings" \
+         and the number of lines of tWarnings is 1, tWarnings
+   put warningsFor("androidWarnLocalNetwork", 36, tPermissions, tFiles) into tWarnings
+   androidUnit "local-network-api-36", tWarnings is empty, tWarnings
+   put warningsFor("androidWarnLocalNetwork", 37, tPermissions, tWithout & return & tFolder & "/none.livecode") into tWarnings
+   androidUnit "local-network-no-sockets", tWarnings is empty, tWarnings
+   put true into tPermissions["ACCESS_LOCAL_NETWORK"]
+   put warningsFor("androidWarnLocalNetwork", 37, tPermissions, tFiles) into tWarnings
+   androidUnit "local-network-ticked", tWarnings is empty, tWarnings
+   delete variable tPermissions
+   put warningsFor("androidWarnLocalNetwork", 37, tPermissions, tFiles) into tWarnings
+   androidUnit "local-network-no-internet", tWarnings is empty, tWarnings
+end unitLocalNetwork
 
 -- The Android engine a build takes (androidRuntimeFolder): LiveCode
 -- 9.6.3's, Runtime/Android, for a stack that names none or "9.6.3", and
@@ -1041,9 +1093,9 @@ private function component pKind, pName, pExported, pFilter
    return tXML
 end component
 
-private function warningsFor pHandler, pArg1, pArg2
+private function warningsFor pHandler, pArg1, pArg2, pArg3
    revStandaloneResetWarnings
-   dispatch pHandler to stack "revSaveAsAndroidStandalone" with pArg1, pArg2
+   dispatch pHandler to stack "revSaveAsAndroidStandalone" with pArg1, pArg2, pArg3
    return revStandaloneGetWarnings()
 end warningsFor
 
