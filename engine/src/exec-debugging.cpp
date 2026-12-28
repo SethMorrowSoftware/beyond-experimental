@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "currentstacks.h"
 #include "debug.h"
+#include "debuggerstate.h"
 #include "handler.h"
 
 #include "exec.h"
@@ -185,6 +186,181 @@ void MCDebuggingSetMessageMessages(MCExecContext& ctxtm, bool p_value)
 {
 	MCMessageWatcher::SetIsTold(p_value);
 }
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The two lists of the debugger (debug.h), from a text that names each object as a script does
+
+void MCDebugger::SetBreakpoints(MCExecContext& ctxt, MCStringRef p_input)
+{
+	MCDebuggerGetState().breakpoints.clear();
+	s_breakpoint_count = 0;
+
+	uindex_t t_return_offset = 0;
+	uindex_t t_last_offset = 0;
+	uindex_t t_input_length;
+
+	t_input_length = MCStringGetLength(p_input);
+	
+	bool t_found;
+	t_found = true;
+	
+	bool t_success;
+	t_success = true;
+
+	while (t_found && t_success)
+	{
+		uindex_t t_length;
+		MCAutoStringRef t_break;
+		t_found = MCStringFirstIndexOfChar(p_input, '\n', t_last_offset, kMCCompareExact, t_return_offset);
+
+		if (!t_found) //last line
+			t_length = t_input_length - t_last_offset;
+		else
+			t_length = t_return_offset - t_last_offset;
+
+		t_success = MCStringCopySubstring(p_input, MCRangeMake(t_last_offset, t_length), &t_break);
+
+		bool t_in_quotes;
+		t_in_quotes = false;
+		uindex_t t_offset;
+
+		if (t_success)
+		{
+			for (t_offset = 0; t_offset < t_length; t_offset++)
+			{
+				if (!t_in_quotes && MCStringGetCharAtIndex(*t_break, t_offset) == ',')
+					break;
+
+				if (MCStringGetCharAtIndex(*t_break, t_offset) == '"')
+					t_in_quotes = !t_in_quotes;
+			}
+		}
+
+		if (t_success && t_offset < t_length)
+		{
+			MCAutoStringRef t_head;
+			MCAutoStringRef t_tail;
+			MCObjectPtr t_object;		
+
+			if (t_success)
+				t_success = MCStringDivideAtIndex(*t_break, t_offset, &t_head, &t_tail);
+
+			MCAutoStringRef t_line_string;
+			MCAutoStringRef t_info;
+
+			if (t_success)
+				t_success = MCStringDivideAtChar(*t_tail, ',', kMCCompareExact, &t_line_string, &t_info);
+			
+            // AL-2015-07-31: [[ Bug 15822 ]] Don't abort parsing if a given line is not correctly formatted
+            bool t_valid_break;
+            t_valid_break = t_success;
+            
+            if (t_valid_break)
+                t_valid_break = MCInterfaceTryToResolveObject(ctxt, *t_head, t_object);
+            
+			int32_t t_line;
+            t_line = 0;
+            
+			if (t_valid_break)
+                t_valid_break = MCU_strtol(*t_line_string, t_line) && t_line > 0;
+            
+            if (t_valid_break)
+			{
+				MCBreakpoint t_breakpoint;
+				t_breakpoint.object = t_object.object;
+				t_breakpoint.line = t_line;
+				t_breakpoint.info.Reset(*t_info);
+				MCDebuggerGetState().breakpoints.push_back(t_breakpoint);
+				s_breakpoint_count = MCDebuggerGetState().breakpoints.size();
+			}
+		}
+		t_last_offset = t_return_offset + 1;
+	}
+}
+
+void MCDebugger::SetWatchedVariables(MCExecContext& ctxt, MCStringRef p_input)
+{
+	MCDebuggerGetState().watched_variables.clear();
+	s_watch_count = 0;
+
+	uindex_t t_return_offset = 0;
+	uindex_t t_last_offset = 0;
+	uindex_t t_input_length;
+
+	t_input_length = MCStringGetLength(p_input);
+	
+	if (t_input_length == 0)
+		return;
+	
+	bool t_found;
+	t_found = true;
+
+	bool t_success;
+	t_success = true;
+
+	while (t_found && t_success)
+	{
+		uindex_t t_length;
+		MCAutoStringRef t_watch;
+		t_found = MCStringFirstIndexOfChar(p_input, '\n', t_last_offset, kMCCompareExact, t_return_offset);
+
+		if (!t_found) //last line
+			t_length = t_input_length - t_last_offset;
+		else
+			t_length = t_return_offset - t_last_offset;
+
+		t_success = MCStringCopySubstring(p_input, MCRangeMake(t_last_offset, t_length), &t_watch);
+
+		MCAutoStringRef t_obj;
+		MCAutoStringRef t_obj_tail;
+
+		if (t_success)
+			t_success = MCStringDivideAtChar(*t_watch, ',', kMCCompareExact, &t_obj, &t_obj_tail);
+
+        // SN-2014-09-18: [[ Bug 13453 ]] The input is object, handler, variable, condition
+		MCAutoStringRef t_hname;
+		MCAutoStringRef t_hname_tail;
+
+		if (t_success)
+			t_success = MCStringDivideAtChar(*t_obj_tail, ',', kMCCompareExact, &t_hname, &t_hname_tail);
+
+		MCAutoStringRef t_vname;
+		MCAutoStringRef t_express;
+
+		if (t_success)
+			t_success = MCStringDivideAtChar(*t_hname_tail, ',', kMCCompareExact, &t_vname, &t_express);
+
+        MCObjectPtr t_object;
+		bool t_resolved_object;
+		if (t_success)
+			t_resolved_object = MCInterfaceTryToResolveObject(ctxt, *t_obj, t_object);
+        
+        if (t_success)
+        {
+			// OK-2010-01-14: [[Bug 6506]] - Allow globals in watchedVariables
+			//   If the object and handler are empty we assume its a global, otherwise
+			//   do the previous behavior.
+
+			if ((MCStringIsEmpty(*t_obj) && MCStringIsEmpty(*t_hname)) ||
+				t_object . object != nil)
+			{
+				MCWatchedVariable t_watched;
+				if (t_resolved_object)
+					t_watched.object = t_object.object;
+				if (!MCStringIsEmpty(*t_hname))
+					/* UNCHECKED */ MCNameCreate(*t_hname, &t_watched.handlername);
+				/* UNCHECKED */ MCNameCreate(*t_vname, &t_watched.varname);
+				t_watched.expression.Reset(*t_express);
+				MCDebuggerGetState().watched_variables.push_back(t_watched);
+				s_watch_count = MCDebuggerGetState().watched_variables.size();
+			}
+		}
+		t_last_offset = t_return_offset + 1;
+	}
+}
+
+////////////////////////////////////////////////////////////////////////////////
 
 void MCDebuggingGetBreakpoints(MCExecContext& ctxt, MCStringRef& r_value)
 {
