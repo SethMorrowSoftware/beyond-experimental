@@ -156,6 +156,24 @@ KNOWN_CALLS = {
         'mobileControlGet of a native field\'s "keyboardType": as getTextAlign, the engine answers its default',
 }
 
+# compare: from Android 17 on the app's service is in the foreground while
+# something sounds, as Android asks there of an app that plays sound in the
+# background (LiveCodeService), with the reason: a difference from every
+# Classes built here before it alike
+SOUND_GOES_ON = (
+    'an app with the Android Background Audio library goes on sounding when it is not on the screen: from Android 17 on '
+    'its service is in the foreground while something sounds. On older Android, and in any other app, nothing changes')
+SOUND_GOES_ON_SERVICE = {
+    'code com/runrev/android/LiveCodeService.<init>:()V':
+        'the service has the handler and the task with which it listens whether something sounds; ' + SOUND_GOES_ON,
+}
+SOUND_GOES_ON_ACTIVITY = {
+    'code com/runrev/android/LiveCodeActivity.onPause:()V':
+        'it tells the service that the app leaves the screen: ' + SOUND_GOES_ON,
+    'code com/runrev/android/LiveCodeActivity.onResume:()V':
+        'it tells the service that the app is on the screen: ' + SOUND_GOES_ON,
+}
+
 # compare: the LiveCodeActivity methods that pass nothing to an engine the
 # activity did not start (one that started the app again in a new process,
 # RelaunchActivity), each with the reason: a difference from LiveCode
@@ -167,9 +185,11 @@ RELAUNCH_GUARDS = {
         'with the configuration change of a density\'s return, which crashed on the null engine; an '
         'activity that started the engine does what it did',
     'code com/runrev/android/LiveCodeActivity.onResume:()V':
-        'the same as onRestart: nothing to an engine the activity did not start',
+        'the same as onRestart: nothing to an engine the activity did not start. And ' +
+        SOUND_GOES_ON_ACTIVITY['code com/runrev/android/LiveCodeActivity.onResume:()V'],
     'code com/runrev/android/LiveCodeActivity.onPause:()V':
-        'the same as onRestart: nothing to an engine the activity did not start',
+        'the same as onRestart: nothing to an engine the activity did not start. And ' +
+        SOUND_GOES_ON_ACTIVITY['code com/runrev/android/LiveCodeActivity.onPause:()V'],
     'code com/runrev/android/LiveCodeActivity.onNewIntent:(Landroid/content/Intent;)V':
         'the same as onRestart: nothing to an engine the activity did not start',
     'code com/runrev/android/LiveCodeActivity.onLowMemory:()V':
@@ -297,9 +317,9 @@ CAMERA_READS = {
 SERVICE_WITHOUT_APP = {
     'code com/runrev/android/LiveCodeService.onStartCommand:(Landroid/content/Intent;II)I':
         'a service that Android starts again by itself, when the app\'s process has ended, ends at once: it has no '
-        'engine, and it stopped with a NullPointerException before',
+        'engine, and it stopped with a NullPointerException before. And ' + SOUND_GOES_ON,
     'code com/runrev/android/LiveCodeService.onDestroy:()V':
-        'nor does it need one to end',
+        'nor does it need one to end. And it stops listening whether something sounds',
     'code com/runrev/android/Engine.serviceListFind:(Ljava/util/ArrayList;'
     'Lcom/runrev/android/Engine$ServiceListener;)I':
         'nobody is found in a list that is not there: before a service has started, and once Android has ended it',
@@ -424,6 +444,7 @@ EXPECTED = {
         **LOCAL_NETWORK,
         **CAMERA_READS,
         **SERVICE_WITHOUT_APP,
+        **SOUND_GOES_ON_SERVICE,
         **FILES_FROM_PAGES,
         # LiveCode's later edits of the same code, which this tree has
         'code com/runrev/android/Engine.updateKeyboardVisible:()V':
@@ -528,6 +549,7 @@ EXPECTED = {
         **LOCAL_NETWORK,
         **CAMERA_READS,
         **SERVICE_WITHOUT_APP,
+        **SOUND_GOES_ON_SERVICE,
         **WINDOW_SIZES_KEEP_OUT,
         **LOCAL_NETWORK_SINCE_PERMISSIONS,
         **FILES_FROM_PAGES,
@@ -553,8 +575,10 @@ EXPECTED = {
         **LOCAL_NETWORK,
         **CAMERA_READS,
         **SERVICE_WITHOUT_APP,
+        **SOUND_GOES_ON_SERVICE,
         **WINDOW_SIZES_KEEP_OUT,
         **LOCAL_NETWORK_SINCE_PERMISSIONS,
+        **SOUND_GOES_ON_ACTIVITY,
         **FILES_FROM_PAGES,
         **FINISH_DRAWING,
         **EDGE_TO_EDGE,
@@ -580,8 +604,10 @@ EXPECTED = {
         **LOCAL_NETWORK,
         **CAMERA_READS,
         **SERVICE_WITHOUT_APP,
+        **SOUND_GOES_ON_SERVICE,
         **WINDOW_SIZES_KEEP_OUT,
         **LOCAL_NETWORK_SINCE_PERMISSIONS,
+        **SOUND_GOES_ON_ACTIVITY,
         **WINDOW_SIZES_EDGE_TO_EDGE,
         **KEPT_SHAPE_SINCE_EDGE_TO_EDGE,
         **FILES_FROM_PAGES,
@@ -600,8 +626,10 @@ EXPECTED = {
         **LOCAL_NETWORK,
         **CAMERA_READS,
         **SERVICE_WITHOUT_APP,
+        **SOUND_GOES_ON_SERVICE,
         **WINDOW_SIZES_KEEP_OUT,
         **LOCAL_NETWORK_SINCE_PERMISSIONS,
+        **SOUND_GOES_ON_ACTIVITY,
         **WINDOW_SIZES_EDGE_TO_EDGE,
         **KEPT_SHAPE_SINCE_EDGE_TO_EDGE,
         **FILES_FROM_PAGES,
@@ -621,8 +649,10 @@ EXPECTED = {
         **LOCAL_NETWORK,
         **CAMERA_READS,
         **SERVICE_WITHOUT_APP,
+        **SOUND_GOES_ON_SERVICE,
         **WINDOW_SIZES_KEEP_OUT,
         **LOCAL_NETWORK_SINCE_PERMISSIONS,
+        **SOUND_GOES_ON_ACTIVITY,
         **WINDOW_SIZES_EDGE_TO_EDGE,
         **KEPT_SHAPE_SINCE_EDGE_TO_EDGE,
         **FILES_FROM_PAGES,
@@ -636,8 +666,10 @@ EXPECTED = {
         **LOCAL_NETWORK,
         **CAMERA_READS,
         **SERVICE_WITHOUT_APP,
+        **SOUND_GOES_ON_SERVICE,
         **WINDOW_SIZES_KEEP_OUT,
         **LOCAL_NETWORK_SINCE_PERMISSIONS,
+        **SOUND_GOES_ON_ACTIVITY,
         **WINDOW_SIZES_EDGE_TO_EDGE,
         **KEPT_SHAPE_SINCE_EDGE_TO_EDGE,
     },

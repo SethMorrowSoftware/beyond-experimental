@@ -1296,6 +1296,20 @@ class TargetAPI(unittest.TestCase):
         self.assertIn('androidUnit "permission-local-network", tAnswer is "false,false,false,false,true,true,", tAnswer',
                       handler(units, 'unitPermissions'))
 
+    def test_the_service_says_that_it_plays_sound(self):
+        # of an app with the permission for that alone; any other app's
+        # service has the line it had before (the units run both)
+        self.assertRegex(handler(self.src, 'androidServiceType'),
+                         r'if "FOREGROUND_SERVICE_MEDIA_PLAYBACK" is not among the keys of pPermissions then\s+return empty\s+'
+                         r'end if\s+return " android:foregroundServiceType=" & quote & "mediaPlayback" & quote\s+end')
+        main = handler(self.src, 'revSaveAsMobileStandaloneMain')
+        self.assertIn('put "<service android:enabled=" & quote & "true" & quote && "android:name=" & quote & ".mblandroidservice" & '
+                      'quote && "android:exported=" & quote & "false" & quote & '
+                      'androidServiceType(pSettings["android,application permissions"]) & "/>" & return after tService', main)
+        units = handler(read(UNITS), 'unitPermissions')
+        for name in ('service-type-no-permissions', 'service-type-none', 'service-type-sound'):
+            self.assertIn('androidUnit "%s", ' % name, units)
+
     def test_the_newest_is_known_by_a_class_the_java_layer_has(self):
         # an app that targets 37 needs the layout that keeps a stack's shape
         # on Android 17's large screens

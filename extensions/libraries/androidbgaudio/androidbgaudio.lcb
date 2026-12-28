@@ -25,6 +25,21 @@ This library provides an API for playing background audio on Android
 Description:
 Use this library to start and control a background audio service that
 will continue playing when the current application is suspended.
+
+Android 17 and newer let an app play audio while it is not on the screen
+only when it shows a notice for as long. The library sees to that: Android
+shows a notice with the app's name, which opens the app, while audio plays
+and for two minutes after. An app whose user has not allowed it
+notifications is only in Android's list of active apps, and plays all the
+same. Start the first audio while the app is on the screen. Audio that
+follows within the two minutes plays too, but Android 17 keeps audio silent
+that the app starts later, while it is not on the screen. On older versions
+of Android no notice is shown.
+
+For this the library adds the permissions FOREGROUND_SERVICE and
+FOREGROUND_SERVICE_MEDIA_PLAYBACK to an app that uses it. Google Play asks
+the maker of such an app to declare in the Play Console that its service
+plays audio in the background.
 */
 
 library com.livecode.library.androidbgaudio
@@ -38,6 +53,7 @@ metadata version is "0.0.0"
 metadata author is "LiveCode"
 metadata title is "Android Background Audio"
 metadata os is "android"
+metadata android.permissions is "FOREGROUND_SERVICE,FOREGROUND_SERVICE_MEDIA_PLAYBACK"
 
 ----
 

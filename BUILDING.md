@@ -2172,6 +2172,16 @@ in a browser (`LocalNetwork`); which hosts those are is in `LocalAddress`,
 which knows nothing of Android and is tested by
 `test_android_local_network.py`.
 
+Whatever it targets, an app that is not on the screen sounds on Android 17
+only while a service of it is in the foreground, which shows a notice. The
+Android Background Audio library plays in the app's service
+(`LiveCodeService`), and its metadata adds the permissions for that to the
+app's; the builder then gives the service the type `mediaPlayback`
+(`androidServiceType`), by which the Java layer knows that the service is to
+be in the foreground, on Android 17 and newer, while something sounds and for
+two minutes after (`test_android_service.py`). Another app's service, and
+every service on older Android, never is.
+
 Android 15 and newer draw an app that targets 35 or newer edge to edge,
 and the Java layer pads the view that holds the stack by the bars, the
 display's cutout and the keyboard (`keepOutOfSystemBars`), so the stack

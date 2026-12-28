@@ -468,6 +468,19 @@ private command unitPermissions
       put builderCall("androidDeclaresPermission", "ACCESS_LOCAL_NETWORK", tAPI) & comma after tAnswer
    end repeat
    androidUnit "permission-local-network", tAnswer is "false,false,false,false,true,true,", tAnswer
+   -- and what the app's service does in the foreground: nothing, but for an
+   -- app that plays sound there (the Android Background Audio library)
+   local tPermissions
+   androidUnit "service-type-no-permissions", builderCall("androidServiceType", tPermissions) is empty, \
+         builderCall("androidServiceType", tPermissions)
+   put true into tPermissions["INTERNET"]
+   put true into tPermissions["FOREGROUND_SERVICE"]
+   androidUnit "service-type-none", builderCall("androidServiceType", tPermissions) is empty, \
+         builderCall("androidServiceType", tPermissions)
+   put true into tPermissions["FOREGROUND_SERVICE_MEDIA_PLAYBACK"]
+   androidUnit "service-type-sound", builderCall("androidServiceType", tPermissions) is \
+         " android:foregroundServiceType=" & quote & "mediaPlayback" & quote, \
+         builderCall("androidServiceType", tPermissions)
 end unitPermissions
 
 -- The Android engine a build takes (androidRuntimeFolder): LiveCode

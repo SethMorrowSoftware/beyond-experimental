@@ -574,7 +574,7 @@ private command revSaveAsMobileStandaloneMain pStack, pApkFile, pTarget, pSettin
       
       local tService, tReceiver
       -- MW-2017-06-13: add generic service
-      put "<service android:enabled=" & quote & "true" & quote && "android:name=" & quote & ".mblandroidservice" & quote && "android:exported=" & quote & "false" & quote & "/>" & return after tService
+      put "<service android:enabled=" & quote & "true" & quote && "android:name=" & quote & ".mblandroidservice" & quote && "android:exported=" & quote & "false" & quote & androidServiceType(pSettings["android,application permissions"]) & "/>" & return after tService
       
       -- IM-2012-02-28: need barebones receiver for local notifications
       put "<receiver android:name="&quote&"AppReceiver"&quote&" android:exported="&quote&"false"&quote&">" into tReceiver
@@ -2183,6 +2183,19 @@ end androidTargetAPI
 function androidDeclaresPermission pPermission, pTargetAPI
    return pPermission is not "ACCESS_LOCAL_NETWORK" or pTargetAPI >= 37
 end androidDeclaresPermission
+
+-- OXT-Beyond: what the manifest says that the app's service does while the
+-- app is not on the screen: it plays sound, for an app with the permission
+-- for that, which the Android Background Audio library brings. The Java
+-- layer keeps such a service in the foreground while something sounds, from
+-- Android 17 on, which silences the app otherwise (LiveCodeService). Of any
+-- other app's service it says nothing, as before
+function androidServiceType pPermissions
+   if "FOREGROUND_SERVICE_MEDIA_PLAYBACK" is not among the keys of pPermissions then
+      return empty
+   end if
+   return " android:foregroundServiceType=" & quote & "mediaPlayback" & quote
+end androidServiceType
 
 -- OXT-Beyond: whether the runtime's Java layer (its Classes jar) is ready
 -- for the default target: it sends the back callback to the stack's backKey

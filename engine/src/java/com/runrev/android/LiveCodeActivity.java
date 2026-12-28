@@ -641,6 +641,7 @@ public class LiveCodeActivity extends Activity
 		super.onResume();
         if (!m_engine_started)
             return;
+        LiveCodeService.onAppResume();
 		s_main_view.onResume();
 	}
 
@@ -650,6 +651,7 @@ public class LiveCodeActivity extends Activity
 		super.onPause();
         if (!m_engine_started)
             return;
+        LiveCodeService.onAppPause();
 		s_main_view.onPause();
 	}
 

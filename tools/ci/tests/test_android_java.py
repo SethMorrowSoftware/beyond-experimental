@@ -516,11 +516,12 @@ class Compare(unittest.TestCase):
         self.assertEqual(aj.EXPECTED[RUNTIMES_029_CLASSES], dict(
             aj.FILES_FROM_PAGES, **aj.BREAK_WAIT, **aj.WINDOW_SIZES, **aj.WINDOW_SIZES_KEEP_OUT,
             **aj.WINDOW_SIZES_EDGE_TO_EDGE, **aj.KEPT_SHAPE, **aj.KEPT_SHAPE_SINCE_EDGE_TO_EDGE,
-            **aj.LOCAL_NETWORK, **aj.LOCAL_NETWORK_SINCE_PERMISSIONS, **aj.CAMERA_READS, **aj.SERVICE_WITHOUT_APP))
+            **aj.LOCAL_NETWORK, **aj.LOCAL_NETWORK_SINCE_PERMISSIONS, **aj.CAMERA_READS, **aj.SERVICE_WITHOUT_APP,
+            **aj.SOUND_GOES_ON_SERVICE, **aj.SOUND_GOES_ON_ACTIVITY))
         self.assertEqual(aj.EXPECTED[RUNTIMES_0210_E1_CLASSES], dict(
             aj.WINDOW_SIZES, **aj.WINDOW_SIZES_KEEP_OUT, **aj.WINDOW_SIZES_EDGE_TO_EDGE, **aj.KEPT_SHAPE,
             **aj.KEPT_SHAPE_SINCE_EDGE_TO_EDGE, **aj.LOCAL_NETWORK, **aj.LOCAL_NETWORK_SINCE_PERMISSIONS,
-            **aj.CAMERA_READS, **aj.SERVICE_WITHOUT_APP))
+            **aj.CAMERA_READS, **aj.SERVICE_WITHOUT_APP, **aj.SOUND_GOES_ON_SERVICE, **aj.SOUND_GOES_ON_ACTIVITY))
         java = os.path.join(REPO, 'engine', 'src', 'java', 'com', 'runrev', 'android')
         with open(os.path.join(java, 'nativecontrol', 'BrowserControl.java')) as f:
             browser = f.read()
@@ -571,7 +572,7 @@ class Compare(unittest.TestCase):
             | set(aj.BREAK_WAIT) | set(aj.WINDOW_SIZES) | set(aj.WINDOW_SIZES_KEEP_OUT)
             | set(aj.WINDOW_SIZES_EDGE_TO_EDGE) | set(aj.KEPT_SHAPE) | set(aj.KEPT_SHAPE_SINCE_EDGE_TO_EDGE)
             | set(aj.LOCAL_NETWORK) | set(aj.LOCAL_NETWORK_SINCE_PERMISSIONS) | set(aj.CAMERA_READS)
-            | set(aj.SERVICE_WITHOUT_APP))
+            | set(aj.SERVICE_WITHOUT_APP) | set(aj.SOUND_GOES_ON_SERVICE) | set(aj.SOUND_GOES_ON_ACTIVITY))
         for key, reason in aj.PERMISSION_EXISTS.items():
             self.assertEqual(aj.EXPECTED[dp1][key], reason)
         # dp.2's (the runtimes asset pinned now) differs from dp.1's only by
@@ -2197,7 +2198,8 @@ class OneSystem(unittest.TestCase):
                          dict(aj.RELAUNCH_GUARDS, **aj.FINISH_DRAWING, **aj.EDGE_TO_EDGE, **aj.PERMISSION_EXISTS,
                               **aj.KEYBOARD_BY_INSETS, **aj.FILES_FROM_PAGES, **aj.WINDOW_SIZES,
                               **aj.WINDOW_SIZES_KEEP_OUT, **aj.KEPT_SHAPE, **aj.LOCAL_NETWORK,
-                              **aj.LOCAL_NETWORK_SINCE_PERMISSIONS, **aj.CAMERA_READS, **aj.SERVICE_WITHOUT_APP, **{
+                              **aj.LOCAL_NETWORK_SINCE_PERMISSIONS, **aj.CAMERA_READS, **aj.SERVICE_WITHOUT_APP,
+                              **aj.SOUND_GOES_ON_SERVICE, **{
                              'code com/runrev/android/LiveCodeActivity.keepOutOfSystemBars:()V':
                                  aj.KEYBOARD_BY_INSETS_KEEP_OUT,
                              'code com/runrev/android/LiveCodeActivity.onDestroy:()V':
@@ -2291,7 +2293,7 @@ class OneSystem(unittest.TestCase):
                          dict(aj.FINISH_DRAWING, **aj.EDGE_TO_EDGE, **aj.PERMISSION_EXISTS, **aj.KEYBOARD_BY_INSETS,
                               **aj.FILES_FROM_PAGES, **aj.WINDOW_SIZES, **aj.WINDOW_SIZES_KEEP_OUT, **aj.KEPT_SHAPE,
                               **aj.LOCAL_NETWORK, **aj.LOCAL_NETWORK_SINCE_PERMISSIONS, **aj.CAMERA_READS,
-                              **aj.SERVICE_WITHOUT_APP, **{
+                              **aj.SERVICE_WITHOUT_APP, **aj.SOUND_GOES_ON_SERVICE, **aj.SOUND_GOES_ON_ACTIVITY, **{
                              'code com/runrev/android/LiveCodeActivity.keepOutOfSystemBars:()V':
                                  aj.KEYBOARD_BY_INSETS_KEEP_OUT,
                              'code com/runrev/android/LiveCodeActivity.onDestroy:()V':
@@ -2803,6 +2805,14 @@ class OneSystem(unittest.TestCase):
         for sha, entries in aj.EXPECTED.items():
             for key, reason in aj.SERVICE_WITHOUT_APP.items():
                 self.assertEqual(entries[key], reason, (sha, key))
+
+    def test_the_sound_that_goes_on_is_a_recorded_change(self):
+        # what the service does then, test_android_service.py runs
+        for sha, entries in aj.EXPECTED.items():
+            for key in list(aj.SOUND_GOES_ON_SERVICE) + list(aj.SOUND_GOES_ON_ACTIVITY):
+                self.assertIn(aj.SOUND_GOES_ON, entries[key], (sha, key))
+            self.assertIn(aj.SOUND_GOES_ON, entries['code com/runrev/android/LiveCodeService.onStartCommand:'
+                                                    '(Landroid/content/Intent;II)I'], sha)
 
     def test_opengl_view_serves_both_engines(self):
         # the runtime's engine is LiveCode Community 9.6.3's, which draws

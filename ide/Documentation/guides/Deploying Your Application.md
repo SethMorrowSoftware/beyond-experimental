@@ -354,6 +354,19 @@ Android and for an application that is made for API 36 or older. The box
 changes nothing for such an application, which reaches the local network
 with the **Internet** permission, as before.
 
+Android 17 also ends the sound of every application that is not on the
+screen, whichever API level it is made for, unless the application shows a
+notice for as long as it plays. An application with the **Android Background
+Audio** library does so: on Android 17 and newer a notice with its name
+stands among the notifications while something plays, and for two minutes
+after. (An application whose user has not allowed it notifications stands
+only in Android's list of active apps, and plays all the same.) The library
+adds two permissions to the application for this (`FOREGROUND_SERVICE` and
+`FOREGROUND_SERVICE_MEDIA_PLAYBACK`), and Google Play asks its maker to
+declare in the Play Console what they are for: playing sound in the
+background. An application that you have given out already has to be built
+again for it.
+
 On a tablet, or a foldable that is open, an application that is made for
 one orientation stands in the middle of a screen that has the other, with
 the rest of the screen empty. An application whose stack is laid out for
