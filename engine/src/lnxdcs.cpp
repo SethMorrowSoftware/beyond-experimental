@@ -297,22 +297,26 @@ bool MCLinuxHasLibGnome(void)
 	return s_has_libgnome;
 }
 
-#ifdef _LINUX_GTK3
-// OXT-Beyond: The visual of the screen's root window, or nullptr. GTK 3 takes
-// another one for windows where it finds one that suits OpenGL better, with a
-// colormap of its own. The engine's windows have the root window's, as with
-// GTK 2: an external that is given the windowID can put a window into one of
-// them that takes its visual or its colormap from the window around it, and
-// the server refuses that when the two have different visuals.
-static GdkVisual *MCLinuxGetRootVisual(x11::Display *p_display, GdkScreen *p_screen)
+// OXT-Beyond: The visual of the screen's root window. GTK 3 takes another one
+// for windows where it finds one that suits OpenGL better, with a colormap of
+// its own. The engine's windows have the root window's, as with GTK 2: an
+// external that is given the windowID can put a window into one of them that
+// takes its visual or its colormap from the window around it, and the server
+// refuses that when the two have different visuals.
+GdkVisual *MCLinuxGetScreenVisual(GdkDisplay *p_display)
 {
+    GdkScreen *t_screen = gdk_display_get_default_screen(p_display);
+#ifdef _LINUX_GTK3
     x11::XWindowAttributes t_attributes;
-    if (x11::XGetWindowAttributes(p_display, x11::gdk_x11_drawable_get_xid(gdk_screen_get_root_window(p_screen)), &t_attributes) == 0)
-        return nullptr;
-    
-    return x11::gdk_x11_screen_lookup_visual(p_screen, t_attributes.visual->visualid);
-}
+    if (x11::XGetWindowAttributes(x11::gdk_x11_display_get_xdisplay(p_display), x11::gdk_x11_drawable_get_xid(gdk_screen_get_root_window(t_screen)), &t_attributes) != 0)
+    {
+        GdkVisual *t_visual = x11::gdk_x11_screen_lookup_visual(t_screen, t_attributes.visual->visualid);
+        if (t_visual != nullptr)
+            return t_visual;
+    }
 #endif
+    return gdk_screen_get_system_visual(t_screen);
+}
 
 Boolean MCScreenDC::open()
 {
@@ -554,12 +558,8 @@ Boolean MCScreenDC::open()
         if (vis == nullptr)
         {
             // Get the default visual and colormap
-#ifdef _LINUX_GTK3
-            vis = MCLinuxGetRootVisual(XDisplay, t_screen);
-            if (vis == nullptr)
-                vis = gdk_screen_get_system_visual(t_screen);
-#else
-            vis = gdk_screen_get_system_visual(t_screen);
+            vis = MCLinuxGetScreenVisual(dpy);
+#ifndef _LINUX_GTK3
             cmap = gdk_screen_get_system_colormap(t_screen);
 #endif
         }

@@ -4195,15 +4195,16 @@ other things. The fifth starts a session of GNOME on Wayland, without a
 screen and apart from the desktop that it is started on, with the engine in
 it and a program for Wayland beside it: the accents that are typed, what is
 copied and dragged from each to the other, a dialog, a menu, where the keyboard
-is when a web page that had it goes, and what is left on the clipboard when the
-app has quit. The last compares what the two draw, print
+is when a web page that had it goes, whether a movie is seen, and what is left on
+the clipboard when the app has quit. The last compares what the two draw, print
 to a PDF and measure: with `--other-theme` a picture and a PDF may differ
 where the theme draws, and nowhere else. They need Xvfb, xdotool, openbox and
 ImageMagick, and `gnome_check.py` needs `gnome-shell`,
-`gnome-settings-daemon`, `ibus`, `python3-gi`, `gir1.2-gtk-3.0` and IBus's
-part for the engine's GTK (`ibus-gtk3`, or `ibus-gtk` for the GTK 2 build). It
-takes the browser widget from the build folder or the package that the engine is
-in, with CEF, or else `libwebkit2gtk-4.1-0`.
+`gnome-settings-daemon`, `ibus`, `python3-gi`, `gir1.2-gtk-3.0`,
+`gstreamer1.0-plugins-good`, `gstreamer1.0-x` and IBus's part for the engine's
+GTK (`ibus-gtk3`, or `ibus-gtk` for the GTK 2 build). It takes the browser widget
+from the build folder or the package that the engine is in, with CEF, or else
+`libwebkit2gtk-4.1-0`.
 
 How each control looks, and what a click on every place of it does, is
 compared with a release of the same GTK ([`theme_check.py`](tools/ci/theme_check.py)):

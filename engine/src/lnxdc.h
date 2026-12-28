@@ -116,6 +116,9 @@ void MCLinuxInitGDK(void);
 // Open a display as the engine needs it, instead of with gdk_display_open
 GdkDisplay *MCLinuxOpenDisplay(const char *p_name);
 
+// The visual that the screen has without a compositor: no transparency (lnxdcs.cpp)
+GdkVisual *MCLinuxGetScreenVisual(GdkDisplay *p_display);
+
 #ifdef _LINUX_GTK3
 // OXT-Beyond: [[ HiDPI ]] What the desktop itself says of its scale, whatever
 // GDK_SCALE is: the factor that GTK 3 programs scale their windows by, and how

@@ -31,14 +31,15 @@ Up to 0.2.10 an engine of GTK 3 did not start where a user has the desktop's pro
 use Wayland (GDK_BACKEND); an accent was typed as well as the letter that has it; what had been
 copied was gone once the app had quit; what was dragged out of a stack did not arrive in a
 program for Wayland, nor did a text that was dragged from one into a stack; an open menu
-stayed in front of such a program when that was clicked; and nothing had the keyboard once a
-web page that had it was hidden, or (with GTK 2) its stack closed.
+stayed in front of such a program when that was clicked; nothing had the keyboard once a web
+page that had it was hidden, or (with GTK 2) its stack closed; and where a movie should have
+been that GStreamer plays, one saw what was behind the stack.
 
 The engine is one of the package (Runtime/Linux/x86-64/Standalone), or of a build folder: the
 browser widget comes from there too. Needs gnome-shell, gnome-settings-daemon, ibus with its
-part for the engine's GTK (ibus-gtk or ibus-gtk3), python3-gi and gir1.2-gtk-3.0, and
-libwebkit2gtk-4.1-0 where the engine has no CEF. Exit status 0 when every check passed, 1
-otherwise.
+part for the engine's GTK (ibus-gtk or ibus-gtk3), python3-gi and gir1.2-gtk-3.0,
+gstreamer1.0-plugins-good and gstreamer1.0-x, and libwebkit2gtk-4.1-0 where the engine has no
+CEF. Exit status 0 when every check passed, 1 otherwise.
 """
 
 import contextlib
@@ -53,6 +54,7 @@ sys.path.insert(0, HERE)
 
 from clipboard_exchange import (  # noqa: E402
     TEXT, WINDOW, Engine, Test, Wrong, arguments, checks_of, log, png, report, run, same)
+from drawing_diff import read_png  # noqa: E402
 from gnome_session import XSETTINGS, NoSession, Session  # noqa: E402
 
 PEER = os.path.join(HERE, 'gnome_peer.py')
@@ -75,6 +77,9 @@ PAGE = b"""<!DOCTYPE html>
 <title>Page</title>
 <textarea style="position: fixed; inset: 0" oninput="liveCode.pageHas(this.value)"></textarea>
 """
+# A movie, how large it is, and the colours that it always has in its middle: at how many pixels from the left
+MOVIE, MOVIE_SIZE = os.path.join(HERE, 'media', 'oxt-check-silent.avi'), (320, 240)
+BARS = {100: (255, 0, 255), 140: (0, 0, 255), 180: (255, 255, 0), 220: (0, 255, 0)}
 
 WORDS = 'Grüße, 10 €'.encode()
 DATA = {'words': WORDS,
@@ -111,7 +116,7 @@ class GnomeTest(Test):
 
     def engine_env(self):
         # (some users have the desktop's programs told so. The engine is one for X11)
-        return dict(self.env, GDK_BACKEND='wayland')
+        return dict(self.env, GDK_BACKEND='wayland', OXT_PLAYER_BACKEND='gstreamer')
 
     def other_command(self):
         return [sys.executable, PEER]
@@ -339,6 +344,31 @@ def web_page(t):
     t.becomes(have_keyboard, [WINDOW], 'what has the keyboard once the stack is closed')
     t.session.keys('e')
     t.becomes(lambda: t.do('say field "Words"'), b'e', 'what the next stack has')
+
+
+@check('a movie is seen where its player is')
+def movie(t):
+    width, height = MOVIE_SIZE
+    # (below what the desktop says at the top of the screen)
+    x, y = 550, 400
+    t.do('create stack "Movie"\n'
+         'set the rect of stack "Movie" to %d,%d,%d,%d\n'
+         'create player "Movie" in card 1 of stack "Movie"\n'
+         'set the showController of player "Movie" of stack "Movie" to false\n'
+         'set the showBorder of player "Movie" of stack "Movie" to false\n'
+         'set the rect of player "Movie" of stack "Movie" to the rect of card 1 of stack "Movie"\n'
+         'go stack "Movie"\n'
+         'set the filename of player "Movie" of stack "Movie" to "%s"\n'
+         'set the looping of player "Movie" of stack "Movie" to true\n'
+         'start player "Movie" of stack "Movie"' % (x, y, x + width, y + height, MOVIE))
+
+    def bars():
+        t.do('wait 50 milliseconds with messages')
+        _, _, pixels = read_png(t.session.picture(x, y + height // 2, width, 1))
+        # (a movie's colours are near what they were made as)
+        return [tuple(255 if part > 127 else 0 for part in pixels[4 * at:4 * at + 3]) for at in BARS]
+    t.becomes(bars, list(BARS.values()), 'the colours of the movie')
+    t.do('delete stack "Movie"\nset the defaultStack to "%s"' % WINDOW)
 
 
 @check('what was copied is still there after the app has quit')

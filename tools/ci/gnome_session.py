@@ -198,6 +198,16 @@ class Session:
                         'the window "%s" at its place' % title)
         time.sleep(0.2)
 
+    def picture(self, x, y, width, height):
+        """What the screen shows there, as a PNG file's data"""
+        path = os.path.join(self.env['XDG_RUNTIME_DIR'], 'picture.png')
+        done, path = self.call('org.gnome.Shell.Screenshot', '/org/gnome/Shell/Screenshot', 'org.gnome.Shell.Screenshot',
+                               'ScreenshotArea', '(iiiibs)', x, y, width, height, False, path)
+        if not done:
+            raise NoSession('the Shell makes no picture of the screen')
+        with open(path, 'rb') as f:
+            return f.read()
+
     def has_accents(self):
         """Waits until an accent and its letter are put together. The Shell has IBus do that, but now
         and then it says so before IBus listens, and no program gets an accent in that session."""
