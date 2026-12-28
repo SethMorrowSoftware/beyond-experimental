@@ -34,7 +34,8 @@
 #   - by hand (Run workflow), with a run ID, and the tests to run
 #     (FILE, FILE:HANDLER or FOLDER/, as memcheck_tests.py takes them);
 #   - on a pull request that changes this file, with a few of the tests, to
-#     show that it still runs. (Build (Linux) runs the changed checker.)
+#     show that it still runs. (Build (Linux) runs the changed checker, and the
+#     pull request's own tests with its own engine.)
 #
 # The tests run in the container that Build (Linux) builds and tests in,
 # with its packages: the C library, GTK and the others are then the ones
@@ -128,6 +129,28 @@ jobs:
         with:
           ref: ${{ github.event_name != 'pull_request' && steps.find.outputs.sha || '' }}
           persist-credentials: false
+
+      # A pull request's tests of what it repairs fail with main's engine, which
+      # has the faults still. So the tests are the engine's own here too; this
+      # file, the checker and the tests' runner are the pull request's.
+      - name: Check out the tests of the build
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.find.outputs.sha }}
+          path: of-the-build
+          sparse-checkout: |
+            tests/lcs
+            extensions
+          persist-credentials: false
+
+      - name: Take the tests of the build
+        if: github.event_name == 'pull_request'
+        run: |
+          rm -rf tests/lcs extensions
+          mv of-the-build/tests/lcs tests/lcs
+          mv of-the-build/extensions extensions
+          rm -rf of-the-build
 
       - name: Download the build
         uses: actions/download-artifact@v8
