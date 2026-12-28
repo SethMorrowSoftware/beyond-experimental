@@ -93,6 +93,27 @@ class Reports(unittest.TestCase):
             'Use of uninitialised value of size 8'])
         self.assertIn(' Uninitialised value was created by a stack allocation', reports[0][1])
 
+    def test_the_number_of_a_signal_on_an_arm_processor(self):
+        # (what the server engine's own function for signals gave, for an alarm
+        # that came while a request was read)
+        report = ('==9== Conditional jump or move depends on uninitialised value(s)\n'
+                  '==9==    at 0x44F510: ??? (in /tmp/kit/server/oxt-beyond-server)\n'
+                  '==9==    by 0x580C3D4F: ??? (in /usr/libexec/valgrind/memcheck-arm64-linux)\n%s==9== \n')
+        read = '==9== Invalid read of size 4\n==9==    at 0x2: g\n==9== \n'
+        self.assertEqual([r[0] for r in memcheck_tests.memcheck_reports(report % '' + read + report % '')],
+                         ['Invalid read of size 4'])
+        # (--track-origins=yes)
+        self.assertEqual(memcheck_tests.memcheck_reports(
+            report % '==9==  Uninitialised value was created by a stack allocation\n==9==    at 0x44F100: f\n'), [])
+        # Anything else in it is reported, and so is this on another processor
+        # and in a function that is called from the engine
+        for other in (report % '==9==    by 0x44F511: ??? (in /tmp/kit/server/oxt-beyond-server)\n',
+                      (report % '').replace('arm64', 'amd64'),
+                      (report % '').replace('==9==    by', '==9==    by 0x44F500: main (main.c:1)\n==9==    by'),
+                      (report % '').replace('Conditional jump or move depends on uninitialised value(s)',
+                                            'Invalid read of size 4')):
+            self.assertEqual(len(memcheck_tests.memcheck_reports(other)), 1, other)
+
     def test_what_it_says_between_them(self):
         log = ('==9== Thread 7 Compiler:\n==9== Invalid write of size 4\n==9==    at 0x1: f\n==9== \n'
                '==9== \n==9== More than 100 errors detected.  Subsequent errors\n'
