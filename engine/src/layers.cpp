@@ -144,6 +144,16 @@ void MCControl::layer_redrawall(void)
 		dirtyhandles();
 }
 
+void MCObject::Redraw(void)
+{
+	if (!opened)
+		return;
+	
+	// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
+	if (gettype() >= CT_GROUP)
+		static_cast<MCControl *>(this) -> layer_redrawall();
+}
+
 void MCControl::layer_redrawrect(const MCRectangle& p_dirty_rect)
 {
 	if (!opened)

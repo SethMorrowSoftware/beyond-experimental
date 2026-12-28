@@ -4327,11 +4327,6 @@ void MCObject::relayercontrol_insert(MCControl *p_control, MCControl *p_target)
 ////////////////////////////////////////////////////////////////////////////////
 
 // Gets the current native layer (if any) associated with this object
-MCNativeLayer* MCObject::getNativeLayer() const
-{
-	return m_native_layer;
-}
-
 bool MCObject::GetNativeView(void *&r_view)
 {
 	if (m_native_layer == nil)

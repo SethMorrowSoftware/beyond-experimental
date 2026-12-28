@@ -1575,16 +1575,6 @@ MCExecEnumTypeInfo *kMCInterfaceScriptStatusTypeInfo = &_kMCInterfaceScriptStatu
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCObject::Redraw(void)
-{
-	if (!opened)
-		return;
-	
-	// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
-	if (gettype() >= CT_GROUP)
-		static_cast<MCControl *>(this) -> layer_redrawall();
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 struct MCObjectChangeIdVisitor: public MCObjectVisitor
