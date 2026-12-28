@@ -29,7 +29,9 @@ import io
 import os
 import re
 import shutil
+import socket
 import struct
+import subprocess
 import sys
 import tempfile
 import time
@@ -1525,6 +1527,126 @@ class DevicePicture(unittest.TestCase):
                       "is its fail colour, 100%; it said: local notification 1 | external documents "
                       "/storage/emulated/0/Android/data/x/files | has WRITE_EXTERNAL_STORAGE true | export to album "
                       "export failed)", out)
+
+
+@unittest.skipIf(os.name == 'nt', 'the stand-in adb is a shell script')
+class DevicePlace(unittest.TestCase):
+    """device --keeps-shape, --place and --same-place with a stand-in adb whose
+    screen is a tablet's, on its side: a stack that is made to stand upright
+    must do so in its middle, for API 36 and for API 37 in the same place"""
+
+    setUp = Device.setUp
+    tearDown = Device.tearDown
+    device = Device.device
+    LOG = Device.LOG
+
+    def screen(self, box, width=400, height=250):
+        """a black screen with the stack's green in a box"""
+        black, green = bytes((0, 0, 0, 255)), bytes(list(ac.RUN_COLOR) + [255])
+        row = black * box[0] + green * (box[2] - box[0]) + black * (width - box[2])
+        with open(os.path.join(self.tmp.name, 'screen.raw'), 'wb') as f:
+            f.write(struct.pack('<IIII', width, height, 1, 0) + black * width * box[1] + row * (box[3] - box[1]) +
+                    black * width * (height - box[3]))
+
+    def place(self, box, *argv, **size):
+        self.screen(box, **size)
+        saved, ac.PLACE_WAIT = ac.PLACE_WAIT, 0
+        with open(os.path.join(self.tmp.name, 'logcat.txt'), 'w') as f:
+            f.write(Device.LOG.split('I/lowmemorykiller')[0])
+        try:
+            return self.device('echo 3475', argv=argv)
+        finally:
+            ac.PLACE_WAIT = saved
+
+    # 156 of 400 wide, as 250 * 250 / 400 is, and inside the bars
+    UPRIGHT = (120, 8, 280, 240)
+
+    def test_an_upright_stack_in_the_middle_of_a_tablet(self):
+        file = os.path.join(self.tmp.name, 'place.txt')
+        out_png = os.path.join(self.tmp.name, 'screen.png')
+        status, out = self.place(self.UPRIGHT, '--within-bars', '--keeps-shape', '--place', file, '--out', out_png)
+        self.assertEqual(status, 0, out)
+        self.assertIn('The stack is at 120,8,280,240 on a screen of 400x250', out)
+        with open(file) as f:
+            self.assertEqual(f.read(), '120,8,280,240\n')
+        self.assertTrue(os.path.getsize(out_png))
+        # the same stack for API 37: in the same place, or as near as the
+        # screen is read (a hundredth of it)
+        for box, wanted in ((self.UPRIGHT, 0), ((124, 8, 284, 240), 0), ((128, 8, 288, 240), 1), ((120, 16, 280, 240), 1)):
+            status, out = self.place(box, '--keeps-shape', '--same-place', file)
+            self.assertEqual(status, wanted, (box, out))
+            if wanted:
+                self.assertIn('PROBLEM: the stack is at %s, and at 120,8,280,240 in the package it is compared with'
+                              % ','.join(map(str, box)), out)
+
+    def test_a_stack_stretched_over_the_tablet(self):
+        # what Android 17 makes of it without the Java layer's part
+        status, out = self.place((0, 8, 400, 240), '--keeps-shape')
+        self.assertEqual(status, 1, out)
+        self.assertIn('PROBLEM: the stack is not upright: it is 400x232, on a screen of 400x250', out)
+
+    def test_a_stack_at_a_side(self):
+        status, out = self.place((0, 8, 160, 240), '--keeps-shape')
+        self.assertEqual(status, 1, out)
+        self.assertIn('PROBLEM: the stack is not in the middle: 0 pixels are left of it, and 240 right of it', out)
+
+    def test_an_upright_screen_says_nothing_of_it(self):
+        status, out = self.place((0, 8, 252, 240), '--keeps-shape', width=252, height=400)
+        self.assertEqual(status, 1, out)
+        self.assertIn('PROBLEM: the screen is upright (252x400), so it says nothing of a stack that is', out)
+
+    def test_no_place_without_its_green(self):
+        self.assertEqual(ac.shape_problems(None, 400, 250), ["the screen does not show the stack's green"])
+        self.assertEqual(ac.place_problems(None, (0, 0, 4, 4), 400, 250), ["the screen does not show the stack's green"])
+
+
+@unittest.skipIf(os.name == 'nt', 'the stand-in adb is a shell script')
+class DeviceServe(unittest.TestCase):
+    """device --serve: while the network probe runs, this computer answers it
+    (an emulator reaches 127.0.0.1 here as 10.0.2.2), and no longer after"""
+
+    setUp = Device.setUp
+    tearDown = Device.tearDown
+    device = Device.device
+    LOG = Device.LOG
+
+    def ask(self, port):
+        import urllib.request
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open('http://127.0.0.1:%d/oxt-probe.txt' % port, timeout=10) as answer:
+            return answer.read().decode('ascii')
+
+    def test_it_answers_while_the_probe_runs(self):
+        with open(os.path.join(self.tmp.name, 'logcat.txt'), 'w') as f:
+            f.write(Device.LOG.split('I/lowmemorykiller')[0])
+        free = socket.socket()
+        free.bind(('127.0.0.1', 0))
+        port = free.getsockname()[1]
+        free.close()
+        saved, make, once = ac.NETWORK_PORT, ac.network_server, ac.device_once
+        answers = []
+
+        def asks(args):
+            answers.append(self.ask(port))
+            return once(args)
+        ac.network_server, ac.device_once = lambda: make(port), asks
+        try:
+            status, out = self.device('echo 3475', argv=('--serve',))
+        finally:
+            ac.network_server, ac.device_once = make, once
+        self.assertEqual(status, 0, out)
+        self.assertEqual(answers, [ac.NETWORK_TEXT])
+        self.assertIn('asked of this computer: "GET /oxt-probe.txt HTTP/1.1" 200 -', out)
+        self.assertEqual(ac.NETWORK_PORT, saved)
+        with self.assertRaises(OSError):
+            self.ask(port)
+
+    def test_no_server_without_it(self):
+        saved, ac.network_server = ac.network_server, lambda: self.fail('it serves unasked')
+        try:
+            self.device('echo 3475')
+        finally:
+            ac.network_server = saved
 
 
 @unittest.skipIf(os.name == 'nt', 'the stand-in adb is a shell script')
@@ -4535,6 +4657,24 @@ class VerifyTarget(unittest.TestCase):
         finally:
             ac.run = saved
 
+    def test_the_local_network_is_the_network_probes_for_37(self):
+        # its stack ticks the permission, and the builder declares it for
+        # API 37 and newer only
+        name = "uses-permission: name='%s'\n" % ac.LOCAL_NETWORK
+        for target, network, declared, wanted in (
+                ('36', True, '', []), ('37', True, name, []), ('37', False, '', []), ('33', False, '', []),
+                ('36', True, name, ['unsigned, which targets API 36, declares ' + ac.LOCAL_NETWORK]),
+                ('37', True, '', ['unsigned, which targets API 37, does not declare ' + ac.LOCAL_NETWORK]),
+                ('37', False, name, ['unsigned, which targets API 37, declares ' + ac.LOCAL_NETWORK])):
+            value = None if target == '33' else '0xffffffff'
+            spec, self.SPEC = self.SPEC, dict(self.SPEC, network=network)
+            try:
+                # (the badging's last line, after the target's)
+                got = self.check(target + "'\n" + name[:-2] if declared else target, value, target)
+            finally:
+                self.SPEC = spec
+            self.assertEqual(got, wanted, (target, network, declared))
+
     def test_33_as_before(self):
         self.assertEqual(ac.TARGET_SDK, '33')
         self.assertEqual(self.check('33'), [])
@@ -5468,6 +5608,7 @@ class OneSystem(unittest.TestCase):
         self.assertEqual(ac.PROBES, {'app': 'AndroidProbe.livecode', 'java': 'AndroidJavaProbe.livecode',
                                      'busy': 'AndroidBusyProbe.livecode', 'edge': 'AndroidEdgeProbe.livecode',
                                      'size': 'AndroidSizeProbe.livecode',
+                                     'network': 'AndroidNetworkProbe.livecode',
                                      'tests': 'StandaloneTestRunnerMainstack.livecode',
                                      'xtalk': 'AndroidXtalkProbe.livecode'})
         name = re.search(r'(?s)private function probeName\n(.*?)\nend probeName', script).group(1)
@@ -5475,6 +5616,7 @@ class OneSystem(unittest.TestCase):
         self.assertIn('if $OXT_ANDROID_PROBE is "busy" then\n      return "AndroidBusyProbe"', name)
         self.assertIn('if $OXT_ANDROID_PROBE is "edge" then\n      return "AndroidEdgeProbe"', name)
         self.assertIn('if $OXT_ANDROID_PROBE is "size" then\n      return "AndroidSizeProbe"', name)
+        self.assertIn('if $OXT_ANDROID_PROBE is "network" then\n      return "AndroidNetworkProbe"', name)
         self.assertIn('if $OXT_ANDROID_PROBE is "tests" then\n      return "StandaloneTestRunnerMainstack"', name)
         self.assertIn('if $OXT_ANDROID_PROBE is "xtalk" then\n      return "AndroidXtalkProbe"', name)
         self.assertIn('return "AndroidProbe"', name)
@@ -5499,6 +5641,9 @@ class OneSystem(unittest.TestCase):
         # and its build's setting
         self.assertEqual(script.count('"AndroidSizeProbe"'), 6)
         self.assertEqual(script.count('if probeName() is "AndroidSizeProbe" then'), 3)
+        # the network probe: its openStack's file, and its build's settings
+        self.assertEqual(script.count('"AndroidNetworkProbe"'), 3)
+        self.assertEqual(script.count('if probeName() is "AndroidNetworkProbe" then'), 2)
         self.assertEqual(script.count('"StandaloneTestRunnerMainstack"'), 3)
         self.assertEqual(script.count('if tProbe is "StandaloneTestRunnerMainstack" then'), 1)
         self.assertEqual(script.count('if probeName() is "StandaloneTestRunnerMainstack" then'), 1)
@@ -5509,12 +5654,91 @@ class OneSystem(unittest.TestCase):
         self.assertEqual(script.count('if probeName() is "AndroidXtalkProbe" then'), 3)
         self.assertEqual(script.count('if tProbe is "AndroidXtalkProbe" and the result is not empty then'), 1)
         with tempfile.TemporaryDirectory() as work:
-            for name in ('Busy', 'AndroidBusyProbe', 'Edge', 'AndroidEdgeProbe', 'Size', 'AndroidSizeProbe', 'Tests',
+            for name in ('Busy', 'AndroidBusyProbe', 'Edge', 'AndroidEdgeProbe', 'Size', 'AndroidSizeProbe', 'Network',
+                         'AndroidNetworkProbe', 'Tests',
                          'StandaloneTestRunnerMainstack', 'Xtalk', 'AndroidXtalkProbe', ''):
                 with contextlib.redirect_stderr(io.StringIO()):
                     with self.assertRaises(SystemExit):
                         ac.main(['ide', '--work', work, '--probe', name])
             self.assertEqual(os.listdir(work), [])
+
+    def test_network_probe(self):
+        # the network probe is the app probe that first gets a file from the
+        # computer its emulator runs on, with the permissions for that; what
+        # device --serve answers is what it wants
+        script = read('tools', 'ci', 'android-check.livecodescript')
+        self.assertIn('constant kNetworkFile = "http://10.0.2.2:%d/oxt-probe.txt"\n' % ac.NETWORK_PORT, script)
+        self.assertIn('constant kNetworkText = "%s"\n' % ac.NETWORK_TEXT, script)
+        settings = re.search(r'(?s)private function buildSettings pName\n(.*?)\nend buildSettings', script).group(1)
+        self.assertIn('   if probeName() is "AndroidNetworkProbe" then\n'
+                      '      put true into tSettings["android,application permissions"]["INTERNET"]\n'
+                      '      put true into tSettings["android,application permissions"]["ACCESS_LOCAL_NETWORK"]\n'
+                      '      put true into tSettings["android,allow http"]\n'
+                      '   end if\n', settings)
+        self.assertEqual(script.count('"ACCESS_LOCAL_NETWORK"]'), 1)
+        self.assertEqual(ac.LOCAL_NETWORK, 'android.permission.ACCESS_LOCAL_NETWORK')
+        body = re.search(r'(?s)private function probeScript\n(.*?)\nend probeScript', script).group(1)
+        probe = re.search(r'(?s)   if probeName\(\) is "AndroidNetworkProbe" then\n(.*?)\n   end if\n', body).group(1)
+        for part in ('" && quote & kNetworkFile & quote && "into tFile"', 'quote & kNetworkText & quote && "then"',
+                     'quote & kFailColor & quote', '"OXT-Beyond probe: network file"'):
+            self.assertIn(part, probe)
+        self.assertLess(body.index(probe), body.index('to" && quote & kRunColor & quote & return after tScript\n   if'))
+
+    def test_a_probe_for_another_target(self):
+        # ide --target: the stack's "android,target sdk", as the card's
+        # Target menu stores it; without it the builder chooses
+        script = read('tools', 'ci', 'android-check.livecodescript')
+        self.assertIn('   if $OXT_ANDROID_TARGET is not empty then\n'
+                      '      put $OXT_ANDROID_TARGET into tSettings["android,target sdk"]\n   end if\n', script)
+        self.assertIn("OXT_ANDROID_TARGET=getattr(args, 'target', None) or '',", read('tools', 'ci', 'android_check.py'))
+        with tempfile.TemporaryDirectory() as work:
+            for target in '32', '38', 'newest', '':
+                with contextlib.redirect_stderr(io.StringIO()):
+                    with self.assertRaises(SystemExit):
+                        ac.main(['ide', '--work', work, '--target', target])
+
+    @unittest.skipUnless(os.name == 'posix' and shutil.which('bash'), 'the step runs in bash on Linux')
+    def test_the_image_of_android_17(self):
+        workflow = read('.github', 'workflows', 'android-17.yml')
+        # an image of Android 17 and no other
+        choice = re.search(r'(?s)\n( *for kind in google_apis .*?\n *done)\n', workflow).group(1)
+        image = 'system-images;android-%s;x86_64'
+        for listed, wanted in ((('36;google_apis', '37;google_apis', '37;google_apis_ps16k'), '37;google_apis'),
+                               (('37.0;google_apis_ps16k', '37.1;google_apis_ps16k', '37.1;google_apis_playstore'),
+                                '37.1;google_apis_ps16k'),
+                               (('37.0;google_apis_playstore', '38;google_apis'), '37.0;google_apis_playstore'),
+                               (('36.1;google_apis', '38;google_apis', '370;google_apis'), None)):
+            with tempfile.TemporaryDirectory() as d:
+                with open(os.path.join(d, 'images.txt'), 'w') as f:
+                    f.write(''.join(image % x + '\n' for x in listed))
+                got = subprocess.run(['bash', '-eo', 'pipefail', '-c', choice + '\necho "$img17"'], text=True, check=True,
+                                     env=dict(os.environ, RUNNER_TEMP=d), stdout=subprocess.PIPE).stdout.strip()
+            self.assertEqual(got, image % wanted if wanted else '', listed)
+
+    def test_the_workflow_for_android_17(self):
+        workflow = read('.github', 'workflows', 'android-17.yml')
+        paths = re.search(r'(?s)\n    paths:\n(.*?)\n  workflow_dispatch:', workflow).group(1)
+        for rel in ('ide-support/revsaveasandroidstandalone.livecodescript', 'engine/src/java/**', 'tools/ci/android_check.py',
+                    'ide-support/revdeploylibraryandroid.livecodescript', 'tools/ci/android-check.livecodescript',
+                    '.github/workflows/android-17.yml'):
+            self.assertIn(rel, paths)
+        # on a screen that is on its side
+        self.assertIn('-n tablet17 -k "$IMAGE" -d pixel_tablet', workflow)
+        # each probe for both targets from one stack file
+        build = re.search(r'(?s)- name: Build the probes\n(.*?)\n\n', workflow).group(1)
+        self.assertIn('for probe in app network; do\n            stack=\n            for target in 36 37; do\n', build)
+        self.assertIn('--probe "$probe" --target "$target" ${stack:+--stack "$stack"}', build)
+        runs = re.findall(r'android_check\.py device(?:[^\n]*\\\n)*[^\n]*', workflow)
+        self.assertEqual([re.search(r'"\$WORK/([^/]*)/out', r).group(1) for r in runs],
+                         ['app-36', 'app-37', 'network-36', 'network-37', 'java-37'])
+        self.assertIn('--within-bars --keeps-shape --place "$WORK/place-36.txt"', runs[0])
+        self.assertIn('--within-bars --keeps-shape --same-place "$WORK/place-36.txt"', runs[1])
+        # Android asks for the local network of the one for API 37 alone
+        self.assertEqual(['--allow ' + ac.LOCAL_NETWORK in r for r in runs], [False, False, False, True, False])
+        self.assertEqual(['--serve' in r for r in runs], [False, False, True, True, False])
+        self.assertIn('--allow android.permission.POST_NOTIFICATIONS', runs[4])
+        # the tablet has settled before the first of them
+        self.assertLess(workflow.index('--awake --settle'), workflow.index('android_check.py device'))
 
     def test_edge_probe(self):
         # the edge probe is the app probe built to be drawn edge to edge:
@@ -5526,6 +5750,8 @@ class OneSystem(unittest.TestCase):
         self.assertIn('--                          "busy" for the busy probe (see kBusyTick),\n'
                       '--                          "edge" for the edge probe (see kEdgeWait),\n'
                       '--                          "size" for the size probe (see kTurns),\n'
+                      '--                          "network" for the network probe (see\n'
+                      '--                          kNetworkFile),\n'
                       '--                          "tests" for the script tests (see kTestsScript)\n', script)
         body = re.search(r'(?s)private function probeScript\n(.*?)\nend probeScript', script).group(1)
         # green first, then the rects, now and kEdgeWait later
@@ -5699,7 +5925,9 @@ class OneSystem(unittest.TestCase):
         # album. The plain probe turns green at once, as before
         script = read('tools', 'ci', 'android-check.livecodescript')
         body = re.search(r'(?s)private function probeScript\n(.*?)\nend probeScript', script).group(1)
-        java = body.split('end if\n   put "   set the backgroundColor of me to"')[0]
+        # (its own part: other probes have steps of their own after it)
+        java = re.search(r'(?s)   if probeName\(\) is "AndroidJavaProbe" then\n(.*?)\n   end if\n', body).group(1)
+        self.assertLess(body.index(java), body.index('\n   put "   set the backgroundColor of me to"'))
         steps = ['put false into tFailed',
                  'mobileCreateLocalNotification', 'the seconds + 3600, false, 0',
                  'put the result into tId', '"OXT-Beyond probe: local notification" & quote && "&& tId"',

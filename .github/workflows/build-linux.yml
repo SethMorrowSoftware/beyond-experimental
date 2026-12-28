@@ -190,6 +190,7 @@ on:
       - '.github/workflows/android.yml'
       - '.github/workflows/android-java.yml'
       - '.github/workflows/android-engine.yml'
+      - '.github/workflows/android-17.yml'
       - '.github/workflows/mac-menu-backdrop.yml'
       - '.github/workflows/visual-effects-mac.yml'
       - '.github/workflows/window-opacity-mac.yml'

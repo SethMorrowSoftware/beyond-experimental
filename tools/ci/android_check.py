@@ -131,6 +131,14 @@ crash in its log, no fail colour, nothing from the checks of its green
 screen), the whole run is made once more, after LOW_MEMORY_PAUSE s, and
 that run decides (low_memory_kills).
 
+--keeps-shape, --place and --same-place read where the stack's green is on
+the screen (green_box): a stack that is made to stand upright must do so in
+the middle of a tablet's screen, and one package's stack must be where
+another's was, as the same stack for API 36 and for API 37 on Android 17,
+which keeps the shape of the first itself and leaves that of the second to
+the Java layer. --serve answers the network probe on this computer, which an
+emulator reaches as a device of its local network (NETWORK_PORT).
+
 boot waits until an emulator has booted (adb sees it and
 sys.boot_completed is 1), saying where it is every minute. It gives up
 at --minutes, or within seconds once no emulator runs and adb has no such
@@ -153,6 +161,7 @@ jarsigner and keytool, and bundletool.
 
 import argparse
 import collections
+import http.server
 import json
 import os
 import re
@@ -160,6 +169,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import threading
 import time
 import zipfile
 import zlib
@@ -302,8 +312,21 @@ TURNS = ('9.81:0:0', '0:9.81:0')
 # and runs (kTestsScript in android-check.livecodescript)
 PROBES = {'app': 'AndroidProbe.livecode', 'java': 'AndroidJavaProbe.livecode', 'busy': 'AndroidBusyProbe.livecode',
           'edge': 'AndroidEdgeProbe.livecode', 'size': 'AndroidSizeProbe.livecode',
-          'tests': 'StandaloneTestRunnerMainstack.livecode',
+          'network': 'AndroidNetworkProbe.livecode', 'tests': 'StandaloneTestRunnerMainstack.livecode',
           'xtalk': 'AndroidXtalkProbe.livecode'}
+# The network probe (--probe network; kNetworkFile in
+# android-check.livecodescript) gets a file from the computer that the
+# emulator runs on, which it reaches as a device of its local network
+# (10.0.2.2). device --serve answers there while the probe runs
+NETWORK_PORT = 8017
+NETWORK_TEXT = 'OXT-Beyond probe network file'
+# The permission that an app for API 37 and newer needs to reach it, on
+# Android 17 and newer; for one that targets less it is not declared
+LOCAL_NETWORK = 'android.permission.ACCESS_LOCAL_NETWORK'
+# device --place: how long after its green the stack's place is read, and how
+# far one may be from another (a share of the screen's longer side)
+PLACE_WAIT = 4
+PLACE_OFF = 0.01
 # The xTalk Suite's probe (--probe xtalk; kXtalkSays in
 # android-check.livecodescript): the manifest its extensions come from, the
 # file ide writes their records into (in --work), the Android platform ids
@@ -968,6 +991,54 @@ def size_problems(size, shot, window, density=None):
         problems.append('the stack says that it is %d by %d, and is %.0f pixels wide on a screen of %d dpi' % (
             size + (across / scale, density)))
     return problems
+
+
+def shape_problems(box, width, height):
+    """device --keeps-shape: what is wrong with the place (green_box) of a stack
+    that is made to stand upright, on a screen that is on its side (a tablet):
+    it must stand upright in the middle of it, not fill it."""
+    if box is None:
+        return ['the screen does not show the stack\'s green']
+    if width <= height:
+        return ['the screen is upright (%dx%d), so it says nothing of a stack that is' % (width, height)]
+    problems = []
+    if box[2] - box[0] >= box[3] - box[1]:
+        problems.append('the stack is not upright: it is %dx%d, on a screen of %dx%d' % (
+            box[2] - box[0], box[3] - box[1], width, height))
+    if abs(box[0] - (width - box[2])) > 2 * PLACE_OFF * width:
+        problems.append('the stack is not in the middle: %d pixels are left of it, and %d right of it' % (
+            box[0], width - box[2]))
+    return problems
+
+
+def place_problems(box, other, width, height):
+    """device --same-place: what is wrong with where the stack is (green_box),
+    given where that of another package was on the same screen."""
+    if box is None:
+        return ['the screen does not show the stack\'s green']
+    if any(abs(a - b) > PLACE_OFF * max(width, height) for a, b in zip(box, other)):
+        return ['the stack is at %s, and at %s in the package it is compared with' % (
+            ','.join(map(str, box)), ','.join(map(str, other)))]
+    return []
+
+
+def network_server(port=NETWORK_PORT):
+    """device --serve: a web server on this computer alone (127.0.0.1, which an
+    emulator reaches as 10.0.2.2) that answers every address with NETWORK_TEXT."""
+    class Answer(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            data = NETWORK_TEXT.encode('ascii')
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/plain')
+            self.send_header('Content-Length', str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def log_message(self, form, *values):
+            log('  asked of this computer: %s' % (form % values))
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', port), Answer)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
 
 
 def bars_again(adb, serial, over, seconds=None):
@@ -1811,6 +1882,7 @@ def ide(args):
                    OXT_ANDROID_UNITS='skip' if args.no_units else '',
                    OXT_ANDROID_PROBE='' if args.probe == 'app' else args.probe,
                    OXT_ANDROID_ENGINE=args.android_engine or '', OXT_ANDROID_XTALK=path(xtalk),
+                   OXT_ANDROID_TARGET=getattr(args, 'target', None) or '',
                    OXT_ANDROID_XTALK_TESTS=path(XTALK_TESTS_SCRIPT) if xtalk else '',
                    OXT_ANDROID_AAR=path(make_library_aar(work, args.sdk, args.jdk)) if getattr(args, 'aar', False) else '')
         cmd = [lay.engine, document]
@@ -2033,6 +2105,12 @@ def verify_apk(name, apk, spec, tools, warnings, target=TARGET_SDK):
             problems.append('%s: aapt does not name the package %s' % (name, IDENTIFIER))
         if "targetSdkVersion:'%s'" % target not in badging:
             problems.append('%s does not target API %s' % (name, target))
+        # the network probe's stack ticks the permission for the local network,
+        # which the builder declares for API 37 and newer only
+        wanted = int(target) >= 37 and spec.get('network', False)
+        if ("name='%s'" % LOCAL_NETWORK in badging) != wanted:
+            problems.append('%s, which targets API %s, %s %s' % (name, target, 'does not declare' if wanted else
+                                                                 'declares', LOCAL_NETWORK))
         status, tree = run([aapt, 'dump', 'xmltree', apk, 'AndroidManifest.xml'])
         if status != 0:
             problems.append('%s: aapt cannot read the manifest: %s' % (name, tree.strip()[-300:]))
@@ -2551,13 +2629,15 @@ def verify(args):
             else:
                 log('The builder\'s bundletool: %s, SHA-256 %s' % (BUNDLETOOL_VERSION, digest))
                 tools['bundletool'] = jar
+    # the network probe's packages are known by its stack (ide)
+    network = os.path.isfile(os.path.join(work, PROBES['network']))
     for name in names:
         apk = os.path.join(work, 'out', name + '.apk')
         if not os.path.isfile(apk):
             problems.append('there is no %s' % apk)
             continue
-        p, notes = verify_apk(name, apk, dict(BUILDS[name], fills=args.fills_large_screens), tools, r['warnings'],
-                              args.target)
+        p, notes = verify_apk(name, apk, dict(BUILDS[name], fills=args.fills_large_screens, network=network), tools,
+                              r['warnings'], args.target)
         if args.engine:
             more, said = verify_engine(name, apk, os.path.abspath(args.engine))
             p, notes = p + more, notes + said
@@ -3586,6 +3666,17 @@ def device(args):
     memory, not the engine, whose fault would be a crash (a linker refusal
     or a native signal, exit-info CRASH or CRASH_NATIVE). A second kill,
     or any other problem in the second run, fails as before."""
+    server = network_server() if getattr(args, 'serve', False) else None
+    try:
+        return device_again(args)
+    finally:
+        if server:
+            server.shutdown()
+            server.server_close()
+
+
+def device_again(args):
+    """device's two runs (see there)."""
     problems, killed = device_once(args)
     if problems and killed:
         log('NOTE: Android\'s low memory killer ended the probe (process %s, exit-info LOW_MEMORY), and its '
@@ -3771,6 +3862,24 @@ def device_once(args):
         if over:
             problems.append('the stack is drawn under the system bars (its green in the screen\'s %s row)'
                             % ' and '.join(over))
+    keeps, place, same = (getattr(args, x, None) for x in ('keeps_shape', 'place', 'same_place'))
+    if (keeps or place or same) and green:
+        # where the stack is on the screen, once its window has settled: the
+        # shape it keeps on a large screen, and the place that another
+        # package's stack had there
+        time.sleep(PLACE_WAIT)
+        pw, ph, prgba = screen_now(adb, args.serial) or (w, h, rgba)
+        box = green_box(prgba, pw, ph)
+        log('The stack is at %s on a screen of %dx%d' % (','.join(map(str, box)) if box else 'no place', pw, ph))
+        if args.out:
+            save_screen(args.out, (pw, ph, prgba), 'Screen, for the stack\'s place')
+        if keeps:
+            problems.extend(shape_problems(box, pw, ph))
+        if place and box:
+            with open(place, 'w', encoding='utf-8') as f:
+                f.write(','.join(map(str, box)) + '\n')
+        if same:
+            problems.extend(place_problems(box, [int(x) for x in read_lines(same)[0].split(',')], pw, ph))
     if args.edge_to_edge and green:
         # the stack drawn edge to edge (the edge probe): its green under
         # the see-through status bar, and its effective working screenRect
@@ -4307,11 +4416,16 @@ def main(argv=None):
                    help='java: the Java layer\'s probe (AndroidJavaProbe); busy: the app probe drawing all the '
                         'time it runs (AndroidBusyProbe); edge: the app probe drawn edge to edge, which says its '
                         'screen\'s rects (AndroidEdgeProbe); size: the app probe that takes the size of its '
-                        'window and says it (AndroidSizeProbe); tests: the script tests\' standalone, from the files '
+                        'window and says it (AndroidSizeProbe); network: the app probe that gets a file from this '
+                        'computer over the emulator\'s local network first, with the permission for that '
+                        '(AndroidNetworkProbe); tests: the script tests\' standalone, from the files '
                         'android_tests.py prepare puts in --work; xtalk: the xTalk Suite\'s probe, built with '
                         'the IDE\'s xTalk Suite extensions that have Android code and the script libraries over '
                         'them, which calls each one\'s smoke test and then runs the functional tests of %s (its '
                         'records in <work>/%s)' % (os.path.basename(XTALK_TESTS_SCRIPT), XTALK_LIST))
+    i.add_argument('--target', choices=[str(x) for x in range(int(TARGET_SDK), int(NEWEST_TARGET_SDK) + 1)],
+                   help='build the probe with this "android,target sdk" setting (the builder\'s own choice for the '
+                        'runtime otherwise)')
     i.add_argument('--aar', action='store_true',
                    help='build the probe with a real Android library (%s, made here with the JDK and the SDK\'s '
                         'android.jar), as an extension\'s jvm-android folder brings one' % AAR_NAME)
@@ -4364,6 +4478,13 @@ def main(argv=None):
     d.add_argument('--edge-to-edge', action='store_true',
                    help='once green, the edge probe must be drawn under the status bar, and its effective working '
                         'screenRect leave the bars out')
+    d.add_argument('--keeps-shape', action='store_true',
+                   help='once green, on a screen that is on its side, the stack must stand upright in its middle')
+    d.add_argument('--place', metavar='FILE', help='once green, write where the stack is on the screen to FILE')
+    d.add_argument('--same-place', metavar='FILE',
+                   help='once green, the stack must be where --place wrote that another package\'s was')
+    d.add_argument('--serve', action='store_true',
+                   help='answer the network probe on this computer (port %d) while it runs' % NETWORK_PORT)
     d.add_argument('--sizes', action='store_true',
                    help='once green, give the size probe\'s window other sizes, as a foldable opened, a part of the '
                         'screen and a turn give it, and show the keyboard: the stack must take each size, and none '

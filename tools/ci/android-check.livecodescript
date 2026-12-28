@@ -76,11 +76,15 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 --                          "busy" for the busy probe (see kBusyTick),
 --                          "edge" for the edge probe (see kEdgeWait),
 --                          "size" for the size probe (see kTurns),
+--                          "network" for the network probe (see
+--                          kNetworkFile),
 --                          "tests" for the script tests (see kTestsScript)
 --                          or "xtalk" for the xTalk Suite's probe (see
 --                          kXtalkSays)
 --    OXT_ANDROID_ENGINE    the probe's "android,engine" setting ("beyond"
 --                          for OXT-Beyond's own engine; none when empty)
+--    OXT_ANDROID_TARGET    the probe's "android,target sdk" setting (the
+--                          builder's own choice when empty)
 --    OXT_ANDROID_AAR       an Android library (.aar) to build the probe
 --                          with (its "aarFiles"; none when empty)
 --    OXT_ANDROID_XTALK     the xTalk Suite's probe's list (see kXtalkSays)
@@ -184,6 +188,17 @@ constant kProbeIconMonochrome = "oxt-icon-monochrome.png"
 -- a part of the screen, turns it and shows the keyboard, and compares what it
 -- says with its green on the screen
 constant kTurns = "portrait,landscape left,landscape right"
+-- kNetworkFile: the network probe (OXT_ANDROID_PROBE "network") is the app
+-- probe that, before it turns green, gets a file from the computer that its
+-- emulator runs on (kNetworkFile, which android_check.py device --serve
+-- answers with kNetworkText), an address of the local network to Android. It
+-- ticks the Android card's Internet, "Local Network" and "Allow HTTP
+-- connections". Android 17 keeps an app that targets API 37 from that address
+-- until its user allows it, so the Java layer asks first (LocalNetwork):
+-- android_check.py device --allow taps Allow. Built for API 36 it asks nothing
+-- and gets the file at once, as on older Android
+constant kNetworkFile = "http://10.0.2.2:8017/oxt-probe.txt"
+constant kNetworkText = "OXT-Beyond probe network file"
 constant kIdentifier = "org.openxtalk.check.androidprobe"
 -- kTestsScript: the script tests (OXT_ANDROID_PROBE "tests") are the
 -- standalone that tools/ci/android_tests.py runs the LiveCode Script
@@ -1222,6 +1237,9 @@ private function probeName
    if $OXT_ANDROID_PROBE is "size" then
       return "AndroidSizeProbe"
    end if
+   if $OXT_ANDROID_PROBE is "network" then
+      return "AndroidNetworkProbe"
+   end if
    if $OXT_ANDROID_PROBE is "tests" then
       return "StandaloneTestRunnerMainstack"
    end if
@@ -1295,6 +1313,17 @@ private function probeScript
       put "   mobileSetAllowedOrientations" && quote & kTurns & quote & return & \
             "   put" && quote & "OXT-Beyond probe: size" & quote && \
             "&& the width of me & comma & the height of me" & return after tScript
+   end if
+   if probeName() is "AndroidNetworkProbe" then
+      -- the file, and what came with it, said (see kNetworkFile)
+      put "   local tFile, tResult" & return & \
+            "   put url" && quote & kNetworkFile & quote && "into tFile" & return & \
+            "   put the result into tResult" & return & \
+            "   put" && quote & "OXT-Beyond probe: network file" & quote && "&& tFile && tResult" & return & \
+            "   if tFile is not" && quote & kNetworkText & quote && "then" & return & \
+            "      set the backgroundColor of me to" && quote & kFailColor & quote & return & \
+            "      exit openStack" & return & \
+            "   end if" & return after tScript
    end if
    if probeName() is "AndroidXtalkProbe" then
       -- each extension's smoke test (see kXtalkSays)
@@ -1595,6 +1624,11 @@ private function buildSettings pName
    if $OXT_ANDROID_ENGINE is not empty then
       put $OXT_ANDROID_ENGINE into tSettings["android,engine"]
    end if
+   -- the API it targets (android_check.py ide --target), as the Android
+   -- card's Target menu stores it
+   if $OXT_ANDROID_TARGET is not empty then
+      put $OXT_ANDROID_TARGET into tSettings["android,target sdk"]
+   end if
    -- a real Android library (android_check.py ide --aar), as an
    -- extension's jvm-android folder or a Play Services dependency brings
    -- one: the builder's "aarFiles", a path per line
@@ -1615,6 +1649,12 @@ private function buildSettings pName
       put kProbeIconForeground into tSettings["android,adaptive icon"]
       put kProbeIconMonochrome into tSettings["android,themed icon"]
       put kRunColor into tSettings["android,adaptive icon background"]
+   end if
+   -- the network probe's permissions, and plain http (see kNetworkFile)
+   if probeName() is "AndroidNetworkProbe" then
+      put true into tSettings["android,application permissions"]["INTERNET"]
+      put true into tSettings["android,application permissions"]["ACCESS_LOCAL_NETWORK"]
+      put true into tSettings["android,allow http"]
    end if
    -- the size probe is ready for every position of a large screen
    if probeName() is "AndroidSizeProbe" then
