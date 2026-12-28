@@ -370,6 +370,7 @@
 			'src/widget-events.h',
             'src/widget-ref.h',
 			'src/aclip.cpp',
+			'src/aclip-playing.cpp',
 			'src/aclipexport.cpp',
 			'src/aclipimport.cpp',
 			'src/clipsound.cpp',
