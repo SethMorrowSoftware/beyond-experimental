@@ -443,6 +443,7 @@
 			'src/menuparse.cpp',
 			'src/object.cpp',
 			'src/objectflags.cpp',
+			'src/objectfont.cpp',
 			'src/objectvisitor.cpp',
 			'src/objecttheme.cpp',
 			'src/objectmessages.cpp',
