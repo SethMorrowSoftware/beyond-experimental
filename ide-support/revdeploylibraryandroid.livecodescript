@@ -214,14 +214,20 @@ end deployIsValidJDK
 -- OXT-Beyond: kDeployAndroidTargetSDK is the API the builder has always
 -- targeted, still the oldest a stack may pin and the target with a runtime
 -- whose Java layer is not ready for newer, and the oldest platform it
--- compiles against (pathToRootPlatform); kDeployAndroidNewestTargetSDK is
--- the newest it can target, which Google Play asks for (the builder's
--- androidTargetAPI chooses between them)
+-- compiles against (pathToRootPlatform); kDeployAndroidDefaultTargetSDK is
+-- the one that a stack gets with a newer Java layer when it pins none, which
+-- Google Play asks for; kDeployAndroidNewestTargetSDK is the newest that a
+-- stack may pin (the builder's androidTargetAPI chooses between them)
 constant kDeployAndroidTargetSDK = "33"
-constant kDeployAndroidNewestTargetSDK = "36"
+constant kDeployAndroidDefaultTargetSDK = "36"
+constant kDeployAndroidNewestTargetSDK = "37"
 function deployTargetSdkVersion
    return kDeployAndroidTargetSDK
 end deployTargetSdkVersion
+
+function deployDefaultTargetSdkVersion
+   return kDeployAndroidDefaultTargetSDK
+end deployDefaultTargetSdkVersion
 
 function deployNewestTargetSdkVersion
    return kDeployAndroidNewestTargetSDK

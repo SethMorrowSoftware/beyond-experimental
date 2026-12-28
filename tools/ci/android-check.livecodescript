@@ -76,11 +76,16 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 --                          "busy" for the busy probe (see kBusyTick),
 --                          "edge" for the edge probe (see kEdgeWait),
 --                          "size" for the size probe (see kTurns),
+--                          "network" for the network probe (see
+--                          kNetworkFile),
+--                          "sound" for the sound probe (see kSoundFile),
 --                          "tests" for the script tests (see kTestsScript)
 --                          or "xtalk" for the xTalk Suite's probe (see
 --                          kXtalkSays)
 --    OXT_ANDROID_ENGINE    the probe's "android,engine" setting ("beyond"
 --                          for OXT-Beyond's own engine; none when empty)
+--    OXT_ANDROID_TARGET    the probe's "android,target sdk" setting (the
+--                          builder's own choice when empty)
 --    OXT_ANDROID_AAR       an Android library (.aar) to build the probe
 --                          with (its "aarFiles"; none when empty)
 --    OXT_ANDROID_XTALK     the xTalk Suite's probe's list (see kXtalkSays)
@@ -184,6 +189,31 @@ constant kProbeIconMonochrome = "oxt-icon-monochrome.png"
 -- a part of the screen, turns it and shows the keyboard, and compares what it
 -- says with its green on the screen
 constant kTurns = "portrait,landscape left,landscape right"
+-- kNetworkFile: the network probe (OXT_ANDROID_PROBE "network") is the app
+-- probe that, before it turns green, gets a file from the computer that its
+-- emulator runs on (kNetworkFile, which android_check.py device --serve
+-- answers with kNetworkText), an address of the local network to Android, and
+-- then gets it again over a socket (kNetworkHost). It ticks the Android card's
+-- Internet, "Local Network" and "Allow HTTP connections". Android 17 keeps an
+-- app that targets API 37 from that address until its user allows it, so the
+-- Java layer asks before the first of the two (LocalNetwork):
+-- android_check.py device --allow taps Allow, and the answer counts for the
+-- socket too, for which the engine asks nothing. Built for API 36 it asks
+-- nothing and gets both at once, as on older Android
+constant kNetworkHost = "10.0.2.2:8017"
+constant kNetworkFile = "http://10.0.2.2:8017/oxt-probe.txt"
+constant kNetworkText = "OXT-Beyond probe network file"
+-- kSoundFile: the sound probe (OXT_ANDROID_PROBE "sound") is the app probe
+-- that plays a quiet tone with the Android Background Audio library: its
+-- openStack makes a file of kSoundSeconds seconds of it. Android 17 ends the
+-- sound of an app that is not on the screen, unless a service of it is in
+-- the foreground, which the Java layer sees to (LiveCodeService):
+-- android_check.py device --sound leaves the app and asks Android. The
+-- permissions for that come with the library (its metadata); the probe names
+-- them too, as a release's library may be one from before it had them
+constant kSoundFile = "oxt-probe.wav"
+constant kSoundSeconds = 180
+constant kSoundLibrary = "com.livecode.library.androidbgaudio"
 constant kIdentifier = "org.openxtalk.check.androidprobe"
 -- kTestsScript: the script tests (OXT_ANDROID_PROBE "tests") are the
 -- standalone that tools/ci/android_tests.py runs the LiveCode Script
@@ -352,6 +382,8 @@ private command androidUnits
    unitDebugKeystore
    unitJavaHome tWork
    unitTargetAPI tWork
+   unitPermissions
+   unitLocalNetwork tWork
    unitRelaunch tWork
    unitEdgeToEdge tWork
    unitAdaptiveIcon tWork
@@ -363,10 +395,11 @@ private command androidUnits
          "deployRequiredSDK() is" && deployCall("deployRequiredSDK")
 end androidUnits
 
--- The API a package targets: the newest when the runtime's Java layer is
+-- The API a package targets: the default when the runtime's Java layer is
 -- ready for it (its jar names the back callback and the system bars'
 -- padding), 33 as before when it is not, and a stack's pin from 33 to the
--- newest; the large-screen property at 36 and only there
+-- newest, which needs a Java layer that keeps the stack's shape; the
+-- large-screen property from 36
 private command unitTargetAPI pWork
    local tRuntime, tSettings, tAnswer, tError, tManifest, tPin
    put pWork & "/runtime" into tRuntime
@@ -383,7 +416,7 @@ private command unitTargetAPI pWork
          "com/runrev/android/LiveCodeActivity$SystemBarsPadding.class", "UTF-8") into url ("binfile:" & tRuntime & "/Classes")
    put builderCall("androidTargetAPI", tSettings, tRuntime) into tAnswer
    androidUnit "target-java-layer-ready", builderCall("androidJavaLayerIsReady", tRuntime) is true and \
-         tAnswer is deployCall("deployNewestTargetSdkVersion") and tAnswer is 36, tAnswer
+         tAnswer is deployCall("deployDefaultTargetSdkVersion") and tAnswer is 36, tAnswer
    -- a pin, with the layer ready or not
    repeat for each item tPin in "33,34,35,36"
       put tPin into tSettings["android,target sdk"]
@@ -391,18 +424,31 @@ private command unitTargetAPI pWork
             builderCall("androidTargetAPI", tSettings, pWork & "/no-runtime") is tPin, \
             builderCall("androidTargetAPI", tSettings, tRuntime)
    end repeat
-   repeat for each item tPin in "32,37,thirty,35.5"
+   -- the newest, with a layer that is ready for the default alone, and with one
+   -- that keeps the stack's shape too
+   put deployCall("deployNewestTargetSdkVersion") into tSettings["android,target sdk"]
+   put empty into tError
+   try
+      get builderCall("androidTargetAPI", tSettings, tRuntime)
+   catch tError
+   end try
+   androidUnit "target-newest-not-ready", tError contains "runtime's Java layer is not ready for it", \
+         "answered" && it & ", threw" && tError
+   put textEncode("com/runrev/android/LiveCodeActivity$ShapeLayout.class", "UTF-8") after url ("binfile:" & tRuntime & "/Classes")
+   put builderCall("androidTargetAPI", tSettings, tRuntime) into tAnswer
+   androidUnit "target-newest-ready", tAnswer is deployCall("deployNewestTargetSdkVersion") and tAnswer is 37, tAnswer
+   repeat for each item tPin in "32,38,thirty,35.5"
       put tPin into tSettings["android,target sdk"]
       put empty into tError
       try
          get builderCall("androidTargetAPI", tSettings, tRuntime)
       catch tError
       end try
-      androidUnit "target-pin-refused-" & tPin, tError contains "is not one the builder can make: from 33 to 36", \
+      androidUnit "target-pin-refused-" & tPin, tError contains "is not one the builder can make: from 33 to 37", \
             "answered" && it & ", threw" && tError
    end repeat
    removeTree tRuntime
-   -- the large-screen property: at 36, once, in the application; below, nothing
+   -- the large-screen property: from 36, once, in the application; below, nothing
    put "<manifest>" & return & "  <application>" & return & "  </application>" & return & "</manifest>" into tManifest
    androidUnit "large-screen-below-36", builderCall("androidKeepLargeScreenLayout", tManifest, 35) is tManifest, \
          builderCall("androidKeepLargeScreenLayout", tManifest, 35)
@@ -417,7 +463,92 @@ private command unitTargetAPI pWork
    androidUnit "large-screen-36", tAnswer is "<manifest>" & return & "  <application>" & return & \
          "    <property android:name=" & quote & "android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" & quote && \
          "android:value=" & quote & "true" & quote && "/>" & return & "  </application>" & return & "</manifest>", tAnswer
+   androidUnit "large-screen-37", builderCall("androidKeepLargeScreenLayout", tManifest, 37, tSettings) is tAnswer, \
+         builderCall("androidKeepLargeScreenLayout", tManifest, 37, tSettings)
 end unitTargetAPI
+
+-- The permissions that a stack ticks, as its manifest declares them: every
+-- one at every target, but for "Local Network", which only an app that
+-- targets API 37 or newer declares
+private command unitPermissions
+   local tPermission, tAPI, tAnswer
+   repeat for each item tPermission in "INTERNET,AD,POST_NOTIFICATIONS,WRITE_EXTERNAL_STORAGE,LOCAL_NETWORK"
+      put empty into tAnswer
+      repeat with tAPI = 33 to 38
+         put builderCall("androidDeclaresPermission", tPermission, tAPI) & comma after tAnswer
+      end repeat
+      androidUnit "permission-" & tPermission, tAnswer is "true,true,true,true,true,true,", tAnswer
+   end repeat
+   put empty into tAnswer
+   repeat with tAPI = 33 to 38
+      put builderCall("androidDeclaresPermission", "ACCESS_LOCAL_NETWORK", tAPI) & comma after tAnswer
+   end repeat
+   androidUnit "permission-local-network", tAnswer is "false,false,false,false,true,true,", tAnswer
+   -- and what the app's service does in the foreground: nothing, but for an
+   -- app that plays sound there (the Android Background Audio library)
+   local tPermissions
+   androidUnit "service-type-no-permissions", builderCall("androidServiceType", tPermissions) is empty, \
+         builderCall("androidServiceType", tPermissions)
+   put true into tPermissions["INTERNET"]
+   put true into tPermissions["FOREGROUND_SERVICE"]
+   androidUnit "service-type-none", builderCall("androidServiceType", tPermissions) is empty, \
+         builderCall("androidServiceType", tPermissions)
+   put true into tPermissions["FOREGROUND_SERVICE_MEDIA_PLAYBACK"]
+   androidUnit "service-type-sound", builderCall("androidServiceType", tPermissions) is \
+         " android:foregroundServiceType=" & quote & "mediaPlayback" & quote, \
+         builderCall("androidServiceType", tPermissions)
+end unitPermissions
+
+-- What the builder says of an app that targets API 37 when its scripts use
+-- sockets and "Local Network" is not ticked, and of no other app
+private command unitLocalNetwork pWork
+   local tFolder, tFiles, tWith, tWithout, tPermissions, tScript, tAnswer, tWarnings
+   repeat for each line tScript in "open socket to tHost" & return & "Open  Socket tHost" & return & \
+         "open secure socket to tHost" & return & "open datagram socket to tHost" & return & \
+         "accept connections on port 80 with message" && quote & "m" & quote & return & \
+         "accept secure connections on port 80 with message" && quote & "m" & quote & return & \
+         "accept datagram connections on port 80 with message" && quote & "m" & quote
+      put builderCall("androidUsesSockets", "on mouseUp" & return & "   " & tScript & return & "end mouseUp") & comma after tAnswer
+   end repeat
+   androidUnit "sockets-used", tAnswer is "true,true,true,true,true,true,true,", tAnswer
+   put empty into tAnswer
+   repeat for each line tScript in "close socket tHost" & return & "reopen socket" & return & "put the openSockets" & return & \
+         "open file tFile" & return & "open sockets" & return & "accept tConnections" & return & "get URL tHost"
+      put builderCall("androidUsesSockets", tScript) & comma after tAnswer
+   end repeat
+   androidUnit "sockets-not-used", tAnswer is "false,false,false,false,false,false,false,", tAnswer
+
+   -- a stack's file as the IDE saves it, with the script in a card
+   put pWork & "/local-network" into tFolder
+   removeTree tFolder
+   revSBEnsureFolder tFolder
+   put tFolder & "/with.livecode" into tWith
+   put tFolder & "/without.livecode" into tWithout
+   lock messages
+   create invisible stack "OXT Units Sockets"
+   save stack "OXT Units Sockets" as tWithout
+   set the script of card 1 of stack "OXT Units Sockets" to "on openCard" & return & \
+         "   open socket to" && quote & "192.168.1.20:80" & quote & return & "end openCard"
+   save stack "OXT Units Sockets" as tWith
+   delete stack "OXT Units Sockets"
+   unlock messages
+
+   put true into tPermissions["Internet"]
+   put tWithout & return & tWith into tFiles
+   put warningsFor("androidWarnLocalNetwork", 37, tPermissions, tFiles) into tWarnings
+   androidUnit "local-network-sockets", tWarnings contains "tick Local Network in the Android standalone settings" \
+         and the number of lines of tWarnings is 1, tWarnings
+   put warningsFor("androidWarnLocalNetwork", 36, tPermissions, tFiles) into tWarnings
+   androidUnit "local-network-api-36", tWarnings is empty, tWarnings
+   put warningsFor("androidWarnLocalNetwork", 37, tPermissions, tWithout & return & tFolder & "/none.livecode") into tWarnings
+   androidUnit "local-network-no-sockets", tWarnings is empty, tWarnings
+   put true into tPermissions["ACCESS_LOCAL_NETWORK"]
+   put warningsFor("androidWarnLocalNetwork", 37, tPermissions, tFiles) into tWarnings
+   androidUnit "local-network-ticked", tWarnings is empty, tWarnings
+   delete variable tPermissions
+   put warningsFor("androidWarnLocalNetwork", 37, tPermissions, tFiles) into tWarnings
+   androidUnit "local-network-no-internet", tWarnings is empty, tWarnings
+end unitLocalNetwork
 
 -- The Android engine a build takes (androidRuntimeFolder): LiveCode
 -- 9.6.3's, Runtime/Android, for a stack that names none or "9.6.3", and
@@ -965,9 +1096,9 @@ private function component pKind, pName, pExported, pFilter
    return tXML
 end component
 
-private function warningsFor pHandler, pArg1, pArg2
+private function warningsFor pHandler, pArg1, pArg2, pArg3
    revStandaloneResetWarnings
-   dispatch pHandler to stack "revSaveAsAndroidStandalone" with pArg1, pArg2
+   dispatch pHandler to stack "revSaveAsAndroidStandalone" with pArg1, pArg2, pArg3
    return revStandaloneGetWarnings()
 end warningsFor
 
@@ -1186,6 +1317,12 @@ private function probeName
    if $OXT_ANDROID_PROBE is "size" then
       return "AndroidSizeProbe"
    end if
+   if $OXT_ANDROID_PROBE is "network" then
+      return "AndroidNetworkProbe"
+   end if
+   if $OXT_ANDROID_PROBE is "sound" then
+      return "AndroidSoundProbe"
+   end if
    if $OXT_ANDROID_PROBE is "tests" then
       return "StandaloneTestRunnerMainstack"
    end if
@@ -1260,6 +1397,35 @@ private function probeScript
             "   put" && quote & "OXT-Beyond probe: size" & quote && \
             "&& the width of me & comma & the height of me" & return after tScript
    end if
+   if probeName() is "AndroidNetworkProbe" then
+      -- the file, and what came with it, said (see kNetworkFile)
+      put "   local tFile, tResult" & return & \
+            "   put url" && quote & kNetworkFile & quote && "into tFile" & return & \
+            "   put the result into tResult" & return & \
+            "   put" && quote & "OXT-Beyond probe: network file" & quote && "&& tFile && tResult" & return & \
+            "   if tFile is" && quote & kNetworkText & quote && "then" & return & \
+            "      put empty into tFile" & return & \
+            "      open socket to" && quote & kNetworkHost & quote & return & \
+            "      put the result into tResult" & return & \
+            "      if tResult is empty then" & return & \
+            "         write" && quote & "GET /oxt-probe.txt HTTP/1.0" & quote && "& crlf & crlf to socket" && \
+            quote & kNetworkHost & quote & return & \
+            "         read from socket" && quote & kNetworkHost & quote && "until" && quote & kNetworkText & quote & return & \
+            "         put the result into tResult" & return & \
+            "         put the last line of it into tFile" & return & \
+            "         close socket" && quote & kNetworkHost & quote & return & \
+            "      end if" & return & \
+            "      put" && quote & "OXT-Beyond probe: network socket" & quote && "&& tFile && tResult" & return & \
+            "   end if" & return & \
+            "   if tFile is not" && quote & kNetworkText & quote && "then" & return & \
+            "      set the backgroundColor of me to" && quote & kFailColor & quote & return & \
+            "      exit openStack" & return & \
+            "   end if" & return after tScript
+   end if
+   if probeName() is "AndroidSoundProbe" then
+      -- (see kSoundFile)
+      put soundCalls() after tScript
+   end if
    if probeName() is "AndroidXtalkProbe" then
       -- each extension's smoke test (see kXtalkSays)
       put xtalkCalls() after tScript
@@ -1319,6 +1485,28 @@ private function probeScript
    end if
    return tScript
 end probeScript
+
+-- The sound probe's tone (see kSoundFile): a wave file of 8000 samples a
+-- second, a byte each, whose eight samples of a thousandth of a second are
+-- repeated
+private function soundCalls
+   return "   local tTone, tSamples, tFile" & return & \
+         "   put binaryEncode(" & quote & "C8" & quote & ", 128, 132, 134, 132, 128, 124, 122, 124) into tTone" & return & \
+         "   repeat 1000" & return & \
+         "      put tTone after tSamples" & return & \
+         "   end repeat" & return & \
+         "   put tSamples into tTone" & return & \
+         "   repeat" && kSoundSeconds - 1 & return & \
+         "      put tTone after tSamples" & return & \
+         "   end repeat" & return & \
+         "   put specialFolderPath(" & quote & "documents" & quote & ") &" && quote & "/" & kSoundFile & quote && "into tFile" & return & \
+         "   put binaryEncode(" & quote & "a4ia4a4issiissa4i" & quote & "," && quote & "RIFF" & quote & \
+         ", 36 + the length of tSamples," && quote & "WAVE" & quote & "," && quote & "fmt " & quote & \
+         ", 16, 1, 1, 8000, 8000, 1, 8," && quote & "data" & quote & ", the length of tSamples) & tSamples into url (" & \
+         quote & "binfile:" & quote && "& tFile)" & return & \
+         "   put" && quote & "OXT-Beyond probe: sound" & quote && "&& the length of tSamples && the result" & return & \
+         "   androidStartAudioPlayingInBackground tFile" & return
+end soundCalls
 
 -- The size probe's handlers (see kTurns): the size it is given, said, and
 -- a tap, for the keyboard
@@ -1559,6 +1747,11 @@ private function buildSettings pName
    if $OXT_ANDROID_ENGINE is not empty then
       put $OXT_ANDROID_ENGINE into tSettings["android,engine"]
    end if
+   -- the API it targets (android_check.py ide --target), as the Android
+   -- card's Target menu stores it
+   if $OXT_ANDROID_TARGET is not empty then
+      put $OXT_ANDROID_TARGET into tSettings["android,target sdk"]
+   end if
    -- a real Android library (android_check.py ide --aar), as an
    -- extension's jvm-android folder or a Play Services dependency brings
    -- one: the builder's "aarFiles", a path per line
@@ -1579,6 +1772,19 @@ private function buildSettings pName
       put kProbeIconForeground into tSettings["android,adaptive icon"]
       put kProbeIconMonochrome into tSettings["android,themed icon"]
       put kRunColor into tSettings["android,adaptive icon background"]
+   end if
+   -- the network probe's permissions, and plain http (see kNetworkFile)
+   if probeName() is "AndroidNetworkProbe" then
+      put true into tSettings["android,application permissions"]["INTERNET"]
+      put true into tSettings["android,application permissions"]["ACCESS_LOCAL_NETWORK"]
+      put true into tSettings["android,allow http"]
+   end if
+   -- the sound probe's library and its permissions (see kSoundFile)
+   if probeName() is "AndroidSoundProbe" then
+      put "select" into tSettings["inclusions"]
+      put kSoundLibrary into tSettings["extensions"]
+      put true into tSettings["android,application permissions"]["FOREGROUND_SERVICE"]
+      put true into tSettings["android,application permissions"]["FOREGROUND_SERVICE_MEDIA_PLAYBACK"]
    end if
    -- the size probe is ready for every position of a large screen
    if probeName() is "AndroidSizeProbe" then

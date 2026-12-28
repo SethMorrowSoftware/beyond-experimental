@@ -55,6 +55,7 @@ The name of the permission to request.
 -   "android.permission.READ_SMS": permission to allow an application to read SMS messages.
 -   "android.permission.RECEIVE_WAP_PUSH": permission to allow an application to receive WAP push messages.
 -   "android.permission.RECEIVE_MMS": permission to allow an application to receive MMS messages.
+-   "android.permission.ACCESS_LOCAL_NETWORK": permission to allow an application that targets Android 17 (API 37) to reach the other devices on the local network.
 -   "android.permission.BODY_SENSORS": permission to allow an application to access data from sensors that the user uses to measure what is happening inside his/her body, such as heart rate.
 
 
@@ -78,6 +79,16 @@ Use the <androidRequestPermission> command to request permission for <permission
 > granted there: <androidRequestPermission> asks the user nothing and
 > <androidHasPermission> returns true (OXT-Beyond 0.2.7-rc.6.18 and later;
 > older versions returned false there).
+
+>*Note:* On Android 17 an application that is made for it (**API 37** in the
+> Target menu of the Android standalone settings) reaches the other devices on
+> the local network only when its user allows it. Tick "Local Network" among
+> the Application Permissions of the Android standalone settings, and use
+> <androidRequestPermission> with "android.permission.ACCESS_LOCAL_NETWORK"
+> before the first socket is opened. The application asks by itself before it
+> loads a URL, or shows a page or a video, from the local network. On older
+> versions of Android, and for an application that is made for one, no
+> permission is needed, and the command asks the user nothing.
 
 References: androidHasPermission (function),
 androidPermissionExists (function)

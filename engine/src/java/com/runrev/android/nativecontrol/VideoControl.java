@@ -14,7 +14,13 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 package com.runrev.android.nativecontrol;
+
+import com.runrev.android.LocalNetwork;
 
 import android.content.*;
 import android.content.res.*;
@@ -119,14 +125,32 @@ public class VideoControl extends NativeControl
         return m_container;
     }
     
-    public boolean setUrl(String url)
+    // OXT-Beyond: which video the view was given last. One of the local network
+    // waits for the user's answer where Android wants that (LocalNetwork), and is
+    // not to come in place of one that was given after it
+    private Object m_last_video;
+    
+    public boolean setUrl(final String url)
     {
-        m_video_view.setVideoPath(url);
+        final Object t_video = new Object();
+        m_last_video = t_video;
+        // setVideoPath, at once but for a video of the local network that the
+        // user has not allowed yet
+        LocalNetwork.show(m_video_view.getContext(), url, new Runnable()
+        {
+            @Override
+            public void run()
+            {
+                if (m_last_video == t_video)
+                    m_video_view.setVideoPath(url);
+            }
+        });
         return true;
     }
     
     public boolean setFile(String path, boolean isAsset)
     {
+        m_last_video = null;
         try
         {
             FileDescriptor t_descriptor = null;

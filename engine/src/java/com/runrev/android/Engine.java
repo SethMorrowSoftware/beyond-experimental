@@ -505,6 +505,11 @@ public class Engine extends View implements EngineApi
 
 	public int getDisplayOrientation()
 	{
+        // OXT-Beyond: a stack that keeps its shape in a window of another
+        // (LiveCodeActivity.ShapeLayout) has the orientation of its own part
+        int t_shape = LiveCodeActivity.keptShape();
+        if (t_shape != Configuration.ORIENTATION_UNDEFINED)
+            return t_shape;
 		return getContext().getResources().getConfiguration().orientation;
 	}
 
@@ -513,16 +518,18 @@ public class Engine extends View implements EngineApi
 		WindowManager t_wm = (WindowManager) getContext().getSystemService(Context.WINDOW_SERVICE);
 		Display t_display = t_wm.getDefaultDisplay();
 		// screen rotation direction is opposite to device rotation
+        // OXT-Beyond: and seen from the part of the window that a stack has
+        // which keeps its shape (LiveCodeActivity.ShapeLayout)
 		switch (t_display.getRotation())
 		{
 			case Surface.ROTATION_0:
-				return 0;
+				return LiveCodeActivity.keptRotation(0);
 			case Surface.ROTATION_90:
-				return 270;
+				return LiveCodeActivity.keptRotation(270);
 			case Surface.ROTATION_180:
-				return 180;
+				return LiveCodeActivity.keptRotation(180);
 			case Surface.ROTATION_270:
-				return 90;
+				return LiveCodeActivity.keptRotation(90);
 		}
 
 		return 0;
@@ -1393,7 +1400,12 @@ public class Engine extends View implements EngineApi
 		DisplayMetrics t_metrics = new DisplayMetrics();
 		getWindowManager().getDefaultDisplay().getMetrics(t_metrics);
 		
-		return new Rect(0, 0, t_metrics.widthPixels, t_metrics.heightPixels);
+        // OXT-Beyond: and of that the size of the part that the stack has,
+        // where it keeps its shape (LiveCodeActivity.ShapeLayout), as those
+        // metrics have it where Android itself keeps the app's
+        t_window.set(0, 0, t_metrics.widthPixels, t_metrics.heightPixels);
+        LiveCodeActivity.keepShape(t_window);
+		return t_window;
 	}
 	
 	public String getViewportAsString()
@@ -1413,6 +1425,8 @@ public class Engine extends View implements EngineApi
         if (LiveCodeActivity.edgeToEdgeUncoveredArea(this, t_workrect))
             return t_workrect;
         getWindowVisibleDisplayFrame(t_workrect);
+        // OXT-Beyond: only the part that the stack has, where it keeps its shape
+        LiveCodeActivity.keepToPart(t_workrect);
         return t_workrect;
 	}
 
@@ -1431,6 +1445,10 @@ public class Engine extends View implements EngineApi
 	
 	// OXT-Beyond: the size that the stack has, and in which window
 	private final StackSize m_stack_size = new StackSize();
+	
+	// OXT-Beyond: the shape of the part of the window that it has, where it keeps
+	// one of its own (LiveCodeActivity.keptShape)
+	private int m_kept_shape = Configuration.ORIENTATION_UNDEFINED;
 	
 	// OXT-Beyond: what is known of the space in the window is no longer true: it
 	// is another window, or the bars around the stack are others
@@ -1741,6 +1759,16 @@ public class Engine extends View implements EngineApi
 		}
 		else
 			t_keyboard = keyboardIsVisible();
+		
+		// OXT-Beyond: a stack that keeps its shape now has another part of the window
+		// than before, or the whole of it: that is not the space it had before a turn,
+		// but a new one, as in another window
+		if (LiveCodeActivity.keptShape() != m_kept_shape)
+		{
+			m_kept_shape = LiveCodeActivity.keptShape();
+			m_orientation_sizechange = false;
+			forgetWorkareas();
+		}
 		
 		if ((oldw == 0 && oldh == 0) || m_orientation_sizechange)
 		{
@@ -2242,6 +2270,9 @@ public class Engine extends View implements EngineApi
     // notifications (NotificationModule.requestPostNotifications), whose
     // answer nothing waits for
     public static final int POST_NOTIFICATIONS_REQUEST_CODE = 2;
+    // OXT-Beyond: the request to reach the local network (LocalNetwork), whose
+    // answer the connections and pages that need it wait for
+    public static final int LOCAL_NETWORK_REQUEST_CODE = 3;
     // OXT-Beyond: WRITE_EXTERNAL_STORAGE on Android 13 (API 33) and newer.
     // It gives an app that targets API 30 or newer nothing on Android 11 and
     // newer, and from Android 13 on Android never grants it: a request is
@@ -2410,6 +2441,8 @@ public class Engine extends View implements EngineApi
     // where reading the first result threw.
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults)
     {
+        if (requestCode == LOCAL_NETWORK_REQUEST_CODE)
+            LocalNetwork.onAnswer(grantResults);
         if (requestCode != PERMISSION_REQUEST_CODE)
             return;
         onAskPermissionDone(grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED);
@@ -2480,7 +2513,9 @@ public class Engine extends View implements EngineApi
 			t_image_capture.putExtra("android.intent.extra.USE_FRONT_CAMERA", false);
 		}
 		t_image_capture.putExtra(MediaStore.EXTRA_OUTPUT, t_uri);
-		t_image_capture.setFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        // OXT-Beyond: to read the file too, which Android has allowed the camera by
+        // itself so far, and stops to after Android 17
+		t_image_capture.setFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
 		t_activity.startActivityForResult(t_image_capture, IMAGE_RESULT);
 	}
 
@@ -4316,8 +4351,17 @@ public class Engine extends View implements EngineApi
     ArrayList<ServiceListener> m_running_services = null;
     ArrayList<ServiceListener> m_pending_services = null;
     
+    // OXT-Beyond: there is no list until a service was started, and none again once
+    // it has finished
+    private boolean serviceListIsEmpty(ArrayList<ServiceListener> p_list)
+    {
+        return p_list == null || p_list.isEmpty();
+    }
+    
     private int serviceListFind(ArrayList<ServiceListener> p_list, ServiceListener p_obj)
     {
+        if (p_list == null)
+            return -1;
         for(int i = 0; i < p_list.size(); i++)
         {
             if (p_list.get(i) == p_obj)
@@ -4355,8 +4399,8 @@ public class Engine extends View implements EngineApi
             m_running_services.remove(serviceListFind(m_running_services, p_listener));
         }
         
-        if (m_pending_services.isEmpty() &&
-            m_running_services.isEmpty())
+        if (serviceListIsEmpty(m_pending_services) &&
+            serviceListIsEmpty(m_running_services))
         {
             Intent t_service = new Intent(getContext(), getServiceClass());
             getContext().stopService(t_service);
@@ -4398,7 +4442,7 @@ public class Engine extends View implements EngineApi
     {
         m_pending_services = null;
         
-        while(!m_running_services.isEmpty())
+        while(!serviceListIsEmpty(m_running_services))
         {
             m_running_services.get(0).onFinish(p_service_context);
             m_running_services.remove(0);

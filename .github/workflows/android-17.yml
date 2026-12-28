@@ -1,0 +1,305 @@
+# Copyright (C) 2026 OXT-Beyond contributors.
+#
+# This file is part of OXT-Beyond.
+#
+# OXT-Beyond is free software; you can redistribute it and/or modify it under
+# the terms of the GNU General Public License v3 as published by the Free
+# Software Foundation.
+#
+# OXT-Beyond is distributed in the hope that it will be useful, but WITHOUT ANY
+# WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+# FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more
+# details.
+#
+# You should have received a copy of the GNU General Public License
+# along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
+
+# Apps that are made for Android 17 (a stack whose target is API 37), on
+# Android 17 itself: an emulator with a tablet's screen (KVM), where such an
+# app differs from one for API 36, the builder's default, in what Google
+# changed. android.yml runs every probe for API 36 on Android 13 and 16;
+# test_android_stack_shape.py, test_android_local_network.py and
+# test_android_java.py test the same rules without a device.
+#
+# With the IDE of a published release, this checkout's builder and its Java
+# layer (as android.yml's third copy), and LiveCode 9.6.3's engine, which a
+# stack has by default:
+#
+#   - the app probe, whose stack stands upright, built for API 36 and, from
+#     the same stack file, for API 37: Android 17 keeps the shape of the first
+#     on a tablet, and leaves the second the whole screen, whose stack the
+#     Java layer gives the same part of (LiveCodeActivity.ShapeLayout). Both
+#     must stand upright in the middle, in the same place, inside the bars;
+#   - the network probe, which gets a file from the computer that the emulator
+#     runs on, a device of its local network to Android, by its URL and then
+#     over a socket: for API 37 Android's question comes first, which the check
+#     answers with Allow (LocalNetwork), and for API 36 none;
+#   - the sound probe, which plays a tone with the Android Background Audio
+#     library: Android 17 ends the sound of an app that has left the screen,
+#     whichever API it targets, unless a service of it is in the foreground
+#     (LiveCodeService), so it must go on for both, with Android's rules on in
+#     full;
+#   - the Java layer's probe for API 37: its notification, its folder, its
+#     picture and its copy file, and the back key, as on older Android.
+name: Android 17
+
+on:
+  pull_request:
+    branches: [ main ]
+    paths:
+      - .github/workflows/android-17.yml
+      - tools/ci/android_check.py
+      - tools/ci/android-check.livecodescript
+      - ide-support/revsaveasandroidstandalone.livecodescript
+      - ide-support/revdeploylibraryandroid.livecodescript
+      - tools/ci/android_java.py
+      - engine/engine-sources.gypi
+      - 'engine/src/java/**'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release whose IDE to run (for example v0.2.7-rc.6.14); empty for the latest one
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-17-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  tablet:
+    name: Apps for Android 17 on a tablet
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      PLATFORM: linux-x86_64
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Download the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: SethMorrowSoftware/beyond-experimental
+          TAG: ${{ inputs.tag }}
+          ASSET: linux-x86_64.tar.xz
+        run: |
+          if [ -z "$TAG" ]; then
+            TAG=$(gh release list --repo "$REPO" --limit 30 --json tagName --jq '.[].tagName' | grep -E '^v[0-9]' | head -n 1)
+          fi
+          echo "Release: $TAG"
+          echo "### Apps for Android 17, in the IDE of $TAG" >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p "$RUNNER_TEMP/dist"
+          gh release download "$TAG" --repo "$REPO" --pattern "*-$ASSET" --dir "$RUNNER_TEMP/dist"
+          ls -l "$RUNNER_TEMP/dist"
+          cd "$RUNNER_TEMP/dist"
+          echo "PACKAGE=$(pwd)/$(ls *-"$ASSET")" >> "$GITHUB_ENV"
+          echo "PY=python3" >> "$GITHUB_ENV"
+          echo "WORK=$RUNNER_TEMP/android" >> "$GITHUB_ENV"
+
+      # The IDE's runtime libraries and Xvfb, as ui-tour.yml installs them
+      - name: Install Xvfb and the runtime libraries
+        run: |
+          # (apt's lists, tried again if a package server is out for a while,
+          # and public name servers too if the runner's own give no answer
+          # for the package servers: tools/ci/apt-install.sh)
+          bash "$GITHUB_WORKSPACE/tools/ci/apt-install.sh" --update
+          pkgs=(xvfb xauth fonts-dejavu-core)
+          while read -r soname use deb rpm rest; do
+            case $soname in ''|'#'*) continue ;; esac
+            if apt-cache show --no-all-versions "${deb}t64" > /dev/null 2>&1; then
+              deb="${deb}t64"
+            fi
+            case " ${pkgs[*]} " in *" $deb "*) ;; *) pkgs+=("$deb") ;; esac
+          done < Installer/linux/libraries.txt
+          bash "$GITHUB_WORKSPACE/tools/ci/apt-install.sh" "${pkgs[@]}"
+
+      # As android.yml sets them up, with an image of Android 17, whose exact
+      # name sdkmanager lists: the one with 4 KB pages when there is one
+      - name: Set up the JDK and the Android SDK
+        run: |
+          for v in JAVA_HOME_17_X64 JAVA_HOME_21_X64; do
+            if [ -n "${!v}" ] && [ -d "${!v}/bin" ]; then
+              jdk="${!v}"
+              break
+            fi
+          done
+          [ -n "$jdk" ] || { echo "::error::no JDK 17 or 21 on the runner"; exit 1; }
+          sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          [ -d "$sdk" ] || { echo "::error::no Android SDK on the runner (ANDROID_HOME)"; exit 1; }
+          echo "JDK=$jdk" >> "$GITHUB_ENV"
+          echo "SDK=$sdk" >> "$GITHUB_ENV"
+          sm="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          (yes || true) | "$sm" --licenses > /dev/null
+          "$sm" --list 2>/dev/null | grep -oE 'system-images;android-[0-9.]+;google_apis(_playstore)?(_ps16k)?;x86_64' |
+            sort -u -V > "$RUNNER_TEMP/images.txt" || true
+          for kind in google_apis google_apis_ps16k google_apis_playstore google_apis_playstore_ps16k; do
+            img17=$(grep -E "^system-images;android-37(\.[0-9]+)?;$kind;" "$RUNNER_TEMP/images.txt" | tail -n 1 || true)
+            [ -z "$img17" ] || break
+          done
+          [ -n "$img17" ] || { echo "::error::sdkmanager lists no x86_64 image of Android 17 (API 37)"; tail -n 20 "$RUNNER_TEMP/images.txt"; exit 1; }
+          echo "IMAGE=$img17" >> "$GITHUB_ENV"
+          "$sm" --install "platforms;android-33" "platforms;android-36" "build-tools;35.0.0" "platform-tools" \
+            "emulator" "$img17" > "$RUNNER_TEMP/sdkmanager.log" 2>&1 ||
+            { tail -40 "$RUNNER_TEMP/sdkmanager.log"; exit 1; }
+          echo "JDK: $jdk"; "$jdk/bin/java" -version 2>&1 | head -n 1
+          echo "SDK: $sdk"; ls "$sdk/platforms" "$sdk/build-tools"
+          echo "Image: $img17"
+
+      # Started now: it boots while the IDE builds. 3 GB of memory, as
+      # android.yml's Android 16 needs, and 12 GB of storage (a file that
+      # grows with its use): in the size that avdmanager gives, Android 17
+      # left too little free to install an app of 31 MB. And its level, which
+      # the emulator reads from the tablet's own .ini file: avdmanager writes
+      # android-0 there for an image whose level has a point (37.2), the
+      # emulator then leaves out a feature that Android 17 reads the screen
+      # with, and surfaceflinger ends, and the system with it, again and again
+      - name: Start a tablet with Android 17
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME" "$WORK"
+          echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n tablet17 -k "$IMAGE" -d pixel_tablet --force
+          grep '^disk.dataPartition.size=' "$ANDROID_AVD_HOME/tablet17.avd/config.ini" || true
+          sed -i '/^hw.ramSize=/d; /^disk.dataPartition.size=/d' "$ANDROID_AVD_HOME/tablet17.avd/config.ini"
+          printf '%s\n' 'hw.ramSize=3072M' 'disk.dataPartition.size=12G' >> "$ANDROID_AVD_HOME/tablet17.avd/config.ini"
+          sed -i 's/^target=.*/target=android-37/' "$ANDROID_AVD_HOME/tablet17.ini"
+          grep -x 'target=android-37' "$ANDROID_AVD_HOME/tablet17.ini"
+          "$SDK/platform-tools/adb" start-server
+          nohup "$SDK/emulator/emulator" -avd tablet17 -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -camera-back none -camera-front none \
+            > "$WORK/emulator-api37.log" 2>&1 &
+          sleep 20
+          if ! pgrep -f 'qemu-system|emulator.*-avd tablet17' > /dev/null; then
+            echo "::warning::the Android 17 emulator stopped within 20 s of starting; the end of its log:"
+            tail -n 40 "$WORK/emulator-api37.log"
+          fi
+
+      - name: Build the Java layer, and put it and this builder into the release
+        run: |
+          "$PY" tools/ci/android_java.py build --sdk "$SDK" --jdk "$JDK" --api 36 --out "$WORK/java/Classes"
+          "$PY" tools/ci/android_check.py extract --package "$PACKAGE" --dest "$WORK/java-ide" \
+            --platform "$PLATFORM" --env JAVA_IDE
+
+      - name: This builder and Java layer
+        run: |
+          "$PY" tools/ci/android_check.py overlay --root "$JAVA_IDE" --classes "$WORK/java/Classes"
+
+      # The same stack file for both targets of a probe, so that nothing but
+      # the target differs. verify reads each package's manifest: its target,
+      # the property that keeps a stack's orientation, that only the network
+      # probe for API 37 declares ACCESS_LOCAL_NETWORK, and that only the sound
+      # probe's service says that it plays sound
+      - name: Build the probes
+        run: |
+          for probe in app network sound; do
+            stack=
+            for target in 36 37; do
+              "$PY" tools/ci/android_check.py ide --install "$JAVA_IDE" --platform "$PLATFORM" \
+                --work "$WORK/$probe-$target" --sdk "$SDK" --jdk "$JDK" --no-units --builds debug \
+                --probe "$probe" --target "$target" ${stack:+--stack "$stack"}
+              "$PY" tools/ci/android_check.py verify --work "$WORK/$probe-$target" --sdk "$SDK" --jdk "$JDK" \
+                --builds debug --target "$target"
+              stack=$(ls "$WORK/$probe-$target"/Android*Probe.livecode)
+            done
+          done
+          "$PY" tools/ci/android_check.py ide --install "$JAVA_IDE" --platform "$PLATFORM" \
+            --work "$WORK/java-37" --sdk "$SDK" --jdk "$JDK" --no-units --builds debug --probe java --target 37
+          "$PY" tools/ci/android_check.py verify --work "$WORK/java-37" --sdk "$SDK" --jdk "$JDK" \
+            --builds debug --target 37
+
+      # --awake and --settle, as android.yml waits for its Android 16.
+      # Android shows a hint over the first apps that it stands in the middle
+      # of a tablet ("See and do more"), until it is tapped, and the picture of
+      # the screen has the app darkened below it: it is switched off. And for
+      # the log, how this tablet places such an app (its aspect ratio)
+      - name: Wait for the tablet
+        id: tablet
+        timeout-minutes: 25
+        run: |
+          "$PY" tools/ci/android_check.py boot --serial emulator-5554 --sdk "$SDK" \
+            --log "$WORK/emulator-api37.log" --minutes 15 --awake --settle
+          "$SDK/platform-tools/adb" -s emulator-5554 shell df -h /data
+          "$SDK/platform-tools/adb" -s emulator-5554 shell cmd window set-letterbox-style --isEducationEnabled false
+          "$SDK/platform-tools/adb" -s emulator-5554 shell cmd window get-letterbox-style
+
+      # From here on each step runs whatever became of the others: they try
+      # different things, and one run is to say how each of them is
+
+      # For API 36 first: Android 17 itself keeps that stack's shape, and
+      # its place is what the other must have. An app's orientation does not
+      # turn the whole screen, as on the tablets that Google and Samsung sell
+      # (ignore-orientation-request)
+      - name: A stack for one orientation keeps its shape
+        if: ${{ !cancelled() && steps.tablet.outcome == 'success' }}
+        run: |
+          adb="$SDK/platform-tools/adb"
+          "$adb" -s emulator-5554 shell cmd window get-ignore-orientation-request || true
+          "$adb" -s emulator-5554 shell cmd window set-ignore-orientation-request true
+          "$PY" tools/ci/android_check.py device --apk "$WORK/app-36/out/debug.apk" --serial emulator-5554 \
+            --sdk "$SDK" --out "$WORK/screen-api37-app-36.png" --log-out "$WORK/logcat-api37-app-36.txt" \
+            --within-bars --keeps-shape --place "$WORK/place-36.txt"
+          "$PY" tools/ci/android_check.py device --apk "$WORK/app-37/out/debug.apk" --serial emulator-5554 \
+            --sdk "$SDK" --out "$WORK/screen-api37-app-37.png" --log-out "$WORK/logcat-api37-app-37.txt" \
+            --within-bars --keeps-shape --same-place "$WORK/place-36.txt"
+
+      # (the wait is for Android's question and its answer too)
+      - name: The local network
+        if: ${{ !cancelled() && steps.tablet.outcome == 'success' }}
+        run: |
+          bad=0
+          "$PY" tools/ci/android_check.py device --apk "$WORK/network-36/out/debug.apk" --serial emulator-5554 \
+            --sdk "$SDK" --out "$WORK/screen-api37-network-36.png" --log-out "$WORK/logcat-api37-network-36.txt" \
+            --serve --timeout 180 || bad=1
+          "$PY" tools/ci/android_check.py device --apk "$WORK/network-37/out/debug.apk" --serial emulator-5554 \
+            --sdk "$SDK" --out "$WORK/screen-api37-network-37.png" --log-out "$WORK/logcat-api37-network-37.txt" \
+            --serve --timeout 180 --allow android.permission.ACCESS_LOCAL_NETWORK || bad=1
+          exit $bad
+
+      - name: The Java layer's probe
+        if: ${{ !cancelled() && steps.tablet.outcome == 'success' }}
+        run: |
+          "$PY" tools/ci/android_check.py device --apk "$WORK/java-37/out/debug.apk" --serial emulator-5554 \
+            --sdk "$SDK" --out "$WORK/screen-api37-java-37.png" --log-out "$WORK/logcat-api37-java-37.txt" \
+            --allow android.permission.POST_NOTIFICATIONS --picture oxt-beyond-probe.png --back --within-bars
+
+      # Every rule for sound in the background is on, for the app for API 36
+      # too (set-enable-hardening), as Google says to test them
+      - name: Sound goes on in the background
+        if: ${{ !cancelled() && steps.tablet.outcome == 'success' }}
+        run: |
+          "$SDK/platform-tools/adb" -s emulator-5554 shell cmd audio set-enable-hardening enable
+          bad=0
+          for target in 36 37; do
+            "$PY" tools/ci/android_check.py device --apk "$WORK/sound-$target/out/debug.apk" --serial emulator-5554 \
+              --sdk "$SDK" --out "$WORK/screen-api37-sound-$target.png" \
+              --log-out "$WORK/logcat-api37-sound-$target.txt" --sound || bad=1
+          done
+          exit $bad
+
+      - name: Upload the packages and logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-17
+          path: |
+            ${{ env.WORK }}/*/android-check.txt
+            ${{ env.WORK }}/*/ide-output.txt
+            ${{ env.WORK }}/*/out/*.apk
+            ${{ env.WORK }}/*.png
+            ${{ env.WORK }}/*.log
+            ${{ env.WORK }}/*.txt
+          if-no-files-found: warn
+          retention-days: 14

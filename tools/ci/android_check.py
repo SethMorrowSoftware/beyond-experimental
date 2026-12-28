@@ -131,6 +131,15 @@ crash in its log, no fail colour, nothing from the checks of its green
 screen), the whole run is made once more, after LOW_MEMORY_PAUSE s, and
 that run decides (low_memory_kills).
 
+--keeps-shape, --place and --same-place read where the stack's green is on
+the screen (green_box): a stack that is made to stand upright must do so in
+the middle of a tablet's screen, and one package's stack must be where
+another's was, as the same stack for API 36 and for API 37 on Android 17,
+which keeps the shape of the first itself and leaves that of the second to
+the Java layer. --sound leaves the app, and asks Android whether its sound
+goes on, and by which service. --serve answers the network probe on this computer, which an
+emulator reaches as a device of its local network (NETWORK_PORT).
+
 boot waits until an emulator has booted (adb sees it and
 sys.boot_completed is 1), saying where it is every minute. It gives up
 at --minutes, or within seconds once no emulator runs and adb has no such
@@ -153,6 +162,7 @@ jarsigner and keytool, and bundletool.
 
 import argparse
 import collections
+import http.server
 import json
 import os
 import re
@@ -160,6 +170,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import threading
 import time
 import zipfile
 import zlib
@@ -302,8 +313,29 @@ TURNS = ('9.81:0:0', '0:9.81:0')
 # and runs (kTestsScript in android-check.livecodescript)
 PROBES = {'app': 'AndroidProbe.livecode', 'java': 'AndroidJavaProbe.livecode', 'busy': 'AndroidBusyProbe.livecode',
           'edge': 'AndroidEdgeProbe.livecode', 'size': 'AndroidSizeProbe.livecode',
+          'network': 'AndroidNetworkProbe.livecode', 'sound': 'AndroidSoundProbe.livecode',
           'tests': 'StandaloneTestRunnerMainstack.livecode',
           'xtalk': 'AndroidXtalkProbe.livecode'}
+# The network probe (--probe network; kNetworkFile in
+# android-check.livecodescript) gets a file from the computer that the
+# emulator runs on, which it reaches as a device of its local network
+# (10.0.2.2), by its URL and then over a socket. device --serve answers there
+# while the probe runs
+NETWORK_PORT = 8017
+NETWORK_TEXT = 'OXT-Beyond probe network file'
+# The permission that an app for API 37 and newer needs to reach it, on
+# Android 17 and newer; for one that targets less it is not declared
+LOCAL_NETWORK = 'android.permission.ACCESS_LOCAL_NETWORK'
+# The sound probe (--probe sound; kSoundFile in android-check.livecodescript)
+# plays a tone with the Android Background Audio library. device --sound goes to
+# the Home screen while it sounds, for SOUND_AWAY s: from this API on the app's
+# service must be in the foreground there, and on older Android never
+SOUND_FOREGROUND_API = 37
+SOUND_AWAY = 20
+# device --place: how long after its green the stack's place is read, and how
+# far one may be from another (a share of the screen's longer side)
+PLACE_WAIT = 4
+PLACE_OFF = 0.01
 # The xTalk Suite's probe (--probe xtalk; kXtalkSays in
 # android-check.livecodescript): the manifest its extensions come from, the
 # file ide writes their records into (in --work), the Android platform ids
@@ -353,13 +385,14 @@ CLASSES = ('Runtime', 'Android', 'Classes')
 # package (verify --engine)
 PACKAGE_ENGINE = 'librevandroid.so'
 # The API the builder targets with a runtime whose Java layer is not ready
-# for newer (as before), and the newest, which it targets when it is
-# (androidTargetAPI); at 36 the manifest keeps the stack's orientation on
-# large screens (LARGE_SCREEN_PROPERTY)
+# for newer (as before), the one it targets when it is, and the newest that a
+# stack may name (androidTargetAPI); from 36 on the manifest keeps the
+# stack's orientation on large screens (LARGE_SCREEN_PROPERTY)
 TARGET_SDK = '33'
-NEWEST_TARGET_SDK = '36'
+DEFAULT_TARGET_SDK = '36'
+NEWEST_TARGET_SDK = '37'
 LARGE_SCREEN_PROPERTY = 'android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY'
-# What makes a runtime's Java layer ready for the newest target: the
+# What makes a runtime's Java layer ready for the default target: the
 # builder's kJavaLayerReady, the classes it looks for in the runtime's
 # Classes jar (androidJavaLayerHas), byte for byte (verify --target-for)
 JAVA_LAYER_READY = ('com/runrev/android/LiveCodeActivity$BackCallback.class',
@@ -967,6 +1000,80 @@ def size_problems(size, shot, window, density=None):
         problems.append('the stack says that it is %d by %d, and is %.0f pixels wide on a screen of %d dpi' % (
             size + (across / scale, density)))
     return problems
+
+
+def shape_problems(box, width, height):
+    """device --keeps-shape: what is wrong with the place (green_box) of a stack
+    that is made to stand upright, on a screen that is on its side (a tablet):
+    it must stand upright in the middle of it, not fill it."""
+    if box is None:
+        return ['the screen does not show the stack\'s green']
+    if width <= height:
+        return ['the screen is upright (%dx%d), so it says nothing of a stack that is' % (width, height)]
+    problems = []
+    if box[2] - box[0] >= box[3] - box[1]:
+        problems.append('the stack is not upright: it is %dx%d, on a screen of %dx%d' % (
+            box[2] - box[0], box[3] - box[1], width, height))
+    if abs(box[0] - (width - box[2])) > 2 * PLACE_OFF * width:
+        problems.append('the stack is not in the middle: %d pixels are left of it, and %d right of it' % (
+            box[0], width - box[2]))
+    return problems
+
+
+def place_problems(box, other, width, height):
+    """device --same-place: what is wrong with where the stack is (green_box),
+    given where that of another package was on the same screen."""
+    if box is None:
+        return ['the screen does not show the stack\'s green']
+    if any(abs(a - b) > PLACE_OFF * max(width, height) for a, b in zip(box, other)):
+        return ['the stack is at %s, and at %s in the package it is compared with' % (
+            ','.join(map(str, box)), ','.join(map(str, other)))]
+    return []
+
+
+def sound_problems(sdk, services, audio, logcat, pid):
+    """(what is wrong with a sound that must go on while the app is not on the
+    screen, what Android says of it), given Android's API, the app's services
+    (dumpsys activity services), the sound of all apps (dumpsys audio), the
+    log and the app's process."""
+    problems = []
+    said = [' '.join(x.split()) for x in services.splitlines() if 'isForeground=' in x]
+    foreground = any('isForeground=true' in x for x in said)
+    if sdk >= SOUND_FOREGROUND_API and not foreground:
+        problems.append('the app\'s service is not in the foreground, without which Android %d ends its sound' % (
+            sdk - 20))
+    if sdk < SOUND_FOREGROUND_API and foreground:
+        problems.append('the app\'s service is in the foreground, and shows a notice, on API %d' % sdk)
+    # a player of the app's, as AudioPlaybackConfiguration says it
+    players = [' '.join(x.split()) for x in audio.splitlines() if re.search(r'u/pid:\d+/%s\b' % re.escape(pid), x)]
+    playing = [x for x in players if 'state:started' in x]
+    if not playing:
+        problems.append('nothing of the app\'s sounds any more (dumpsys audio%s)' % (
+            ': ' + players[-1][:200] if players else ' has no player of it'))
+    # what Android writes when it keeps an app silent
+    silenced = [x.strip() for x in audio.splitlines() + logcat.splitlines() if 'AudioHardening' in x and IDENTIFIER in x]
+    if silenced:
+        problems.append('Android keeps the app silent: %s' % silenced[-1][:300])
+    return problems, said + playing
+
+
+def network_server(port=NETWORK_PORT):
+    """device --serve: a web server on this computer alone (127.0.0.1, which an
+    emulator reaches as 10.0.2.2) that answers every address with NETWORK_TEXT."""
+    class Answer(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            data = NETWORK_TEXT.encode('ascii')
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/plain')
+            self.send_header('Content-Length', str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def log_message(self, form, *values):
+            log('  asked of this computer: %s' % (form % values))
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', port), Answer)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
 
 
 def bars_again(adb, serial, over, seconds=None):
@@ -1810,6 +1917,7 @@ def ide(args):
                    OXT_ANDROID_UNITS='skip' if args.no_units else '',
                    OXT_ANDROID_PROBE='' if args.probe == 'app' else args.probe,
                    OXT_ANDROID_ENGINE=args.android_engine or '', OXT_ANDROID_XTALK=path(xtalk),
+                   OXT_ANDROID_TARGET=getattr(args, 'target', None) or '',
                    OXT_ANDROID_XTALK_TESTS=path(XTALK_TESTS_SCRIPT) if xtalk else '',
                    OXT_ANDROID_AAR=path(make_library_aar(work, args.sdk, args.jdk)) if getattr(args, 'aar', False) else '')
         cmd = [lay.engine, document]
@@ -2032,6 +2140,12 @@ def verify_apk(name, apk, spec, tools, warnings, target=TARGET_SDK):
             problems.append('%s: aapt does not name the package %s' % (name, IDENTIFIER))
         if "targetSdkVersion:'%s'" % target not in badging:
             problems.append('%s does not target API %s' % (name, target))
+        # the network probe's stack ticks the permission for the local network,
+        # which the builder declares for API 37 and newer only
+        wanted = int(target) >= 37 and spec.get('network', False)
+        if ("name='%s'" % LOCAL_NETWORK in badging) != wanted:
+            problems.append('%s, which targets API %s, %s %s' % (name, target, 'does not declare' if wanted else
+                                                                 'declares', LOCAL_NETWORK))
         status, tree = run([aapt, 'dump', 'xmltree', apk, 'AndroidManifest.xml'])
         if status != 0:
             problems.append('%s: aapt cannot read the manifest: %s' % (name, tree.strip()[-300:]))
@@ -2047,6 +2161,15 @@ def verify_apk(name, apk, spec, tools, warnings, target=TARGET_SDK):
                 problems.append('%s: the push receiver is not there with android:exported="true"' % name)
             if not spec['push'] and push:
                 problems.append('%s has a push receiver' % name)
+            # the app's service plays sound in the foreground (the builder's
+            # androidServiceType) in the sound probe's packages alone
+            plays = (manifest_element(tree, 'service', '.mblandroidservice') or {}).get('foregroundServiceType')
+            if spec.get('sound') and (plays is None or int(plays, 16) != 2):
+                problems.append('%s: its service does not say that it plays sound (android:foregroundServiceType is '
+                                '%s)' % (name, plays or 'not there'))
+            if not spec.get('sound') and plays is not None:
+                problems.append('%s: its service says what it does in the foreground (android:foregroundServiceType '
+                                'is %s), as no app without the Android Background Audio library does' % (name, plays))
             notes.append('%d components, every one with an intent-filter says android:exported' % len(comps))
             # the stack's orientation kept on large screens at 36, and only there
             # (nor for a stack that fills large screens)
@@ -2312,7 +2435,7 @@ def release_classes(root):
 def builder_target(root):
     """The API the builder targets with the runtime of the IDE installed
     in ROOT, as androidTargetAPI picks it for a stack that pins none: the
-    newest when the runtime's Java layer has every class of
+    default when the runtime's Java layer has every class of
     JAVA_LAYER_READY (looked for in the jar's bytes, as
     androidJavaLayerHas does), 33 when it has not. Returns (target, what
     decided it, problems)"""
@@ -2324,7 +2447,7 @@ def builder_target(root):
     missing = [x for x in JAVA_LAYER_READY if x.encode('utf-8') not in jar]
     if missing:
         return TARGET_SDK, '%s has no %s' % (classes, ', '.join(missing)), []
-    return NEWEST_TARGET_SDK, '%s has %s' % (classes, ', '.join(JAVA_LAYER_READY)), []
+    return DEFAULT_TARGET_SDK, '%s has %s' % (classes, ', '.join(JAVA_LAYER_READY)), []
 
 
 # --aar (ide) and verify --aar: a real Android library (.aar) in the build,
@@ -2550,13 +2673,15 @@ def verify(args):
             else:
                 log('The builder\'s bundletool: %s, SHA-256 %s' % (BUNDLETOOL_VERSION, digest))
                 tools['bundletool'] = jar
+    # the network and the sound probe's packages are known by their stacks (ide)
+    network, sound = (os.path.isfile(os.path.join(work, PROBES[x])) for x in ('network', 'sound'))
     for name in names:
         apk = os.path.join(work, 'out', name + '.apk')
         if not os.path.isfile(apk):
             problems.append('there is no %s' % apk)
             continue
-        p, notes = verify_apk(name, apk, dict(BUILDS[name], fills=args.fills_large_screens), tools, r['warnings'],
-                              args.target)
+        p, notes = verify_apk(name, apk, dict(BUILDS[name], fills=args.fills_large_screens, network=network,
+                                              sound=sound), tools, r['warnings'], args.target)
         if args.engine:
             more, said = verify_engine(name, apk, os.path.abspath(args.engine))
             p, notes = p + more, notes + said
@@ -3585,6 +3710,17 @@ def device(args):
     memory, not the engine, whose fault would be a crash (a linker refusal
     or a native signal, exit-info CRASH or CRASH_NATIVE). A second kill,
     or any other problem in the second run, fails as before."""
+    server = network_server() if getattr(args, 'serve', False) else None
+    try:
+        return device_again(args)
+    finally:
+        if server:
+            server.shutdown()
+            server.server_close()
+
+
+def device_again(args):
+    """device's two runs (see there)."""
     problems, killed = device_once(args)
     if problems and killed:
         log('NOTE: Android\'s low memory killer ended the probe (process %s, exit-info LOW_MEMORY), and its '
@@ -3770,6 +3906,24 @@ def device_once(args):
         if over:
             problems.append('the stack is drawn under the system bars (its green in the screen\'s %s row)'
                             % ' and '.join(over))
+    keeps, place, same = (getattr(args, x, None) for x in ('keeps_shape', 'place', 'same_place'))
+    if (keeps or place or same) and green:
+        # where the stack is on the screen, once its window has settled: the
+        # shape it keeps on a large screen, and the place that another
+        # package's stack had there
+        time.sleep(PLACE_WAIT)
+        pw, ph, prgba = screen_now(adb, args.serial) or (w, h, rgba)
+        box = green_box(prgba, pw, ph)
+        log('The stack is at %s on a screen of %dx%d' % (','.join(map(str, box)) if box else 'no place', pw, ph))
+        if args.out:
+            save_screen(args.out, (pw, ph, prgba), 'Screen, for the stack\'s place')
+        if keeps:
+            problems.extend(shape_problems(box, pw, ph))
+        if place and box:
+            with open(place, 'w', encoding='utf-8') as f:
+                f.write(','.join(map(str, box)) + '\n')
+        if same:
+            problems.extend(place_problems(box, [int(x) for x in read_lines(same)[0].split(',')], pw, ph))
     if args.edge_to_edge and green:
         # the stack drawn edge to edge (the edge probe): its green under
         # the see-through status bar, and its effective working screenRect
@@ -3840,6 +3994,22 @@ def device_once(args):
             problems.append('the back key did not reach the stack\'s backKey (%.0f%% of the screen its back colour; '
                             'the app is %s)%s' % (back * 100, 'running' if after.strip() else 'gone',
                                                   '; %s' % '; '.join(why) if why and after.strip() else ''))
+    if getattr(args, 'sound', False) and green and pid.strip():
+        # the sound, once the app has left the screen
+        a('shell', 'input', 'keyevent', 'KEYCODE_HOME')
+        time.sleep(SOUND_AWAY)
+        after = pid_now(a)
+        found, notes = sound_problems(int(props) if props.strip().isdigit() else 0,
+                                      a('shell', 'dumpsys', 'activity', 'services', IDENTIFIER)[1],
+                                      a('shell', 'dumpsys', 'audio')[1], a('logcat', '-d', '-v', 'brief')[1],
+                                      after.strip())
+        for note in notes:
+            log('  %s' % note[:300])
+        if after.split() != pid.split():
+            found.append('the app has ended (its process was %s, and is %s)' % (pid.strip(), after.strip() or 'gone'))
+        log('The sound, %d s after the app has left the screen: %s' % (SOUND_AWAY, '; '.join(found) if found else
+                                                                      'it goes on'))
+        problems += found
     # The stack takes every size of its window. And the engine runs once in
     # a process: the app goes on through a change
     # the manifest lists, starts again in a new process for one it does
@@ -4306,11 +4476,17 @@ def main(argv=None):
                    help='java: the Java layer\'s probe (AndroidJavaProbe); busy: the app probe drawing all the '
                         'time it runs (AndroidBusyProbe); edge: the app probe drawn edge to edge, which says its '
                         'screen\'s rects (AndroidEdgeProbe); size: the app probe that takes the size of its '
-                        'window and says it (AndroidSizeProbe); tests: the script tests\' standalone, from the files '
+                        'window and says it (AndroidSizeProbe); network: the app probe that gets a file from this '
+                        'computer over the emulator\'s local network first, with the permission for that '
+                        '(AndroidNetworkProbe); sound: the app probe that plays a tone with the Android Background '
+                        'Audio library (AndroidSoundProbe); tests: the script tests\' standalone, from the files '
                         'android_tests.py prepare puts in --work; xtalk: the xTalk Suite\'s probe, built with '
                         'the IDE\'s xTalk Suite extensions that have Android code and the script libraries over '
                         'them, which calls each one\'s smoke test and then runs the functional tests of %s (its '
                         'records in <work>/%s)' % (os.path.basename(XTALK_TESTS_SCRIPT), XTALK_LIST))
+    i.add_argument('--target', choices=[str(x) for x in range(int(TARGET_SDK), int(NEWEST_TARGET_SDK) + 1)],
+                   help='build the probe with this "android,target sdk" setting (the builder\'s own choice for the '
+                        'runtime otherwise)')
     i.add_argument('--aar', action='store_true',
                    help='build the probe with a real Android library (%s, made here with the JDK and the SDK\'s '
                         'android.jar), as an extension\'s jvm-android folder brings one' % AAR_NAME)
@@ -4326,7 +4502,7 @@ def main(argv=None):
     which = v.add_mutually_exclusive_group()
     which.add_argument('--target', default=TARGET_SDK,
                        help='the API the packages must target (%s with a runtime whose Java layer is not ready for '
-                            'newer, %s when it is)' % (TARGET_SDK, NEWEST_TARGET_SDK))
+                            'newer, %s when it is)' % (TARGET_SDK, DEFAULT_TARGET_SDK))
     which.add_argument('--target-for', metavar='DIR',
                        help='an installed IDE: the packages must target the API its builder picks for its runtime')
     v.add_argument('--engine', help='the runtime folder that overlay --engine took: each package\'s engine must be '
@@ -4363,6 +4539,16 @@ def main(argv=None):
     d.add_argument('--edge-to-edge', action='store_true',
                    help='once green, the edge probe must be drawn under the status bar, and its effective working '
                         'screenRect leave the bars out')
+    d.add_argument('--keeps-shape', action='store_true',
+                   help='once green, on a screen that is on its side, the stack must stand upright in its middle')
+    d.add_argument('--place', metavar='FILE', help='once green, write where the stack is on the screen to FILE')
+    d.add_argument('--same-place', metavar='FILE',
+                   help='once green, the stack must be where --place wrote that another package\'s was')
+    d.add_argument('--sound', action='store_true',
+                   help='once green, go to the Home screen: the sound probe\'s sound must go on, on Android 17 and newer '
+                        'from a service in the foreground, on older Android without one')
+    d.add_argument('--serve', action='store_true',
+                   help='answer the network probe on this computer (port %d) while it runs' % NETWORK_PORT)
     d.add_argument('--sizes', action='store_true',
                    help='once green, give the size probe\'s window other sizes, as a foldable opened, a part of the '
                         'screen and a turn give it, and show the keyboard: the stack must take each size, and none '
