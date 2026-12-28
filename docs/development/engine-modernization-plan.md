@@ -41,7 +41,7 @@ describes the steps; it does not start them.
 | PCRE2 10.49, libffi 3.8.3 and cairo 1.18.6 | Current versions of the libraries that match patterns, that call C functions and that print to PDF (they were of 2021, 2014 and 2015), and the old faults that their tests showed fixed: section 6, Phase 6 | Done (oxt-beyond/beyond-experimental-dev#25, oxt-beyond/beyond-experimental-dev#28) |
 | Linux with GTK 3 | A second build of the engine beside the GTK 2 one, which stays the default; both go through the same checks, and a script gets the same from both: section 2.4 | Done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository); a second download beside the GTK 2 one after 0.2.9-experimental.1, to be tried in a release |
 | C++17 | The engine, its externals and the libraries in them are compiled as C++17 on every platform, as libFoundation was; scripts get the same: section 2.6 | Done ([#20](https://github.com/oxt-beyond/beyond-experimental-dev/pull/20) of the development repository) |
-| Printing | 39 C++ tests of what a printer is told, and one that has Windows and macOS draw it and compares that with the screen; what a card draws on a page in files of its own for each system, and 18 old faults fixed, so that a page looks as the screen does: section 2.5 | Done (oxt-beyond/beyond-experimental-dev#NNN) |
+| Printing | 39 C++ tests of what a printer is told, and one that has Windows and macOS draw it and compares that with the screen; what a card draws on a page in files of its own for each system, and 18 old faults fixed, so that a page looks as the screen does: section 2.5 | Done (oxt-beyond/beyond-experimental-dev#38) |
 | What no test runs | A tool that says which lines and functions of the engine the tests run, and about 240 more script tests of what they did not: 73% of 156,000 lines after 69%. The IDE's own tests run in an engine that checks its memory. 20 old faults that this showed are fixed: section 6, Phase 1 | Done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository) |
 | What needs what | A map of what each source file of the engine uses of the others, and a check that it gets no worse; files, sockets, sound, the clock and the programs that scripts start need nothing of the rest on Linux: section 7 | Done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository, oxt-beyond/beyond-experimental-dev#39) |
 | OXT-Beyond's changes | What OXT-Beyond's main got after #844, up to 21549c0bcc: #842 and #846 to #852. Half of it was in Experimental already, under other numbers | Done (oxt-beyond/beyond-experimental-dev#39) |
@@ -719,7 +719,7 @@ the platforms from `platformdefs.h` now. And `sysdefs.h`, which every file has, 
 includes GDK's headers on Linux: 11 of the 32 places where a shared file includes a platform's
 header are left.
 
-**Printing** is done (oxt-beyond/beyond-experimental-dev#NNN): what a card draws on a page, on
+**Printing** is done (oxt-beyond/beyond-experimental-dev#38): what a card draws on a page, on
 paper and in a PDF. A card is printed in two steps. Its objects draw as they do on the screen,
 which is written down (`metacontext.cpp`), and then each thing goes to the printer, or a picture
 of it where the printer can't do it.
@@ -1433,16 +1433,21 @@ After the earlier seams are proven, as several programmes:
     `tools/ci/pointer_tool_mouse_check.py`). They hold what LiveCode 9.6.3 does: 13,612 drags
     with a handler in the middle were compared with it and with the released engine. They and
     the drags with the system's mouse found six old faults, in LiveCode 9.6.3 too, and all are
-    fixed (oxt-beyond/beyond-experimental-dev#NNN): two ended the engine, a copy in a group
+    fixed (oxt-beyond/beyond-experimental-dev#38): two ended the engine, a copy in a group
     stopped after its first step, many objects went on with the pointer after the button had
     come up (after a click with the right button, a menu, a dialog or another tool in the
     middle), a group that a handler had ungrouped stayed selected, and undo took some objects
     back too far. What the pointer does to an object has a file of its own (`controldrag.cpp`),
     which keeps a note of what the pointer has hold of until the button comes up. Left as it
     is: an object that is selected twice, or with its group, moves twice as far as the pointer.
-  * **Next:** all script tests under valgrind. About 420 of 4,165 have run, those of fields,
-    graphics and the interface first. They found two values that were read before they
-    were set, and both are set now.
+  * **Done:** all script tests under valgrind (5,618), and the C++ tests, the IDE's own,
+    the server engine's pages and Beyond Remote. The first 420 script tests had found two
+    values that were read before they were set, and the rest found one fault, in the time
+    zone library. The others showed seven, and three more were found by reading: all are
+    repaired (oxt-beyond/beyond-experimental-dev#38). The engine kept freed values for the
+    next ones, which hid their use from valgrind and from AddressSanitizer. It does not
+    under them any more. The Linux build runs 1,398 of the script tests under valgrind (it
+    ran 90), and a workflow of its own runs all of them every night.
 * Drawing goes through libgraphics already. The Skia under it is of December 2016
   (about milestone 57), and **stays**. Milestone 147, of early 2026, was tried on
   Linux with a port of libgraphics:
