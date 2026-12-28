@@ -818,13 +818,6 @@ uint2 MCObject::gettransient() const
 	return 0;
 }
 
-void MCObject::setrect(const MCRectangle &p_rect)
-{
-	applyrect(p_rect);
-	
-	geometrychanged(getrect());
-}
-
 void MCObject::applyrect(const MCRectangle &nrect)
 {
 	rect = nrect;

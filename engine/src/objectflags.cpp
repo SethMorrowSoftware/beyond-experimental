@@ -39,6 +39,13 @@ const MCRectangle& MCObject::getrect(void) const
 	return rect;
 }
 
+void MCObject::setrect(const MCRectangle &p_rect)
+{
+	applyrect(p_rect);
+	
+	geometrychanged(getrect());
+}
+
 bool MCObject::isvisible(bool p_effective)
 {
 	if (!getflag(F_VISIBLE))
