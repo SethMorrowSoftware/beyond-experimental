@@ -402,6 +402,7 @@
 			'src/eps.cpp',
 			'src/field.cpp',
 			'src/fieldf.cpp',
+			'src/fieldsinuse.cpp',
 			'src/fieldh.cpp',
 			'src/fieldhtml.cpp',
 			'src/fieldmarkdown.cpp',

@@ -480,7 +480,8 @@ public:
 	void updateparagraph(Boolean flow, Boolean redrawall, Boolean dodraw = True);
 	void joinparagraphs();
 	void fnop(Field_translations function, MCStringRef p_string, KeySym key);
-	void finsertnew(Field_translations function, MCStringRef p_string, KeySym key);
+	// (virtual, as the ones for a composition are: an input method of the system types so)
+	virtual void finsertnew(Field_translations function, MCStringRef p_string, KeySym key);
 	// OXT-Beyond: the undo record of typed text (finsertnew and freturn)
 	void recordtyping(findex_t p_index, findex_t p_length);
 	void fdel(Field_translations function, MCStringRef p_string, KeySym key);
@@ -499,9 +500,9 @@ public:
 	void setupmenu(MCStringRef p_string, uint2 fheight, Boolean scrolling);
 	void setupentry(MCButton *bptr, MCStringRef p_string);
 	void typetext(MCStringRef newtext);
-	void startcomposition();
-	void stopcomposition(Boolean del, Boolean force);
-	void setcompositioncursoroffset(findex_t coffset);
+	virtual void startcomposition();
+	virtual void stopcomposition(Boolean del, Boolean force);
+	virtual void setcompositioncursoroffset(findex_t coffset);
 	void setcompositionconvertingrange(findex_t si, findex_t ei);
     bool getcompositionrange(findex_t& si, findex_t& ei);
 	void deletecomposition();
