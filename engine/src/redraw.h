@@ -51,5 +51,6 @@ void MCRedrawDoUpdateScreen(void);
 // update that was left, as if each statement had made its own.
 void MCRedrawUpdateScreenForWait(void);
 void MCRedrawCatchUpScreen(void);
+bool MCRedrawIsScreenUpdateDue(void);
 
 #endif

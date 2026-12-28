@@ -68,6 +68,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "scriptflow.h"
 #include "globals.h"
 #include "hooks.h"
+#include "language-host.h"
 #include "scriptresult.h"
 #include "currentstacks.h"
 #include "lockmessages.h"
@@ -148,6 +149,7 @@ void MCAndroidFinalizeBuildInfo();
 // every app start.
 void X_clear_globals(void)
 {
+	MCEngineConnectLanguage();
 	MCStartupInitialize();
 	MCSecureModeInitialize();
 	MCPatternsClear();
@@ -700,40 +702,4 @@ int X_close(void)
     MCDebuggingFinalize();
     
 	return MCEngineGetExitStatus();
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-uint32_t MCActionsRequired::s_mask = 0;
-
-void MCActionsInitialize(void)
-{
-    MCActionsRequired::s_mask = 0;
-}
-
-void MCActionsDoRunSome(uint32_t p_mask)
-{
-    uint32_t t_actions;
-    t_actions = MCActionsRequired::s_mask & p_mask;
-    
-    if ((t_actions & kMCActionsDrainDeletedObjects) != 0)
-    {
-        MCActionsRequired::s_mask &= ~kMCActionsDrainDeletedObjects;
-        MCDeletedObjectsDoDrain();
-    }
-    
-    if ((t_actions & kMCActionsUpdateScreen) != 0)
-    {
-        MCActionsRequired::s_mask &= ~kMCActionsUpdateScreen;
-        MCRedrawDoUpdateScreen();
-    }
-
-#if defined(_LINUX_DESKTOP) || defined(_LINUX_SERVER)
-    // (last: it can end the engine)
-    if ((t_actions & kMCActionsAnswerEndSignal) != 0)
-    {
-        MCActionsRequired::s_mask &= ~kMCActionsAnswerEndSignal;
-        MCS_answerendsignalafterstatement();
-    }
-#endif
 }
