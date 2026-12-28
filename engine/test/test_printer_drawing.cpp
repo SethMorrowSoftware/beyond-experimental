@@ -310,4 +310,27 @@ TEST_F(printer_drawing, one_page_after_another)
 	EXPECT_EQ(unlike(t_square), "");
 }
 
+#if defined(_WINDOWS_DESKTOP)
+// What this printer can't draw is a picture of that part of the card, which is copied onto the
+// page. Windows keeps a bitmap that is deleted while a device context has it.
+TEST_F(printer_drawing, no_picture_stays_in_memory)
+{
+	CardDrawings t_card;
+	int t_count = 0;
+	for(auto& t_drawing : t_card . drawings)
+	{
+		if (t_drawing . name != std::string("a shadow"))
+			continue;
+		t_count++;
+		// (What is made once and kept is there after the first)
+		printed(t_drawing . draw);
+		DWORD t_objects = GetGuiResources(GetCurrentProcess(), GR_GDIOBJECTS);
+		for(int i = 0; i < 20; i++)
+			printed(t_drawing . draw);
+		EXPECT_EQ(GetGuiResources(GetCurrentProcess(), GR_GDIOBJECTS), t_objects);
+	}
+	EXPECT_EQ(t_count, 1);
+}
+#endif
+
 #endif

@@ -844,9 +844,12 @@ void MCGDIMetaContext::endcomposite(void)
 
 	// OXT-Beyond: has a DC in no-UI mode too (w32dc.h)
 	HDC t_src_dc = MCWin32GetScreenSourceDC();
-	SelectObject(t_src_dc, m_composite_bitmap);
+	HGDIOBJ t_old_bitmap = SelectObject(t_src_dc, m_composite_bitmap);
 
 	BitBlt(m_dc, m_composite_rect . x * SCALE, m_composite_rect . y * SCALE, m_composite_rect . width * SCALE, m_composite_rect . height * SCALE, t_src_dc, 0, 0, SRCCOPY);
+
+	// OXT-Beyond: (a bitmap can't be deleted while a DC has it, and each of these stayed)
+	SelectObject(t_src_dc, t_old_bitmap);
 
 	SetWindowOrgEx(m_dc, t_old_org . x, t_old_org . y, NULL);
 	SetWindowExtEx(m_dc, t_old_ext . cx, t_old_ext . cy, NULL);
