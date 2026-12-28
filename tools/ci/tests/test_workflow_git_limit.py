@@ -23,6 +23,7 @@ still.
 import glob
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -116,6 +117,16 @@ class FetchLimit(unittest.TestCase):
                 self.assertEqual(git('-c', 'a.b=c d', 'fetch', 'origin'), (3, ['[-c]', '[a.b=c d]', '[fetch]', '[origin]']))
                 self.assertEqual(git('log', '%s "$x"'), (3, ['[log]', '[%s "$x"]']))
                 self.assertEqual(git('fetch', 'still')[0], 124)
+
+    @unittest.skipUnless(sys.platform.startswith('linux'), 'for Linux machines')
+    def test_without_git_it_does_nothing(self):
+        # as in Debian's container of the Raspberry Pi OS check
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, 'path')
+            env = dict(RUNNER_TEMP=tmp, GITHUB_PATH=path, PATH=os.path.join(tmp, 'none'))
+            subprocess.run([shutil.which('bash'), '--noprofile', '--norc', '-e', '-o', 'pipefail'],
+                           input=self.steps()[0]['run'], env=env, check=True, text=True)
+            self.assertEqual(os.listdir(tmp), [])
 
 
 if __name__ == '__main__':

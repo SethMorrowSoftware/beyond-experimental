@@ -90,7 +90,9 @@ jobs:
       - name: Limit git's fetches
         if: runner.os == 'Linux'
         run: |
-          real=$(command -v git) dir=$RUNNER_TEMP/limit-git; mkdir -p "$dir"
+          # (a container without git: the check-out step downloads the files then)
+          real=$(command -v git) || exit 0
+          dir=$RUNNER_TEMP/limit-git; mkdir -p "$dir"
           printf '#!/bin/sh\ncase " $* " in *" fetch "*) exec timeout -k 5 180 %s "$@";; esac\nexec %s "$@"\n' "$real" "$real" > "$dir/git"
           chmod +x "$dir/git"; echo "$dir" >> "$GITHUB_PATH"
 
