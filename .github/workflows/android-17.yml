@@ -158,7 +158,11 @@ jobs:
       # Started now: it boots while the IDE builds. 3 GB of memory, as
       # android.yml's Android 16 needs, and 12 GB of storage (a file that
       # grows with its use): in the size that avdmanager gives, Android 17
-      # left too little free to install an app of 31 MB
+      # left too little free to install an app of 31 MB. And its level, which
+      # the emulator reads from the tablet's own .ini file: avdmanager writes
+      # android-0 there for an image whose level has a point (37.2), the
+      # emulator then leaves out a feature that Android 17 reads the screen
+      # with, and surfaceflinger ends, and the system with it, again and again
       - name: Start a tablet with Android 17
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
@@ -171,6 +175,8 @@ jobs:
           grep '^disk.dataPartition.size=' "$ANDROID_AVD_HOME/tablet17.avd/config.ini" || true
           sed -i '/^hw.ramSize=/d; /^disk.dataPartition.size=/d' "$ANDROID_AVD_HOME/tablet17.avd/config.ini"
           printf '%s\n' 'hw.ramSize=3072M' 'disk.dataPartition.size=12G' >> "$ANDROID_AVD_HOME/tablet17.avd/config.ini"
+          sed -i 's/^target=.*/target=android-37/' "$ANDROID_AVD_HOME/tablet17.ini"
+          grep -x 'target=android-37' "$ANDROID_AVD_HOME/tablet17.ini"
           "$SDK/platform-tools/adb" start-server
           nohup "$SDK/emulator/emulator" -avd tablet17 -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect -camera-back none -camera-front none \

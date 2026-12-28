@@ -5892,6 +5892,12 @@ class OneSystem(unittest.TestCase):
         # the others, and fails when one of its two does
         self.assertIn("sed -i '/^hw.ramSize=/d; /^disk.dataPartition.size=/d'", workflow)
         self.assertIn("'disk.dataPartition.size=12G' >> ", workflow)
+        # the emulator is told its level before it starts (avdmanager writes
+        # level 0 for an image of 37.2, and then the tablet restarts for ever)
+        level = workflow.index("sed -i 's/^target=.*/target=android-37/' \"$ANDROID_AVD_HOME/tablet17.ini\"\n"
+                               "          grep -x 'target=android-37' \"$ANDROID_AVD_HOME/tablet17.ini\"\n")
+        self.assertLess(workflow.index('create avd -n tablet17'), level)
+        self.assertLess(level, workflow.index('"$SDK/emulator/emulator" -avd tablet17'))
         steps = [x for x in workflow.split('\n      - name: ') if 'android_check.py device' in x]
         self.assertEqual(len(steps), 4)
         for step in steps:
