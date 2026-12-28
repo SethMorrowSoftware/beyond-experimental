@@ -1298,10 +1298,10 @@ TEST_F(printed_drawing, what_is_filled_with_comes_back)
 		t_square(p_card, 30);
 	};
 	EXPECT_EQ(printed(t_solid), Lines({
-		"fill 0,0,5,5; #FF0000",
-		"fill 10,0,15,5; #000000",
-		"fill 20,0,25,5; #0000FF",
-		"fill 30,0,35,5; #0000FF",
+		"fill from 0,0 to 5,0 to 5,5 to 0,5 close; #ff0000",
+		"fill from 10,0 to 15,0 to 15,5 to 10,5 close; #000000",
+		"fill from 20,0 to 25,0 to 25,5 to 20,5 close; #0000ff",
+		"fill from 30,0 to 35,0 to 35,5 to 30,5 close; #0000ff",
 	}));
 
 	Drawing t_dots = [&](MCContext& p_card)
