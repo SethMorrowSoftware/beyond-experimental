@@ -333,11 +333,13 @@ private:
 
 // The object that is above all stacks: it has the main stacks that are in memory, and
 // passes on what the system tells their windows. All of the engine reads MCdispatcher.
-// Only the functions here say which one it is.
+// Only the functions here say which one it is (currentdispatcher.cpp).
 extern MCDispatch *const& MCdispatcher;
 
 void MCDispatcherInitialize(void);
 void MCDispatcherOpen(void);
+// (what MCDispatcherOpen does with the one that it has made)
+void MCDispatcherReplace(MCDispatch *p_dispatcher);
 
 // (The objects that were deleted go in between: the menus of buttons take themselves out
 // of its lists)

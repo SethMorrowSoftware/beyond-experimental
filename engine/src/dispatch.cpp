@@ -96,29 +96,16 @@ MCImage *MCDispatch::imagecache;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCDispatch *s_dispatcher = nil;
-MCDispatch *const& MCdispatcher = s_dispatcher;
-
-void MCDispatcherInitialize(void)
-{
-	s_dispatcher = nil;
-}
-
 void MCDispatcherOpen(void)
 {
-	s_dispatcher = new (nothrow) MCDispatch;
+	MCDispatcherReplace(new (nothrow) MCDispatch);
 }
 
 void MCDispatcherClose(void)
 {
 	// MW-2012-02-14: [[ FontRefs ]] Close the dispatcher before deleting it.
-	s_dispatcher -> close();
-	s_dispatcher -> deletecontents();
-}
-
-void MCDispatcherDelete(void)
-{
-	delete s_dispatcher;
+	MCdispatcher -> close();
+	MCdispatcher -> deletecontents();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
