@@ -1649,6 +1649,8 @@ class Phone(object):
     - guesses: a new window while the keyboard shows gives it a size too low,
       and the right one once the keyboard has gone, which is allowed
     - no keyboard, stays: the keyboard never comes, or never goes
+    - settles: the bars have their new size a moment after the window, and it
+      says its size twice, first a little too low
     - upright: Android gives it no window that is wider than high, but turns it
       upright in one, as before API 36"""
 
@@ -1661,6 +1663,7 @@ class Phone(object):
         self.log, self.calls, self.pid = [], [], '3475'
         self.stack = None
         self.shown = None
+        self.settled = None
         self.take(self.room())
 
     def room(self):
@@ -1690,6 +1693,9 @@ class Phone(object):
         width, height = self.room()
         if self.does == 'guesses' and self.keyboard:
             height -= 10
+        if self.does == 'settles':
+            self.settled = width, height
+            height -= 2
         self.take((width, height))
 
     def keys(self, shown):
@@ -1724,7 +1730,11 @@ class Phone(object):
         elif said == 'logcat -c':
             self.log = []
         elif said.startswith('logcat -d'):
-            return 0, '\n'.join(self.log) + '\n'
+            lines = '\n'.join(self.log) + '\n'
+            if self.settled:
+                self.take(self.settled)
+                self.settled = None
+            return 0, lines
         elif said == 'shell dumpsys input_method':
             return 0, '  mInputShown=%s\n' % str(self.keyboard).lower()
         elif said == 'shell pidof ' + ac.IDENTIFIER:
@@ -1759,11 +1769,12 @@ class DeviceSizes(unittest.TestCase):
     window, a foldable's, a part of the screen's and a turn's, and none that
     only the keyboard makes, in the process it started in"""
 
-    def run_sizes(self, phone):
+    def run_sizes(self, phone, wait=0):
         args = argparse.Namespace(serial=phone.serial, out=None)
         out = io.StringIO()
-        with mock.patch.multiple(ac, SIZE_WAIT=0, KEYBOARD_WAIT=0, KEYBOARD_STILL=0, SIZE_STEP=1,
-                                 screen_now=phone.screen), contextlib.redirect_stdout(out):
+        with mock.patch.multiple(ac, SIZE_WAIT=wait, KEYBOARD_WAIT=0, KEYBOARD_STILL=0, SIZE_STEP=1,
+                                 screen_now=phone.screen), \
+                mock.patch.object(ac.time, 'sleep'), contextlib.redirect_stdout(out):
             problems = ac.takes_every_size(args, 'adb', phone.adb, '3475', ['lib/x86_64/librevandroid.so'])
         return problems, out.getvalue()
 
@@ -1790,6 +1801,14 @@ class DeviceSizes(unittest.TestCase):
             ('shell', 'wm', 'size', 'reset'),
             ('shell', 'settings', 'delete', 'secure', 'show_ime_with_hard_keyboard'),
             ('emu', 'sensor', 'set', 'acceleration', ac.TURNS[1])])
+
+    def test_a_size_counts_once_it_has_stayed(self):
+        # the first size of a foldable's window was read in the moment before
+        # the bars had theirs (802 by 893, then 802 by 898: run 52207442024,
+        # Android 13), and the right one failed ever after
+        problems, out = self.run_sizes(Phone('settles'), wait=30)
+        self.assertEqual(problems, [], out)
+        self.assertIn('The window opened as a foldable, 216x187: after 0 s the stack says that it is 135 by 105', out)
 
     def test_the_keyboard_setting_is_put_back(self):
         phone = Phone(keys_setting='0')

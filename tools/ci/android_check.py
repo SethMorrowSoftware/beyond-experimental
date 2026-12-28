@@ -269,7 +269,9 @@ DENSITY_SHARE = 0.85
 # width and height ("wm size", for which Android gives an app what it gives it
 # for a foldable that is opened or for its half of a shared screen: another
 # size, in the same activity), the first one again while the keyboard shows.
-# SIZE_WAIT: how long the stack has to take a size and show it. SIZE_FILLED:
+# SIZE_WAIT: how long the stack has to take a size and show it; one that it
+# has for the first time counts once it has said the same twice, as Android
+# can give the bars their new size after the window. SIZE_FILLED:
 # the share of the window's width and height that the stack's green must
 # have, the rest being the bars and the cutout. SIZE_SHAPE: how far the shape
 # of the size it says may be from its green's (whole points, and every
@@ -3106,12 +3108,14 @@ def takes_every_size(args, adb, a, pid, names):
     def look(what, window, known=None, covered=False, density=own_density):
         """Waits at most SIZE_WAIT s until the stack has the size of its
         window: the last that it said. known: the size it had in this window
-        before. covered: the keyboard is over it, so only its width can be
+        before; without it the size must have stayed from one look to the
+        next. covered: the keyboard is over it, so only its width can be
         known for sure, and how much of the screen is its green says
         nothing"""
         started = time.time()
+        size = None
         while True:
-            size = (said() or [None])[-1]
+            earlier, size = size, (said() or [None])[-1]
             shot = screen_now(adb, args.serial)
             if not covered:
                 wrong = size_problems(size, shot, window, density)
@@ -3125,7 +3129,7 @@ def takes_every_size(args, adb, a, pid, names):
                 near = size[0] == known[0] and known[1] * SIZE_FILLED[1] <= size[1] <= known[1]
                 if size != known and not (covered and near):
                     wrong = ['the stack is %d by %d, and was %d by %d in this window before' % (size + known)]
-            if not wrong or time.time() - started > SIZE_WAIT:
+            if (not wrong and (known or size == earlier)) or time.time() - started >= SIZE_WAIT:
                 break
             time.sleep(1)
         box = shot and green_box(shot[2], shot[0], shot[1])
