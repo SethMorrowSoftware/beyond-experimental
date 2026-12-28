@@ -323,8 +323,10 @@ on TestAHandlerWhileACommandOpensAPopupMenu
       if tDeed is "leaves the card and comes back" then
          TestAssertIs tWhat & ": the menu opens", the menuObject, _Pop()
          set the defaultStack to kStack
-         -- (On a phone it stays open after a click of a script that is elsewhere)
+         -- (On a phone it stays open after a click of a script that is elsewhere, and a
+         -- key goes to what has the focus, which is no control on a card that was left)
          if the platform is among the items of "android,iphone" then
+            focus on button "Pop"
             type numToChar(27)
          else
             click at 280,180

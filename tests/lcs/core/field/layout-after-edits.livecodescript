@@ -32,6 +32,9 @@ constant kText = "The quick brown fox jumps over the lazy dog and runs away from
 
 local sDone
 
+-- (How many pixels of a picture of the screen are beside each other)
+local sScreenWidth
+
 on TestSetup
    -- (with -ui the engine has no fonts on Linux)
    if the platform is "Linux" then TestSkipIfNot "ui"
@@ -60,6 +63,15 @@ private command _ShowField
    set the blinkRate to 60000
    show stack "LayoutAfterEdits"
    wait 50 milliseconds with messages
+   -- (A phone takes one of the messages that wait for the engine each time it has drawn the
+   -- screen, however long that takes: the one that gives the stack the keyboard, with which
+   -- the field shows its caret, could come between two pictures)
+   if the platform is among the items of "android,iphone" then
+      repeat 30 times
+         wait 0 milliseconds with messages
+      end repeat
+      focus on nothing
+   end if
 end _ShowField
 
 -- Where all lines and letters are, and how large the text is
@@ -167,19 +179,23 @@ private function _Screen
    import snapshot from rect (globalLoc("0,0"), globalLoc("250,230"))
    put it into tImage
    put the imageData of tImage into tPicture
+   put the formattedWidth of tImage into sScreenWidth
    delete tImage
    return tPicture
 end _Screen
 
 -- Whether the window shows what it shows when all of it is drawn again
 private function _IsDrawn
-   local tShown
+   local tShown, tAnew
    put _Screen() into tShown
    lock screen
    set the backgroundColor of this card to "255,255,254"
    set the backgroundColor of this card to "white"
    unlock screen
-   return _Screen() is tShown
+   put _Screen() into tAnew
+   if tAnew is tShown then return true
+   TestDiagnostic "on the screen" && _Difference(tShown, tAnew, sScreenWidth)
+   return false
 end _IsDrawn
 
 private command _Do pStatements
