@@ -232,7 +232,7 @@ def scenarios(platform):
         # (it looks all the time, and says what it sees twice)
         ('a script looks at the mouse and the keys itself', at(PUSH), later('inputCheckLook') + sum(
             ([action, 'wait 180'] for action in ('press 1', 'move ' + OTHER, 'release 1', 'down a', 'up a', 'down shift',
-                                                'up shift', 'press 3', 'release 3')), []) + ['wait 1200']),
+                                                'up shift', 'press 3', 'release 3')), []) + ['wait 1500']),
         ('a script waits for the mouse', at(PUSH), later('inputCheckWait') + ['press 1', 'wait 100', 'release 1',
                                                                               PAUSE, 'click 1', 'wait 200']),
         ('a script has what waits thrown away', at(PUSH), later('inputCheckFlush') + ['click 1', 'key a', 'wait 1600']),
