@@ -516,10 +516,11 @@ class Compare(unittest.TestCase):
         self.assertEqual(aj.EXPECTED[RUNTIMES_029_CLASSES], dict(
             aj.FILES_FROM_PAGES, **aj.BREAK_WAIT, **aj.WINDOW_SIZES, **aj.WINDOW_SIZES_KEEP_OUT,
             **aj.WINDOW_SIZES_EDGE_TO_EDGE, **aj.KEPT_SHAPE, **aj.KEPT_SHAPE_SINCE_EDGE_TO_EDGE,
-            **aj.LOCAL_NETWORK, **aj.LOCAL_NETWORK_SINCE_PERMISSIONS))
+            **aj.LOCAL_NETWORK, **aj.LOCAL_NETWORK_SINCE_PERMISSIONS, **aj.CAMERA_READS))
         self.assertEqual(aj.EXPECTED[RUNTIMES_0210_E1_CLASSES], dict(
             aj.WINDOW_SIZES, **aj.WINDOW_SIZES_KEEP_OUT, **aj.WINDOW_SIZES_EDGE_TO_EDGE, **aj.KEPT_SHAPE,
-            **aj.KEPT_SHAPE_SINCE_EDGE_TO_EDGE, **aj.LOCAL_NETWORK, **aj.LOCAL_NETWORK_SINCE_PERMISSIONS))
+            **aj.KEPT_SHAPE_SINCE_EDGE_TO_EDGE, **aj.LOCAL_NETWORK, **aj.LOCAL_NETWORK_SINCE_PERMISSIONS,
+            **aj.CAMERA_READS))
         java = os.path.join(REPO, 'engine', 'src', 'java', 'com', 'runrev', 'android')
         with open(os.path.join(java, 'nativecontrol', 'BrowserControl.java')) as f:
             browser = f.read()
@@ -569,7 +570,7 @@ class Compare(unittest.TestCase):
             'code com/runrev/android/LiveCodeActivity.drawEdgeToEdge:()V'} | set(aj.FILES_FROM_PAGES)
             | set(aj.BREAK_WAIT) | set(aj.WINDOW_SIZES) | set(aj.WINDOW_SIZES_KEEP_OUT)
             | set(aj.WINDOW_SIZES_EDGE_TO_EDGE) | set(aj.KEPT_SHAPE) | set(aj.KEPT_SHAPE_SINCE_EDGE_TO_EDGE)
-            | set(aj.LOCAL_NETWORK) | set(aj.LOCAL_NETWORK_SINCE_PERMISSIONS))
+            | set(aj.LOCAL_NETWORK) | set(aj.LOCAL_NETWORK_SINCE_PERMISSIONS) | set(aj.CAMERA_READS))
         for key, reason in aj.PERMISSION_EXISTS.items():
             self.assertEqual(aj.EXPECTED[dp1][key], reason)
         # dp.2's (the runtimes asset pinned now) differs from dp.1's only by
@@ -2195,7 +2196,7 @@ class OneSystem(unittest.TestCase):
                          dict(aj.RELAUNCH_GUARDS, **aj.FINISH_DRAWING, **aj.EDGE_TO_EDGE, **aj.PERMISSION_EXISTS,
                               **aj.KEYBOARD_BY_INSETS, **aj.FILES_FROM_PAGES, **aj.WINDOW_SIZES,
                               **aj.WINDOW_SIZES_KEEP_OUT, **aj.KEPT_SHAPE, **aj.LOCAL_NETWORK,
-                              **aj.LOCAL_NETWORK_SINCE_PERMISSIONS, **{
+                              **aj.LOCAL_NETWORK_SINCE_PERMISSIONS, **aj.CAMERA_READS, **{
                              'code com/runrev/android/LiveCodeActivity.keepOutOfSystemBars:()V':
                                  aj.KEYBOARD_BY_INSETS_KEEP_OUT,
                              'code com/runrev/android/LiveCodeActivity.onDestroy:()V':
@@ -2288,7 +2289,7 @@ class OneSystem(unittest.TestCase):
         self.assertEqual(aj.EXPECTED['328a531ae3d1f5845fbaa4174760187f2e7435855a5481541f9f8927880e414d'],
                          dict(aj.FINISH_DRAWING, **aj.EDGE_TO_EDGE, **aj.PERMISSION_EXISTS, **aj.KEYBOARD_BY_INSETS,
                               **aj.FILES_FROM_PAGES, **aj.WINDOW_SIZES, **aj.WINDOW_SIZES_KEEP_OUT, **aj.KEPT_SHAPE,
-                              **aj.LOCAL_NETWORK, **aj.LOCAL_NETWORK_SINCE_PERMISSIONS, **{
+                              **aj.LOCAL_NETWORK, **aj.LOCAL_NETWORK_SINCE_PERMISSIONS, **aj.CAMERA_READS, **{
                              'code com/runrev/android/LiveCodeActivity.keepOutOfSystemBars:()V':
                                  aj.KEYBOARD_BY_INSETS_KEEP_OUT,
                              'code com/runrev/android/LiveCodeActivity.onDestroy:()V':
@@ -2764,6 +2765,17 @@ class OneSystem(unittest.TestCase):
                 self.assertEqual(entries[key], reason, (sha, key))
             for key in aj.LOCAL_NETWORK_SINCE_PERMISSIONS:
                 self.assertIn(aj.LOCAL_NETWORK_ANSWER, entries[key], (sha, key))
+
+    def test_the_camera_may_read_the_file_it_writes(self):
+        # Android allows it by itself up to Android 17, and announces that it
+        # stops to: both are named, for the camera's file as for a page's
+        engine = read('engine', 'src', 'java', 'com', 'runrev', 'android', 'Engine.java')
+        self.assertIn('t_image_capture.setFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | '
+                      'Intent.FLAG_GRANT_READ_URI_PERMISSION);', engine)
+        self.assertEqual(engine.count('t_image_capture.setFlags('), 1)
+        for sha, entries in aj.EXPECTED.items():
+            for key, reason in aj.CAMERA_READS.items():
+                self.assertEqual(entries[key], reason, (sha, key))
 
     def test_opengl_view_serves_both_engines(self):
         # the runtime's engine is LiveCode Community 9.6.3's, which draws

@@ -283,6 +283,14 @@ LOCAL_NETWORK_SINCE_PERMISSIONS = {
         LOCAL_NETWORK_ANSWER + '; any other as before',
 }
 
+# compare: the camera app may read the file it writes the picture to, with the
+# reason: a difference from every Classes built here before it alike
+CAMERA_READS = {
+    'code com/runrev/android/Engine.showCamera:(Ljava/lang/String;)V':
+        'the camera app is allowed to read the picture\'s file as well as to write it, which Android has allowed it '
+        'by itself so far: Android 17 announces that a later one stops to, and asks for both to be named',
+}
+
 # compare: what the activity and the engine view do to draw a stack edge to
 # edge where the app asks for it (LiveCodeActivity.drawEdgeToEdge), each
 # with the reason: a difference from LiveCode 9.6.3's Classes and from every
@@ -396,6 +404,7 @@ EXPECTED = {
         **WINDOW_SIZES,
         **KEPT_SHAPE,
         **LOCAL_NETWORK,
+        **CAMERA_READS,
         **FILES_FROM_PAGES,
         # LiveCode's later edits of the same code, which this tree has
         'code com/runrev/android/Engine.updateKeyboardVisible:()V':
@@ -498,6 +507,7 @@ EXPECTED = {
         **WINDOW_SIZES,
         **KEPT_SHAPE,
         **LOCAL_NETWORK,
+        **CAMERA_READS,
         **WINDOW_SIZES_KEEP_OUT,
         **LOCAL_NETWORK_SINCE_PERMISSIONS,
         **FILES_FROM_PAGES,
@@ -521,6 +531,7 @@ EXPECTED = {
         **WINDOW_SIZES,
         **KEPT_SHAPE,
         **LOCAL_NETWORK,
+        **CAMERA_READS,
         **WINDOW_SIZES_KEEP_OUT,
         **LOCAL_NETWORK_SINCE_PERMISSIONS,
         **FILES_FROM_PAGES,
@@ -546,6 +557,7 @@ EXPECTED = {
         **WINDOW_SIZES,
         **KEPT_SHAPE,
         **LOCAL_NETWORK,
+        **CAMERA_READS,
         **WINDOW_SIZES_KEEP_OUT,
         **LOCAL_NETWORK_SINCE_PERMISSIONS,
         **WINDOW_SIZES_EDGE_TO_EDGE,
@@ -564,6 +576,7 @@ EXPECTED = {
         **WINDOW_SIZES,
         **KEPT_SHAPE,
         **LOCAL_NETWORK,
+        **CAMERA_READS,
         **WINDOW_SIZES_KEEP_OUT,
         **LOCAL_NETWORK_SINCE_PERMISSIONS,
         **WINDOW_SIZES_EDGE_TO_EDGE,
@@ -583,6 +596,7 @@ EXPECTED = {
         **WINDOW_SIZES,
         **KEPT_SHAPE,
         **LOCAL_NETWORK,
+        **CAMERA_READS,
         **WINDOW_SIZES_KEEP_OUT,
         **LOCAL_NETWORK_SINCE_PERMISSIONS,
         **WINDOW_SIZES_EDGE_TO_EDGE,
@@ -596,6 +610,7 @@ EXPECTED = {
         **WINDOW_SIZES,
         **KEPT_SHAPE,
         **LOCAL_NETWORK,
+        **CAMERA_READS,
         **WINDOW_SIZES_KEEP_OUT,
         **LOCAL_NETWORK_SINCE_PERMISSIONS,
         **WINDOW_SIZES_EDGE_TO_EDGE,

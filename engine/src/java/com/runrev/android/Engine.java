@@ -2513,7 +2513,9 @@ public class Engine extends View implements EngineApi
 			t_image_capture.putExtra("android.intent.extra.USE_FRONT_CAMERA", false);
 		}
 		t_image_capture.putExtra(MediaStore.EXTRA_OUTPUT, t_uri);
-		t_image_capture.setFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        // OXT-Beyond: to read the file too, which Android has allowed the camera by
+        // itself so far, and stops to after Android 17
+		t_image_capture.setFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
 		t_activity.startActivityForResult(t_image_capture, IMAGE_RESULT);
 	}
 
