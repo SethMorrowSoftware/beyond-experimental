@@ -219,6 +219,22 @@ on startup
             logRect "WMCheckB"
             logLine "READY 4"
             waitGo 4
+
+            -- 5: that stack closes while the keyboard is in its page. The keys
+            -- go to the field of the stack that the window manager puts in front
+            put empty into field "Typing" of stack "WMCheckA"
+            create field "Typing" in card 1 of stack "WMKeeper"
+            focus on field "Typing" of stack "WMKeeper"
+            focus on field "Typing" of stack "WMCheckA"
+            logLine "READY 5"
+            waitGo 5
+            logLine "CLOSE WMCheckB"
+            close stack "WMCheckB"
+            wait 1 second with messages
+            logLine "CLOSED WMCheckB"
+            logLine "READY 6"
+            waitGo 6
+            logLine "FIELD 6 " & field "Typing" of stack "WMCheckA" & field "Typing" of stack "WMKeeper"
          end if
       end if
    catch tError

@@ -2346,7 +2346,8 @@ opened again, in a second stack and in that stack at a scaleFactor of 2;
 that the page is drawn at the desktop's scale (its `devicePixelRatio`);
 that typing goes to a field of the stack after the page loaded, to the
 page's text box after a click into it, and to the field again after a
-click on it; and that the application gets no `suspend` while the
+click on it; that it goes to the next stack when the one with the page
+closes; and that the application gets no `suspend` while the
 keyboard is in the browser. `--browser` says which browsers it takes: the
 widget with the one that it chooses itself, revBrowser, and `webkitgtk`,
 the widget with WebKitGTK. Up to 0.2.3 the browser's window could stay
@@ -4191,13 +4192,16 @@ The fourth sends the engine the signal of a logout while it is busy with
 other things. The fifth starts a session of GNOME on Wayland, without a
 screen and apart from the desktop that it is started on, with the engine in
 it and a program for Wayland beside it: the accents that are typed, what is
-copied and dragged from each to the other, a dialog, and what is left on the
-clipboard when the app has quit. The last compares what the two draw, print
+copied and dragged from each to the other, a dialog, a menu, where the keyboard
+is when a web page that had it goes, and what is left on the clipboard when the
+app has quit. The last compares what the two draw, print
 to a PDF and measure: with `--other-theme` a picture and a PDF may differ
 where the theme draws, and nowhere else. They need Xvfb, xdotool, openbox and
 ImageMagick, and `gnome_check.py` needs `gnome-shell`,
 `gnome-settings-daemon`, `ibus`, `python3-gi`, `gir1.2-gtk-3.0` and IBus's
-part for the engine's GTK (`ibus-gtk3`, or `ibus-gtk` for the GTK 2 build).
+part for the engine's GTK (`ibus-gtk3`, or `ibus-gtk` for the GTK 2 build). It
+takes the browser widget from the build folder or the package that the engine is
+in, with CEF, or else `libwebkit2gtk-4.1-0`.
 
 How each control looks, and what a click on every place of it does, is
 compared with a release of the same GTK ([`theme_check.py`](tools/ci/theme_check.py)):

@@ -411,6 +411,10 @@ private:
     void DnDClientEvent(GdkEvent*);
 };
 
+// Gives p_window the keyboard if p_layer has it, a window in it, or one of another program that
+// is embedded there (lnx-keyboard.cpp)
+void MCLinuxTakeKeyboardFrom(GdkWindow *p_layer, GdkWindow *p_window);
+
 // An image of the pixels of that picture, which has 8 bits for each of red, green, blue and
 // alpha; all of the image is opaque (lnximage.cpp)
 bool MCImageBitmapCreateWithGdkPixbuf(GdkPixbuf *p_image, MCImageBitmap *&r_bitmap);

@@ -30,11 +30,15 @@ does the lines of script that are written here.
 Up to 0.2.10 an engine of GTK 3 did not start where a user has the desktop's programs told to
 use Wayland (GDK_BACKEND); an accent was typed as well as the letter that has it; what had been
 copied was gone once the app had quit; what was dragged out of a stack did not arrive in a
-program for Wayland, nor did a text that was dragged from one into a stack; and an open menu
-stayed in front of such a program when that was clicked.
+program for Wayland, nor did a text that was dragged from one into a stack; an open menu
+stayed in front of such a program when that was clicked; and nothing had the keyboard once a
+web page that had it was hidden, or (with GTK 2) its stack closed.
 
-Needs gnome-shell, gnome-settings-daemon, ibus with its part for the engine's GTK (ibus-gtk or
-ibus-gtk3), python3-gi and gir1.2-gtk-3.0. Exit status 0 when every check passed, 1 otherwise.
+The engine is one of the package (Runtime/Linux/x86-64/Standalone), or of a build folder: the
+browser widget comes from there too. Needs gnome-shell, gnome-settings-daemon, ibus with its
+part for the engine's GTK (ibus-gtk or ibus-gtk3), python3-gi and gir1.2-gtk-3.0, and
+libwebkit2gtk-4.1-0 where the engine has no CEF. Exit status 0 when every check passed, 1
+otherwise.
 """
 
 import contextlib
@@ -65,6 +69,12 @@ GIVES, TAKES = (70, 130), (230, 130)
 FIELD, BUTTON = (100, 50), (300, 50)
 # Where the check of menus puts one
 MENU = (70, 212)
+# The browser widget, with what it needs, and a page that is all text box
+WIDGET = ('com.livecode.library.widgetutils', 'com.livecode.widget.browser')
+PAGE = b"""<!DOCTYPE html>
+<title>Page</title>
+<textarea style="position: fixed; inset: 0" oninput="liveCode.pageHas(this.value)"></textarea>
+"""
 
 WORDS = 'Grüße, 10 €'.encode()
 DATA = {'words': WORDS,
@@ -72,7 +82,8 @@ DATA = {'words': WORDS,
         'picture': png(20, 20, (255, 0, 0)),
         'plain': b'Aus dem Stack',
         'paths': b'/tmp/one file.txt\n/tmp/other.txt',
-        'files': b'file:///tmp/one%20file.txt\r\nfile:///tmp/other.txt\r\n'}
+        'files': b'file:///tmp/one%20file.txt\r\nfile:///tmp/other.txt\r\n',
+        'page.html': PAGE}
 PLAIN = 'text/plain;charset=utf-8'
 
 CHECKS = []
@@ -104,6 +115,16 @@ class GnomeTest(Test):
 
     def other_command(self):
         return [sys.executable, PEER]
+
+    def extensions(self):
+        """The folder with the extensions that belong to the engine"""
+        folder = os.path.dirname(self.engine_path)
+        folders = [os.path.normpath(os.path.join(folder, *names))
+                   for names in (('..', '..', '..', 'Extensions'), ('packaged_extensions',))]
+        for found in folders:
+            if os.path.isdir(os.path.join(found, WIDGET[-1])):
+                return found
+        raise Wrong('there is no browser widget in %s' % ' or '.join(folders))
 
     def at(self, place):
         """A place in the stack, on the screen"""
@@ -271,6 +292,53 @@ def menu(t):
     t.session.keys('escape')
     t.becomes(t.session.menus, 0, 'how many are open after Escape')
     t.do('delete button "Menu"')
+
+
+@check('a web page that is clicked gets what is typed, and a stack does when the page goes')
+def web_page(t):
+    # (what is typed goes to a stack's field for as long as it has not lost the keyboard, which it
+    # has to have had for that)
+    starts(t)
+    page = 'of stack "Page"'
+    t.do('put empty into field "Words"\n' +
+         ''.join('load extension from file "%s/%s/module.lcm"\n'
+                 'if the result is not empty then throw the result\n' % (t.extensions(), name) for name in WIDGET) +
+         'create stack "Page"\n'
+         'set the label of stack "Page" to "Page"\n'
+         'set the rect of stack "Page" to 550,100,850,300\n'
+         'set the script of stack "Page" to "on browserDocumentLoadComplete" & return & "set the uIsLoaded of me to true" & return &'
+         ' "end browserDocumentLoadComplete" & return &'
+         ' "on pageHas pText" & return & "set the uText of me to pText" & return & "end pageHas" & return &'
+         ' "on keyDown pKey" & return & "set the uKey of me to pKey" & return & "end keyDown"\n'
+         'create widget "Browser" as "%s" in card 1 of stack "Page"\n'
+         'set the rect of widget "Browser" of stack "Page" to the rect of card 1 of stack "Page"\n'
+         'set the javascriptHandlers of widget "Browser" of stack "Page" to "pageHas"\n'
+         'go stack "Page"\n'
+         'set the url of widget "Browser" of stack "Page" to "file://%s"' % (WIDGET[-1], t.path('page.html')))
+    says = lambda what: t.do('wait 50 milliseconds with messages\nsay %s' % what)
+    have_keyboard = lambda: [w['title'] for w in t.session.windows() if w['focus']]
+
+    def click_page():
+        t.session.click(*(int(n) for n in t.do('say the loc of stack "Page"').split(b',')))
+        # (the page is another program's, which is told of the click by itself)
+        t.do('wait 300 milliseconds with messages')
+    t.becomes(lambda: says('the uIsLoaded ' + page), b'true', 'whether the page is there')
+    t.click(FIELD)
+    click_page()
+    t.session.keys('a')
+    t.becomes(lambda: says('the uText ' + page), b'a', 'what the page has')
+    t.do('hide widget "Browser" ' + page)
+    t.becomes(have_keyboard, ['Page'], 'what has the keyboard once the page is hidden')
+    t.session.keys('e')
+    t.becomes(lambda: says('the uKey ' + page), b'e', 'what its stack has')
+    t.do('show widget "Browser" ' + page)
+    click_page()
+    t.session.keys('n')
+    t.becomes(lambda: says('the uText ' + page), b'an', 'what the page has then')
+    t.do('close stack "Page"\nset the defaultStack to "%s"' % WINDOW)
+    t.becomes(have_keyboard, [WINDOW], 'what has the keyboard once the stack is closed')
+    t.session.keys('e')
+    t.becomes(lambda: t.do('say field "Words"'), b'e', 'what the next stack has')
 
 
 @check('what was copied is still there after the app has quit')

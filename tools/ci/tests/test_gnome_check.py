@@ -95,6 +95,18 @@ class TheCheck(unittest.TestCase):
         self.assertEqual(len(set(names)), len(names))
         self.assertGreater(len(names), 8)
 
+    def test_the_browser_widget_that_belongs_to_the_engine(self):
+        # (without its __init__, which starts GNOME)
+        test = object.__new__(gnome_check.GnomeTest)
+        for engine, extensions in (('Runtime/Linux/x86-64/Standalone', 'Extensions'),
+                                   ('linux-x86_64-bin/standalone-community', 'linux-x86_64-bin/packaged_extensions')):
+            with self.subTest(engine=engine), tempfile.TemporaryDirectory() as folder:
+                test.engine_path = os.path.join(folder, engine)
+                with self.assertRaisesRegex(gnome_check.Wrong, 'there is no browser widget in '):
+                    test.extensions()
+                os.makedirs(os.path.join(folder, extensions, 'com.livecode.widget.browser'))
+                self.assertEqual(test.extensions(), os.path.join(folder, extensions))
+
     def test_an_answer_is_that_to_the_last_question(self):
         # (without its __init__, which starts GNOME.) The second picture that is copied is waited for as well
         test = object.__new__(gnome_check.GnomeTest)

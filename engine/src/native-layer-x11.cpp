@@ -170,7 +170,7 @@ void MCNativeLayerX11::doAttach()
 void MCNativeLayerX11::doDetach()
 {
     // We don't really detach; just stop showing the socket
-    gtk_widget_hide(GTK_WIDGET(m_child_window));
+    doSetVisible(false);
 }
 
 // We can't get a snapshot of X11 windows so override this to return false
@@ -248,7 +248,17 @@ void MCNativeLayerX11::doSetVisible(bool p_visible)
     if (p_visible)
         gtk_widget_show(GTK_WIDGET(m_child_window));
     else
+    {
+        // OXT-Beyond: The stack has the keyboard first, if this has it (a page that was
+        // clicked). The X server would give it to the window around one that goes, but with
+        // that one's end to none: once the stack closed, GNOME's window manager left it there,
+        // and no other stack could be typed into until it was clicked.
+        GdkWindow *t_window = getStackGdkWindow();
+        if (m_child_window != NULL && t_window != NULL)
+            MCLinuxTakeKeyboardFrom(gtk_widget_get_window(GTK_WIDGET(m_child_window)), t_window);
+
         gtk_widget_hide(GTK_WIDGET(m_child_window));
+    }
 
 	if (p_visible)
 		doSetGeometry(m_object->getrect());

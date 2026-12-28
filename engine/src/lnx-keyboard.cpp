@@ -374,3 +374,31 @@ void MCScreenDC::configureIME(int32_t x, int32_t y)
     
     gtk_im_context_set_cursor_location(m_im_context, &t_cursor);
 }
+
+void MCLinuxTakeKeyboardFrom(GdkWindow *p_layer, GdkWindow *p_window)
+{
+    x11::Display *t_display = x11::gdk_x11_display_get_xdisplay(MCLinuxGetDisplay());
+    x11::Window t_layer = x11::gdk_x11_drawable_get_xid(p_layer);
+    x11::Window t_window;
+    int t_revert;
+    
+    // From the window that has the focus out to the layer's, or to none (the focus can be nowhere,
+    // or follow the pointer: 0 and 1 are no windows). One of them can go while this runs
+    gdk_error_trap_push();
+    x11::XGetInputFocus(t_display, &t_window, &t_revert);
+    while (t_window > 1 && t_window != t_layer)
+    {
+        x11::Window t_root, t_parent;
+        x11::Window *t_children = NULL;
+        unsigned int t_child_count = 0;
+        if (!x11::XQueryTree(t_display, t_window, &t_root, &t_parent, &t_children, &t_child_count))
+            break;
+        if (t_children != NULL)
+            x11::XFree(t_children);
+        t_window = t_parent;
+    }
+    if (t_window == t_layer)
+        x11::XSetInputFocus(t_display, x11::gdk_x11_drawable_get_xid(p_window), RevertToParent, CurrentTime);
+    gdk_flush();
+    gdk_error_trap_pop();
+}
