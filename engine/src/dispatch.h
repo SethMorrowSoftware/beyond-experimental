@@ -116,26 +116,29 @@ public:
 	IO_stat savestack(MCStack *sptr, const MCStringRef, uint32_t p_version = UINT32_MAX);
 	IO_stat startup(void);
 	
+	// What the window system tells: these are virtual, so that a screen needs the class of the
+	// dispatcher and none of its code.
+
 	// The window has another rect: p_rect, if that is known already
-	void wreshape(Window w, const MCRectangle *p_rect = nil);
+	virtual void wreshape(Window w, const MCRectangle *p_rect = nil);
 	void wredraw(Window w, MCPlatformSurfaceRef surface, MCGRegionRef region);
 	void wiconify(Window w);
 	void wuniconify(Window w);
 	
-	void wclose(Window w);
-	void wkfocus(Window w);
-	void wkunfocus(Window w);
-	Boolean wkdown(Window w, MCStringRef p_string, KeySym key);
-	void wkup(Window w, MCStringRef p_string, KeySym key);
+	virtual void wclose(Window w);
+	virtual void wkfocus(Window w);
+	virtual void wkunfocus(Window w);
+	virtual Boolean wkdown(Window w, MCStringRef p_string, KeySym key);
+	virtual void wkup(Window w, MCStringRef p_string, KeySym key);
 
-	void wmfocus(Window w, int2 x, int2 y);
-	void wmunfocus(Window w);
+	virtual void wmfocus(Window w, int2 x, int2 y);
+	virtual void wmunfocus(Window w);
 
-	void wmdown(Window w, uint2 which);
-	void wmdrag(Window w);
-	void wmup(Window w, uint2 which);
-	void wdoubledown(Window w, uint2 which);
-	void wdoubleup(Window w, uint2 which);
+	virtual void wmdown(Window w, uint2 which);
+	virtual void wmdrag(Window w);
+	virtual void wmup(Window w, uint2 which);
+	virtual void wdoubledown(Window w, uint2 which);
+	virtual void wdoubleup(Window w, uint2 which);
 
 	void wmfocus_stack(MCStack *stack, int2 x, int2 y);
 	void wmdown_stack(MCStack *stack, uint2 which);
@@ -144,7 +147,7 @@ public:
 	// This method is invoked when this application is acting as a drag-drop
 	// target and the mouse pointer has entered the given window.
 	//
-	void wmdragenter(Window w);
+	virtual void wmdragenter(Window w);
 
 	// This method is invoked when this application is acting as a drag-drop
 	// target and the mouse pointer has moved within the given window to the
@@ -154,12 +157,12 @@ public:
 	// occur at this point - DRAG_ACTION_NONE indicates the drop would not
 	// be accepted.
 	//
-	MCDragAction wmdragmove(Window w, int2 x, int2 y);
+	virtual MCDragAction wmdragmove(Window w, int2 x, int2 y);
 
 	// This method is invoked when this application is acting as a drag-drop
 	// target and the mouse pointer has left the given window.
 	//
-	void wmdragleave(Window w);
+	virtual void wmdragleave(Window w);
 
 	// This method is invoked when this application is acting as a drag-drop
 	// target and the operation has terminated over the given window with an
@@ -168,7 +171,7 @@ public:
 	//
 	// The return value is the action that has been performed.
 	//
-	MCDragAction wmdragdrop(Window w);
+	virtual MCDragAction wmdragdrop(Window w);
 
 	// This method returns true when this application is acting as a drag-drop
 	// source.
@@ -186,8 +189,8 @@ public:
 	void dodrop(bool p_source);
 
 	void kfocusset(Window w);
-	void enter(Window w);
-    void redraw(Window w, MCRegionRef dirty_region);
+	virtual void enter(Window w);
+    virtual void redraw(Window w, MCRegionRef dirty_region);
 	// Always there, also if the system has no fonts
 	MCFontlist *getfontlist();
 	MCFontStruct *loadfont(MCNameRef fname, uint2 size, uint2 style, Boolean printer);
