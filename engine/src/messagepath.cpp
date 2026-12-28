@@ -253,6 +253,13 @@ MCMessageTarget::MCMessageTarget(const MCObjectPartHandle& p_target)
 	swap(m_before, s_target);
 }
 
+MCMessageTarget::MCMessageTarget(MCObject *p_target)
+	: m_before(s_target), m_is_back(false)
+{
+	if (p_target != nullptr)
+		s_target = MCObjectPartHandle(p_target);
+}
+
 MCMessageTarget::~MCMessageTarget(void)
 {
 	giveback();

@@ -109,6 +109,8 @@ class MCMessageTarget
 {
 public:
 	explicit MCMessageTarget(const MCObjectPartHandle& p_target);
+	// (nullptr: it stays the one that it is)
+	explicit MCMessageTarget(MCObject *p_target);
 	~MCMessageTarget(void);
 
 	void giveback(void);

@@ -91,6 +91,16 @@ TEST_F(message_target, can_stay_the_same)
 		EXPECT_TRUE(MCMessagePathGetTarget().IsBoundTo(m_card));
 	}
 	EXPECT_TRUE(MCMessagePathGetTarget().IsBoundTo(m_card));
+	{
+		MCMessageTarget t_same(nullptr);
+		EXPECT_TRUE(MCMessagePathGetTarget().IsBoundTo(m_card));
+		{
+			MCMessageTarget t_another(m_stack);
+			EXPECT_TRUE(MCMessagePathGetTarget().IsBoundTo(m_stack));
+		}
+		EXPECT_TRUE(MCMessagePathGetTarget().IsBoundTo(m_card));
+	}
+	EXPECT_TRUE(MCMessagePathGetTarget().IsBoundTo(m_card));
 }
 
 TEST_F(message_target, goes_with_the_object)
