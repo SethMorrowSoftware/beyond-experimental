@@ -24,8 +24,10 @@ in a window of its own is in the first: an invisible one is, a palette is not.
 
 constant kStack = "RecentCardsTest"
 constant kOther = "RecentCardsOther"
+constant kFirst = "RecentCardsFirst"
 
 on TestSetup
+   __OnlyOneIsThere
    create invisible stack kStack
    set the defaultStack to kStack
    set the name of this card to "one"
@@ -37,7 +39,26 @@ on TestTeardown
    unlock recent
    if there is a stack kOther then delete stack kOther
    if there is a stack kStack then delete stack kStack
+   if there is a stack kFirst then delete stack kFirst
 end TestTeardown
+
+-- One card from before is in the list, which start goes to: "zero". (On a phone and in a
+-- web page all test files run in one engine. When others have filled the list, start is
+-- somewhere in it, and not its end)
+private command __OnlyOneIsThere
+   local tCard, tStart
+   create invisible stack kFirst
+   set the defaultStack to kFirst
+   repeat 40 times
+      create card
+   end repeat
+   go start
+   set the name of this card of stack kFirst to "zero"
+   put the id of card "zero" of stack kFirst into tStart
+   repeat with tCard = the number of cards of stack kFirst down to 1
+      if the id of card tCard of stack kFirst is not tStart then delete card tCard of stack kFirst
+   end repeat
+end __OnlyOneIsThere
 
 private function __Recent
    local tNames
@@ -59,15 +80,9 @@ private command __Visit pCards
    end repeat
 end __Visit
 
--- The stack and the card that start goes to: a card from before these tests, such as the
--- one that they are run from. Where there is none (in a web page, once other tests have
--- run), it is the first of this stack
+-- The stack and the card that start goes to
 private function __First
-   local tFirst
-   go start
-   put the short name of this stack & comma & the short name of this card into tFirst
-   go finish
-   return tFirst
+   return kFirst & ",zero"
 end __First
 
 on TestTheNewestIsFirst
@@ -94,9 +109,7 @@ on TestTheNewestIsFirst
 end TestTheNewestIsFirst
 
 on TestGoBackAndForth
-   local tFirst
    set the defaultStack to kStack
-   put __First() into tFirst
    __Visit "one,two,three"
    -- (visits: one two three one two three, after what was there before)
    TestAssertIs "back", __Go("back"), "two"
@@ -106,18 +119,11 @@ on TestGoBackAndForth
    TestAssertIs "forth by three", __Go("forth 3"), "three"
    go forth
    TestAssertIs "forth from the last is the first", \
-         the short name of this stack & comma & the short name of this card, tFirst
+         the short name of this stack & comma & the short name of this card, __First()
    TestAssertIs "back from the first is the last", __Go("back"), "three"
    go start
-   TestAssertIs "start", the short name of this stack & comma & the short name of this card, tFirst
-   -- (On a phone all test files run in one app, and the cards of the others come first)
-   repeat 1000 times
-      if the short name of this stack & comma & the short name of this card is kStack & ",one" then
-         exit repeat
-      end if
-      go forth
-   end repeat
-   TestAssertIs "the first one of these tests", the short name of this card, "one"
+   TestAssertIs "start", the short name of this stack & comma & the short name of this card, __First()
+   TestAssertIs "the first one of this stack", __Go("forth"), "one"
    TestAssertIs "forth from there", __Go("forth"), "two"
    TestAssertIs "finish", __Go("finish"), "three"
    TestAssertIs "back by none", __Go("back 0"), "three"
@@ -252,9 +258,6 @@ private command __DeletedAndThen pHow, pWhere
 end __DeletedAndThen
 
 on TestInAStackThatDeletesItself
-   local tFirst
-   set the defaultStack to kStack
-   put __First() into tFirst
    __DeletedAndThen "go back", kStack & ",one"
    __DeletedAndThen "go recent card", kStack & ",one"
    __DeletedAndThen "go finish", kStack & ",two"
@@ -262,8 +265,8 @@ on TestInAStackThatDeletesItself
    __DeletedAndThen "push recent card;pop card", kStack & ",one"
    __DeletedAndThen "get the recentCards", kStack & ",two"
    -- (After the newest comes the first one)
-   __DeletedAndThen "go forth", tFirst
-   __DeletedAndThen "go start", tFirst
+   __DeletedAndThen "go forth", __First()
+   __DeletedAndThen "go start", __First()
 end TestInAStackThatDeletesItself
 
 -- In a handler that runs while another one waits (wait with messages, an answer dialog), a
@@ -293,14 +296,11 @@ private command __DeletedInAWait pHow, pWhere
 end __DeletedInAWait
 
 on TestAStackThatIsDeletedInAWait
-   local tFirst
-   set the defaultStack to kStack
-   put __First() into tFirst
    __DeletedInAWait "go back", kStack & ",two"
    __DeletedInAWait "go recent card", kStack & ",two"
    __DeletedInAWait "push recent card;pop card", kStack & ",two"
-   __DeletedInAWait "go forth", tFirst
-   __DeletedInAWait "go start", tFirst
+   __DeletedInAWait "go forth", __First()
+   __DeletedInAWait "go start", __First()
 end TestAStackThatIsDeletedInAWait
 
 -- (The engine crashed at the first, and the second was an error)

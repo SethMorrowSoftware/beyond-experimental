@@ -549,6 +549,8 @@ end TestHandlersWhenTheyArePasted
 -- the one of an object that a handler had deleted.)
 on TestAHandlerDeletesWhatIsPasted
    local tIt
+   -- (The engine keeps nothing on a clipboard on Android)
+   TestSkipIf "platform", "android"
    _Make
    lock the clipboard
    copy button "a"

@@ -50,6 +50,11 @@ on TestUniDecodeWithAnEncoding
    end repeat
 end TestUniDecodeWithAnEncoding
 
+on TestAccentsInANSI
+   TestAssertIs "to UTF-16", uniEncode("caf" & numToCodepoint(233), "ANSI"), __Utf16("caf" & numToCodepoint(233))
+   TestAssertIs "from UTF-16", uniDecode(__Utf16("caf" & numToCodepoint(233)), "ANSI"), "caf" & numToCodepoint(233)
+end TestAccentsInANSI
+
 on TestCodepointProperty
    TestAssertIs "Uppercase of a", codepointProperty("a", "Uppercase"), false
    TestAssertIs "Uppercase of A", codepointProperty("A", "Uppercase"), true

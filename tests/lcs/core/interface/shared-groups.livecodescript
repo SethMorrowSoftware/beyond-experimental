@@ -480,6 +480,8 @@ end TestGroupWithNothingInItIsEdited
 // A card that is pasted comes after the one that the stack is at. While a group is edited, the
 // current one is there for the editing only, and the engine hung when a card came after that
 on TestCardIsPastedWhileAGroupIsEdited
+	-- (The engine keeps nothing on a clipboard on Android)
+	TestSkipIf "platform", "android"
 	_Start
 	_SharedGroup "bg", "1,2"
 	create button "a" in card 2

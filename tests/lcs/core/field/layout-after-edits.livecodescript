@@ -126,8 +126,34 @@ private function _LooksAsFresh
    set the topLeft of tCopy to the topLeft of field "Text"
    put _Picture(tCopy) into tCopied
    delete tCopy
-   return tPicture is tCopied
+   if tPicture is tCopied then return true
+   TestDiagnostic _Difference(tPicture, tCopied, the width of field "Text")
+   return false
 end _LooksAsFresh
+
+-- Where two pictures differ, for one who reads what a test found
+private function _Difference pOne, pOther, pWidth
+   local tPixel, tNumber, tLeft, tTop, tRight, tBottom
+   if the number of bytes in pOne is not the number of bytes in pOther then
+      return "one picture has" && the number of bytes in pOne && "bytes, the other" && the number of bytes in pOther
+   end if
+   put 0 into tNumber
+   repeat with tPixel = 0 to the number of bytes in pOne div 4 - 1
+      if byte tPixel * 4 + 1 to tPixel * 4 + 4 of pOne is byte tPixel * 4 + 1 to tPixel * 4 + 4 of pOther then
+         next repeat
+      end if
+      if tNumber is 0 then
+         put tPixel mod pWidth into tLeft
+         put tLeft into tRight
+         put tPixel div pWidth into tTop
+      end if
+      put min(tLeft, tPixel mod pWidth) into tLeft
+      put max(tRight, tPixel mod pWidth) into tRight
+      put tPixel div pWidth into tBottom
+      add 1 to tNumber
+   end repeat
+   return tNumber && "pixels differ, from" && tLeft & comma & tTop && "to" && tRight & comma & tBottom
+end _Difference
 
 -- What the screen shows of the window, around the field
 private function _Screen

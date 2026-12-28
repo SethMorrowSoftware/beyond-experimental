@@ -215,6 +215,7 @@ lcs: core/engine/kept-settings: TestSuperCardSettings  # 9.6.3 has these propert
 lcs: core/engine/lock-messages: TestAPropertyThatTheEngineKeeps  # 9.6.3 has no hyperTalkCompatible, which OXT-Beyond added
 lcs: core/engine/message-path: TestAStackInUseThatIsDeleted  # 9.6.3 goes on to a stack in use that was deleted; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/engine/message-path: TestRemoveAllScripts  # 9.6.3 stops at "remove all scripts from front" or "back" when there are none; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/engine/other-programs: TestALanguageThatIsNotThere  # 9.6.3 says nothing about a language that is not there on Android; fixed in OXT-Beyond's engine (December 2026)
 - lcs: core/engine/other-programs: TestRequest  # 9.6.3 sets "it" to nothing at all for a request that is not supported, and crashes; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/engine/properties-prop: TestEffectivePropertiesOfTemplateEPS  # 9.6.3 quits on these properties (issue 518)
 lcs: core/engine/properties-prop: TestPropertiesOfCreatedEPS  # 9.6.3 quits on these properties (issue 518)
@@ -452,7 +453,6 @@ lcs: core/field/undo-changed: TestUndoChangedClosesTheStack  # 9.6.3 stops when 
 lcs: core/field/undo-changed: TestUndoChangedDeletesTheCard  # 9.6.3 stops when an undoChanged handler deletes, closes or leaves the field; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/undo-changed: TestUndoChangedDeletesTheField  # 9.6.3 stops when an undoChanged handler deletes, closes or leaves the field; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/undo-changed: TestUndoChangedGoesToAnotherCard  # 9.6.3 stops when an undoChanged handler deletes, closes or leaves the field; fixed in OXT-Beyond's engine (December 2026)
-lcs: core/field/undo-changed: TestUndoChangedIsSentOnce  # 9.6.3 sends undoChanged twice when text is typed over lines; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/undo-changed: TestUndoChangedSelectsSomethingElse  # 9.6.3 undoes the wrong text when an undoChanged handler selects something else; fixed in OXT-Beyond's engine (December 2026)
 - lcs: core/field/undo-changed: TestUndoChangedUndoes  # 9.6.3 goes on for ever when an undoChanged handler says undo; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/undo-changed: TestUndoTextThatHasBecomeShorter  # 9.6.3 stops when text is undone in a field whose text has become shorter; fixed in OXT-Beyond's engine (December 2026)
@@ -783,6 +783,8 @@ lcs: core/interface/magnify: TestMagnifyWithoutItsStack  # 9.6.3's engine stops 
 lcs: core/interface/marked-cards: TestMarkWhereACardHasNoSuchField  # 9.6.3 marks no card after one that lacks the field; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/marked-cards: TestSortCardsWhenOneHasNoSuchField  # 9.6.3 takes each card after one that lacks the field for empty; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/menu-keys: TestAButtonThatHadAKey  # 9.6.3 keeps the accelKey of a button that was deleted, and the key then does nothing; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/menu-keys: TestDeleteWhatHasTheKeyboard  # 9.6.3 has the menu of the test before still open, and its stack cannot be deleted; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/menu-keys: TestUnderlinedLetter  # 9.6.3 leaves the menu open that a key has opened, and its stack cannot be deleted; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/menus-and-handlers: TestAHandlerWhileACommandOpensAPopupMenu  # 9.6.3's engine stops the app when a handler closes the stack, leaves the card or deletes the menu while a menu is open; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/menus-and-handlers: TestAHandlerWhileAStackOpensAsTheMenu  # 9.6.3's engine stops the app when a handler closes the stack, leaves the card or deletes the menu while a menu is open; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/menus-and-handlers: TestAHandlerWhileAStackThatACommandOpenedIsClicked  # 9.6.3's engine stops the app when a handler closes the stack, leaves the card or deletes the menu while a menu is open; fixed in OXT-Beyond's engine (December 2026)
@@ -821,7 +823,6 @@ lcs: core/interface/scrollbar-messages: TestHandlersOfAClickBesideTheThumb  # 9.
 lcs: core/interface/scrollbar-messages: TestHandlersOfAClickOnAnArrow  # 9.6.3 stops when the handler of a scrollbar deletes, closes or leaves it; fixed in OXT-Beyond's engine (December 2026)
 - lcs: core/interface/scrollbar-messages: TestHandlersWhenTheThumbIsDragged  # 9.6.3 goes on for ever when the handler of a scrollbar changes it while its thumb is dragged; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/scrollbar-scale: TestMarksOfASliderThatRunsBackwards  # 9.6.3 draws a black bar for the marks of a slider that runs backwards; fixed in OXT-Beyond's engine (December 2026)
-lcs: core/interface/selected-objects: TestAHandlerDeletesWhatIsPasted  # 9.6.3 puts the name of an object that is gone into it when a handler deletes what is pasted; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/selected-objects: TestDeleteWhatIsSelected  # 9.6.3's engine stops the app when a script deletes the objects that are selected; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/selected-objects: TestHandlersWhenAFrameIsDragged  # 9.6.3 stops when a handler deletes, groups or leaves what is being selected; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/selected-objects: TestHandlersWhenAGroupIsEdited  # 9.6.3 stops when a handler deletes, groups or leaves what is being selected; fixed in OXT-Beyond's engine (December 2026)
@@ -863,7 +864,6 @@ lcs: core/interface/show-cards: TestShowZeroCards
 lcs: core/interface/snapshot: TestExportGroupWithoutSnapshot
 lcs: core/interface/snapshot: TestScreenSnapshotLeavesTheResult  # 9.6.3 leaves the result as it was; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/snapshot: TestSnapshotOfHugeGroup
-lcs: core/interface/states-of-objects: TestPlayerWithoutAFilm  # 9.6.3 says on Android that a player without a film is not paused; OXT-Beyond's engine says that it is, as on Windows and macOS
 lcs: core/interface/subwindow: TestSubwindowPopupField # 9.6.3's engine stops the app: popup of a field used the field as a stack (fixed in OXT-Beyond's, #502)
 lcs: core/interface/tab-key: TestHandlerDeletesTheCard  # 9.6.3 stops when a handler deletes or ungroups what the Tab key goes to; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/tab-key: TestHandlerDeletesTheGroup  # 9.6.3 stops when a handler deletes or ungroups what the Tab key goes to; fixed in OXT-Beyond's engine (December 2026)
@@ -1051,7 +1051,8 @@ lcs: core/strings/multiline-text: TestWhereAnExpressionGoes  # 9.6.3 cannot comp
 lcs: core/strings/nativize: TestNativeTextOfComposedCharacters  # 9.6.3 corrupts text that composes to native characters, fixed in #694
 lcs: core/strings/nativize: TestNativeTextWithUnmappableCharacter  # 9.6.3 corrupts text that composes to native characters, fixed in #694
 lcs: core/strings/natural-text: TestOffsetsAfterParagraphsLeftOut  # 9.6.3 counts from the wrong place in a text that is not native; fixed in OXT-Beyond's engine (December 2026)
-lcs: core/strings/old-encodings: TestUniDecodeWithAnEncoding  # 9.6.3 does not turn text into some of these encodings on Android; not with OXT-Beyond's engine
+lcs: core/strings/old-encodings: TestAccentsInANSI  # 9.6.3 gives nothing for uniDecode with "ANSI" on Android; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/strings/old-encodings: TestUniDecodeWithAnEncoding  # 9.6.3 gives nothing for uniDecode with "ANSI" on Android; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/strings/regex-patterns: TestRegexMistakes  # 9.6.3 takes a mistake far into a pattern for "no match"; an error again in OXT-Beyond's engine (December 2026)
 lcs: core/strings/regex-patterns: TestRegexNoLongerMistakes  # 9.6.3's older PCRE cannot read these patterns; OXT-Beyond's engine has PCRE2 (December 2026)
 lcs: core/strings/regex-patterns: TestRegexPatterns  # 9.6.3's PCRE 8.39 leaves the first letter of "aca" out of a match of (?1)?c(a|b); PCRE 8.45 (OXT-Beyond 0.2.9) and PCRE2 do not

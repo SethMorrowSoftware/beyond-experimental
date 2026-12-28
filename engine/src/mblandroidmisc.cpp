@@ -326,8 +326,9 @@ uint32_t NativeToUnicode(const char *p_string, uint32_t p_string_length, unichar
 {
 	uint32_t t_to_write = MCU_min(p_string_length, p_buffer_length);
 	if (p_buffer != nil)
+		// (A char has a sign on x86, and a byte of 128 or more has none)
 		for (uint32_t i = 0; i < t_to_write; i++)
-			p_buffer[i] = p_string[i];
+			p_buffer[i] = (uint8_t)p_string[i];
 	else
 		t_to_write = p_string_length;
 
@@ -346,7 +347,8 @@ uint32_t UnicodeToNative(const unichar_t *p_string, uint32_t p_string_length, ch
 				p_buffer[i] = (char) p_string[i];
 		}
 	else
-		t_to_write = p_buffer_length;
+		// (How much room it takes: this said none, and uniDecode with "ANSI" gave nothing)
+		t_to_write = p_string_length;
 
 	return t_to_write;
 }

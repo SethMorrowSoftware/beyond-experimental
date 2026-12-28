@@ -195,8 +195,11 @@ on TestAKeyWhoseHandlerLeavesTheCard
 end TestAKeyWhoseHandlerLeavesTheCard
 
 private command _TestKeys pDeeds
-   local tMode, tKey, tMessage, tDeed, tWhat, tCase
-   repeat for each item tMode in "pulldown,popup,option"
+   local tModes, tMode, tKey, tMessage, tDeed, tWhat, tCase
+   put "pulldown,popup,option" into tModes
+   -- (A phone has a list of its own for an option menu, and waits until the user picks)
+   if the platform is among the items of "android,iphone" then put "pulldown,popup" into tModes
+   repeat for each item tMode in tModes
       _Make tMode, "First" & return & "Second" & return & "Third"
       repeat for each line tKey in _Keys()
          repeat for each item tMessage in item 3 to -1 of tKey
@@ -320,7 +323,8 @@ on TestAHandlerWhileACommandOpensAPopupMenu
       if tDeed is "leaves the card and comes back" then
          TestAssertIs tWhat & ": the menu opens", the menuObject, _Pop()
          set the defaultStack to kStack
-         click at 280,180
+         -- (far from the menu, which is larger on a phone, as the stack is)
+         click at the width of stack kStack - 20, the height of stack kStack - 20
       end if
       TestAssertIs tWhat & ": no menu is open", the menuObject, empty
       

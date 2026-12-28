@@ -7,6 +7,7 @@
 - `paragraphOffset` with a number of paragraphs to skip is right in a text with characters such as emoji or Chinese. It gave a number that was too low (oxt-beyond/beyond-experimental-dev#39)
 - `request ... from program` and `request appleEvent` on Windows and Linux leave `it` empty, and `the result` says "not supported" (oxt-beyond/beyond-experimental-dev#39)
 - Android: `do ... as` puts "alternate language not found" into `the result`, and `the alternateLanguages` is empty, as on Linux. The first said nothing, and the second gave an error (oxt-beyond/beyond-experimental-dev#39)
+- Android: `uniDecode` with "ANSI" gives the text. It gave nothing, as in LiveCode 9.6.3 (oxt-beyond/beyond-experimental-dev#39)
 - Script editor: coloring or replacing a part of a script that ends past its last character no longer damages the script's field (oxt-beyond/beyond-experimental-dev#39)
 - Fields, menus, exported pictures, standalones and server pages no longer read or free memory that is not theirs in some rare cases (oxt-beyond/beyond-experimental-dev#39)
 - Tests: about 240 more script tests and 33 checks of server pages, for words of the language that no test had run. They run in LiveCode 9.6.3 too, so they hold what old stacks get (oxt-beyond/beyond-experimental-dev#39)

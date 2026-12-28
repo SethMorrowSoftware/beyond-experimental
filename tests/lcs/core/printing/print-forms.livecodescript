@@ -34,6 +34,10 @@ on TestSetup
 
    create invisible stack "PrintForms"
    set the defaultStack to "PrintForms"
+   -- (On a phone the cards are as large as the screen, but for a stack that is scaled to it)
+   if the platform is among the items of "android,iphone" then
+      set the fullscreenMode of stack "PrintForms" to "exactFit"
+   end if
    set the rect of stack "PrintForms" to 100,100,300,200
    repeat with tCard = 1 to 4
       if tCard > 1 then create card
