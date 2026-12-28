@@ -1266,7 +1266,7 @@ class Files(unittest.TestCase):
 
     def test_on_the_mac_only_the_thumbs_of_scrollbars_were_changed_on_the_screen(self):
         # (the thumb is a picture on paper too)
-        cases = self.cases()
+        cases = self.cases() + self.shapes()
         changed = drawing_diff.read_changed(os.path.join(CI, 'drawing-changed-macos.txt'))
         every = cases + [drawing_diff.ON_SCREEN + case for case in cases] + self.measurements()
         for entry in changed:
