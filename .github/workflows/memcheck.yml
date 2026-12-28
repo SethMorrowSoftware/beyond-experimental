@@ -29,7 +29,7 @@
 # main (its OXT-Beyond-linux-x86_64-bin), or of the run whose ID is given,
 # and the tests of the commit that run built.
 #
-#   - every night, about two hours; a test with a report fails the run, and
+#   - every night, an hour and a quarter; a test with a report fails the run, and
 #     what every test printed is in the artifact memcheck-log;
 #   - by hand (Run workflow), with a run ID, and the tests to run
 #     (FILE, FILE:HANDLER or FOLDER/, as memcheck_tests.py takes them);

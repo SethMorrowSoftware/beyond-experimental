@@ -16,3 +16,24 @@
    ...
    fun:tzload
 }
+
+# GDK tells the X server that a window's place and size are the user's
+# (gdk_window_set_geometry_hints), and leaves out what they are: four numbers
+# of WM_NORMAL_HINTS go out as they were on its stack. The standard calls them
+# obsolete, as a window manager asks the window itself. Every window of the
+# engine does it. valgrind's own list leaves it out ("X on SUSE11 writev
+# uninit padding"), as it does all that is sent to the X server without a
+# value, but only while the process has one thread. With a second one, as when
+# a socket is open, the C library's writev takes another way, on which
+# valgrind sees two functions where that list has one.
+{
+   gdk: the place and the size of a window, sent while there is a second thread
+   Memcheck:Param
+   writev(vector[...])
+   fun:__writev
+   fun:writev
+   obj:*/libxcb.so.1*
+   obj:*/libxcb.so.1*
+   fun:xcb_writev
+   fun:_XSend
+}
