@@ -1262,7 +1262,11 @@ void MCIdeDmgBuild::exec_ctxt(MCExecContext& ctxt)
 		t_params . item_count = t_items . Size();
 		t_params . output = *temp;
 		if (!MCDeployDmgBuild(t_params))
+		{
+			// (or the next command here would give this error)
+			MCDeployCatch();
 			ctxt . Throw();
+		}
 	}
 
 	////////
@@ -1328,7 +1332,11 @@ void MCIdeExtract::exec_ctxt(MCExecContext& ctxt)
         ctxt . SetItToValue(*t_string);
     }
     else
+    {
+        // Nothing in it is the answer. The error would be the next command's
+        MCDeployCatch();
         ctxt . SetItToEmpty();
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////

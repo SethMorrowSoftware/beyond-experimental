@@ -286,6 +286,19 @@ on TestAnAppForTheMacGetsAStack
    TestAssert "a number of its own", byte 1 to 4096 of tApp contains "abcdefghijklmnop"
 end TestAnAppForTheMacGetsAStack
 
+-- What has no parts is no error, and the next thing that is built has none
+on TestWhatHasNoPartsIsNoErrorOfTheNextApp
+   local tParameters
+   _Write "none", "this is no app, and has no parts"
+   TestAssertIs "no part of it", _Project("none"), empty
+   _Write "engine.exe", _WindowsEngine()
+   _Write "app.ico", _Icon("40")
+   put "engine.exe" into tParameters["engine"]
+   put "app.exe" into tParameters["output"]
+   put "app.ico" into tParameters["appicon"]
+   TestAssertIs "the next app is made", _Deploy("windows", tParameters), empty
+end TestWhatHasNoPartsIsNoErrorOfTheNextApp
+
 ----------------------------------------------------------------
 -- What is open when all is done
 
