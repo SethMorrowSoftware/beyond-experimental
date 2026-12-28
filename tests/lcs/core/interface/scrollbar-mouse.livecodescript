@@ -195,22 +195,24 @@ on TestArrowsWithTheShiftKey
    end repeat
 end TestArrowsWithTheShiftKey
 
--- A page that is not more than a line: a press beside the thumb took the line from
--- it, and the thumb went nowhere, or in the other direction
+-- A press beside the thumb moves it by the pageIncrement without the lineIncrement. The
+-- dictionary says so, and that a pageIncrement of less than that makes it go the other way
 on TestAPageOfALineOrLess
-   local tCase, tVertical, tRange, tName, tMiddle, tWay, tPage
+   local tCase, tVertical, tRange, tName, tMiddle, tWay
    repeat for each line tCase in _Cases()
       _CreateFor tCase, "scrollbar", tVertical, tRange, tName
       put (item 1 of tRange + item 2 of tRange) / 2 into tMiddle
       if item 2 of tRange > item 1 of tRange then put 1 into tWay
       else put -1 into tWay
-      repeat for each item tPage in "5,2"
-         set the pageIncrement of sTarget to tPage
-         TestAssertIs tName && "before the thumb, a page of" && tPage, _Press(tVertical, tRange, 60), \
-               _Told("scrollbarPageDec", tMiddle - tPage * tWay)
-         TestAssertIs tName && "behind the thumb, a page of" && tPage, _Press(tVertical, tRange, 240), \
-               _Told("scrollbarPageInc", tMiddle + tPage * tWay)
-      end repeat
+      -- (the line is 5)
+      set the pageIncrement of sTarget to 5
+      TestAssertIs tName && "before the thumb, a page of 5", _Press(tVertical, tRange, 60), "nothing; at" && tMiddle
+      TestAssertIs tName && "behind the thumb, a page of 5", _Press(tVertical, tRange, 240), "nothing; at" && tMiddle
+      set the pageIncrement of sTarget to 2
+      TestAssertIs tName && "before the thumb, a page of 2", _Press(tVertical, tRange, 60), \
+            _Told("scrollbarPageDec", tMiddle + 3 * tWay)
+      TestAssertIs tName && "behind the thumb, a page of 2", _Press(tVertical, tRange, 240), \
+            _Told("scrollbarPageInc", tMiddle - 3 * tWay)
       delete sTarget
    end repeat
 end TestAPageOfALineOrLess

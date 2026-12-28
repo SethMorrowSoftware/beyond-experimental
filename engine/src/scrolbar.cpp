@@ -684,15 +684,12 @@ real8 MCScrollbar::getstep(real8 p_increment) const
 // How far a press beside the thumb takes it
 real8 MCScrollbar::getpresspage(void) const
 {
-	real8 t_page, t_line;
-	t_page = getstep(pageinc);
 	if (flags & F_SCALE)
-		return t_page;
+		return getstep(pageinc);
 
-	// What is shown last stays in sight: a line less than a page. OXT-Beyond: but not
-	// where a line is as much as a page. The thumb stood still there, or went the other way
-	t_line = getstep(lineinc);
-	return fabs(t_page) > fabs(t_line) ? t_page - t_line : t_page;
+	// What is shown last stays in sight: a line less than a page. (Where a page is less than
+	// a line, that goes the other way, as the dictionary says of the pageIncrement)
+	return getstep(pageinc) - getstep(lineinc);
 }
 
 MCControl *MCScrollbar::clone(Boolean attach, Object_pos p, bool invisible)
