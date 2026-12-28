@@ -32,7 +32,10 @@ in a session without a D-Bus bus, and then
   * no session bus was started for it: GTK 3 starts one for the desktop's
     accessibility service, and Chromium then found a keyring, whose window
     for a new password held up the browser's pages;
-  * the programs it starts are given the variables that it was given itself;
+  * the programs it starts are given the variables that it was given itself,
+    also those that GDK 3 reads and the engine keeps from it (GIVEN): with one
+    that some set for the programs of a Wayland desktop, the engine did not
+    start;
   * its window has the visual and the colormap of the screen, where nothing
     composites the windows: GDK 3 has a "system visual" of its own choice, and
     what another library puts into the window (a browser's) then was refused
@@ -106,6 +109,8 @@ LIBRARIES = {2: ('libgtk-x11-2.0.so', 'libgdk-x11-2.0.so'), 3: ('libgtk-3.so', '
 KNOWN = ('GtkSpinButton: setting an adjustment with non-zero page size is deprecated',
          'Attempting to freeze the notification queue for object GtkSettings',
          'Attempting to thaw the notification queue for object GtkSettings')
+# What a user can have in the environment for the other programs of the desktop
+GIVEN = {'GDK_BACKEND': 'wayland', 'GDK_SCALE': '1'}
 # The variables that the shell sets which runs a command
 SHELLS_OWN = ('_', 'PWD', 'OLDPWD', 'SHLVL')
 # The themes that are in GTK 3 itself: every machine that has it has them
@@ -553,7 +558,7 @@ def run(engine, gtk):
     procs = []
     results = []
     try:
-        env, lines_file = start_engine(engine, work, procs)
+        env, lines_file = start_engine(engine, work, procs, GIVEN)
         proc = procs[0]
         ready = wait_for(lines_file, 'READY', proc)
         lines = read_lines(lines_file)

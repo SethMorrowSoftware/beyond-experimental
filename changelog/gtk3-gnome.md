@@ -1,0 +1,1 @@
+- Linux, GTK 3 build: apps and the IDE start where GDK_BACKEND is "wayland", which some set for all programs of a Wayland desktop. They ended at once with "cannot open display" (oxt-beyond/beyond-experimental-dev#NNN)
