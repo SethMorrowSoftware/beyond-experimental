@@ -474,11 +474,30 @@ def in_its_colours(old, new):
                if (a.data[y * line + x // 8] >> (7 - x % 8) & 1) == was['shows'])
 
 
+def in_its_own_colours(old, new):
+    """Whether two marks of a page are one picture with parts that show in part, such
+    as a button's round corners, and these are in their own colours and were as much
+    darker as they show less. (A colour of a part that hardly shows was made of few
+    steps, so what counts is how much another it is where it shows.)"""
+    if not all(x.kind == 'picture' for x in (old, new)):
+        return False
+    (a, b), marks = (old['pixels'], new['pixels']), [copy.copy(x) for x in (old, new)]
+    for mark in marks:
+        del mark['pixels']
+    if pdf_page.mark_difference(*marks) or not a.through or not b.through or a.through.differs(b.through):
+        return False
+    if a.size != b.size or a.packed or b.packed or not a.depth == b.depth > 0 or (a.through.size, a.through.depth) != (a.size, 1):
+        return False
+    shows = [show for show in b.through.data for _ in range(a.depth)]
+    return all(abs(was - now * show / 255) * show / 255 <= 2 for was, now, show in zip(a.data, b.data, shows) if was != now)
+
+
 # What PDFs show in another way than those of 0.2.10 and before, which say of no
 # version of cairo that it wrote them: whether two marks of a page differ only in
 # that, and what to say of it. (To be taken out once a newer release than 0.2.10
 # is what the builds are compared with.)
-KNOWN = ((in_its_colours, 'its emoji are in their colours, and were in one'),)
+KNOWN = ((in_its_colours, 'its emoji are in their colours, and were in one'),
+         (in_its_own_colours, 'what is partly clear has its own colours, and had darker ones'))
 
 
 def compare_same_writer(old, new, themed):
@@ -504,9 +523,15 @@ def compare_other_writer(old, new, themed, known=()):
         text = 'the text; ' + text
     if not text:
         return None
-    for allowed, reason in known:
-        if not pdf_page.compare(old, new, allowed, text_only=themed):
-            return 'known pdf', reason
+    reasons = []
+
+    def allowed(was, now):
+        reason = next((reason for rule, reason in known if rule(was, now)), None)
+        if reason and reason not in reasons:
+            reasons.append(reason)
+        return reason is not None
+    if known and not pdf_page.compare(old, new, allowed, text_only=themed):
+        return 'known pdf', '; '.join(sorted(reasons))
     return 'pdf', text
 
 

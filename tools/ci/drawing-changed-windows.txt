@@ -60,6 +60,12 @@ measured/text-mixed-*/*Rects    text from right to left is measured where it is 
 measured/text-nofont-*/*Rects   text from right to left is measured where it is drawn
 measured/field-bidi/*Rects      text from right to left is measured where it is drawn
 
+# engine/src/w32theme.cpp and theme-pixels.h; tools/ci/print_appearance_check.py measures them
+controls-buttons                        check marks, arrows and knobs are as large on a page as on the screen
+printed-ideal/controls-buttons          check marks, arrows and knobs are as large on a page as on the screen
+drawn/printed/controls-buttons          check marks, arrows and knobs are as large on a page as on the screen
+drawn/printed-ideal/controls-buttons    check marks, arrows and knobs are as large on a page as on the screen
+
 # What is printed looks as it does on the screen (engine/test/test_printed_drawing.cpp
 # and test_printer_drawing.cpp compare the two)
 effect-*                        nothing of the inside of a shape shows outside the line around it

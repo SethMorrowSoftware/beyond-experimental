@@ -471,6 +471,23 @@ class PDFsOfTwoVersionsOfCairo(Folders):
         for old, new in ((pages.old(coloured=True), pages.new()), (pages.old(writer='cairo 1.18.2'), pages.new(coloured=True))):
             self.assertEqual([kind for kind, _ in self.compare_alone(old, new)], ['pdf'])
 
+    def test_soft_edges_that_were_darker_are_known(self):
+        """Up to 0.2.10 the colours of what is partly clear were made darker twice.
+        A page can have such an edge and an emoji; anything else is a difference."""
+        says = 'what is partly clear has its own colours, and had darker ones'
+        for shows in (25, 128, 250):
+            self.assertEqual(self.compare(pages.old(darkened=True, shows=shows), pages.new(shows=shows)), [('known pdf', says)], shows)
+        self.assertEqual(self.compare(pages.old(darkened=True), pages.new(coloured=True)),
+                         [('known pdf', 'its emoji are in their colours, and were in one; ' + says)])
+        for changes in (dict(shows=130), dict(pixel=190), dict(picture_at=(150, 20, 191, 60)), dict(smooth=False),
+                        dict(letters='AB'), dict(inline=70)):
+            (kind, text), = self.compare(pages.old(darkened=True), pages.new(**changes))
+            self.assertEqual(kind, 'pdf', changes)
+        # the other way round it is not what is known, nor where the old one says what wrote it
+        for old, new in ((pages.old(), pages.new(darkened=True)),
+                         (pages.old(darkened=True, writer='cairo 1.18.2'), pages.new())):
+            self.assertEqual([kind for kind, _ in self.compare_alone(old, new)], ['pdf'])
+
     def compare_alone(self, old, new):
         runs = [drawing_diff.read_run(self.make('alone-%d' % len(os.listdir(self.work)), pdfs={'case-004': x})) for x in (old, new)]
         return [(kind, text) for kind, _, text in drawing_diff.compare_runs(*runs)]
@@ -1205,6 +1222,8 @@ class Files(unittest.TestCase):
     PRINTED_OTHERWISE = '(effect|gradient|ink|stroke)-|text-.*-box|field-(table|tabs)$'
     # and what a PDF alone shows otherwise: an image that is partly clear
     IN_A_PDF_OTHERWISE = PRINTED_OTHERWISE + '|pdf-pictures$'
+    # and on Windows, the theme's check marks, arrows and knobs
+    THEMED_OTHERWISE = '|controls-buttons$'
 
     def test_the_entries_of_the_changed_file_stand_for_cases(self):
         cases = self.cases() + self.shapes()
@@ -1216,11 +1235,11 @@ class Files(unittest.TestCase):
         for entry in changed:
             self.assertTrue([x for x in every if drawing_diff.why_changed(x, [entry])], entry)
         for case in cases:
-            otherwise = re.match(self.PRINTED_OTHERWISE, case)
+            otherwise = re.match(self.PRINTED_OTHERWISE + self.THEMED_OTHERWISE, case)
             # not one PDF or picture of a plain text
             if not re.search('arabic|hebrew|mixed|nofont|thai|emoji|bidi', case):
                 self.assertEqual(bool(drawing_diff.why_changed(case, changed)),
-                                 bool(re.match(self.IN_A_PDF_OTHERWISE, case)), case)
+                                 bool(re.match(self.IN_A_PDF_OTHERWISE + self.THEMED_OTHERWISE, case)), case)
                 self.assertIsNone(drawing_diff.why_changed('screen/' + case, changed), case)
             # and with the formatForPrinting no page without Hebrew, Arabic or a list
             if not re.search('arabic|hebrew|mixed|styled|bidi|lists', case):

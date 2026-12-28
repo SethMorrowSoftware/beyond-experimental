@@ -177,7 +177,7 @@ class Sample:
               stops=((1, 0, 0), (0, 0, 1)), along=(200, 20, 280, 20), beyond='true', covered=0.25, up_to=230,
               in_group=(0, 1, 0), group_alpha=0.5, extra='', inline=60, link=(20, 20, 120, 80), to='https://openxtalk.org/', other_to='chapter',
               place=(1, 20, 30), marks=(('One', 0, 10, True), ('Two', 1, 20, False)), title='The title', coloured=False,
-              low=0.25, finer=1, writer=None):
+              low=0.25, finer=1, darkened=False, writer=None):
         pieces = ['1 0 0 -1 0 %g cm' % self.HEIGHT] if self.new else []
         # an area, a line around a triangle, and three letters
         pieces += ['q', self.colour(*box_colour), self.box(*box), 'f Q']
@@ -200,7 +200,7 @@ class Sample:
                         bytes([255, 255, shows, 0]))
         picture = self.add('<< /Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceRGB /BitsPerComponent 8 '
                            '/Interpolate %s /SMask %d 0 R >>' % ('true' if smooth else 'false', mask),
-                           bytes([pixel, 0, 0, 0, 200, 0, 0, 0, 200, 90, 90, 90]))
+                           bytes([pixel, 0, 0, 0, 200, 0, 0, 0, round(200 * shows / 255) if darkened else 200, 90, 90, 90]))
         pieces += ['q', self.matrix(right - left, bottom - top, left, bottom) + ' cm',
                    self.resource('XObject', picture) + ' Do Q']
         pieces += ['q', self.matrix(10, 10, 260, 180) + ' cm', 'BI /W 2 /H 1 /CS /G /BPC 8 ID \xff%c EI' % inline, 'Q']
@@ -374,7 +374,7 @@ class Differences(unittest.TestCase):
     def test_everything_that_can_be_otherwise_is_tried(self):
         """Each keyword of the sample is changed by one of the changes."""
         words = Sample.write.__code__.co_varnames[1:Sample.write.__code__.co_argcount]
-        self.assertEqual(sorted(set(words) - {key for _, changes, _ in CHANGES for key in changes}), ['writer'])
+        self.assertEqual(sorted(set(words) - {key for _, changes, _ in CHANGES for key in changes}), ['darkened', 'writer'])
         named = ' '.join(says for _, _, says in CHANGES)
         # (a letter's place is that in its line where one's widths are cut, and
         # how an area is filled is below)

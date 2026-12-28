@@ -32,3 +32,14 @@ screen/native-menus-*-open-*      a picture of the window leaves an open menu op
 screen/native-fields-list-away    a picture of the window leaves a list that is pressed as it is
 screen/native-groups-card         a picture of the window leaves the keyboard where it is
 native-groups                     a picture of the window leaves the keyboard where it is
+
+# engine/src/w32theme.cpp and theme-pixels.h; tools/ci/print_appearance_check.py measures them
+native-buttons                    check marks, arrows and knobs are as large on a page as on the screen
+native-fields                     check marks, arrows and knobs are as large on a page as on the screen
+native-fixed                      check marks, arrows and knobs are as large on a page as on the screen
+native-menus                      check marks, arrows and knobs are as large on a page as on the screen
+native-scales                     check marks, arrows and knobs are as large on a page as on the screen
+native-sizes                      check marks, arrows and knobs are as large on a page as on the screen
+
+# engine/src/metacontext.cpp; engine/test/test_printed_drawing.cpp
+native-more                       what the screen shows nothing of, a player without a film, is not black on a page
