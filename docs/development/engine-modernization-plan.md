@@ -729,7 +729,7 @@ of it where the printer can't do it.
 | What a page is drawn with | `w32printer-drawing.cpp`, `osxprinter-drawing.cpp`, `customprinter-context.cpp`, `customprinter-text.cpp` | Moved out of `w32printer.cpp`, `osxprinter.cpp` and `customprinter.cpp`, which keep the printer, its dialogs and the job. The machine code of what was moved is the same. `customprinter.cpp` is the printer of Linux and the one that writes a PDF. |
 | What Windows says of a printer | `w32printer-info.cpp` | Moved out of `w32printer.cpp`. |
 | A web page | `em-printer.cpp`, `em-printer-pdf.cpp` | The printer, and the file that it writes. |
-| The dialogs | | They had a second way, through another process, for LiveCode's browser plugin. Nothing could take it any more, and it is gone, with the printers for debugging and the default printer of Windows NT 4. |
+| The dialogs | | They had a second way, through another process, for the old browser plugin. Nothing could take it any more, and it is gone, with the printers for debugging and the default printer of Windows NT 4. |
 
 **The tests** came first. `test_printed_drawing.cpp` has a printer that writes down what it is
 told and can do as much as a test lets it; where it gets a picture, that has to be what the
