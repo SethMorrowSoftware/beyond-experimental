@@ -48,7 +48,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "w32dc.h"
 #include "resource.h"
 #include "meta.h"
-#include "mode.h"
 
 #include "w32text.h"
 #include "w32compat.h"
@@ -273,21 +272,15 @@ MCNameRef MCScreenDC::getdisplayname()
 
 void MCScreenDC::grabpointer(Window w)
 {
-	if (MCModeMakeLocalWindows())
-	{
-		if (w != nil)
-			SetCapture((HWND)w->handle.window);
-		grabbed = True;
-	}
+	if (w != nil)
+		SetCapture((HWND)w->handle.window);
+	grabbed = True;
 }
 
 void MCScreenDC::ungrabpointer()
 {
-	if (MCModeMakeLocalWindows())
-	{
-		grabbed = False;
-		ReleaseCapture();
-	}
+	grabbed = False;
+	ReleaseCapture();
 }
 
 uint2 MCScreenDC::getwidthmm()

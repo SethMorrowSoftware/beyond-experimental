@@ -565,9 +565,6 @@ void MCDispatch::wmunfocus(Window w)
 
 void MCDispatch::wmdrag(Window w)
 {
-	if (!MCModeMakeLocalWindows())
-		return;
-
     // Don't re-enter the drag-and-drop modal loop
 	if (isdragsource())
 		return;

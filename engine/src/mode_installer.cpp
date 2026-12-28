@@ -1570,12 +1570,6 @@ bool MCModeCanSetObjectScript(uint4 obj_id)
 	return obj_id != 0;
 }
 
-// In standalone mode, we must check the old CANT_STANDALONE flag.
-bool MCModeShouldCheckCantStandalone(void)
-{
-	return true;
-}
-
 // The standalone mode causes a relaunch message.
 bool MCModeHandleRelaunch(MCStringRef &r_id)
 {
@@ -1587,12 +1581,6 @@ bool MCModeHandleRelaunch(MCStringRef &r_id)
 #else
 	return false;
 #endif
-}
-
-// The standalone mode's startup stack depends on whether it has a stack embedded.
-const char *MCModeGetStartupStack(void)
-{
-	return NULL;
 }
 
 bool MCModeCanLoadHome(void)
@@ -1620,11 +1608,6 @@ bool MCModeShouldQueueOpeningStacks(void)
 	return MCscreen == NULL;
 }
 
-bool MCModeShouldPreprocessOpeningStacks(void)
-{
-	return false;
-}
-
 Window MCModeGetParentWindow(void)
 {
 	Window t_window;
@@ -1634,24 +1617,8 @@ Window MCModeGetParentWindow(void)
 	return t_window;
 }
 
-bool MCModeCanAccessDomain(MCStringRef p_name)
-{
-	return false;
-}
-
 void MCModeQueueEvents(void)
 {
-}
-
-Exec_stat MCModeExecuteScriptInBrowser(MCStringRef p_script)
-{
-	MCeerror -> add(EE_ENVDO_NOTSUPPORTED, 0, 0);
-	return ES_ERROR;
-}
-
-bool MCModeMakeLocalWindows(void)
-{
-	return true;
 }
 
 void MCModeActivateIme(MCStack *p_stack, bool p_activate)
@@ -1665,19 +1632,6 @@ void MCModeConfigureIme(MCStack *p_stack, bool p_enabled, int32_t x, int32_t y)
 		MCscreen -> clearIME(p_stack -> getwindow());
     else
         MCscreen -> configureIME(x, y);
-}
-
-void MCModeShowToolTip(int32_t x, int32_t y, uint32_t text_size, uint32_t bg_color, MCStringRef text_font, MCStringRef message)
-{
-}
-
-void MCModeHideToolTip(void)
-{
-}
-
-void MCModeResetCursors(void)
-{
-	MCscreen -> resetcursors();
 }
 
 bool MCModeCollectEntropy(void)
@@ -1713,18 +1667,6 @@ void MCModeFinalize(void)
 //
 //  Implementation of remote dialog methods
 //
-
-void MCRemoteFileDialog(MCStringRef p_title, MCStringRef p_prompt, MCStringRef *p_types, uint32_t p_type_count, MCStringRef p_initial_folder, MCStringRef p_initial_file, bool p_save, bool p_files, MCStringRef &r_value)
-{
-}
-
-void MCRemoteColorDialog(MCStringRef p_title, uint32_t p_red, uint32_t p_green, uint32_t p_blue, bool& r_chosen, MCColor& r_chosen_color)
-{
-}
-
-void MCRemoteFolderDialog(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_initial, MCStringRef &r_value)
-{
-}
 
 ////////////////////////////////////////////////////////////////////////////////
 //

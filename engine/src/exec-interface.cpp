@@ -54,7 +54,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "date.h"
 
 #include "exec.h"
-#include "mode.h"
 
 #include "eps.h"
 #include "graphic.h"
@@ -1347,7 +1346,7 @@ void MCInterfaceExecGrab(MCExecContext &ctxt, MCControl *p_control)
 
 void MCInterfaceExecResetCursors(MCExecContext& ctxt)
 {
-	MCModeResetCursors();
+	MCscreen -> resetcursors();
 }
 
 void MCInterfaceExecResetTemplate(MCExecContext& ctxt, Reset_type p_type)

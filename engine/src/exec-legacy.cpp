@@ -267,9 +267,7 @@ void MCLegacyEvalMenuObject(MCExecContext& ctxt, MCStringRef& r_object)
 
 void MCLegacyExecDoInBrowser(MCExecContext& ctxt, MCStringRef p_script)
 {
-	if (MCModeExecuteScriptInBrowser(p_script) == ES_NORMAL)
-		return;
-
+	MCeerror -> add(EE_ENVDO_NOTSUPPORTED, 0, 0);
 	ctxt . Throw();
 }
 

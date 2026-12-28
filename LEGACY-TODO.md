@@ -29,7 +29,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 ### FIXME: engine (33)
 
 - [engine/installer-armv6-hf.link:187](engine/installer-armv6-hf.link#L187) `FIXME: Why do we need it? When there is no .bss section, we don't`
-- [engine/src/dispatch.cpp:603](engine/src/dispatch.cpp#L603) `FIXME This is horrible`
+- [engine/src/dispatch.cpp:600](engine/src/dispatch.cpp#L600) `FIXME This is horrible`
 - [engine/src/em-dc-mainloop.cpp:57](engine/src/em-dc-mainloop.cpp#L57) `FIXME these functions are pretty much the same for every X_init()`
 - [engine/src/em-event.js:702](engine/src/em-event.js#L702) `FIXME Maybe this should be done in the engine?`
 - [engine/src/em-event.js:901](engine/src/em-event.js#L901) `FIXME not supported`
@@ -252,8 +252,8 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/desktop.cpp:611](engine/src/desktop.cpp#L611) `PLATFORM-TODO: Should we do more than this? i.e. Should the dragDrop`
 - [engine/src/dispatch.cpp:234](engine/src/dispatch.cpp#L234) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/dispatch.cpp:273](engine/src/dispatch.cpp#L273) `TODO[19681]: This can be removed when all engine messages are sent with`
-- [engine/src/dispatch.cpp:597](engine/src/dispatch.cpp#L597) `PLATFORM-TODO: This is needed at the moment to make sure that we don't`
-- [engine/src/dispatch.cpp:919](engine/src/dispatch.cpp#L919) `TODO: what about other 'special' chars added by unicode?`
+- [engine/src/dispatch.cpp:594](engine/src/dispatch.cpp#L594) `PLATFORM-TODO: This is needed at the moment to make sure that we don't`
+- [engine/src/dispatch.cpp:916](engine/src/dispatch.cpp#L916) `TODO: what about other 'special' chars added by unicode?`
 - [engine/src/dskmac.cpp:1196](engine/src/dskmac.cpp#L1196) `TODO assign relevant error code`
 - [engine/src/dskmac.cpp:1221](engine/src/dskmac.cpp#L1221) `void MCS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?`
 - [engine/src/dskmac.cpp:1623](engine/src/dskmac.cpp#L1623) `TODO Add MCSystemFileHandle::SetStream(char *newptr) ?`
@@ -267,7 +267,7 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/em-util.js:336](engine/src/em-util.js#L336) `TODO - for now, treat functions as objects but we may wish to differentiate them later`
 - [engine/src/exec-extension.cpp:808](engine/src/exec-extension.cpp#L808) `TODO: Augment error`
 - [engine/src/exec-interface-stack.cpp:279](engine/src/exec-interface-stack.cpp#L279) `TODO`
-- [engine/src/exec-network.cpp:222](engine/src/exec-network.cpp#L222) `TODO - I.M. this is a bit odd, checking if we have permission to resolve a hostname AFTER we've`
+- [engine/src/exec-network.cpp:221](engine/src/exec-network.cpp#L221) `TODO - I.M. this is a bit odd, checking if we have permission to resolve a hostname AFTER we've`
 - [engine/src/exec-pasteboard.cpp:563](engine/src/exec-pasteboard.cpp#L563) `TODO: support multiple items`
 - [engine/src/exec-pasteboard.cpp:703](engine/src/exec-pasteboard.cpp#L703) `TODO: support multiple items`
 - [engine/src/exec-pasteboard.cpp:1416](engine/src/exec-pasteboard.cpp#L1416) `TODO: support multiple items`
@@ -304,9 +304,9 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/java/com/runrev/android/nativecontrol/NativeControl.java:84](engine/src/java/com/runrev/android/nativecontrol/NativeControl.java#L84) `TODO - rework and implement`
 - [engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java:1150](engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java#L1150) `TODO 삭제 대상`
 - [engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java:1439](engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java#L1439) `TODO  삭제 대상`
-- [engine/src/lnx-window.cpp:704](engine/src/lnx-window.cpp#L704) `TODO: initial input focus`
-- [engine/src/lnx-window.cpp:712](engine/src/lnx-window.cpp#L712) `TODO: is this just another way of ensuring on-top-ness?`
-- [engine/src/lnxans.cpp:598](engine/src/lnxans.cpp#L598) `TODO : This needs to be changed to a proper callback function : gdk_event_handler_set()`
+- [engine/src/lnx-window.cpp:701](engine/src/lnx-window.cpp#L701) `TODO: initial input focus`
+- [engine/src/lnx-window.cpp:709](engine/src/lnx-window.cpp#L709) `TODO: is this just another way of ensuring on-top-ness?`
+- [engine/src/lnxans.cpp:594](engine/src/lnxans.cpp#L594) `TODO : This needs to be changed to a proper callback function : gdk_event_handler_set()`
 - [engine/src/lnxcursor.cpp:129](engine/src/lnxcursor.cpp#L129) `TODO: do we need to do this?`
 - [engine/src/lnxdcs.cpp:379](engine/src/lnxdcs.cpp#L379) `TODO: equivalent in GDK?`
 - [engine/src/lnxdcs.cpp:669](engine/src/lnxdcs.cpp#L669) `TODO - We may need to do clipboard persistance here`
@@ -403,13 +403,13 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/platform.h:461](engine/src/platform.h#L461) `COCOA-TODO: Do these key codes need to be mapped?`
 - [engine/src/platform.h:479](engine/src/platform.h#L479) `TODO-REVIEW: Perhaps these would be better classed as metrics?`
 - [engine/src/platform.h:737](engine/src/platform.h#L737) `COCOA-TODO: Add other drag operation types.`
-- [engine/src/player-platform.cpp:223](engine/src/player-platform.cpp#L223) `TODO: Update this ugly way of adding the inner shadow 'manually'`
-- [engine/src/player-platform.cpp:502](engine/src/player-platform.cpp#L502) `TODO: This popup_closed is for the volume, not the rate`
-- [engine/src/player-platform.cpp:564](engine/src/player-platform.cpp#L564) `TODO: Update this ugly way of adding the inner shadow 'manually'`
-- [engine/src/player-platform.cpp:1889](engine/src/player-platform.cpp#L1889) `COCOA-TODO`
-- [engine/src/player-platform.cpp:2014](engine/src/player-platform.cpp#L2014) `COCOA-TODO: MCPlayer::getnodes();`
-- [engine/src/player-platform.cpp:2020](engine/src/player-platform.cpp#L2020) `COCOA-TODO: MCPlayer::gethotspots();`
-- [engine/src/player-platform.cpp:2554](engine/src/player-platform.cpp#L2554) `TODO: Update this ugly way of adding the inner shadow 'manually'`
+- [engine/src/player-platform.cpp:222](engine/src/player-platform.cpp#L222) `TODO: Update this ugly way of adding the inner shadow 'manually'`
+- [engine/src/player-platform.cpp:501](engine/src/player-platform.cpp#L501) `TODO: This popup_closed is for the volume, not the rate`
+- [engine/src/player-platform.cpp:563](engine/src/player-platform.cpp#L563) `TODO: Update this ugly way of adding the inner shadow 'manually'`
+- [engine/src/player-platform.cpp:1888](engine/src/player-platform.cpp#L1888) `COCOA-TODO`
+- [engine/src/player-platform.cpp:2013](engine/src/player-platform.cpp#L2013) `COCOA-TODO: MCPlayer::getnodes();`
+- [engine/src/player-platform.cpp:2019](engine/src/player-platform.cpp#L2019) `COCOA-TODO: MCPlayer::gethotspots();`
+- [engine/src/player-platform.cpp:2553](engine/src/player-platform.cpp#L2553) `TODO: Update this ugly way of adding the inner shadow 'manually'`
 - [engine/src/processtable.cpp:115](engine/src/processtable.cpp#L115) `TODO - update processes to use MCNameRef`
 - [engine/src/segment.cpp:112](engine/src/segment.cpp#L112) `TODO: implement`
 - [engine/src/segment.cpp:431](engine/src/segment.cpp#L431) `TODO: toggle the "reversed" flag on the block or is the encoding enough?`
@@ -439,8 +439,8 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/w32-ds-player.cpp:2091](engine/src/w32-ds-player.cpp#L2091) `TODO implement offscreen rendering`
 - [engine/src/w32-keyboard.cpp:592](engine/src/w32-keyboard.cpp#L592) `TODO: pay attention to the CS_INSERTCHAR and CS_NOMOVECARET flags`
 - [engine/src/w32-screens.cpp:57](engine/src/w32-screens.cpp#L57) `TODO - determine the correct value on Win8.1 - this may depend on the display in question`
-- [engine/src/w32-window.cpp:513](engine/src/w32-window.cpp#L513) `TODO - Windows 8 implementation will require getting the appropriate per-window value`
-- [engine/src/w32-window.cpp:962](engine/src/w32-window.cpp#L962) `TODO - This section needs to be revised as using a hardcoded titlebar size will give the wrong results`
+- [engine/src/w32-window.cpp:504](engine/src/w32-window.cpp#L504) `TODO - Windows 8 implementation will require getting the appropriate per-window value`
+- [engine/src/w32-window.cpp:952](engine/src/w32-window.cpp#L952) `TODO - This section needs to be revised as using a hardcoded titlebar size will give the wrong results`
 - [engine/src/w32color.cpp:102](engine/src/w32color.cpp#L102) `TODO - This isn't quite right, disable for now`
 - [engine/src/w32printer-drawing.cpp:197](engine/src/w32printer-drawing.cpp#L197) `TODO - fix half pixels lost when insetting by odd integers`
 - [engine/src/w32stack.cpp:273](engine/src/w32stack.cpp#L273) `TODO - Windows 8.1 per-monitor DPI-awareness may require the update region be in logical coords`

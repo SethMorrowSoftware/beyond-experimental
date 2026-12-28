@@ -37,7 +37,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "printer.h"
 #include "osspec.h"
-#include "mode.h"
 
 #include "lnxdc.h"
 #include "lnxpsprinter.h"
@@ -83,9 +82,6 @@ bool MCLinuxPrintSetupDecode(MCDataRef p_data, MCLinuxPrintSetup& setup);
 typedef GtkWidget* (*gtk_file_chooser_dialog_newPTR )  (const gchar *title,  GtkWindow *parent, GtkFileChooserAction action, const gchar *first_button_text, GtkResponseType first_button_response, ...) ; //, const gchar *second_button_text, GtkResponseType second_button_response, void *EOF );
 extern gtk_file_chooser_dialog_newPTR gtk_file_chooser_dialog_new_ptr;
 
-extern void MCRemoteFileDialog(MCStringRef p_title, MCStringRef p_prompt, MCStringRef *p_types, uint32_t p_type_count, MCStringRef p_initial_folder, MCStringRef p_initial_file, bool p_save, bool p_files, MCStringRef &r_value);
-extern void MCRemoteFolderDialog(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_initial, MCStringRef &r_value);
-extern void MCRemoteColorDialog(MCStringRef p_title, uint32_t p_r, uint32_t p_g, uint32_t p_b, bool& r_chosen, MCColor& r_chosen_color);
 
 bool G_init = false ;
 
@@ -891,35 +887,6 @@ void set_initial_file ( GtkWidget *dialog, MCStringRef p_initial, char * p_last_
 extern bool MCStringsSplit(MCStringRef p_string, codepoint_t p_separator, MCStringRef*&r_strings, uindex_t& r_count);
 
 
-static bool types_to_remote_types(MCStringRef *p_types, uint4 p_type_count, MCStringRef *&r_rtypes, uint32_t &r_count)
-{
-    MCAutoStringRefArray t_rtypes;
-    if (!t_rtypes.New(p_type_count * 2))
-        return false;
-
-    index_t t_count;
-    t_count = 0;
-
-	for(uint32_t i = 0; i < p_type_count; i++)
-    {
-        MCAutoStringRefArray t_parts;
-        if (MCStringsSplit(p_types[i], '|', t_parts.PtrRef(), t_parts.CountRef()))
-        {
-            if (t_parts.Count() > 0)
-            {
-                t_rtypes[t_count++] = MCValueRetain(t_parts[0]);
-                if (t_parts.Count() > 1)
-                    t_rtypes[t_count++] = MCValueRetain(t_parts[1]);
-            }
-        }
-	}
-
-    t_rtypes.Shrink(t_count);
-    t_rtypes.Take(r_rtypes, r_count);
-
-	return true;
-}
-
 static int do_answer_file(MCStringRef p_title, MCStringRef p_prompt, MCStringRef *p_types, uint4 p_type_count, MCStringRef p_filter, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result);
 
 int MCA_file(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_filter, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result)
@@ -937,26 +904,6 @@ int MCA_file_with_types(MCStringRef p_title, MCStringRef p_prompt, MCStringRef *
 
 static int do_answer_file(MCStringRef p_title, MCStringRef p_prompt, MCStringRef *p_types, uint4 p_type_count, MCStringRef p_filter, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result)
 {
-	if (!MCModeMakeLocalWindows())
-	{
-		bool t_plural = (p_options & MCA_OPTION_PLURAL) != 0;
-
-        MCAutoStringRef t_resolved_path;
-        /* UNCHECKED */ MCS_resolvepath(p_initial, &t_resolved_path);
-
-        MCStringRef *t_rtypes;
-        uindex_t t_count;
-        if (types_to_remote_types(p_types, p_type_count, t_rtypes, t_count))
-		{
-            MCRemoteFileDialog(p_title, p_prompt, t_rtypes, t_count, NULL, *t_resolved_path, false, t_plural, r_result);
-            for (uint32_t i = 0; i < t_count; ++i)
-                MCValueRelease(t_rtypes[i]);
-
-            MCMemoryDeleteArray(t_rtypes);
-        }
-		return 1;
-	}
-
 	//////////
 
 	GtkWidget *dialog ;
@@ -1015,25 +962,6 @@ int MCA_ask_file_with_types(MCStringRef p_title, MCStringRef p_prompt, MCStringR
 
 static int do_ask_file(MCStringRef p_title, MCStringRef p_prompt, MCStringRef *p_types, uint4 p_type_count, MCStringRef p_filter, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result)
 {
-    if (!MCModeMakeLocalWindows())
-    {
-        bool t_plural = (p_options & MCA_OPTION_PLURAL) != 0;
-        MCAutoStringRef t_resolved_path;
-        /* UNCHECKED */ MCS_resolvepath(p_initial, &t_resolved_path);
-        MCStringRef *t_rtypes;
-        uindex_t t_count;
-
-        if (types_to_remote_types(p_types, p_type_count, t_rtypes, t_count))
-		{
-            MCRemoteFileDialog(p_title, p_prompt, t_rtypes, t_count, NULL, *t_resolved_path, true, t_plural, r_result);
-            for (uint32_t i = 0; i < t_count; ++i)
-                MCValueRelease(t_rtypes[i]);
-
-            MCMemoryDeleteArray(t_rtypes);
-        }
-		return 1;
-	}
-
 	GtkWidget *dialog ;
 	
     dialog = create_open_dialog(p_title == NULL ? p_prompt : p_title, GTK_FILE_CHOOSER_ACTION_SAVE );
@@ -1124,12 +1052,6 @@ int MCA_folder(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_initial,
     else
         MCS_getcurdir(&t_resolved);
 
-    if (!MCModeMakeLocalWindows())
-    {
-        MCRemoteFolderDialog(p_title, p_prompt, *t_resolved, r_value);
-		return 0;
-	}
-	
 	//////////
 
 	GtkWidget *dialog ;

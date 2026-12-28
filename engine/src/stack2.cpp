@@ -66,7 +66,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec.h"
 #include "interface-settings.h"
 #include "mctheme.h"
-#include "mode.h"
 #include "redraw.h"
 #include "region.h"
 #include "tilecache.h"
@@ -334,7 +333,7 @@ void MCStack::hidecursor()
 
 void MCStack::setcursor(MCCursorRef newcursor, Boolean force)
 {
-	if (window == NULL && MCModeMakeLocalWindows())
+	if (window == NULL)
 		return;
 	
 	newcursor = MCCursorsChoose(newcursor);
@@ -2316,9 +2315,6 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	//   it might not be.
 	if (opened)
 	{
-		if (window == NULL && !MCModeMakeLocalWindows() && ((wm != WM_MODAL && wm != WM_SHEET) || wm == mode))
-			return ES_NORMAL;
-
 		if (wm == mode && parentptr == NULL)
 		{
 			bool t_topped;
@@ -2855,10 +2851,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 		if (MCU_point_in_rect(curcard->getrect(), x, y))
 			resetcursor(True);
 
-		// Only enter a modal loop if we are making local windows.
-		// the rev supplied answer/ask dialogs.
-		if ((mode == WM_MODAL || mode == WM_SHEET) &&
-			MCModeMakeLocalWindows())
+		if (mode == WM_MODAL || mode == WM_SHEET)
 		{
 			// If opening the dialog failed for some reason, this will return false.
 			if (mode_openasdialog())

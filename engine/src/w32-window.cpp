@@ -34,7 +34,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stacklst.h"
 #include "util.h"
 #include "mctheme.h"
-#include "mode.h"
 #include "globals.h"
 #include "currentstacks.h"
 #include "startup.h"
@@ -238,11 +237,6 @@ static void MCWin32DropWindowRegion(HWND p_window)
 //   the existing window.
 void MCStack::setopacity(uint1 p_level)
 {
-	// If the stack is not ours to open, then we do nothing ('runtime' mode/remoteable
-	// window).
-	if (!MCModeMakeLocalWindows())
-		return;
-
 	// Do nothing if not NT
 	if (MCOSVersionGetCurrent() < MCOSVersionMake(5,0,0))
 		return;
@@ -433,81 +427,78 @@ void MCStack::realize()
 		return;
 	}
 
-	if (MCModeMakeLocalWindows())
-	{
-		uint32_t wstyle, exstyle;
-		loadwindowshape();
-		getstyle(wstyle, exstyle);
-		RECT wrect ;
+	uint32_t wstyle, exstyle;
+	loadwindowshape();
+	getstyle(wstyle, exstyle);
+	RECT wrect ;
 
-		// IM-2013-09-23: [[ FullscreenMode ]] Don't change stack rect if fullscreen
-		/* CODE DELETED */
+	// IM-2013-09-23: [[ FullscreenMode ]] Don't change stack rect if fullscreen
+	/* CODE DELETED */
 
-		MCRectangle t_rect;
-		// IM-2014-01-16: [[ StackScale ]] Use scaled view rect as window size
-		t_rect = view_getrect();
+	MCRectangle t_rect;
+	// IM-2014-01-16: [[ StackScale ]] Use scaled view rect as window size
+	t_rect = view_getrect();
 
-		// IM-2014-01-28: [[ HiDPI ]] Convert logical to screen coords
-		t_rect = MCscreen->logicaltoscreenrect(t_rect);
+	// IM-2014-01-28: [[ HiDPI ]] Convert logical to screen coords
+	t_rect = MCscreen->logicaltoscreenrect(t_rect);
 
-		wrect = getwrect(t_rect, wstyle, exstyle);
-		LONG x = wrect.left;
-		LONG y = wrect.top;
-		LONG width = wrect.right - wrect.left;
-		LONG height = wrect.bottom - wrect.top;
-		if (flags & F_WM_PLACE && !(state & CS_BEEN_MOVED))
-			x = CW_USEDEFAULT;
-		window = new (nothrow) _Drawable;
-		window->type = DC_WINDOW;
-		window->handle.window = 0; // protect against creation callbacks
+	wrect = getwrect(t_rect, wstyle, exstyle);
+	LONG x = wrect.left;
+	LONG y = wrect.top;
+	LONG width = wrect.right - wrect.left;
+	LONG height = wrect.bottom - wrect.top;
+	if (flags & F_WM_PLACE && !(state & CS_BEEN_MOVED))
+		x = CW_USEDEFAULT;
+	window = new (nothrow) _Drawable;
+	window->type = DC_WINDOW;
+	window->handle.window = 0; // protect against creation callbacks
 
-		// MW-2011-02-15: [[ Bug 9396 ]] Tooltips should have a shadow on Windows.
-		// IM-2015-03-12: [[ WidgetPopup ]] Disable dropshadow for non-opaque stacks.
-		Boolean isxpmenu = (mode == WM_PULLDOWN || mode == WM_POPUP || mode == WM_CASCADE || mode == WM_TOOLTIP) \
-		                   && (MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEWIN) && isopaque();
+	// MW-2011-02-15: [[ Bug 9396 ]] Tooltips should have a shadow on Windows.
+	// IM-2015-03-12: [[ WidgetPopup ]] Disable dropshadow for non-opaque stacks.
+	Boolean isxpmenu = (mode == WM_PULLDOWN || mode == WM_POPUP || mode == WM_CASCADE || mode == WM_TOOLTIP) \
+	                   && (MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEWIN) && isopaque();
 
-		// MW-2012-09-07: [[ Bug 10368 ]] If the 'no-shadow' bit is set, then we don't
-		//   want to use the menu class.
-		if (getflag(F_DECORATIONS) && (decorations & WD_NOSHADOW) != 0)
-			isxpmenu = False;
+	// MW-2012-09-07: [[ Bug 10368 ]] If the 'no-shadow' bit is set, then we don't
+	//   want to use the menu class.
+	if (getflag(F_DECORATIONS) && (decorations & WD_NOSHADOW) != 0)
+		isxpmenu = False;
 
-		HWND t_parenthwnd = NULL;
+	HWND t_parenthwnd = NULL;
 
         MCAutoStringRefAsWString t_window_name;
         /* UNCHECKED */ t_window_name.Lock(MCNameGetString(getname()));
         window -> handle . window = (MCSysWindowHandle)CreateWindowExW(exstyle, MC_WIN_CLASS_NAME_W, *t_window_name, wstyle | WS_CLIPCHILDREN | WS_CLIPSIBLINGS, x, y, width, height,
                                                                        t_parenthwnd, NULL, MChInst, NULL);
-		
-		//-- tperry 11th October 2025
-		// Apply dark mode to window title bar based on systemAppearance
-		MCSystemAppearance t_appearance2;
-		MCscreen->getsystemappearance(t_appearance2);
-		MCWin32SetWindowDarkMode((HWND)window->handle.window, t_appearance2 == kMCSystemAppearanceDark);
+	
+	//-- tperry 11th October 2025
+	// Apply dark mode to window title bar based on systemAppearance
+	MCSystemAppearance t_appearance2;
+	MCscreen->getsystemappearance(t_appearance2);
+	MCWin32SetWindowDarkMode((HWND)window->handle.window, t_appearance2 == kMCSystemAppearanceDark);
 
-		SetWindowLongPtrA((HWND)window->handle.window, GWLP_USERDATA, mode);
-		
-		if (flags & F_DECORATIONS && !(decorations & WD_SHAPE) && !(decorations & WD_CLOSE))
-			EnableMenuItem(GetSystemMenu((HWND)window->handle.window, False), SC_CLOSE, MF_BYCOMMAND | MF_GRAYED);
+	SetWindowLongPtrA((HWND)window->handle.window, GWLP_USERDATA, mode);
+	
+	if (flags & F_DECORATIONS && !(decorations & WD_SHAPE) && !(decorations & WD_CLOSE))
+		EnableMenuItem(GetSystemMenu((HWND)window->handle.window, False), SC_CLOSE, MF_BYCOMMAND | MF_GRAYED);
 
-		if (m_window_shape != nil && m_window_shape -> is_sharp)
-		{
-			HRGN t_region;
-			t_region = (HRGN)m_window_shape -> handle;
-			MCWin32RegionOffset(t_region, t_rect . x - wrect . left, t_rect . y - wrect . top);
-			MCRegionSetAsWindowShape(t_region, window->handle.window);
+	if (m_window_shape != nil && m_window_shape -> is_sharp)
+	{
+		HRGN t_region;
+		t_region = (HRGN)m_window_shape -> handle;
+		MCWin32RegionOffset(t_region, t_rect . x - wrect . left, t_rect . y - wrect . top);
+		MCRegionSetAsWindowShape(t_region, window->handle.window);
 
-			// The window now owns the region.
-			m_window_shape -> handle = nil;
-		}
-
-		if ((m_window_shape == NULL || m_window_shape -> is_sharp) && (exstyle & WS_EX_LAYERED) != 0)
-			setopacity(blendlevel * 255 / 100);
-		// OXT-Beyond: the opacity the window has, given above or opaque as
-		// it was made (MCStack::SetBlendLevel). A window with a shape that
-		// has an alpha channel is composited, and keeps what it had
-		if (m_window_shape == NULL || m_window_shape -> is_sharp)
-			old_blendlevel = blendlevel;
+		// The window now owns the region.
+		m_window_shape -> handle = nil;
 	}
+
+	if ((m_window_shape == NULL || m_window_shape -> is_sharp) && (exstyle & WS_EX_LAYERED) != 0)
+		setopacity(blendlevel * 255 / 100);
+	// OXT-Beyond: the opacity the window has, given above or opaque as
+	// it was made (MCStack::SetBlendLevel). A window with a shape that
+	// has an alpha channel is composited, and keeps what it had
+	if (m_window_shape == NULL || m_window_shape -> is_sharp)
+		old_blendlevel = blendlevel;
 	
 	// IM-2014-01-28: [[ HiDPI ]] Initialize window backing scale to the system DPI
 	// TODO - Windows 8 implementation will require getting the appropriate per-window value
@@ -518,8 +509,7 @@ void MCStack::realize()
 
 void MCStack::platform_openwindow(Boolean p_override)
 {
-	if (MCModeMakeLocalWindows())
-		MCscreen -> openwindow(window, p_override);
+	MCscreen -> openwindow(window, p_override);
 }
 
 void MCStack::setsizehints()

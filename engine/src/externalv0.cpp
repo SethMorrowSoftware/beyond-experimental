@@ -43,7 +43,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "callstack.h"
 #include "interface-settings.h"
 #include "securemode.h"
-#include "mode.h"
 
 #include "scriptpt.h"
 #include "chunk.h"
@@ -1952,11 +1951,7 @@ static int can_access_file(const char *p_file)
 
 static int can_access_host(const char *p_host)
 {
-	if (MCSecureModeCanAccessNetwork())
-		return true;
-    MCAutoStringRef t_host;
-    /* UNCHECKED */ MCStringCreateWithCString(p_host, &t_host);
-	return MCModeCanAccessDomain(*t_host);
+	return MCSecureModeCanAccessNetwork();
 }
 
 static int can_access_library(const char *p_host)
@@ -1972,11 +1967,7 @@ static int can_access_file_utf8(const char *p_file)
 
 static int can_access_host_utf8(const char *p_host)
 {
-	if (MCSecureModeCanAccessNetwork())
-		return true;
-    MCAutoStringRef t_host;
-    /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)p_host, strlen(p_host), kMCStringEncodingUTF8, false, &t_host);
-	return MCModeCanAccessDomain(*t_host);
+	return MCSecureModeCanAccessNetwork();
 }
 
 static int can_access_library_utf8(const char *p_host)

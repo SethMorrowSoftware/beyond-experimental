@@ -650,8 +650,7 @@ int X_close(void)
     MCEngineCloseCommandLine();
 
 	// Cleanup the cursors - *before* we close the screen!!
-	if (MCModeMakeLocalWindows())
-		MCCursorsFinalize();
+	MCCursorsFinalize();
 
 #ifdef _LINUX_DESKTOP
 	// VALGRIND: Still causing a single invalid memory

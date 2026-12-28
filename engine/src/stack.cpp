@@ -2069,7 +2069,7 @@ bool MCStack::haswindow(void)
 
 void MCStack::openwindow(Boolean p_override)
 {
-	if (MCModeMakeLocalWindows() && window != NULL)
+	if (window != NULL)
 	{
 		// IM-2014-09-23: [[ Bug 13349 ]] Sync geometry to window before opening.
 		view_update_geometry();

@@ -46,7 +46,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 #include "param.h"
 #include "parentscript.h"
-#include "mode.h"
 #include "globals.h"
 #include "inputstate.h"
 #include "menukeys.h"
@@ -2787,7 +2786,7 @@ Boolean MCButton::findmenu(bool p_just_for_accel)
 		{
 			uint2 fheight;
 			fheight = gettextheight();
-			if (((!IsMacLFAM() || MCModeMakeLocalWindows()) && menumode == WM_COMBO) || (menumode == WM_OPTION && MCThemeGetLook() == LF_WIN95))
+			if (menumode == WM_COMBO || (menumode == WM_OPTION && MCThemeGetLook() == LF_WIN95))
 			{
 				uindex_t nlines = 1;
 				//major menustring
@@ -2822,9 +2821,9 @@ Boolean MCButton::findmenu(bool p_just_for_accel)
 			}
 			else
 			{
-				if (IsMacLFAM() && (!MCModeMakeLocalWindows() ||
+				if (IsMacLFAM() &&
 				         (menumode == WM_OPTION || menumode == WM_POPUP ||
-				            (menumode == WM_PULLDOWN && flags & F_SHOW_BORDER))))
+				            (menumode == WM_PULLDOWN && flags & F_SHOW_BORDER)))
 				{
 #ifdef _MAC_DESKTOP
 					return macfindmenu(p_just_for_accel);
@@ -2892,8 +2891,6 @@ void MCButton::openmenu(Boolean grab)
 {
 	if (!opened || MCInputGetMouseStack() == nil)
 		return;
-	if (!MCNameIsEmpty(menuname) && !MCModeMakeLocalWindows())
-		return;
 #ifdef _MOBILE
 	if (menumode == WM_OPTION)
 	{
@@ -2953,8 +2950,8 @@ void MCButton::openmenu(Boolean grab)
 			return;
 	}
 	if (IsMacLFAM() &&
-		(!MCModeMakeLocalWindows() ||
-		 (MCNameIsEmpty(menuname) && (menumode == WM_OPTION || menumode == WM_POPUP || (menumode == WM_PULLDOWN && flags & F_SHOW_BORDER)))))
+		MCNameIsEmpty(menuname) &&
+		(menumode == WM_OPTION || menumode == WM_POPUP || (menumode == WM_PULLDOWN && flags & F_SHOW_BORDER)))
 	{
 #ifdef _MAC_DESKTOP
 		macopenmenu();

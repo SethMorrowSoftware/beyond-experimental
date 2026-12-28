@@ -730,6 +730,7 @@ of it where the printer can't do it.
 | What Windows says of a printer | `w32printer-info.cpp` | Moved out of `w32printer.cpp`. |
 | A web page | `em-printer.cpp`, `em-printer-pdf.cpp` | The printer, and the file that it writes. |
 | The dialogs | | They had a second way, through another process, for the old browser plugin. Nothing could take it any more, and it is gone, with the printers for debugging and the default printer of Windows NT 4. |
+| The rest of that plugin | `mode.h` | Its engine had no windows of its own, and asked the browser for each. Twelve functions (`MCModeMakeLocalWindows`, which 21 files asked, those for tooltips, its file dialogs, the domains that it could reach, and three that nothing called) are gone from every kind of engine. |
 
 **The tests** came first. `test_printed_drawing.cpp` has a printer that writes down what it is
 told and can do as much as a test lets it; where it gets a picture, that has to be what the

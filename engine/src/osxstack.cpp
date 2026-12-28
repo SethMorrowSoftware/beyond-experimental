@@ -39,7 +39,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "param.h"
 
 #include "globals.h"
-#include "mode.h"
 #include "image.h"
 #include "redraw.h"
 #include "license.h"
@@ -129,7 +128,7 @@ void MCStack::clearscroll(void)
 
 void MCStack::platform_openwindow(Boolean p_override)
 {
-	if (MCModeMakeLocalWindows() && window != NULL)
+	if (window != NULL)
 	{
 		MCscreen -> openwindow(window, p_override);
 	}

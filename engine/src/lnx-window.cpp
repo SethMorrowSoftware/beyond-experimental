@@ -363,27 +363,25 @@ void MCStack::realize()
 		return;
 	}
 
-	if (MCModeMakeLocalWindows())
-	{
-		MCScreenDC *screen = (MCScreenDC *)MCscreen;
+	MCScreenDC *screen = (MCScreenDC *)MCscreen;
 
-		// IM-2013-10-08: [[ FullscreenMode ]] Don't change stack rect if fullscreen
-		/* CODE DELETED */
+	// IM-2013-10-08: [[ FullscreenMode ]] Don't change stack rect if fullscreen
+	/* CODE DELETED */
 
-		// OXT-Beyond: [[ HiDPI ]] The window's rect in logical coords, for
-		// view_platform_setgeom, and in screen coords, for the new window.
-		MCRectangle t_logical_rect;
-		t_logical_rect = view_getrect();
+	// OXT-Beyond: [[ HiDPI ]] The window's rect in logical coords, for
+	// view_platform_setgeom, and in screen coords, for the new window.
+	MCRectangle t_logical_rect;
+	t_logical_rect = view_getrect();
 
-		if (t_logical_rect.width == 0)
-			t_logical_rect.width = MCminsize << 4;
-		if (t_logical_rect.height == 0)
-			t_logical_rect.height = MCminsize << 3;
+	if (t_logical_rect.width == 0)
+		t_logical_rect.width = MCminsize << 4;
+	if (t_logical_rect.height == 0)
+		t_logical_rect.height = MCminsize << 3;
 
-		MCRectangle t_rect;
-		// IM-2014-01-29: [[ HiDPI ]] Convert logical to screen coords
-		t_rect = MCscreen->logicaltoscreenrect(t_logical_rect);
-		
+	MCRectangle t_rect;
+	// IM-2014-01-29: [[ HiDPI ]] Convert logical to screen coords
+	t_rect = MCscreen->logicaltoscreenrect(t_logical_rect);
+	
         GdkWindowAttr gdkwa;
         guint gdk_valid_wa;
         gdk_valid_wa = GDK_WA_X|GDK_WA_Y|GDK_WA_VISUAL;
@@ -414,16 +412,16 @@ void MCStack::realize()
         // position that we have specified for the new window
         view_platform_setgeom(t_logical_rect);
         
-		// This is necessary to be able to receive drag-and-drop events
+	// This is necessary to be able to receive drag-and-drop events
         gdk_window_register_dnd(window);
         
-		if (screen -> isbackdropshown())
+	if (screen -> isbackdropshown())
             gdk_window_set_transient_for(window, screen->get_backdrop());
         
-		loadwindowshape();
+	loadwindowshape();
 #ifndef _LINUX_GTK3
-		// (No shape is sharp: MCImage::makewindowshape makes none that is)
-		if (m_window_shape != nil && m_window_shape -> is_sharp)
+	// (No shape is sharp: MCImage::makewindowshape makes none that is)
+	if (m_window_shape != nil && m_window_shape -> is_sharp)
             gdk_window_shape_combine_mask(window, (GdkPixmap*)m_window_shape->handle, 0, 0);
 #endif
         
@@ -435,8 +433,7 @@ void MCStack::realize()
         //gdk_window_invalidate_rect(window, NULL, TRUE);
         //gdk_window_process_all_updates();
 
-		gdk_display_sync(MCLinuxGetDisplay());
-	}
+	gdk_display_sync(MCLinuxGetDisplay());
 
 	start_externals();
 }
@@ -876,39 +873,31 @@ void MCStack::view_device_setgeom(const MCRectangle &p_rect,
 
 void MCStack::platform_openwindow(Boolean override)
 {
-	if (MCModeMakeLocalWindows())
+	// MW-2010-11-29: Make sure we reset the geometry on the window before
+	//   it gets mapped - otherwise we will get upward drift due to StaticGravity
+	//   being used.
+	setgeom();
+	// startUpIconic: open the window minimised. For a window that isn't
+	// mapped yet, GDK makes this its initial state when it is shown.
+	if (getflag(F_START_UP_ICONIC) && !gdk_window_is_visible(window))
+		MCscreen -> iconifywindow(window);
+	// OXT-Beyond: a window that was on the screen before is asked for its
+	// rect again, also when nothing has changed: the window manager moves it
+	// as it takes it out of its frame (MCLinuxWindowRequests)
+	if (!gdk_window_is_visible(window))
 	{
-		// MW-2010-11-29: Make sure we reset the geometry on the window before
-		//   it gets mapped - otherwise we will get upward drift due to StaticGravity
-		//   being used.
-		setgeom();
-		// startUpIconic: open the window minimised. For a window that isn't
-		// mapped yet, GDK makes this its initial state when it is shown.
-		if (getflag(F_START_UP_ICONIC) && !gdk_window_is_visible(window))
-			MCscreen -> iconifywindow(window);
-		// OXT-Beyond: a window that was on the screen before is asked for its
-		// rect again, also when nothing has changed: the window manager moves it
-		// as it takes it out of its frame (MCLinuxWindowRequests)
-		if (!gdk_window_is_visible(window))
-		{
-			MCLinuxWindowRequests& t_requests = window_requests(window);
-			if (t_requests.returns_to_screen())
-				view_platform_setgeom(m_view_rect);
-			t_requests.opens(MCscreen->clocktime());
-			static_cast<MCScreenDC *>(MCscreen)->LookAtWindowsLater();
-		}
-		MCscreen -> openwindow(window, override);
-		setmodalhints();
+		MCLinuxWindowRequests& t_requests = window_requests(window);
+		if (t_requests.returns_to_screen())
+			view_platform_setgeom(m_view_rect);
+		t_requests.opens(MCscreen->clocktime());
+		static_cast<MCScreenDC *>(MCscreen)->LookAtWindowsLater();
 	}
+	MCscreen -> openwindow(window, override);
+	setmodalhints();
 }
 
 void MCStack::setopacity(unsigned char p_level)
 {
-	// If the stack is not ours to open, then we do nothing ('runtime' mode/remoteable
-	// window).
-	if (!MCModeMakeLocalWindows())
-		return;
-
 	gdouble t_opacity;
 	t_opacity = gdouble(p_level) / 255.0;
 

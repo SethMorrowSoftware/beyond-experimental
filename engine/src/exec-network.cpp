@@ -32,7 +32,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "socket.h"
 #include "socket_list.h"
 #include "securemode.h"
-#include "mode.h"
 #include "object.h"
 #include "osspec.h"
 #include "util.h"
@@ -225,7 +224,7 @@ void MCNetworkEvalHostAddressToName(MCExecContext& ctxt, MCStringRef p_address, 
 
 	// We only allow an address to name lookup if the resulting is the secure domain
 	// unless we have network access.
-	if (!MCSecureModeCanAccessNetwork() && !MCModeCanAccessDomain(r_name))
+	if (!MCSecureModeCanAccessNetwork())
 	{
 		MCValueRelease(r_name);
 		r_name = nil;
@@ -238,7 +237,7 @@ void MCNetworkEvalHostAddressToName(MCExecContext& ctxt, MCStringRef p_address, 
 void MCNetworkEvalHostNameToAddress(MCExecContext& ctxt, MCStringRef p_hostname, MCNameRef p_message, MCStringRef& r_string)
 {
 	// We only allow an name to address lookup to occur for the secure domain.
-	if (!MCSecureModeCanAccessNetwork() && !MCModeCanAccessDomain(p_hostname))
+	if (!MCSecureModeCanAccessNetwork())
 	{
 		ctxt.LegacyThrow(EE_NETWORK_NOPERM);
 		return;
@@ -565,7 +564,7 @@ void MCNetworkExecDeleteUrl(MCExecContext& ctxt, MCStringRef p_target)
 
 void MCNetworkExecPerformOpenSocket(MCExecContext& ctxt, MCNameRef p_name, MCNameRef p_from_address, MCNameRef p_message, bool p_datagram, bool p_secure, bool p_ssl, MCNameRef p_end_hostname)
 {
-	if (!ctxt . EnsureNetworkAccessIsAllowed() && !MCModeCanAccessDomain(MCNameGetString(p_name)))
+	if (!ctxt . EnsureNetworkAccessIsAllowed())
 		return;
 
 	uindex_t t_index;
