@@ -39,6 +39,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec.h"
 #include "variable.h"
 #include "util.h"
+#include "saveprops.h"
 #include "mode.h"
 #include "securemode.h"
 #include "startup.h"

@@ -1878,6 +1878,12 @@ MCRectangle MCStack::recttoroot(const MCRectangle& p_rect)
 	return MCRectangleGetTransformedBounds(p_rect, getroottransform());
 }
 
+// (util.h)
+MCRectangle MCU_recttoroot(MCStack *sptr, const MCRectangle &orect)
+{
+	return sptr -> recttoroot(orect);
+}
+
 MCRectangle MCStack::rectfromroot(const MCRectangle& p_rect)
 {
 	// IM-2014-01-07: [[ StackScale ]] Use root->stack transform to convert coords

@@ -36,6 +36,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "card.h"
 #include "field.h"
 #include "util.h"
+#include "saveprops.h"
 #include "debug.h"
 #include "parentscript.h"
 #include "chunk.h"

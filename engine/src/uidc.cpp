@@ -32,6 +32,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sellst.h"
 #include "undolst.h"
 #include "util.h"
+#include "saveprops.h"
 #include "param.h"
 #include "globals.h"
 #include "scriptresult.h"

@@ -542,6 +542,15 @@ const MCPaintToolSettings& MCInterfacePaintToolSettings(void)
 	return s_paint_tools;
 }
 
+// (util.h)
+void MCU_snap(int2 &p)
+{
+	const MCPaintToolSettings& t_tools = MCInterfacePaintToolSettings();
+	if (!t_tools . grid)
+		return;
+	p = (p + (t_tools . grid_size >> 1)) / t_tools . grid_size * t_tools . grid_size;
+}
+
 const MCPointerSettings& MCInterfacePointerSettings(void)
 {
 	return s_pointer;

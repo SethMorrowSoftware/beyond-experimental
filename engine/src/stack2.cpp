@@ -48,6 +48,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "hndlrlst.h"
 #include "mcerror.h"
 #include "util.h"
+#include "saveprops.h"
 #include "printer.h"
 #include "license.h"
 #include "globals.h"
@@ -409,6 +410,29 @@ MCCursorRef MCStack::getcursor()
 void MCStack::resetcursor(Boolean force)
 {
 	setcursor(getcursor(), force);
+}
+
+// (util.h)
+void MCU_watchcursor(MCStack *sptr, Boolean force)
+{
+	if (!MCCursorsAreLocked())
+	{
+		MCCursorsSetWatch(true);
+		if (sptr == NULL)
+			sptr = MCInputGetMouseStack() != nil ? MCInputGetMouseStack() : MCDefaultStackGet();
+		sptr->resetcursor(force);
+	}
+}
+
+void MCU_unwatchcursor(MCStack *sptr, Boolean force)
+{
+	if (!MCCursorsAreLocked())
+	{
+		MCCursorsSetWatch(false);
+		if (sptr == NULL)
+			sptr = MCInputGetMouseStack() != nil ? MCInputGetMouseStack() : MCDefaultStackGet();
+		sptr -> resetcursor(force);
+	}
 }
 
 void MCStack::clearcursor(void)

@@ -32,26 +32,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filepath.h"
 #include "numbertext.h"
 
-typedef struct
-{
-	uint2 lockscreen;
-	int errorlock;
-	bool watchcursor;
-	bool lockerrors;
-	bool lockmessages;
-	Boolean lockmoves;
-	Boolean lockrecent;
-	Boolean lockmenus;
-	bool interrupt;
-	uint2 dragspeed;
-	// (What runs in between can delete any of these)
-	MCObjectProxy<MCCard>::Handle dynamiccard;
-	MCObjectHandle errorptr;
-	MCObjectHandle errorlockptr;
-	bool exitall;
-}
-MCSaveprops;
-
 struct MCSortnode
 {
 	union
@@ -85,9 +65,6 @@ extern void MCU_play_stop();
 extern void MCU_init();
 extern void MCU_watchcursor(MCStack *sptr, Boolean force);
 extern void MCU_unwatchcursor(MCStack *sptr, Boolean force);
-extern void MCU_resetprops(Boolean update);
-extern void MCU_saveprops(MCSaveprops &sp);
-extern void MCU_restoreprops(MCSaveprops &sp);
 extern int4 MCU_any(int4 max);
 extern bool MCU_getnumberformat(uint2 fw, uint2 trail, uint2 force, MCStringRef& r_string);
 extern void MCU_setnumberformat(MCStringRef p_input, uint2 &fw, uint2 &trailing, uint2 &force);
