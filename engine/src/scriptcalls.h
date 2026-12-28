@@ -46,7 +46,7 @@ void MCKeywordsExecResolveCommandOrFunction(MCExecContext& ctxt, MCNameRef p_nam
 void MCKeywordsExecCommandOrFunction(MCExecContext& ctxt, MCHandler *handler, MCParameter *params, MCNameRef name, uint2 line, uint2 pos, bool global_handler, bool is_function);
 
 // Whether the engine has a handler of this name itself: those of the mobile systems, and of
-// the libraries that come with it (globals.cpp)
+// the libraries that come with it (hooks.h)
 bool MCIsGlobalHandler(MCNameRef name);
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -103,59 +103,6 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[]);
 void X_clear_globals(void);
 void X_initialize_names(void);
 
-////////////////////////////////////////////////////////////////////////////////
-//
-//  HOOK REGISTRATION
-//
-
-struct MCHookGlobalHandlersDescriptor
-{
-    bool (*can_handle)(MCNameRef message_name);
-    bool (*handle)(MCNameRef message, MCParameter *parameters, Exec_stat& r_result);
-};
-
-struct MCHookNativeControlsDescriptor
-{
-    bool (*lookup_type)(MCStringRef name, intenum_t& r_type);
-    bool (*lookup_property)(MCStringRef name, intenum_t& r_type);
-    bool (*lookup_action)(MCStringRef name, intenum_t& r_type);
-    bool (*create)(intenum_t type, void*& r_control);
-    bool (*action)(intenum_t action, void *control, MCValueRef *arguments, uindex_t argument_count);
-};
-
-enum MCHookType
-{
-    kMCHookGlobalHandlers,
-    kMCHookNativeControls,
-};
-
-struct MCHook;
-
-typedef bool (*MCHookForEachCallback)(void *context, void *descriptor);
-
-bool MCHookRegister(MCHookType type, void *descriptor);
-void MCHookUnregister(MCHookType type, void *descriptor);
-bool MCHookForEach(MCHookType type, MCHookForEachCallback callback, void *context);
-
-////////////////////////////////////////////////////////////////////////////////
-//
-//  GLOBAL HANDLERS
-//
-
-// (Whether there is one is asked in scriptcalls.h)
-bool MCRunGlobalHandler(MCNameRef message, MCParameter *parameters, Exec_stat& r_result);
-
-////////////////////////////////////////////////////////////////////////////////
-//
-//  NATIVE CONTROLS
-//
-
-bool MCLookupNativeControlType(MCStringRef p_type_name, intenum_t& r_type);
-bool MCLookupNativeControlProperty(MCStringRef p_name, intenum_t& r_prop);
-bool MCLookupNativeControlAction(MCStringRef p_name, intenum_t& r_action);
-bool MCCreateNativeControl(intenum_t type, void*& r_control);
-bool MCPerformNativeControlAction(intenum_t action, void *control, MCValueRef *arguments, uindex_t argument_count);
-
 ///////////////////////////////////////////////////////////////////////////////
 
 #endif

@@ -30,6 +30,7 @@
 #include "mcerror.h"
 #include "object.h"
 #include "globals.h"
+#include "hooks.h"
 
 #include "scriptcontexts.h"
 #include "scriptflow.h"
