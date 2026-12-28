@@ -704,8 +704,9 @@ class LeftOut(unittest.TestCase):
 
 
 class TheLinuxBuildsList(unittest.TestCase):
-    """The tests the Linux build runs under memcheck are tests: a file and a
-    handler that were renamed would make the step fail, but only in CI."""
+    """The tests the Linux build runs under memcheck are tests: a folder, a
+    file and a handler that were renamed would make the step fail, but only
+    in CI."""
 
     def test_every_test_it_names_is_a_test(self):
         repo = os.path.dirname(os.path.dirname(CI))
@@ -713,17 +714,21 @@ class TheLinuxBuildsList(unittest.TestCase):
             workflow = f.read()
         step = workflow[workflow.index('- name: Memory check (valgrind)'):]
         step = step[:step.index('\n      - name:')]
-        # (a file alone is every test in it)
-        alone = re.findall(r'^ {12}(\S+\.livecodescript) \\$', step, re.M)
-        self.assertEqual(alone, ['core/execution/deletion-in-messages.livecodescript'])
-        for path in alone:
-            self.assertTrue(os.path.isfile(os.path.join(repo, 'tests', 'lcs', path)), path)
-        named = re.findall(r'(\S+\.livecodescript):(Test\w+)', step)
-        self.assertGreaterEqual(len(named), 14)
-        self.assertIn(('core/field/replace-in-field.livecodescript', 'TestReplaceInField'), named)
-        for path, handler in named:
-            with open(os.path.join(repo, 'tests', 'lcs', path), encoding='utf-8-sig') as f:
-                self.assertRegex(f.read(), r'(?m)^on %s\s*$' % handler, path)
+        words = step[step.index('memcheck_tests.py'):].replace('\\\n', ' ').split()
+        left_out = [words[i + 1] for i, word in enumerate(words) if word == '--without']
+        named = [word for word in words if re.search(r'^\w\S*(/|\.livecodescript(:\w+)?)$', word)
+                 and word not in left_out]
+
+        # (these two say so of a name that there is not)
+        everything = memcheck_tests.tests_named(named, repo)
+        files = memcheck_tests.without(everything, memcheck_tests.tests_named(left_out, repo))
+        tests = dict((path, handlers) for path, full, handlers in files)
+
+        # one that is left out is in one of the folders
+        self.assertEqual(sorted(left_out), sorted(set(f[0] for f in everything) - set(tests)))
+        self.assertIn('TestReplaceInField', tests['core/field/replace-in-field.livecodescript'])
+        self.assertIn('TestCutTheSelection', tests['core/execution/deletion-in-messages.livecodescript'])
+        self.assertGreater(sum(len(handlers) for handlers in tests.values()), 1000)
 
 
 if __name__ == '__main__':

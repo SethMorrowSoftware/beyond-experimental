@@ -1014,93 +1014,66 @@ jobs:
           python3 tools/ci/compare_test_output.py release-engine-tests-output.txt engine-tests-output.txt \
             --title "Engine tests: the newest release, then this build"
 
-      # The tests of a fix of a use of freed memory, again under valgrind's
-      # memcheck (tools/ci/memcheck_tests.py): such a use need not crash,
-      # so its test can pass while the engine is still wrong. On
-      # 0.2.7-rc.6.9 memcheck reports an invalid read and an invalid write
-      # in each of these (the Script Editor's Breakpoints pane's crash).
-      # The handler-frames tests grow a running handler's locals with "do"
-      # and pass forty arguments, the cases in which the recycled frame
-      # storage (MCFrameAllocate) is resized or given back to the heap.
-      # The damaged-images tests read pictures that made the readers read
-      # or write past their buffers (a long JPEG cut short, and BMP pixels
-      # past their colours, did so on 0.2.8-dp.4 without crashing; a BMP of
-      # 12 bits a pixel, an XBM with a line of 128 characters, an XWD whose
-      # rows are shorter than its width and one whose name has no end did so
-      # on 0.2.9), and the RLE test keeps an image whose compression read a
-      # byte past its buffer there. The NetPBM test reads a picture with a
-      # comment after each value, which made the reader read a byte past its
-      # buffer.
-      # The deletion-in-messages tests delete the card, group, control or
-      # stack that the engine is busy with, in a message that it sends
-      # meanwhile: 0.2.9 used it all the same, and ended in most of them.
-      # Replacing text in a field asked the field's lines about
-      # blocks of text the replacement had freed (an invalid read on dp.4,
-      # found by an ASan build). And damaged stack files: an empty compact
-      # field text read the field text before it, already freed (the test
-      # passes on #699's engine, and memcheck reports an invalid read), a
-      # card id with the compact bit did so too, a style past its
-      # paragraph read past the field's text, and a stack with no card
-      # was given one from the template card when it was read. And the date
-      # parser read one or two characters past the end of a text that ends
-      # where it looks for more ("1/2", with no year).
-      # And the tests of values that the engine used without having set
-      # them, so that a script got what was in memory, by the compiler and
-      # by what had run before: "repeat" with a count that is no number, a
-      # read of no characters, a paragraph's style, a number property, an
-      # effect or a gradient set to a value that is none of its kind, a
-      # player's constraints, binaryEncode's "u" with no encoding, the
-      # colour of what is in a field whose card has a pattern, and an
-      # "encrypt" that goes wrong. memcheck reports a decision made on such
-      # a value whether or not the answer was right this time; it does so in
-      # each of these on 0.2.9.
+      # A part of the script tests once more, under valgrind's memcheck
+      # (tools/ci/memcheck_tests.py): a use of memory that was freed, or of a
+      # value that was never set, need not crash, so a test can pass while
+      # the engine is wrong. memcheck fails it whether or not the answer was
+      # right this time.
+      #
+      # The folders are those whose tests take a second or two each there,
+      # and the files that are left out take a minute and more. The tests
+      # that are named one by one, and some of those in the folders, are
+      # those of a fix of such a use:
+      #
+      #   - deletion-in-messages, delete: a card, group, control or stack that
+      #     is deleted while the engine is busy with it, in a message that it
+      #     sends meanwhile. 0.2.9 used it all the same, and ended in most of
+      #     them;
+      #   - handler-frames: the memory of a running handler that grows, or is
+      #     given back;
+      #   - damaged-images, netpbm, rle-images: pictures that are cut short or
+      #     say something wrong of themselves;
+      #   - damaged-stacks, stack-formats: stack files that do;
+      #   - past-the-end: a date that ends where the engine looks for more;
+      #   - replace-in-field: the lines of a field asked about text that the
+      #     replacement had freed;
+      #   - repeat, file-reading, styledText, number-properties,
+      #     effects-gradients, quicktime, filters, owner-patterns, encrypt: a
+      #     value that was never set, so that a script got what was in memory,
+      #     by the compiler and by what had run before. The parser's define
+      #     too: which error it gave was left to that.
       - name: Memory check (valgrind)
         if: matrix.arch == 'x86_64'
         timeout-minutes: 30
         run: |
           apt-get install -y --no-install-recommends valgrind > /dev/null 2>&1 || {
             apt-get update > /dev/null && apt-get install -y --no-install-recommends valgrind > /dev/null; }
-          python3 tools/ci/memcheck_tests.py --bin "linux-$ARCH-bin" --jobs 4 --log memcheck.log \
-            core/execution/deletion-in-messages.livecodescript \
+          OXT_TEST_NO_INTERNET=1 python3 tools/ci/memcheck_tests.py \
+            --bin "linux-$ARCH-bin" --jobs 4 --together 25 --xvfb --log memcheck.log \
+            --without core/array/nested-arrays.livecodescript \
+            --without core/control/compiled-constants.livecodescript \
+            --without core/control/compiled-matrix.livecodescript \
+            --without core/control/fast-paths-matrix.livecodescript \
+            --without core/execution/nesting.livecodescript \
+            --without core/network/socket.livecodescript \
+            --without core/printing/linux-printer.livecodescript \
+            --without core/strings/chars-of-long-texts.livecodescript \
+            --without core/strings/held-in-different-ways.livecodescript \
+            core/array/ core/chunks/ core/constants/ core/control/ core/database/ \
+            core/datetime/ core/execution/ core/filters/ core/graphics/ core/logic/ \
+            core/math/ core/multimedia/ core/network/ core/printing/ core/security/ \
+            core/strings/ parser/ \
             core/interface/delete.livecodescript:TestDeleteGroupOfTarget \
             core/interface/delete.livecodescript:TestDeleteStackOfTarget \
-            core/execution/handler-frames.livecodescript:TestLocalsMadeWhileRunning \
-            core/execution/handler-frames.livecodescript:TestBigFrame \
-            core/graphics/damaged-images.livecodescript:TestJPEGEndingInATableIsRefused \
-            core/graphics/damaged-images.livecodescript:TestLongJPEGEndingInItsPixelsIsRefused \
-            core/graphics/damaged-images.livecodescript:TestBMPPixelsPastItsColoursAreNone \
-            core/graphics/damaged-images.livecodescript:TestXBMEndingEarlyIsNotTaken \
-            core/graphics/damaged-images.livecodescript:TestRLEBMPWithoutColourTableHasNoColours \
-            core/graphics/damaged-images.livecodescript:TestVeryWideBMPLoads \
-            core/graphics/damaged-images.livecodescript:TestGIFWithItsLastBlockTooLongIsRefused \
-            core/graphics/damaged-images.livecodescript:TestGIFEndingInAnExtensionIsRefused \
-            core/graphics/damaged-images.livecodescript:TestBMPOf12BitsAPixelIsBlackPastItsRow \
-            core/graphics/damaged-images.livecodescript:TestXBMWithALineOf128CharactersLoads \
-            core/graphics/damaged-images.livecodescript:TestXWDPixelsThatItDoesNotHoldAreBlack \
-            core/graphics/damaged-images.livecodescript:TestXWDNameWithNoEndIsThatName \
-            core/graphics/netpbm.livecodescript:TestMoreThanTheReaderHoldsAtOnce \
-            core/graphics/rle-images.livecodescript:TestRLEImageEndingInALoneByteKeepsItsPixels \
             core/field/replace-in-field.livecodescript:TestReplaceInField \
             core/files/stack-formats.livecodescript:TestEmptyCompactFieldTextIsEmpty \
             core/files/damaged-stacks.livecodescript:TestCardIdWithTheCompactBitOpens \
             core/files/damaged-stacks.livecodescript:TestTextPastItsParagraphIsCut \
             core/files/damaged-stacks.livecodescript:TestNoCardOpens \
-            core/datetime/past-the-end.livecodescript:TestTextsThatEndEarlyAreDatesAsBefore \
-            core/control/repeat.livecodescript:TestRepeatCountThatIsNoNumber \
             core/files/file-reading.livecodescript:TestReadNothing \
             core/field/styledText.livecodescript:TestStyleValuesThatAreNone \
             core/interface/number-properties.livecodescript:TestObjectPropertiesThatAreNoNumber \
-            core/interface/number-properties.livecodescript:TestTextPropertiesThatAreNoNumber \
-            core/graphics/effects-gradients.livecodescript:TestEffectKeyToAWrongValue \
-            core/graphics/effects-gradients.livecodescript:TestEffectArrayWithAWrongValue \
-            core/graphics/effects-gradients.livecodescript:TestGradientKeyToAWrongValue \
-            core/multimedia/quicktime.livecodescript:TestQuickTimeConstraints \
-            core/filters/filters.livecodescript:TestFiltersConversionWithoutEncoding \
-            core/graphics/owner-patterns.livecodescript:TestFieldUnderAPattern \
-            core/graphics/owner-patterns.livecodescript:TestComboBoxUnderAPattern \
-            core/graphics/owner-patterns.livecodescript:TestPatternsThatAreDrawn \
-            core/security/encrypt.livecodescript:TestEncryptWithTooManyBits \
-            core/security/encrypt.livecodescript:TestEncryptErrorsInTurn
+            core/interface/number-properties.livecodescript:TestTextPropertiesThatAreNoNumber
 
       # The C++ tests on googletest (libcpptest): libFoundation's
       # (libfoundation/test) and the engine's (engine/test: the lexer's
