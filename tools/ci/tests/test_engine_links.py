@@ -169,6 +169,20 @@ class TheBaseline(unittest.TestCase):
                              'these files of "%s" need something of the knot, or are not on the list yet '
                              '(engine_links.py check, and then update)' % part)
 
+    def test_the_script_language_stands_on_the_ground(self):
+        # What it asks the rest of the engine goes through interfaces
+        # (docs/development/script-pipeline.md, "What its files may include")
+        with open(engine_links.BASELINE) as f:
+            ground = json.load(f)['ground']
+        # (rgb.cpp is no file by itself: colornames.cpp includes it)
+        sources = [name for name in engine_links.parts()
+                   if name.endswith('.cpp') and name != 'src/rgb.cpp'
+                   and engine_map.LANGUAGE.match(os.path.basename(name))]
+        self.assertGreater(len(sources), 30)
+        self.assertEqual(sorted(set(sources) - set(ground)), [],
+                         'these files of the script language need something of the knot, or are not on the list yet '
+                         '(engine_links.py check, and then update)')
+
     def test_the_linux_builds_check_it(self):
         for workflow in ('build-linux.yml', 'linux-gtk3.yml'):
             with open(os.path.join(engine_links.REPO, '.github', 'workflows', workflow), encoding='utf-8') as f:

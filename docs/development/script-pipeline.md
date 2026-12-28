@@ -303,6 +303,9 @@ there too).
 They include nothing else of the engine. A pull request in which one of them includes
 `stack.h`, for example, does not pass.
 
+Nor do they need another of the engine's files when a program is linked: on Linux each of
+them is "on the ground" (`tools/ci/engine_links.py`), and a test holds that they stay there.
+
 What the language has to know of the rest of the engine, it asks through a header that has
 this question and nothing more. The header is the language's. The answer is in a file
 that is not:
