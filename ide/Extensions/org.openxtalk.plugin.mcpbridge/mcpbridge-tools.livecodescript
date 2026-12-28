@@ -3069,7 +3069,7 @@ end mcbToolSearchScripts
 -- by code, when they still read as old_text). The whole script is then
 -- set by a batch of one change, as make_changes sets one.
 private function mcbToolEditScript pArguments
-   local tFound, tEdit, tPlan, tApplied
+   local tFound, tEdit, tPlan, tApplied, tText
    put mcbScriptObject(mcbArg(pArguments, "stack"), mcbArg(pArguments, "id")) into tFound
    if tFound["problem"] is not empty then
       return mcbResult("Nothing was changed:" && tFound["problem"], true)
@@ -3086,8 +3086,11 @@ private function mcbToolEditScript pArguments
    if tApplied["ok"] is not true then
       return mcbResult(tApplied["error"], true)
    end if
-   return mcbResult(tEdit["what"] & ". The script now has" && the number of lines of tEdit["new"] && "lines (line numbers after the edit have moved: read again before another edit by lines)." & \
-         return & mcbHowToUndo(tApplied["entry"], "it back"), false)
+   put tEdit["what"] & ". The script now has" && the number of lines of tEdit["new"] && "lines (line numbers after the edit have moved: read again before another edit by lines)." into tText
+   if tApplied["waiting"] is not empty then
+      put return & tApplied["waiting"] after tText
+   end if
+   return mcbResult(tText & return & mcbHowToUndo(tApplied["entry"], "it back"), false)
 end mcbToolEditScript
 
 --------------------------------------------------------------------------------
@@ -4234,6 +4237,9 @@ private function mcbToolSetScriptFromFile pArguments
       put return & "Its first line (" & tNamed & ") names a script-only stack and is not code: it was left empty, so the lines keep the file's numbers." after tText
    end if
    put return & "Nothing ran. A handler such as openStack runs when the stack is next opened, or when you call it with run_code." after tText
+   if tApplied["waiting"] is not empty then
+      put return & tApplied["waiting"] after tText
+   end if
    put return & mcbHowToUndo(tApplied["entry"], "it back") after tText
    return mcbResult(tText, false)
 end mcbToolSetScriptFromFile

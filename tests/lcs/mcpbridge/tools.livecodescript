@@ -51,6 +51,7 @@ on TestSetup
          "on mcbTestDeleteDuringAsk pObject" & return & "put pObject into sDeleteDuringAsk" & return & "end mcbTestDeleteDuringAsk" & return & \
          "on ideMessageSend pMessage, pTarget" & return & "global gMcbTestToldIDE" & return & "put pMessage && pTarget & return after gMcbTestToldIDE" & return & "end ideMessageSend" & return & "function mcbTestToldIDE" & return & "global gMcbTestToldIDE" & return & "return gMcbTestToldIDE" & return & "end mcbTestToldIDE" & return & \
          "on revIDESetEdited pStack" & return & "end revIDESetEdited" & return & \
+         "function revIDEGetPreference pName" & return & "global gMcbTestPreferences" & return & "return gMcbTestPreferences[pName]" & return & "end revIDEGetPreference" & return & \
          "on mcbTestSetAnswer pAnswer" & return & "put pAnswer into sAnswer" & return & "end mcbTestSetAnswer" & return & \
          "function mcbConfirm pTitle, pDetail, pYes" & return & "put pTitle & return after sAsked" & return & \
          "put pDetail & return after sAskedDetails" & return & \
@@ -444,7 +445,73 @@ on TestEditScript
    TestDiagnostic TestText(tReply)
    TestAssert "undo puts the script back", not TestIsError(tReply) and the script of button "Go" of tStack contains "return pX * 2" \
          and line 2 of the script of button "Go" of tStack is "  beep"
+   TestAssert "with no message waiting, nothing is said of one", not (TestText(tReply) contains "waiting")
 end TestEditScript
+
+-- A script with a message on its way (send ... in) goes on with the new
+-- text. Its script-local variables were empty then, and the next message
+-- failed, with no word of it: the Script Editor keeps them
+on TestEditScriptWhileMessagesWait
+   global gMcbTestPreferences
+   local tStack, tReply, tId, tCall, tNote, tOld
+   TestStart
+   put empty into gMcbTestPreferences
+   put the preserveVariables into tOld
+   put TestUserStack() into tStack
+   set the script of button "Go" of tStack to "local sCount" & return & "local sStep = 1" & return & "on beginMoves" & return & "  put 5 into sCount" & return & "  put 2 into sStep" & return & \
+         "  send " & quote & "moveOn" & quote & " to me in 3600 seconds" & return & "end beginMoves" & return & return & \
+         "on moveOn" & return & "  add sStep to sCount" & return & "end moveOn" & return & return & \
+         "function countNow" & return & "  return sCount" & return & "end countNow" & return & "function stepNow" & return & "  return sStep" & return & "end stepNow"
+   dispatch "beginMoves" to button "Go" of tStack
+   put the short id of button "Go" of tStack into tId
+   put "{`stack`:`" & kUserStack & "`,`id`:" & tId & "," into tCall
+
+   put TestCall("edit_script", tCall & "`from_line`:1,`to_line`:1,`old_text`:`local sCount`,`code`:`local sCount, sSpeed`}") into tReply
+   TestDiagnostic TestText(tReply)
+   TestAssert "the script is edited", not TestIsError(tReply) and line 1 of the script of button "Go" of tStack is "local sCount, sSpeed"
+   TestAssertIs "its variable has its value still", TestCountNow(tStack), 5
+   put "Messages (send ... in) are waiting for" into tNote
+   TestAssert "the answer names the message that waits", TestText(tReply) contains tNote and TestText(tReply) contains ": moveOn. They go to the new script."
+   TestAssert "and says what is of the variables", TestText(tReply) contains "have kept their values"
+   -- (the engine gives such a variable its first value whenever the script is set)
+   dispatch function "stepNow" to button "Go" of tStack
+   TestAssertIs "one that is given a value where it is declared has that one again", the result, 1
+   TestAssert "and the answer says so", TestText(tReply) contains "given a value where it is declared"
+
+   put TestCall("undo_changes", "{`entry`:1}") into tReply
+   TestAssert "undone", not TestIsError(tReply) and line 1 of the script of button "Go" of tStack is "local sCount"
+   TestAssertIs "the variable has its value after that too", TestCountNow(tStack), 5
+
+   put TestCall("make_changes", "{`stack`:`" & kUserStack & "`,`changes`:[{`action`:`set`,`object`:" & tId & \
+         ",`script`:`local sCount\non moveOn\n  add 2 to sCount\nend moveOn\nfunction countNow\n  return sCount\nend countNow`}]}") into tReply
+   TestDiagnostic TestText(tReply)
+   TestAssert "make_changes says it too", not TestIsError(tReply) and TestText(tReply) contains tNote
+   TestAssertIs "and keeps the variable", TestCountNow(tStack), 5
+   put TestCall("make_changes", "{`stack`:`" & kUserStack & "`,`changes`:[{`action`:`set`,`object`:" & tId & ",`properties`:{`hilite`:true}}]}") into tReply
+   TestAssert "a change that is none of its script says nothing", not TestIsError(tReply) and not (TestText(tReply) contains tNote)
+
+   -- The user has turned it off in the Script Editor's settings
+   put false into gMcbTestPreferences["cScriptEditor,preserveVariables"]
+   put TestCall("edit_script", tCall & "`handler`:`mouseDown`,`code`:`on mouseDown\nend mouseDown`}") into tReply
+   put empty into gMcbTestPreferences
+   TestDiagnostic TestText(tReply)
+   TestAssertIs "the variables are empty where the user has it so", TestCountNow(tStack), empty
+   TestAssert "and the answer says so", TestText(tReply) contains tNote and TestText(tReply) contains "are empty now"
+   TestAssertIs "the preserveVariables is as it was", the preserveVariables, tOld
+
+   -- A script that is the behavior of the object the message is for
+   create button "Child" in card 1 of tStack
+   set the behavior of button "Child" of tStack to the long id of button "Go" of tStack
+   send "tock" to button "Child" of tStack in 3600 seconds
+   put TestCall("edit_script", tCall & "`handler`:`tock`,`code`:`on tock\nend tock`}") into tReply
+   TestDiagnostic TestText(tReply)
+   TestAssert "its messages wait for the behavior's script", TestText(tReply) contains "tock"
+end TestEditScriptWhileMessagesWait
+
+private function TestCountNow pStack
+   dispatch function "countNow" to button "Go" of pStack
+   return the result
+end TestCountNow
 
 -- check_code gives each problem on a line of its own
 on TestCheckCodeGivesOneProblemALine

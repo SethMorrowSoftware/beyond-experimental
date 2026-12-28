@@ -180,6 +180,9 @@ local sWindowsKept
 -- True while xtaBuildPlan checks a batch whose scripts are only compiled
 -- (its pCompileOnly)
 local sCompileOnly
+-- Whether the script-local variables of each object kept their values when
+-- the last batch set its script, by its long id (xtbSetScript)
+local sVariablesKept
 
 --------------------------------------------------------------------------------
 -- The kinds of object a change creates
@@ -3672,6 +3675,7 @@ function xtaBuildApply pPlan
    end if
    put the defaultStack into tOldDefault
    put pPlan["stack"] into tStack
+   put empty into sVariablesKept
    put "changes" into tEntry["kind"]
    if tStack is not empty then
       -- The entries made earlier name the stack as it is named now, before
@@ -3741,6 +3745,10 @@ function xtaBuildApply pPlan
       put return & "- change" && tIndex & ":" && tMade[tIndex] after tResult["text"]
    end repeat
    put return & "The user can undo them." after tResult["text"]
+   put xtbWaitingNote(tEntry["steps"]) into tResult["waiting"]
+   if tResult["waiting"] is not empty then
+      put return & tResult["waiting"] after tResult["text"]
+   end if
    put true into tResult["ok"]
    return tResult
 end xtaBuildApply
@@ -4250,12 +4258,107 @@ private command xtbSetValues pObject, pChange, pStack, pRefs
       set tName of pObject to pChange["custom"][tIndex]["value"]
    end repeat
    if pChange["hasScript"] is true then
-      set the script of pObject to pChange["script"]
+      xtbSetScript pObject, pChange["script"]
       if the result is not empty then
          throw "its script did not compile (" & line 1 of the result & ")"
       end if
    end if
 end xtbSetValues
+
+-- Sets the script of pObject as the Script Editor does: its script-local
+-- variables keep their values (the preserveVariables), unless the user has
+-- turned that off in the editor's settings. Set without that, a script with
+-- a "send ... in" waiting went on with every variable empty, and its next
+-- message failed. The result is the engine's: what did not compile.
+private command xtbSetScript pObject, pScript
+   local tOld, tKeeps, tResult, tError, tFailed
+   put xtbKeepsVariables() into tKeeps
+   put the preserveVariables into tOld
+   put false into tFailed
+   try
+      set the preserveVariables to tKeeps
+      set the script of pObject to pScript
+      put the result into tResult
+   catch tError
+      put true into tFailed
+   end try
+   if tFailed and tKeeps then
+      -- In a stack that is as HyperCard's (the hyperTalkCompatible) a script
+      -- that is running can be set, but not with its variables kept
+      put false into tKeeps
+      put false into tFailed
+      try
+         set the preserveVariables to false
+         set the script of pObject to pScript
+         put the result into tResult
+      catch tError
+         put true into tFailed
+      end try
+   end if
+   set the preserveVariables to tOld
+   if tFailed then
+      throw tError
+   end if
+   put tKeeps into sVariablesKept[pObject]
+   return tResult
+end xtbSetScript
+
+-- True unless the user has turned off, in the Script Editor's settings, that
+-- variables keep their values when a script is applied
+private function xtbKeepsVariables
+   local tKeeps, tError
+   put true into tKeeps
+   try
+      put (revIDEGetPreference("cScriptEditor,preserveVariables") is not false) into tKeeps
+   catch tError
+   end try
+   return tKeeps
+end xtbKeepsVariables
+
+-- The messages (send ... in) that wait for the objects whose scripts the
+-- steps of a batch have changed, for the model: they go to the new script.
+-- A script that is some object's behavior has those of that object. Empty
+-- when none waits.
+private function xtbWaitingNote pSteps
+   local tIndex, tObject, tLine, tTarget, tIs, tNames, tText, tError
+   set the caseSensitive to true
+   repeat with tIndex = 1 to the number of elements of pSteps
+      if pSteps[tIndex]["op"] is not "changed" then
+         next repeat
+      end if
+      put xtbFind(pSteps[tIndex]["object"]) into tObject
+      if tObject is empty or the script of tObject is pSteps[tIndex]["snapshot"]["script"] then
+         next repeat
+      end if
+      put empty into tNames
+      repeat for each line tLine in the pendingMessages
+         put item 4 to -1 of tLine into tTarget
+         put (tTarget is tObject) into tIs
+         try
+            if not tIs and xtaIsPlainId(tTarget) and there is a tTarget then
+               put (the behavior of tTarget is tObject) into tIs
+            end if
+         catch tError
+         end try
+         if tIs and item 3 of tLine is not among the items of tNames then
+            put item 3 of tLine & comma after tNames
+         end if
+      end repeat
+      if tNames is empty then
+         next repeat
+      end if
+      delete the last char of tNames
+      replace comma with ", " in tNames
+      put return & "Messages (send ... in) are waiting for" && xtbLabel(tObject) & ":" && tNames & ". They go to the new script. " after tText
+      if sVariablesKept[pSteps[tIndex]["object"]] is false then
+         put "Its script-local variables are empty now, so what waits may fail: start it again." after tText
+      else
+         put "Its script-local variables have kept their values. But one that is given a value where it is declared (local sCount = 0) has that one again, and one that is new is empty until a handler sets it." after tText
+      end if
+   end repeat
+   delete char 1 of tText
+   return tText
+end xtbWaitingNote
 
 -- What is wrong with pValue as a behavior, or empty. The engine reads the
 -- text as a reference, and works out what is in it: stack the value of "f()"
@@ -5421,7 +5524,7 @@ private command xtbRestore pObject, pSnap, pNames, pExtras, pWindow
    put false into tScriptKept
    if the script of pObject is not pSnap["script"] then
       try
-         set the script of pObject to pSnap["script"]
+         xtbSetScript pObject, pSnap["script"]
       catch tError
          put true into tScriptKept
       end try
