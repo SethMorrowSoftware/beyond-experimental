@@ -5,3 +5,4 @@
 - Linux: an app and the IDE no longer crash now and then after the user has closed a file, folder or color dialog of the desktop with the Return key (oxt-beyond/beyond-experimental-dev#NNN)
 - Linux: an accent that is typed before its letter, as on German, French and US international keyboards, is part of the letter in GNOME. "´é" was typed for "é" (oxt-beyond/beyond-experimental-dev#NNN)
 - Linux, GTK 3 build: a disabled scrollbar, and that of a disabled field, show where the thumb is, as in the GTK 2 build. With most themes there was none (oxt-beyond/beyond-experimental-dev#NNN)
+- Linux: an open menu closes when the user clicks a program for Wayland, on the desktops of GNOME, KDE and Raspberry Pi OS. It stayed open in front of that program (oxt-beyond/beyond-experimental-dev#NNN)

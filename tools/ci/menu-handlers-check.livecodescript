@@ -94,6 +94,7 @@ on startup
    insert script of me into back
    go stack "Handlers"
    unlock messages
+   logLine "WINDOW" && the windowId of stack "Handlers"
    logLine "READY"
 end startup
 

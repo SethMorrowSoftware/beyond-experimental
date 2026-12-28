@@ -30,7 +30,8 @@ does the lines of script that are written here.
 Up to 0.2.10 an engine of GTK 3 did not start where a user has the desktop's programs told to
 use Wayland (GDK_BACKEND); an accent was typed as well as the letter that has it; what had been
 copied was gone once the app had quit; what was dragged out of a stack did not arrive in a
-program for Wayland, nor did a text that was dragged from one into a stack.
+program for Wayland, nor did a text that was dragged from one into a stack; and an open menu
+stayed in front of such a program when that was clicked.
 
 Needs gnome-shell, gnome-settings-daemon, ibus with its part for the engine's GTK (ibus-gtk or
 ibus-gtk3), python3-gi and gir1.2-gtk-3.0. Exit status 0 when every check passed, 1 otherwise.
@@ -62,6 +63,8 @@ GIVES, TAKES = (70, 130), (230, 130)
 # In the engine's stack: its field, and its button. (The stack is at 100,100. The part of it that is
 # the title of its window is above that.)
 FIELD, BUTTON = (100, 50), (300, 50)
+# Where the check of menus puts one
+MENU = (70, 212)
 
 WORDS = 'Grüße, 10 €'.encode()
 DATA = {'words': WORDS,
@@ -244,6 +247,30 @@ def dialog(t):
     t.session.keys('escape')
     t.becomes(lambda: [(w['title'], w['focus']) for w in t.session.windows()], [(WINDOW, True)],
               'the windows and whether they have the keyboard')
+
+
+@check('a menu closes when a program of GNOME is clicked, and nothing of it is picked')
+def menu(t):
+    t.do('create button "Menu"\n'
+         'set the style of button "Menu" to "menu"\n'
+         'set the menuMode of button "Menu" to "pulldown"\n'
+         'set the text of button "Menu" to "One" & return & "Two"\n'
+         'set the rect of button "Menu" to %d,%d,%d,%d\n'
+         'set the script of button "Menu" to "on menuPick" & return & "set the uPicked of me to true" & return & "end menuPick"'
+         % (MENU[0] - 50, MENU[1] - 12, MENU[0] + 50, MENU[1] + 12))
+    with t.program() as other:
+        t.click(MENU)
+        t.becomes(t.session.menus, 1, 'how many menus are open')
+        t.session.click(*t.of_other(TAKES))
+        other.wait_for('FOCUS')
+        t.becomes(t.session.menus, 0, 'how many are open then')
+        same(t.do('wait 200 milliseconds with messages\nsay the uPicked of button "Menu"'), b'', 'what is picked')
+    # (The next click opens it, and does not close what was open)
+    t.click(MENU)
+    t.becomes(t.session.menus, 1, 'how many menus are open after the next click')
+    t.session.keys('escape')
+    t.becomes(t.session.menus, 0, 'how many are open after Escape')
+    t.do('delete button "Menu"')
 
 
 @check('what was copied is still there after the app has quit')

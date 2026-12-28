@@ -16,7 +16,8 @@
 # along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
 
 """Check on Linux that a handler can close its stack, go to another card or
-delete the menu while a menu is open, and that the program goes on then.
+delete the menu while a menu is open, and that the program goes on then. And
+that an open menu closes when another program gets the keyboard.
 
   python tools/ci/menu_handlers_check.py --engine FILE [--log FILE]
 
@@ -30,6 +31,12 @@ click on a button of another stack arrives, and no menu is open any more. In
 the last one the handler deletes a stack that has nothing to do with the menu,
 which has to go on. Up to 0.2.10 it stayed on the screen, and what was chosen
 in it did not arrive.
+
+The runs after them have no handler. A menu is open, and the keyboard goes
+somewhere else. Where the desktop is one of Wayland a program for X11 hears no
+more than that when the user clicks a program for Wayland, and the menu stayed
+open in front of it. This script stands in for the window manager there, as in
+palette_above_check.py. (gnome_check.py clicks such a program in GNOME.)
 
 tests/lcs/core/interface/menus-and-handlers.livecodescript has the same with
 the engine's own "click" and "type", which take another way than the events
@@ -49,6 +56,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from grab_menu_check import log, read_lines, start_xvfb, wait_for, x  # noqa: E402
+from palette_above_check import Screen  # noqa: E402
 
 SCRIPT = os.path.join(HERE, 'menu-handlers-check.livecodescript')
 
@@ -82,6 +90,17 @@ CASES = (
 BUTTON = (160, 140)
 ITEM = (165, 185)
 PLAIN = (700, 140)
+BESIDE = (900, 700)
+
+# What X says of the keyboard when no window has it, and when it goes with the mouse
+NONE, POINTER_ROOT = 0, 1
+# The window manager's name, who has the keyboard, where the mouse is, and if the menu stays open
+KEYBOARD = (
+    ('no window manager, the keyboard goes with the mouse', None, POINTER_ROOT, BESIDE, True),
+    ('labwc, the mouse goes into the menu', 'wlroots wm', POINTER_ROOT, ITEM, True),
+    ('labwc, a program for Wayland is clicked', 'wlroots wm', POINTER_ROOT, BESIDE, False),
+    ('another window manager, a program for Wayland is clicked', 'GNOME Shell', NONE, BESIDE, False),
+)
 
 
 def steps_of(how):
@@ -148,6 +167,57 @@ def run_case(engine_path, env, case):
         shutil.rmtree(work, ignore_errors=True)
 
 
+def keyboard_verdict(name, lines, exit_code, stays):
+    """The check of a run whose keyboard went away, as (ok, what, detail): from
+    the lines there were after one click on the plain button. An open menu
+    takes that one, and only closes at it."""
+    name = '%s: an open menu %s' % (name, 'stays' if stays else 'closes')
+    if exit_code is not None:
+        return [(False, name, 'the engine ended with exit code %s' % exit_code)]
+    closed = 'CLICK ""' in lines
+    return [(closed != stays, name, 'it closed' if closed else 'it stayed open')]
+
+
+def run_keyboard(engine_path, case):
+    name, wm_name, keyboard, mouse, stays = case
+    work = tempfile.mkdtemp(prefix='oxt-menu-handlers-')
+    log_path = os.path.join(work, 'log.txt')
+    xvfb, display = start_xvfb()
+    engine = screen = None
+    try:
+        screen = Screen(display)
+        if wm_name:
+            screen.start_wm(wm_name)
+        env = dict(os.environ, DISPLAY=display, OXT_MENU_HANDLERS_LOG=log_path, OXT_MENU_HANDLERS_KIND='option',
+                   OXT_MENU_HANDLERS_MESSAGE='rawKeyUp', OXT_MENU_HANDLERS_DEED='nothing')
+        x(['xdotool', 'mousemove', *map(str, BESIDE)], env)
+        engine = subprocess.Popen([engine_path, SCRIPT], env=env, cwd=work,
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if not wait_for(log_path, 'READY', engine):
+            return [(False, name, 'no READY line (engine exit code %s)' % engine.poll())]
+        time.sleep(0.3)
+        screen.focus(int(next(l for l in read_lines(log_path) if l.startswith('WINDOW ')).split()[1]))
+        for step in (('mousemove', *map(str, BUTTON)), ('click', '1'), ('mousemove', *map(str, mouse))):
+            x(['xdotool', *step], env)
+            time.sleep(0.3)
+        screen.focus(keyboard)
+        time.sleep(0.5)
+        x(['xdotool', 'mousemove', *map(str, PLAIN)], env)
+        time.sleep(0.2)
+        x(['xdotool', 'click', '1'], env)
+        time.sleep(0.5)
+        return keyboard_verdict(name, read_lines(log_path), engine.poll(), stays)
+    finally:
+        if engine is not None and engine.poll() is None:
+            engine.kill()
+            engine.wait()
+        if screen is not None:
+            screen.close()
+        xvfb.kill()
+        xvfb.wait()
+        shutil.rmtree(work, ignore_errors=True)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--engine', required=True, help='the standalone engine to run')
@@ -169,6 +239,8 @@ def main(argv=None):
         env = dict(os.environ, DISPLAY=display)
         for case in CASES:
             results.extend(run_case(os.path.abspath(args.engine), env, case))
+        for case in KEYBOARD:
+            results.extend(run_keyboard(os.path.abspath(args.engine), case))
     except RuntimeError as e:
         results.append((False, 'the run', str(e)))
     finally:

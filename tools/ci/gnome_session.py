@@ -184,6 +184,11 @@ class Session:
     def window(self, title):
         return next((window for window in self.windows() if window['title'] == title), None)
 
+    def menus(self):
+        """How many windows there are that X11's programs show themselves, without the desktop: menus
+        and tooltips"""
+        return self.js('global.get_window_actors().filter(a => a.meta_window.is_override_redirect()).length')
+
     def place(self, title, x, y):
         """Puts a window there, once it is shown, and gives it the keyboard"""
         self.wait_until(lambda: self.window(title), 'the window "%s"' % title)

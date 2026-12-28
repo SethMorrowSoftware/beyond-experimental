@@ -56,6 +56,7 @@ static Boolean dragclick;
 extern void MCLinuxSetPalettesOwner(MCStack *p_owner);
 extern bool MCLinuxFocusEventIsForRaise(GdkWindow *p_window, bool p_in);
 extern bool MCLinuxDialogKeepKeyboard(GdkWindow *p_dialog);
+extern bool MCLinuxWindowManagerIsWlroots(void);
 
 // The X input focus window (XGetInputFocus), or one of its ancestors, is a
 // window GDK knows: a window of this process. An ancestor counts because a
@@ -94,6 +95,26 @@ static bool focus_window_is_ours(GdkDisplay *p_display, x11::Window p_window)
     gdk_error_trap_pop();
     
     return t_ours;
+}
+
+// OXT-Beyond: The X input focus went to p_window, which is not ours. Has another program the
+// keyboard now? PointerRoot is no answer: it says that the keyboard goes with the pointer. It does
+// where there is no window manager, and a menu of ours that the pointer goes into takes it along
+// there. The desktops made with wlroots (labwc, that of Raspberry Pi OS) say so while a program
+// for Wayland has it, and then the pointer is over none of our windows.
+static bool focus_window_is_elsewhere(GdkDisplay *p_display, x11::Window p_root, x11::Window p_window)
+{
+    if (p_window != PointerRoot)
+        return true;
+    if (!MCLinuxWindowManagerIsWlroots())
+        return false;
+    
+    x11::Window t_root, t_window;
+    int t_root_x, t_root_y, t_x, t_y;
+    unsigned int t_state;
+    if (!x11::XQueryPointer(x11::gdk_x11_display_get_xdisplay(p_display), p_root, &t_root, &t_window, &t_root_x, &t_root_y, &t_x, &t_y, &t_state))
+        return true;
+    return !focus_window_is_ours(p_display, t_window);
 }
 
 static bool motion_event_filter_fn(GdkEvent *p_event, void*)
@@ -311,6 +332,14 @@ void MCScreenDC::HandleFocusOut(const GdkEventFocus& p_event)
         {
             // Another application gained focus
             m_application_has_focus = false;
+            
+            // OXT-Beyond: An open menu takes every click until it closes, but where the
+            // desktop is one of Wayland it hears of none on a program of Wayland's. It was
+            // still there then, in front of that program. (It closes with no menuPick, as on
+            // the web when the page loses the keyboard)
+            if (focus_window_is_elsewhere(dpy, x11::gdk_x11_drawable_get_xid(getroot()), t_focus_window))
+                MCdispatcher->closemenus();
+            
             hidebackdrop(true);
             if (MCDefaultStackGet() != nil)
                 MCDefaultStackGet()->getcard()->message(MCM_suspend);
