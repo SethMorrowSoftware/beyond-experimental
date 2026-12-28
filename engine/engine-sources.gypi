@@ -301,6 +301,7 @@
 			'src/text.cpp',
 			'src/uidc.cpp',
 			'src/pendingmessages.cpp',
+			'src/runloopactions.cpp',
 			'src/uncaughterror.cpp',
 			'src/unicode.cpp',
 			'src/urlencoding.cpp',
