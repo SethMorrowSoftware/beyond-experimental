@@ -906,6 +906,7 @@
 			'src/lnxgtkthemedrawing.cpp',
 			'src/lnxgstplayer.cpp',
 			'src/lnximage.cpp',
+			'src/lnx-windowshape.cpp',
 			'src/lnxmisc.cpp',
 			'src/lnxmplayer.cpp',
 			'src/lnx-player.cpp',
