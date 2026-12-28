@@ -97,6 +97,25 @@ class FieldSpeedTest(unittest.TestCase):
         self.assertIn('try-digit-unlocked: 3.000 ms per count (at most 25)', log)
         self.assertIn('::error::fill-and-prune took 107.000 ms per count, more than 100', log)
 
+    def test_a_step_over_its_limit_is_measured_again(self):
+        # a machine that was busy for a moment: the second run is quick
+        count = os.path.join(self.tmp, 'count')
+        slow_once = ENGINE.replace('t107\\n', "t'\"$(if [ -e '%s' ]; then echo 90; else echo 107; fi; : > '%s')\"'\\n" % (count, count))
+        self.assertNotEqual(slow_once, ENGINE)
+        with mock.patch.object(sys.modules[__name__], 'ENGINE', slow_once):
+            code, _, log = self.run_engine('0.1', 'fill-and-prune=100')
+        self.assertEqual(code, 0, log)
+        self.assertIn('Too slow in run 1 of at most 3: fill-and-prune, 107.000 ms per count. Measured again.', log)
+        self.assertIn('fill-and-prune: 90.000 ms per count (at most 100)', log)
+        self.assertNotIn('Too slow in run 2', log)
+
+    def test_a_step_that_is_always_slow_fails(self):
+        code, samples, log = self.run_engine('0.1', 'fill-and-prune=100')
+        self.assertEqual(code, 1, log)
+        self.assertEqual(len(samples), 3)
+        self.assertIn('Too slow in run 2 of at most 3', log)
+        self.assertIn('::error::fill-and-prune took 107.000 ms per count, more than 100', log)
+
     def test_line_cut_short(self):
         # read while the script rewrites the file
         text = 'RESULT\tfill-and-prune\t107\t1\t107\nRESULT\twrite-unlocked\t10\t60\t'

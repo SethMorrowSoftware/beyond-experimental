@@ -35,7 +35,10 @@ the run is. Everything is printed, for the CI log; screenshots as lines
 tools/ci/print_images.py turns back into PNG files.
 
 Exit status 0 when the script reported "done" and every step given with
---limit took at most its milliseconds per count.
+--limit took at most its milliseconds per count. When one took longer, all
+is measured again, up to three times (into <out>-2 and <out>-3), and the
+shortest time of each step counts: a machine that has other work for a
+moment makes one run slow, and an engine that has become slow all of them.
 """
 
 import argparse
@@ -50,6 +53,11 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(HERE, 'field-speed-test.livecodescript')
+# how often it is measured at most. (On 28 December 2026 an Intel Mac took
+# 26.4 ms for each digit tried, at most 25 allowed, where others take 1 to 2:
+# it opened the stack in 1843 ms instead of 131, and three of the 30 tries
+# took 280, 179 and 154 ms.)
+RUNS = 3
 
 
 def defaults(*args):
@@ -231,8 +239,9 @@ def print_sample(path, dsym, image):
         print(line[-220:] if len(line) > 220 else line)
 
 
-def run(args):
-    out = os.path.abspath(args.out)
+def run(args, out):
+    """Measures once, into the folder out. {step: milliseconds per count},
+    or None when the script did not come to its end."""
     if os.path.isdir(out):
         shutil.rmtree(out)
     tools = os.path.join(out, 'tools')
@@ -378,8 +387,8 @@ def run(args):
     sys.stdout.flush()
     if '\tdone\t' not in text:
         print('::error::the field speed test did not finish (%s)' % status)
-        return 1
-    return check_limits(text, args.limit)
+        return None
+    return per_count(text)
 
 
 def per_count(text):
@@ -406,10 +415,16 @@ def results_of(path):
         return {}
 
 
-def check_limits(text, limits):
+def over_limit(per, limits):
+    """The steps named in limits ("step=ms") that took more than that many
+    milliseconds per count."""
+    steps = [(limit.partition('=')[0], float(limit.partition('=')[2])) for limit in limits]
+    return [step for step, most in steps if step in per and per[step] > most]
+
+
+def check_limits(per, limits):
     """0 when every step named in limits ("step=ms") took at most that many
     milliseconds per count, else 1."""
-    per = per_count(text)
     failed = 0
     for limit in limits:
         step, _, most = limit.partition('=')
@@ -447,7 +462,20 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.ide and not args.app:
         parser.error('--ide needs --app')
-    return run(args)
+    out = os.path.abspath(args.out)
+    best = {}
+    for number in range(1, RUNS + 1):
+        per = run(args, out if number == 1 else '%s-%d' % (out, number))
+        if per is None:
+            return 1
+        for step in per:
+            best[step] = min(per[step], best.get(step, per[step]))
+        slow = over_limit(best, args.limit)
+        if not slow or number == RUNS:
+            break
+        print('Too slow in run %d of at most %d: %s. Measured again.' % (
+            number, RUNS, ', '.join('%s, %.3f ms per count' % (step, best[step]) for step in slow)))
+    return check_limits(best, args.limit)
 
 
 if __name__ == '__main__':
