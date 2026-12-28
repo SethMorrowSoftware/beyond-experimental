@@ -304,22 +304,6 @@ bool MCDispatch::getmainstacknames(MCListRef& r_list)
 	return MCListCopy(*t_list, r_list);
 }
 
-void MCDispatch::appendstack(MCStack *sptr)
-{
-	sptr->appendto(stacks);
-	
-	// MW-2013-03-20: [[ MainStacksChanged ]]
-	m_mainstacks_changed = true;
-}
-
-void MCDispatch::removestack(MCStack *sptr)
-{
-	sptr->remove(stacks);
-	
-	// MW-2013-03-20: [[ MainStacksChanged ]]
-	m_mainstacks_changed = true;
-}
-
 void MCDispatch::destroystack(MCStack *sptr, Boolean needremove)
 {
     /* Make sure no messages are sent when destroying the given stack as this
@@ -1147,27 +1131,6 @@ check:
 	return NULL;
 }
 
-MCStack *MCDispatch::gethome()
-{
-	return stacks;
-}
-
-Boolean MCDispatch::ismainstack(MCStack *sptr)
-{
-	if (stacks != NULL)
-	{
-		MCStack *tstk = stacks;
-		do
-		{
-			if (tstk == sptr)
-				return True;
-			tstk = (MCStack *)tstk->next();
-		}
-		while (tstk != stacks);
-	}
-	return False;
-}
-
 void MCDispatch::addmenu(MCObject *target)
 {
 	menu = target->GetHandle();
@@ -1193,43 +1156,6 @@ void MCDispatch::closemenus()
 		// menuButton in menuPick. Here nothing is the menu object any more.
 		MCMenusForgetMenuObject(t_menu);
 	}
-}
-
-void MCDispatch::appendpanel(MCStack *sptr)
-{
-	sptr->appendto(panels);
-}
-
-void MCDispatch::removepanel(MCStack *sptr)
-{
-	sptr->remove(panels);
-}
-
-bool MCDispatch::is_transient_stack(MCStack *sptr)
-{
-	if (m_transient_stacks != NULL)
-	{
-		MCStack *tstk = m_transient_stacks;
-		do
-		{
-			if (tstk == sptr)
-				return true;
-			tstk = (MCStack *)tstk->next();
-		}
-		while (tstk != m_transient_stacks);
-	}
-	return false;
-}
-
-void MCDispatch::add_transient_stack(MCStack *sptr)
-{
-	sptr->appendto(m_transient_stacks);
-}
-
-void MCDispatch::remove_transient_stack(MCStack *sptr)
-{
-    
-	sptr->remove(m_transient_stacks);
 }
 
 void MCDispatch::timer(MCNameRef p_message, MCParameter *p_parameters)
@@ -1696,24 +1622,6 @@ void MCDispatch::clearcursors(void)
 		t_stack = t_stack -> next();
 	}
 	while(t_stack != stacks -> prev());
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-void MCDispatch::changehome(MCStack *stack)
-{
-	MCStack *t_stack;
-	t_stack = stacks;
-	do
-	{
-		if (t_stack -> getparent() == stacks)
-			t_stack -> setparent(stack);
-		t_stack = t_stack -> next();
-	}
-	while(t_stack != stacks -> prev());
-
-	stack -> setparent(this);
-	stack -> totop(stacks);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

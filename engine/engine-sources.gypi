@@ -384,6 +384,7 @@
 			'src/controldrag.cpp',
 			'src/cpalette.cpp',
 			'src/dispatch.cpp',
+			'src/dispatchstacks.cpp',
 			'src/currentdispatcher.cpp',
 			'src/edittool.cpp',
 			'src/eps.cpp',
