@@ -307,22 +307,6 @@ Boolean MCStack::isediting()
 	return editing != NULL;
 }
 
-Tool MCStack::gettool(MCObject *optr) const
-{
-	if (MCToolsGetCurrent() == T_HELP)
-		return T_HELP;
-
-	// MW-2008-01-30: [[ Bug 5749 ]] Recurse up the object tree to see if any
-	//   parent of the object (up to card level) has CANT_SELECT set, if so
-	//   force browse mode.
-    // AL-2014-01-14: [[ Bug 11419 ]] Allow graphic drawing to begin in non-selectable regions.
-    // AL-2014-01-23: [[ Bug 11702 ]] Change in cantSelect behavior makes it possible to create graphics on IDE stacks.
-	if (mode == WM_TOP_LEVEL && (MCToolsGetCurrent() != T_POINTER || optr -> isselectable()))
-		return MCToolsGetCurrent();
-
-	return T_BROWSE;
-}
-
 void MCStack::hidecursor()
 {
 	if (MCInputGetMouseStack() == this)

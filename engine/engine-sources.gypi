@@ -272,6 +272,7 @@
 			'src/mainloop.cpp',
 			'src/menustate.cpp',
 			'src/toolstate.cpp',
+			'src/choosetool.cpp',
 			'src/messagepath.cpp',
 			'src/notificationqueue.cpp',
 			'src/notify.cpp',

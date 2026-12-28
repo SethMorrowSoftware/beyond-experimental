@@ -3551,24 +3551,6 @@ MCImageBitmap *MCObject::snapshot(const MCRectangle *p_clip, const MCPoint *p_si
 	return t_bitmap;
 }
 
-bool MCObject::isselectable(bool p_only_object) const
-{
-	if (p_only_object)
-		return getextraflag(EF_CANT_SELECT) == False;
-
-	const MCObject *t_object;
-	t_object = this;
-	do
-	{
-		if (t_object -> getextraflag(EF_CANT_SELECT))
-			return false;
-		t_object = t_object -> getparent();
-	}
-	while(t_object != NULL && t_object -> gettype() >= CT_BACKGROUND);
-
-	return true;
-}
-
 // OXT-Beyond: An object's flags say which of the eight colors and the eight
 // patterns it has, and its file how many of them follow. In a damaged file these
 // can be fewer than the flags say, and one that was not there was then taken from
