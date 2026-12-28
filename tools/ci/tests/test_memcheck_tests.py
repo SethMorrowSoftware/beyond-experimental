@@ -411,6 +411,27 @@ class Together(WithoutValgrind):
         self.assertEqual((code, self.ran()), (1, [('A B C', False), ('A', False), ('B', False), ('C', False)]), printed)
         self.assertRegex(printed, r'(?m)^FAIL  \S+:TestA TestB TestC \(only together\)  \(test failed')
 
+    def test_an_engine_that_the_x_library_ends(self):
+        """It runs again, but not for ever, and not when there is a report"""
+        words = '[xcb] Unknown sequence number while processing queue\n[xcb] Aborting, sorry about that.\n'
+        engine = self.engine
+
+        def ended(times, log=''):
+            def an_engine(names, display):
+                self.err = words if len(self.calls) <= times else ''
+                return (-6, '\n### TestA\n', log) if self.err else engine(names, display)
+            self.calls.clear()
+            self.engine = an_engine
+            return self.run_main('--together', '25', tests=self.TESTS)
+        code, printed = ended(2)
+        self.assertEqual((code, self.ran()), (0, [('A B C', False)] * 3), printed)
+        self.assertIn('3 test(s) under memcheck, 0 with a failure', printed)
+        code, printed = ended(3)
+        self.assertEqual((code, self.ran()[:4]), (1, [('A B C', False)] * 3 + [('A', False)]), printed)
+        self.assertRegex(printed, r'(?m)^FAIL  \S+:TestA TestB TestC \(only together\)  \(test failed')
+        code, printed = ended(1, LOG)
+        self.assertEqual((code, self.ran()[:2]), (1, [('A B C', False), ('A', False)]), printed)
+
     def test_one_that_is_left_out(self):
         code, printed = self.run_main('--together', '25', '--without', self.TESTS[1], '--without', self.TESTS[2],
                                       tests=self.TESTS)
