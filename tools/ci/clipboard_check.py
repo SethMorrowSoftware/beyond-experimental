@@ -34,7 +34,10 @@ The check starts its own X server (Xvfb) and runs these on it:
 
   1. With no clipboard manager, the engine sets the clipboard and quits:
      it must quit at once (it waits for no manager), and the text goes
-     with it, as before.
+     with it, as before. The X server takes the text from it as it is gone.
+     It does not give the text up itself: GNOME in a Wayland session keeps
+     what a program had copied, but not what one has given up, and up to
+     0.2.10 nothing was left there of what a user had copied in an app.
   2. While the engine runs, another program reads the text. The text
      must be there before the engine says that it is: a program that is
      quick to read it finds nothing otherwise. (The engine has two
@@ -463,6 +466,35 @@ def read_clipboard(display_name, target='UTF8_STRING', timeout=5.0):
     return text
 
 
+class Owners:
+    """Who has the CLIPBOARD, as the desktops hear of it that keep what a
+    program has copied."""
+
+    def __init__(self, display_name):
+        from Xlib import display
+        from Xlib.ext import xfixes
+
+        self.d = display.Display(display_name)
+        self.d.xfixes_query_version()
+        self.said = {xfixes.XFixesSetSelectionOwnerNotify: 'given up',
+                     xfixes.XFixesSelectionWindowDestroyNotify: 'its window is gone',
+                     xfixes.XFixesSelectionClientCloseNotify: 'its program is gone'}
+        self.d.xfixes_select_selection_input(self.d.screen().root, self.d.intern_atom('CLIPBOARD'), 7)
+        self.d.sync()
+
+    def ended(self):
+        """How each of its owners up to now stopped to be that, and nobody was
+        one then."""
+        self.d.sync()
+        out = []
+        while self.d.pending_events():
+            ev = self.d.next_event()
+            if hasattr(ev, 'selection_timestamp') and getattr(ev.owner, 'id', ev.owner) == 0:
+                out.append(self.said[ev.sub_code])
+        self.d.close()
+        return out
+
+
 # ---------------------------------------------------------------------------
 # The check
 
@@ -566,14 +598,18 @@ def main(argv=None):
         log('X server %s, engine %s' % (display_name, engine))
 
         # 1. No clipboard manager: the engine quits at once, as before
+        owners = Owners(display_name)
         code, output, result, elapsed = run_engine(engine, display_name, 'OXT check without a manager',
                                                    work, args.timeout)
+        ended = owners.ended()
         lines += ['INFO ' + x for x in result if x.startswith('INFO ')]
         check('without a manager: the engine set the clipboard', 'SET true' in result,
               'engine log: %r, exit status %s, output: %s' % (result, code, output[-2000:]))
         check('without a manager: the engine quit within 5 seconds', code is not None and elapsed < 5,
               '%.1f seconds, exit status %s' % (elapsed, code))
         lines.append('INFO without a manager the engine ran for %.1f seconds' % elapsed)
+        check('without a manager: what the engine had copied went with it, and was not given up',
+              len(ended) == 1 and 'given up' not in ended, 'how the clipboard lost its owner: %s' % ended)
 
         # 2. Another program reads the text while the engine runs
         text, go = 'OXT check with another program', os.path.join(work, 'go')

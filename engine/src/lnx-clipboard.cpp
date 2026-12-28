@@ -122,9 +122,11 @@ MCLinuxRawClipboard::MCLinuxRawClipboard(GdkAtom p_selection) :
 
 MCLinuxRawClipboard::~MCLinuxRawClipboard()
 {
-    // Relinquish the selection, if held
-    if (HasGDK() && IsOwned())
-        gdk_selection_owner_set_for_display(GetDisplay(), NULL, m_selection, GDK_CURRENT_TIME, FALSE);
+    // OXT-Beyond: A selection that is held is not given up here. The X server
+    // takes it as the display is closed, which is soon: these live as long as the
+    // engine does. GNOME keeps what a program had copied that is gone, by itself
+    // and without the manager that FlushData asks, but not what a program has
+    // given up: what a user had copied went with the app.
     
     // Ensure all resources are freed
     LostSelection();
