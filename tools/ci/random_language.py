@@ -347,10 +347,14 @@ class Maker(Tables):
         return lines
 
     def damaged(self, lines):
-        """The program with one place of its text changed"""
+        """The program with one place of its text changed, but not in the lines that end its loops: a loop
+        without them can go on for ever, and that is no fault of the engine"""
         text = '\n'.join(lines)
         words = list(re.finditer(r'\w+|[^\w\s]|\n', text))
+        kept = [line.span() for line in re.finditer(r'\n *%s\n' % re.escape(HELD_BACK), text)]
         at = self.chance.choice(words)
+        while any(start <= at.start() < end for start, end in kept):
+            at = self.chance.choice(words)
         # (no large number comes to another place: it could be that of a line, as in "part")
         other = self.chance.choice([word for word in words if not LARGE.match(word.group(0))])
         new = self.chance.choice(['', other.group(0), other.group(0) + ' ' + at.group(0),
