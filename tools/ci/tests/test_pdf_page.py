@@ -427,7 +427,8 @@ class Differences(unittest.TestCase):
         self.assertTrue(found.endswith('. Its letters are between 0 and 3 further right. Its letters are between 0 and 0.5 higher'), found)
         # (as in the file, also where a place is compared without the widths before it)
         found = pdf_page.compare(old(), new(text_at=(33, 120)))
-        self.assertIn('. In all: its place in its line 3. Its letters are between 0 and 3.014 further right', found)
+        self.assertIn('. In all: its place in its line 3. Its letters are between 0 and 3.014 further right, '
+                      'and their places in their lines between 0 and 3', found)
         found = pdf_page.compare(new(), new(letters='CBA'))
         self.assertIn('the characters behind it 2', found)
         self.assertIn(". Its text was 'ABC\U0001f600' and is 'CBA\U0001f600'.", found)

@@ -1512,6 +1512,12 @@ def text_difference(old, new):
             by = [b.at[i] - a.at[i] for a, b in zip(old, new)]
             if max(map(abs, by)) > NEAR:
                 said_so_far += '. Its letters are between %s and %s %s' % (said(min(by)), said(max(by)), further)
+                # (where a document rounds the widths of its letters, each is off
+                # by what those before it in its line are, and that is not in this)
+                by = [b['in line'][4 + i] - a['in line'][4 + i] for a, b in zip(old, new)
+                      if 'in line' in a and 'in line' in b]
+                if by:
+                    said_so_far += ', and their places in their lines between %s and %s' % (said(min(by)), said(max(by)))
     return said_so_far
 
 

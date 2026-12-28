@@ -31,6 +31,18 @@ gradient-*      nothing of the inside of a shape shows outside the line around i
 ink-*           the same, and an ink changes only where its object is
 stroke-arrows   the ends of a line that has arrows are its own
 text-*-box*     the corners of a box are corners
+field-bidi      words that begin between two points stand where they do on the screen
+field-fixed     words that begin between two points stand where they do on the screen
+field-pictures  words that begin between two points stand where they do on the screen
+field-runs      words that begin between two points stand where they do on the screen
 field-table     words that begin between two points stand where they do on the screen
 field-tabs      words that begin between two points stand where they do on the screen
+pdf-links       words that begin between two points stand where they do on the screen
+pdf-pages       words that begin between two points stand where they do on the screen
+pdf-paper       words that begin between two points stand where they do on the screen
+pdf-places      words that begin between two points stand where they do on the screen
+styled-html     words that begin between two points stand where they do on the screen
+text-hebrew-*   words that begin between two points stand where they do on the screen
+text-mixed-*    words that begin between two points stand where they do on the screen
+text-nofont-*   words that begin between two points stand where they do on the screen
 pdf-pictures    an image that is partly clear has its own colours, not darker ones
