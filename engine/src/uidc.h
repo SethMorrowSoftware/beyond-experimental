@@ -754,7 +754,6 @@ public:
 	// that is due now
 	bool siguser();
 	void dropper(Window w, int2 mx, int2 my, MCColor *cptr);
-	void getpaletteentry(uint4 n, MCColor &c);
 
 	// (These need no screen: colornames.h)
 	Boolean lookupcolor(MCStringRef s, MCColor *color)

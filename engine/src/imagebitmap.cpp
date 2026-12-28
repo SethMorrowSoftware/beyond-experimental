@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "image.h"
 
 #include "imagebitmap.h"
+#include "iquantization.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -800,7 +801,7 @@ bool MCImageForceBitmapToIndexed(MCImageBitmap *p_bitmap, bool p_dither, MCImage
 	if (t_success)
 	{
 		for (uindex_t i = 0; i < 255; i++)
-			MCscreen->getpaletteentry(i, t_colors[i]);
+			MCImageGetStandardPaletteColor(i, t_colors[i]);
 
 		t_success = MCImageQuantizeImageBitmap(p_bitmap, t_colors, 255, p_dither, true, r_indexed);
 	}
@@ -930,3 +931,124 @@ bool MCImageBitmapCopyAsMCGImageAndRelease(MCImageBitmap *&x_bitmap, bool p_is_p
 
 ////////////////////////////////////////////////////////////////////////////////
 
+void MCImageFreeFrames(MCBitmapFrame *p_frames, uindex_t p_count)
+{
+	if (p_frames != nil)
+	{
+		for (uindex_t i = 0; i < p_count; i++)
+			MCImageFreeBitmap(p_frames[i].image);
+		MCMemoryDeleteArray(p_frames);
+	}
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+bool MCImageBitmapApplyColorTransform(MCImageBitmap *p_bitmap, MCColorTransformRef p_transform)
+{
+	return MCscreen->transformimagecolors(p_transform, p_bitmap);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+// Legacy Functions
+
+void MCImageBitmapSetAlphaValue(MCImageBitmap *p_bitmap, uint8_t p_alpha)
+{
+	uint8_t *t_dst_ptr = (uint8_t*)p_bitmap->data;
+	uindex_t t_height = p_bitmap->height;
+	while (t_height--)
+	{
+		uint32_t *t_dst_row = (uint32_t*)t_dst_ptr;
+		uindex_t t_width = p_bitmap->width;
+		while (t_width--)
+		{
+			*t_dst_row = (*t_dst_row & 0x00FFFFFF) | p_alpha << 24;
+			t_dst_row++;
+		}
+		t_dst_ptr += p_bitmap->stride;
+	}
+	
+	p_bitmap->has_transparency = p_alpha != 0xFF;
+	p_bitmap->has_alpha = p_alpha != 0x00 && p_alpha != 0xFF;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+bool MCImageCreateCompressedBitmap(uint32_t p_compression, MCImageCompressedBitmap *&r_compressed)
+{
+	if (!MCMemoryNew(r_compressed))
+		return false;
+
+	r_compressed->compression = p_compression;
+	return true;
+}
+
+bool MCImageCopyCompressedBitmap(MCImageCompressedBitmap *p_src, MCImageCompressedBitmap *&r_dst)
+{
+	bool t_success = true;
+
+	MCImageCompressedBitmap *t_copy = nil;
+
+	t_success = MCImageCreateCompressedBitmap(p_src->compression, t_copy);
+	if (t_success && p_src->data != nil)
+	{
+		t_copy->size = p_src->size;
+		t_success = MCMemoryAllocateCopy(p_src->data, p_src->size, t_copy->data);
+	}
+
+	if (t_success && p_src->colors != nil)
+	{
+		t_copy->color_count = p_src->color_count;
+		t_success = MCMemoryAllocateCopy(p_src->colors, sizeof(MCColor) * p_src->color_count, t_copy->colors);
+	}
+
+	if (t_success && p_src->mask != nil)
+	{
+		t_copy->mask_size = p_src->mask_size;
+		t_success = MCMemoryAllocateCopy(p_src->mask, p_src->mask_size, t_copy->mask);
+	}
+
+	if (t_success && p_src->planes != nil)
+	{
+		t_success = MCMemoryNewArray(p_src->color_count, t_copy->planes) &&
+			MCMemoryAllocateCopy(p_src->plane_sizes, sizeof(p_src->plane_sizes[0]) * p_src->color_count, t_copy->plane_sizes);
+
+		for (uindex_t i = 0; t_success && i < p_src->color_count; i++)
+			t_success = MCMemoryAllocateCopy(p_src->planes[i], p_src->plane_sizes[i], t_copy->planes[i]);
+	}
+
+	if (t_success)
+	{
+		t_copy->width = p_src->width;
+		t_copy->height = p_src->height;
+
+		r_dst = t_copy;
+	}
+	else
+		MCImageFreeCompressedBitmap(t_copy);
+
+	return t_success;
+}
+
+void MCImageFreeCompressedBitmap(MCImageCompressedBitmap *p_compressed)
+{
+	if (p_compressed != nil)
+	{
+		MCMemoryDeleteArray(p_compressed->data);
+
+		if (p_compressed->planes != nil)
+		{
+			for (uindex_t i = 0; i < p_compressed->color_count; i++)
+				MCMemoryDeleteArray(p_compressed->planes[i]);
+		}
+		MCMemoryDeleteArray(p_compressed->planes);
+		MCMemoryDeleteArray(p_compressed->plane_sizes);
+
+		MCMemoryDeleteArray(p_compressed->colors);
+		MCMemoryDeleteArray(p_compressed->mask);
+
+		MCMemoryDelete(p_compressed);
+	}
+}
+
+////////////////////////////////////////////////////////////////////////////////

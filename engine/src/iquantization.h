@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __MC_IQUANTIZATION_H__
 #define __MC_IQUANTIZATION_H__
 
@@ -93,5 +97,9 @@ extern bool MCImageParseColourList(MCStringRef p_input, uint32_t &r_ncolours, MC
 
 extern bool MCImageGenerateOptimalPaletteWithWeightedPixels(MCImageBitmap *p_bitmap, uint32_t p_palette_size, MCColor *&r_colours);
 extern bool MCImageGenerateWebsafePalette(uint32_t &r_palette_size, MCColor *&r_colours);
+
+// The colors of a picture that has 256 and says no others, from 0: those that a screen of 256
+// had. Black for a number that is too large
+void MCImageGetStandardPaletteColor(uint4 n, MCColor& r_color);
 
 #endif

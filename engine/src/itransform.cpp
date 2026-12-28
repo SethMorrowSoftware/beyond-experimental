@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "image.h"
 #include "imagebitmap.h"
+#include "packed.h"
 
 // Universal double comparison threshold
 #define EPS 1e-8
@@ -656,4 +657,294 @@ void MCImageFlipBitmapInPlace(MCImageBitmap *p_bitmap, bool p_horizontal, bool p
 		MCImageFlipBitmapInPlaceHorizontal(p_bitmap);
 	else if (p_vertical)
 		MCImageFlipBitmapInPlaceVertical(p_bitmap);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+template <uint1 quality>
+bool MCImageRotateRotate(MCImageBitmap *p_src, real64_t p_angle, uint32_t p_backing_color, MCImageBitmap *&r_rotated);
+
+bool MCImageRotateBitmap(MCImageBitmap *p_src, real64_t p_angle, uint8_t p_quality, uint32_t p_backing_color, MCImageBitmap *&r_rotated)
+{
+	bool t_success = true;
+
+	MCImageBitmap *t_midimage = nil;
+
+	if (p_angle > 45.0 && p_angle <= 135.0)
+	{
+		p_angle -= 90.0;
+		t_success = MCImageBitmapCreate(p_src->height, p_src->width, t_midimage);
+
+		if (t_success)
+		{
+			for (uindex_t y = 0; y < p_src->height; y++)
+				for (uindex_t x = 0; x < p_src->width; x++)
+					MCImageBitmapSetPixel(t_midimage, y, p_src->width - x - 1,
+					MCImageBitmapGetPixel(p_src, x, y));
+		}
+	}
+	else if (p_angle > 135.0 && p_angle <= 225.0)
+	{
+		p_angle -= 180.0;
+		t_success = MCImageBitmapCreate(p_src->width, p_src->height, t_midimage);
+
+		if (t_success)
+		{
+			for (uindex_t y = 0; y < p_src->height; y++)
+				for (uindex_t x = 0; x < p_src->width; x++)
+					MCImageBitmapSetPixel(t_midimage, p_src->width - x - 1, p_src->height - y - 1,
+					MCImageBitmapGetPixel(p_src, x, y));
+		}
+	}
+	else if ((p_angle > 225.0) && (p_angle <= 315.0))
+	{
+		p_angle -= 270.0;
+		t_success = MCImageBitmapCreate(p_src->height, p_src->width, t_midimage);
+
+		if (t_success)
+		{
+			for (uindex_t y = 0; y < p_src->height; y++)
+				for (uindex_t x = 0; x < p_src->width; x++)
+					MCImageBitmapSetPixel(t_midimage, p_src-> height - y - 1, x,
+					MCImageBitmapGetPixel(p_src, x, y));
+		}
+	}
+
+	if (t_success && t_midimage != nil)
+	{
+		t_midimage->has_transparency = p_src->has_transparency;
+		t_midimage->has_alpha = p_src->has_alpha;
+		p_src = t_midimage;
+	}
+
+	if (t_success && p_angle == 0)
+	{
+		if (t_midimage == nil)
+			return MCImageCopyBitmap(p_src, r_rotated);
+
+		r_rotated = t_midimage;
+		return true;
+	}
+
+	if (t_success)
+	{
+		if (p_quality == INTERPOLATION_BOX)
+			t_success = MCImageRotateRotate<INTERPOLATION_BOX>(p_src, p_angle, p_backing_color, r_rotated);
+		else
+			t_success = MCImageRotateRotate<INTERPOLATION_BILINEAR>(p_src, p_angle, p_backing_color, r_rotated);
+	}
+
+	MCImageFreeBitmap(t_midimage);
+
+	return t_success;
+}
+
+template <uint1 quality>
+bool MCImageRotateRotate(MCImageBitmap *p_src, real64_t p_angle, uint32_t p_backing_color, MCImageBitmap *&r_rotated)
+{
+	if (p_angle == 0)
+		return MCImageCopyBitmap(p_src, r_rotated);
+
+	real8 t_angle = p_angle * M_PI / 180.0;
+	real8 t_cos = cos(t_angle);
+	real8 t_sin = sin(t_angle);
+
+	uint2 t_width = (uint2)ceil(p_src->width * fabs(t_cos) + p_src->height * fabs(t_sin));
+	uint2 t_height = (uint2)ceil(p_src->width * fabs(t_sin) + p_src->height * fabs(t_cos));
+
+	if (!MCImageBitmapCreate(t_width, t_height, r_rotated))
+		return false;
+
+	int4 t_icos = (int4) (256 * t_cos);
+	int4 t_isin = (int4) (256 * t_sin);
+
+	int4 t_isinh = t_isin * - (t_height >> 1);
+	int4 t_icosh = t_icos * - (t_height >> 1);
+	int4 t_icosw = t_icos * - (t_width >> 1);
+	int4 t_isinw = t_isin * - (t_width >> 1);
+
+	t_icosw += -t_isinh + (p_src->width << 7);
+	t_isinw += t_icosh + (p_src->height << 7);
+
+	uint8_t *t_dst_ptr = (uint8_t*)r_rotated->data;
+	for (uint2 t_y=0; t_y < t_height; t_y++)
+	{
+		int4 t_xinc = t_icosw;
+		int4 t_yinc = t_isinw;
+
+		uint32_t *t_dst_row = (uint32_t*)t_dst_ptr;
+		t_dst_ptr += r_rotated->stride;
+		for (uint2 t_x=0; t_x < t_width; t_x++)
+		{
+			int4 t_ix, t_iy;
+			uint4 t_rem_x, t_rem_y;
+			t_ix = t_xinc >> 8;  t_iy = t_yinc >> 8;
+			t_rem_x = t_xinc & 0xFF;  t_rem_y = t_yinc & 0xFF;
+			t_xinc += t_icos;
+			t_yinc += t_isin;
+			
+			uint4 t_pixel;
+
+			if (quality == INTERPOLATION_BOX)
+			{
+				if (t_ix < 0 || t_ix >= p_src->width || t_iy < 0 || t_iy >= p_src->height)
+					t_pixel = p_backing_color;
+				else
+					t_pixel = MCImageBitmapGetPixel(p_src, t_ix, t_iy);
+			}
+			else
+			{
+				if (t_ix < -1 || t_ix >= p_src->width || t_iy < -1 || t_iy >= p_src->height)
+					t_pixel = p_backing_color;
+				else
+				{
+					uint4 t_p1, t_p2, t_p3, t_p4;
+					uint4 t_pleft, t_pright;
+					if (t_ix == -1)
+					{
+						t_pleft = p_backing_color;
+						if (t_iy == -1)
+						{
+							t_p2 = p_backing_color;
+							t_p4 = MCImageBitmapGetPixel(p_src, t_ix + 1, t_iy + 1);
+						}
+						else if (t_iy == p_src->height - 1)
+						{
+							t_p2 = MCImageBitmapGetPixel(p_src, t_ix + 1, t_iy);
+							t_p4 = p_backing_color;
+						}
+						else
+						{
+							t_p2 = MCImageBitmapGetPixel(p_src, t_ix + 1, t_iy);
+							t_p4 = MCImageBitmapGetPixel(p_src, t_ix + 1, t_iy + 1);
+						}
+						t_pright = packed_bilinear_bounded(t_p2, 255 - t_rem_y, t_p4, t_rem_y);
+						t_pixel = packed_bilinear_bounded(t_pleft, 255 - t_rem_x, t_pright, t_rem_x);
+					}
+					else if (t_iy == -1)
+					{
+						t_pleft = p_backing_color;
+						if (t_ix == p_src->width -1)
+						{
+							t_p3 = MCImageBitmapGetPixel(p_src, t_ix, t_iy + 1);
+							t_p4 = p_backing_color;
+						}
+						else
+						{
+							t_p3 = MCImageBitmapGetPixel(p_src, t_ix, t_iy + 1);
+							t_p4 = MCImageBitmapGetPixel(p_src, t_ix + 1, t_iy + 1);
+						}
+						t_pright = packed_bilinear_bounded(t_p3, 255 - t_rem_x, t_p4, t_rem_x);
+						t_pixel = packed_bilinear_bounded(t_pleft, 255 - t_rem_y, t_pright, t_rem_y);
+					}
+					else if (t_ix == p_src->width - 1)
+					{
+						t_pright = p_backing_color;
+						if (t_iy == p_src->height - 1)
+						{
+							t_p1 = MCImageBitmapGetPixel(p_src, t_ix, t_iy);
+							t_p3 = p_backing_color;
+						}
+						else
+						{
+							t_p1 = MCImageBitmapGetPixel(p_src, t_ix, t_iy);
+							t_p3 = MCImageBitmapGetPixel(p_src, t_ix, t_iy + 1);
+						}
+						t_pleft = packed_bilinear_bounded(t_p1, 255 - t_rem_y, t_p3, t_rem_y);
+						t_pixel = packed_bilinear_bounded(t_pleft, 255 - t_rem_x, t_pright, t_rem_x);
+					}
+					else if (t_iy == p_src->height - 1)
+					{
+						t_pright = p_backing_color;
+						t_p1 = MCImageBitmapGetPixel(p_src, t_ix, t_iy);
+						t_p2 = MCImageBitmapGetPixel(p_src, t_ix + 1, t_iy);
+						t_pleft = packed_bilinear_bounded(t_p1, 255 - t_rem_x, t_p2, t_rem_x);
+						t_pixel = packed_bilinear_bounded(t_pleft, 255 - t_rem_y, t_pright, t_rem_y);
+					}
+					else
+					{
+						t_p1 = MCImageBitmapGetPixel(p_src, t_ix, t_iy);
+						t_p2 = MCImageBitmapGetPixel(p_src, t_ix + 1, t_iy);
+						t_p3 = MCImageBitmapGetPixel(p_src, t_ix, t_iy + 1);
+						t_p4 = MCImageBitmapGetPixel(p_src, t_ix + 1, t_iy + 1);
+
+						t_pleft = packed_bilinear_bounded(t_p1, 255 - t_rem_y, t_p3, t_rem_y);
+						t_pright = packed_bilinear_bounded(t_p2, 255 - t_rem_y, t_p4, t_rem_y);
+						t_pixel = packed_bilinear_bounded(t_pleft, 255 - t_rem_x, t_pright, t_rem_x);
+					}
+				}
+			}
+			*t_dst_row++ = t_pixel;
+		}
+		t_icosw -= t_isin;
+		t_isinw += t_icos;
+	}
+	
+	/* OVERHAUL - REVISIT - rotated images will have added transparency & alpha at the edges */
+	r_rotated->has_transparency = r_rotated->has_alpha = true;
+
+	return true;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+// IM-2013-11-06: [[ RefactorGraphics ]] Return a copy of the bitmap with the given transform applied
+// IM-2014-05-12: [[ ImageRepUpdate ]] Modify function to take MCGImage parameter
+// IM-2014-09-02: [[ Bug 13295 ]] Add optional target size param.
+bool MCImageBitmapCreateWithTransformedMCGImage(MCGImageRef p_src, MCGAffineTransform p_transform, MCGImageFilter p_quality, const MCGIntegerSize *p_target_size, MCImageBitmap *&r_bitmap)
+{
+	if (p_src == nil)
+		return false;
+	
+	bool t_success;
+	t_success = true;
+	
+	MCGRectangle t_image_rect;
+	t_image_rect = MCGRectangleMake(0, 0, MCGImageGetWidth(p_src), MCGImageGetHeight(p_src));
+	
+	// IM-2013-11-06: [[ Bug 11390 ]] Calculate target bitmap dimensions by transforming the source image rect.
+	MCGRectangle t_trans_rect;
+	t_trans_rect = MCGRectangleApplyAffineTransform(t_image_rect, p_transform);
+	
+	uint32_t t_trans_width = ceilf(t_trans_rect.size.width);
+	uint32_t t_trans_height = ceilf(t_trans_rect.size.height);
+	
+	if (p_target_size != nil)
+	{
+		// IM-2014-09-02: [[ Bug 13295 ]] Adjust transform to fit transformed image within target size
+		p_transform = MCGAffineTransformConcat(MCGAffineTransformMakeScale(p_target_size->width / t_trans_rect.size.width, p_target_size->height / t_trans_rect.size.height), p_transform);
+		t_trans_width = p_target_size->width;
+		t_trans_height = p_target_size->height;
+	}
+
+	MCImageBitmap *t_bitmap;
+	t_bitmap = nil;
+	
+	t_success = MCImageBitmapCreate(t_trans_width, t_trans_height, t_bitmap);
+	
+	MCGContextRef t_context;
+	t_context = nil;
+	
+	if (t_success)
+	{
+		MCImageBitmapClear(t_bitmap);
+		t_success = MCGContextCreateWithPixels(t_bitmap->width, t_bitmap->height, t_bitmap->stride, t_bitmap->data, true, t_context);
+	}
+	
+	if (t_success)
+	{
+		MCGContextConcatCTM(t_context, p_transform);
+		MCGContextDrawImage(t_context, p_src, t_image_rect, p_quality);
+		
+		MCImageBitmapCheckTransparency(t_bitmap);
+	}
+	
+	MCGContextRelease(t_context);
+	
+	if (t_success)
+		r_bitmap = t_bitmap;
+	else
+		MCImageFreeBitmap(t_bitmap);
+	
+	return t_success;
 }
