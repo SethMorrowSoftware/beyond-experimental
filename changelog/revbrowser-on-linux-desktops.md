@@ -1,1 +1,0 @@
-- Linux: revBrowser shows its page on desktops that blend their windows (KDE, GNOME, Xfce and others), and the page can be clicked and typed into. Its window stayed empty there, and with older versions the program quit (#844)

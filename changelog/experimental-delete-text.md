@@ -1,1 +1,0 @@
-- Several parts of the text of a field can be deleted in one statement, as in `delete line 1 of field 1 and line 2 of field 1`, when one of them is the last line: the engine crashed (oxt-beyond/beyond-experimental-dev#39)
