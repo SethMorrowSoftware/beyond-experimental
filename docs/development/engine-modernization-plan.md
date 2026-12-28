@@ -1,7 +1,7 @@
 # Engine stabilization and modernization plan
 
 Status: **in progress**, in OXT-Beyond Experimental first  
-Written: 27 September 2026. Brought up to date: 27 December 2026  
+Written: 27 September 2026. Brought up to date: 28 December 2026  
 Scope: the engine (`engine/`) and the libraries right under it, on every
 platform OXT-Beyond is built for  
 First rule: **old stacks keep working, and scripts keep getting the results
@@ -22,8 +22,8 @@ describes the steps; it does not start them.
 | Step | What it gives | State |
 | --- | --- | --- |
 | Map of the engine | Which file belongs to what, who compiles it, what it includes, who uses each global variable; a check that this gets no worse | Done (#157) |
-| Test suites on every build | About 3,730 script and language tests on Windows, macOS and Linux, 32-bit too, and the 2012 engine tests on Linux and Windows; old stacks and drawing compared with the newest release, on Linux and Windows, old stacks with LiveCode 9.6.3 too, and exported names on every platform | Done |
-| C++ tests on every platform | The engine's and libFoundation's own tests, about 280 on macOS and Linux and 230 on Windows, after every desktop build | Done (#158) |
+| Test suites on every build | About 5,880 script and language tests on Windows, macOS and Linux, 32-bit too, and the 2012 engine tests on Linux and Windows; old stacks and drawing compared with the newest release, on Linux and Windows, old stacks with LiveCode 9.6.3 too, and exported names on every platform | Done |
+| C++ tests on every platform | The engine's and libFoundation's own tests, about 1,200 on Linux, after every desktop build | Done (#158) |
 | iODBC 3.52.16 | A current version of the library that ODBC databases go through on macOS and Linux (it was 3.52.5); on every platform, numbers, dates and long text come whole | Done (#159, #162) |
 | Clocks and timers | `send ... in`, `wait`, `move` and idle go by a clock that a test can replace | Done (#160) |
 | Files and folders | 180 tests of what scripts get, on every platform, and 19 old faults that they showed fixed; Windows' and Linux' code in files of its own; macOS' own calls in place of Carbon's, but where only Carbon gives the old answer: section 2.1 | Done (#169, #171) |
@@ -43,13 +43,15 @@ describes the steps; it does not start them.
 | C++17 | The engine, its externals and the libraries in them are compiled as C++17 on every platform, as libFoundation was; scripts get the same: section 2.6 | Done ([#20](https://github.com/oxt-beyond/beyond-experimental-dev/pull/20) of the development repository) |
 | Printing | 39 C++ tests of what a printer is told, and one that has Windows and macOS draw it and compares that with the screen; what a card draws on a page in files of its own for each system, and 18 old faults fixed, so that a page looks as the screen does: section 2.5 | Done (oxt-beyond/beyond-experimental-dev#38) |
 | What no test runs | A tool that says which lines and functions of the engine the tests run, and about 240 more script tests of what they did not: 73% of 156,000 lines after 69%. The IDE's own tests run in an engine that checks its memory. 20 old faults that this showed are fixed: section 6, Phase 1 | Done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository) |
-| What needs what | A map of what each source file of the engine uses of the others, and a check that it gets no worse; files, sockets, sound, the clock and the programs that scripts start need nothing of the rest on Linux: section 7 | Done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository, oxt-beyond/beyond-experimental-dev#39) |
+| What needs what | A map of what each source file of the engine uses of the others, and a check that it gets no worse. 282 of the 425 source files of the Linux engine need nothing of the knot that the objects are, the whole script language among them; it was 64 of 367: section 7 | Done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository, oxt-beyond/beyond-experimental-dev#39, oxt-beyond/beyond-experimental-dev#42) |
+| Android 17 | A stack can be made for it, with API 37 in the Target menu; the default stays API 36: section 2.10 | Done (oxt-beyond/beyond-experimental-dev#42) |
+| Linux on GNOME's Wayland desktop | Both builds tried in real sessions of GNOME 46 and 50, a check that starts GNOME without a screen, and twelve faults fixed: section 2.4 | Done (oxt-beyond/beyond-experimental-dev#42) |
 | OXT-Beyond's changes | What OXT-Beyond's main got after #844, up to 21549c0bcc: #842 and #846 to #852. Half of it was in Experimental already, under other numbers | Done (oxt-beyond/beyond-experimental-dev#39) |
 | The state that all of the engine shares | All 306 global variables of `globals.h` have an owner, are constants or are gone: what scripts set, the mouse and the keys, menus, cursors, dragging, the clipboards, the paint tools, fields, what is selected and undone, the template objects, the way of every message, the stacks, the look, the start and the end, and more; the old faults that the tests showed fixed: section 2.7 | Done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) and [#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository; the script language had 16 of them, section 2.8) |
 
-Section 2.10 has the steps that come next. Sections 2.2 to 2.4 and 2.6 are steps of their
-own beside these. Of the work programme (section 6), Phases 0 to 5 are done, and
-Phase 6 has its libraries.
+Section 2.10 has what is left. Sections 2.2 to 2.4 and 2.6 are steps of their own beside
+these. Of the work programme (section 6), Phases 0 to 5 are done, Phase 6 has all of its
+parts but one, the class that all objects derive from, and of Phase 7 is left what waits.
 
 ## 2. What comes next, in order
 
@@ -209,10 +211,27 @@ external that uses GTK 2 itself. A copy that uses GTK 3 is told its own file
 when it asks for updates, and where GTK 2 is missing the launcher names the
 GTK 3 download.
 
+**In GNOME on Wayland** both builds were tried in real sessions of GNOME 46 and 50,
+beside programs for Wayland (oxt-beyond/beyond-experimental-dev#42). Two faults were GTK 3's
+alone: it did not start where the desktop's programs are told to use Wayland, and a
+disabled scrollbar had no thumb. Ten were in both builds: accents were typed beside
+their letters, what had been copied was gone once the app had quit, text and files could
+not be dragged to a program for Wayland, nor text from one, a dialog closed with Return
+could crash the app, an open menu stayed in front of another program, and no window had
+the keyboard once a web page that had it was gone. With WebKitGTK nothing could be typed
+into a page, there and under X11's window managers, and it was empty after a script had
+gone to another card and back. On any desktop with window effects a movie that GStreamer
+plays was not seen. All are repaired. `gnome_check.py` starts GNOME without a screen in
+both workflows and tries them on each build.
+
+**The theme check runs on the GTK 3 build** too, with the newest release that has one.
+Its controls were compared with GTK 2's by eye in Adwaita, Yaru and the high contrast
+theme.
+
 **Left:**
 
 * a release in which both downloads are tried on real desktops, with real
-  stacks;
+  stacks (0.2.10-experimental.2 is to be the first after these repairs);
 * when nothing serious has turned up by the release after it, GTK 3 becomes the
   default. The GTK 2 download stays beside it, for old externals and for the
   systems that have GTK 2.
@@ -357,7 +376,7 @@ Linux when there is something on its input, or that is at its end.
 
 | Part | Where | What was done |
 | --- | --- | --- |
-| What all platforms share | `clipboard.cpp` | It is locked, changed and unlocked by an object, as one. Every caller did it by hand, and one that gave up in between left the clipboard cut off. |
+| What all platforms share | `clipboard.cpp`, `clipboardlock.cpp` | It is locked, changed and unlocked by an object, as one. Every caller did it by hand, and one that gave up in between left the clipboard cut off. |
 | The forms of files, web pages and bitmaps | `clipboardformats.cpp` | Moved out of the files of three platforms, which only that platform built. It knows nothing of a platform, and is tested on all of them. |
 | What other programs get on Linux | `lnx-selection.cpp` | Moved out of `lnxdclnx.cpp`, and then taught to send what is large in pieces. |
 | The three platforms | `lnx-clipboard.cpp`, `w32-clipboard.cpp` and `w32dnd.cpp`, `mac-clipboard.mm` and `mac-pasteboard.mm` | They stay where they were. |
@@ -895,24 +914,24 @@ repository:
 | The visual effects that wait for the screen | `visual.cpp` | A change of the card and `unlock screen` ask for them. |
 | What the IDE listens to | `object.cpp`, `internal_development.cpp`, `dispatch.cpp` | Kept where it is told from. |
 | Others that two files shared | the files that scripts have open in `exec-files.cpp`, the locks of the clipboard, the magnified image, what is asked of the screen at the start, and what Linux finds in its libraries | Kept where they are made, and asked for there. |
-| How scripts are read, and what stops one | `exec-engine.cpp`, `engine-settings.h` | Five variables. The keys that stop a script had a copy of the rule in five places, which is one function. |
+| How scripts are read, and what stops one | `engine-settings.cpp` | Five variables. The keys that stop a script had a copy of the rule in five places, which is one function. |
 | The scripts in front and at the back, and the stacks in use | `messagepath.cpp` | Four variables, with what puts a message through them, which was in eight files. The lists hold weak references. |
 | The cursors | `cursors.cpp` | Nine variables. One function picks between the watch, a script's cursor and the stack's own. |
 | The mouse, the last click and the modifier keys | `inputstate.cpp` | Nine variables. Each platform's events write them, and everything else asks. |
 | The menu bars, their lock and the `menuObject` | `menustate.cpp` | Four variables. |
 | A drag and drop | `dragdrop.cpp` | Nine variables. |
-| The clipboards | `clipboard.cpp` | Three variables: what is copied, selected and dragged. |
+| The clipboards | `systemclipboards.cpp` | Three variables: what is copied, selected and dragged. |
 | The chosen tool, and the image that is painted in | `toolstate.cpp`, `image.cpp` | Five variables. What an unfinished drawing keeps belongs to the picture now, which had been one set for all of them. |
-| The field that is selected, clicked and found | `field.cpp` | Three variables that only the fields set. |
+| The field that is selected, clicked and found | `fieldsinuse.cpp` | Three variables that only the fields set. |
 | The template objects | `templateobjects.cpp` | Twelve variables that 27 files read. |
 | The recent cards, and those that `push card` puts aside | `cardlst.cpp` | Three variables. |
 | The look, the system's colors and the patterns | `mctheme.cpp`, `interface-settings.h`, `imagelist.cpp` | Ten variables. The screens and the themes say what the system's colors are. |
 | What the engine is told as it starts, and what is taken from scripts | `startup.cpp`, `securemode.cpp` | Eight variables: the engine's path, the stacks on the command line, whether there are windows, and the `secureMode`. |
 | Links, the `windowBoundingRect` and hidden images | `exec-interface2.cpp`, `interface-settings.h` | Three settings of scripts. |
-| The locks of the screen, and how many waits go on | `redraw.cpp`, `uidc.cpp` | Three variables, with whether the application is in front. |
+| The locks of the screen, and how many waits go on | `screenlock.cpp`, `uidc.cpp` | Three variables, with whether the application is in front. |
 | What is known while a stack is saved or read | `mcio.cpp`, `group.cpp` | Three variables: whose characters a file has, how far its groups are scrolled, and the ungrouped groups. |
-| What the last URL gave, and what is to be done after a statement | `exec-network.cpp`, `actions.h` | Two variables. |
-| How the engine ends | `exec-engine.cpp`, `engine-settings.h` | Two variables: that it is to end, and with which status. One function ends what runs, which six places wrote out. |
+| What the last URL gave, and what is to be done after a statement | `urlresult.cpp`, `actions.cpp` | Two variables. |
+| How the engine ends | `engine-stop.cpp` | Two variables: that it is to end, and with which status. One function ends what runs, which six places wrote out. |
 | The clip that plays, and the players | `aclip.cpp`, `player.cpp` | Two variables, and the stack that hears of a clip's end. Three files had a copy of the list of the players. |
 
 **The tests** came first: for each setting what it is at the start, what a script reads
@@ -965,7 +984,7 @@ repository. `globals.h` has no variable any more:
 
 | Part | Where | What was done |
 | --- | --- | --- |
-| What is selected | `sellst.cpp` | One list with weak references. It says what is selected and changes it; before, eight files did that by hand. |
+| What is selected | `selectedobjects.cpp`, `sellst.cpp` | One list with weak references. It says what is selected and changes it; before, eight files did that by hand. |
 | What can be undone | `undolst.cpp` | One record of what was done, which knows how to take each kind back. What it names can go meanwhile. |
 | Whether messages are locked, and which stack a statement works on | `lockmessages.cpp`, `currentstacks.cpp` | Four variables. An object that stands for the time of a change gives back what was there before, also when a handler deletes the stack. |
 | The open stacks, and those that are closed and wait to be deleted | `stacklst.cpp`, `closedstacks.cpp` | Two variables. The list of the open stacks is in one place with what looks through it, and that goes on when a handler closes some. |
@@ -1026,7 +1045,7 @@ And then what the script language shares (oxt-beyond/beyond-experimental-dev#39)
 | What | Where | What was done |
 | --- | --- | --- |
 | Whether everything ends now, and the open `try` | `scriptflow.h`, `exec-keywords.cpp` | Two numbers that 24 files read and wrote. A `try` is open for as long as its object is there. |
-| `lock error dialogs`, and who gets `errorDialog` | `uncaughterror.cpp` | Two variables, and two places that locked and unlocked by hand. |
+| `lock error dialogs`, and who gets `errorDialog` | `mcerror.cpp`, `uncaughterror.cpp` | Two variables, and two places that locked and unlocked by hand. |
 | The object whose script has the error | `mcerror.cpp` | One variable of eleven files. |
 | Who wants no errors written down | `mcerror.h` | A count that 72 places raised and lowered by hand. Now an object raises it for as long as it is there, so no way out can forget it. One way out had: after `mobileExportImageToAlbum` with an image of the stack, no later error of that script was told. |
 
@@ -1053,7 +1072,7 @@ check holds that each name in it is still where it says.
 | Which handlers wait, and who has called | `scriptcontexts.cpp` | An array of a hundred with its count, and an object that stood for the caller. |
 | The global variables of scripts, `msg` and `each` | `variable.cpp` | They are where variables are. |
 | The dynamic path | `messagepath.cpp` | It is where the message's path is. |
-| The debugger | `debug.cpp`, `scriptdebugger.h` | Fourteen variables. The language asks whether somebody follows it, and tells what happens; the rest of the engine has `debug.h`. |
+| The debugger | `debuggerstate.cpp`, `debug.cpp`, `scriptdebugger.cpp` | Fourteen variables. The language asks whether somebody follows it, and tells what happens; the rest of the engine has `debug.h`. |
 | Behaviors | `parentscript.cpp` | A message locks each behavior that it comes to, so that a handler may change or delete what it runs in. |
 | Text functions | `foundation-text.cpp`, `foundation-string.cpp` | A text is held as native characters or as Unicode, and what a function gave depended on it. Comparing and searching read both in the same way now, in one pass. A text remembers how many of its chars have one place each, so that a char is found by its number at once. |
 
@@ -1118,39 +1137,57 @@ on with what is open; `filter` with letters in brackets, `toUpper` of ß and ÿ,
 
 | What | When | What it means here |
 | --- | --- | --- |
-| [GNOME 50](https://www.theregister.com/2026/03/19/gnome_50/) and [KDE Plasma 6.8](https://blogs.kde.org/2025/11/26/going-all-in-on-a-wayland-future/) have no X11 session any more | Now | The engine runs in their Wayland sessions through XWayland. `import snapshot` of the screen gives a black picture there, and no error: section 2.10, step 2 |
-| macOS 27 gives an app that asks for the screen in the old way [a gray picture](https://developer.apple.com/forums/thread/849969) | Now, as others report it; not tried here | The same step |
-| Google Play takes only apps that [fill the screen of a foldable in every position and every size of window](https://developer.android.com/blog/posts/google-play-adaptive-quality-standards) | April 2027 | Section 2.10, step 1 |
+| [GNOME 50](https://www.theregister.com/2026/03/19/gnome_50/) and [KDE Plasma 6.8](https://blogs.kde.org/2025/11/26/going-all-in-on-a-wayland-future/) have no X11 session any more | Now | The engine runs in their Wayland sessions through XWayland. `import snapshot` of the screen asks the desktop for its picture there, and tells the script when there is none: section 2.5 |
+| macOS 27 gives an app that asks for the screen in the old way [a gray picture](https://developer.apple.com/forums/thread/849969) | Now | A script is told that the user has not allowed it: section 2.5 |
+| Google Play takes only apps that [fill the screen of a foldable in every position and every size of window](https://developer.android.com/blog/posts/google-play-adaptive-quality-standards) | April 2027 | Done: an app says so with **Fill large screens** on the Android card |
 | GTK 2 leaves Debian | Debian 14, expected in the middle of 2027 | Section 2.4 |
-| Google Play wants apps that are made for [Android 17](https://developer.android.com/about/versions/17/behavior-changes-17) | August 2027 | An app cannot fix its orientation on a large screen, and asks before it talks to the local network: section 2.10, step 4 |
+| Google Play wants apps that are made for [Android 17](https://developer.android.com/about/versions/17/behavior-changes-17) | August 2027 | An app cannot fix its orientation on a large screen, and asks before it talks to the local network. Done but for the default: section 2.10, step 2 |
 | Windows 11 [turns VBScript off](https://techcommunity.microsoft.com/blog/windows-itpro-blog/vbscript-deprecation-frequently-asked-questions/4581478) | 2027 | `do ... as "VBScript"` can no longer work where it is off. What a script gets then has not been tried; the dictionary should say so |
 | [macOS 28 runs no Intel programs](https://developer.apple.com/news/?id=w5ngl9k2) | Autumn 2027 | Standalones that were built for Intel alone stop. Those with both halves go on |
 | GitHub's last Intel Mac runner, `macos-15-intel` | Autumn 2027 ([GitHub](https://github.blog/changelog/2025-09-19-github-actions-macos-13-runner-image-is-closing-down/)) | The Intel half of the Mac app would be built and tested on Apple Silicon only, through Rosetta, or on a Mac of our own |
 | Microsoft's support of the Visual Studio 2022 compiler ends | [13 January 2032](https://learn.microsoft.com/en-us/lifecycle/faq/visual-c-faq) | The same move again, with the checks of section 2.3 already there |
 | Carbon's file calls leave macOS | No date | Lists on FAT and network disks, a few special folders, and resources: section 2.1 |
 
-### 2.10 The next wave, in order
+### 2.10 What is left, in order
 
-First what has a date (section 2.9), then the inside of the engine.
+The wave that stood here is done (oxt-beyond/beyond-experimental-dev#38,
+oxt-beyond/beyond-experimental-dev#39 and oxt-beyond/beyond-experimental-dev#42),
+but for its step about GTK 3, which waits for releases:
 
-1. **Android follows every size of its window.** The engine heard of a turn of the
-   screen that it had asked for, but not of a phone that is unfolded, of two apps
-   side by side or of a window that is dragged larger. The stack is now told of each
-   size, as it is told of a turn, and not of what the keyboard leaves
-   (`StackSize.java`). A check on the emulator folds, splits and turns the screen
-   and shows the keyboard (`android_check.py device --sizes`). An app that is ready
-   for every position says so with **Fill large screens** on the Android card; without
-   it a stack keeps its orientation, as before. Such an app also goes on when a
-   foldable whose two screens have another density is folded, where any other
-   starts again.
-2. **Pictures of the screen** on macOS 27 and in Wayland sessions, through what each
-   system gives for it now. Where a system asks the user first, a script gets that
-   answer, and not a black picture.
-3. **GTK 3 as Linux's default**, once a release has offered both (section 2.4).
-4. **Android 17**: what an app made for it is no longer allowed.
-5. **The knot, one part at a time** (section 7). Files, sockets, sound and times came
-   first, and need nothing of the rest any more on Linux (oxt-beyond/beyond-experimental-dev#39).
-   The check of what needs what is part of every Linux build.
+* **Android follows every size of its window**: a phone that is unfolded, two apps side
+  by side, a window that is dragged larger. The stack is told of each size, as it is told
+  of a turn, and not of what the keyboard leaves (`StackSize.java`). A check on the
+  emulator folds, splits and turns the screen and shows the keyboard (`android_check.py
+  device --sizes`). An app that is ready for every position says so with **Fill large
+  screens** on the Android card; without it a stack keeps its orientation, as before. Such
+  an app also goes on when a foldable whose two screens have another density is folded,
+  where any other starts again.
+* **Pictures of the screen** on macOS 27 and in Wayland sessions (section 2.5).
+* **Android 17**: a stack can be made for it, with **API 37** in the Target menu of the
+  Android card. Such an app keeps its shape on a large screen, by the Java layer
+  (`StackShape.java`) in place of Android. It asks its user before it loads from the local
+  network, when **Local Network** is ticked; a script asks before it opens a socket, and
+  the builder warns when it may have to. Sound of the Android Background Audio library
+  goes on in the background on Android 17, with a notice, whichever API the app is made
+  for. The workflow "Android 17" tries all of it on a tablet.
+* **The knot**: what can be free of it without another design is (section 7).
+
+What has a date comes first, then the inside of the engine:
+
+1. **GTK 3 as Linux's default**, once a release has offered both and nothing serious has
+   turned up by the next one (section 2.4).
+2. **Android 17 for every app**, by August 2027. It is one constant,
+   `kDeployAndroidDefaultTargetSDK`. Before that, the extensions that open sockets have to
+   name the permission for the local network.
+3. **The ends of 2027** (section 2.9): what `do ... as "VBScript"` gives where Windows has
+   turned VBScript off, and where the Intel half of the Mac app is built and tested.
+4. **The class that all objects derive from** (`MCObject`). It asks a button for its menu,
+   a card for its layers and a stack for its mnemonics: 45 functions and variables of 19
+   files of the knot. Without these it needs nothing of what derives from it, and all
+   objects have a ground to stand on. That is another design, and not only code that moves.
+5. **Windows, macOS and the web as Linux is**: files, programs and sockets still set the
+   result or wait with the screen by themselves in a few places there (section 6, Phase 3),
+   and the window of a stack is written into `MCStack` itself on every system.
 6. **All along:** a part gets its tests before it is changed; functions that nothing
    calls go; and the compilers' warnings get fewer.
 
@@ -1334,9 +1371,10 @@ and the number in `engine-map-baseline.json` only goes down.
 * **Done** (section 2.8): the 49 places where a file of the language included something
   else of the engine are gone.
 * **Next, if it is wanted:** the language as a library of its own, with a test program
-  that links nothing else. Its object files use 114 functions and variables of 19 other
-  files of the engine (166 of 34 before). 44 of them are the questions of the eight
-  headers. The other 70 are small helpers for names, numbers, files and the clock.
+  that links nothing else. On Linux it needs nothing of the knot any more
+  (oxt-beyond/beyond-experimental-dev#42). What it asks for goes through eight small
+  interfaces, which the engine gives it as it starts (`language-host.h`), and a C++ test
+  runs scripts with an engine of its own behind them (`test_language_host.cpp`).
 
 *Finished when* pure language features run without starting a desktop, and the map
 shows no language file that includes one platform's header. Both are so.
@@ -1527,16 +1565,23 @@ platform adapters (Windows, macOS, Linux, Android, web)
 * Generated files are build outputs, and are not edited.
 
 **How far it is from there.** `engine_links.py` reads the object files of a build and
-says which file uses which function or variable of which other. Of the 367 source files
-of the Linux engine, 243 are one knot: each needs all the others, by way of others. 104
-need nothing of it (64 before). Files and folders, the programs that scripts start,
-sockets, sound and the clock are among these. What they needed of the engine is given to
-them now: `MCCommandHost` (`command-host.h`) waits, goes on with the sound and holds the
-result of a command, `MCScriptHost` also sends messages to scripts, and a test gives them
-one of its own. `engine-links-baseline.json` holds the files that need nothing of the
-knot. Both Linux builds run the check, so a file that is free stays free, or its pull
-request says why not. The links that are left most often lead to the screen (`MCscreen`),
-the execution context and the class of the objects.
+says which file uses which function or variable of which other. Of the 425 source files
+of the Linux engine, 100 are one knot: each needs all the others, by way of others. 282
+need nothing of it: the script language, files, programs, sockets, sound, the clock,
+X11's screen, clipboard and event queue, fonts, colors, the pixels and files of pictures,
+and what an object is called, sent or drawn again by. 43 stand above the knot: the
+statements and functions of the script language, the interfaces for externals, the start
+of the engine and printing. The knot is the objects with their properties, their text and
+pictures, the chunks, and the window of a stack. They call each other in both directions
+by design, so each single link that is taken away from here on frees one file or none;
+section 2.10, step 4, is what would change more.
+
+What the free files need of the engine is given to them: `MCCommandHost`
+(`command-host.h`) waits, goes on with the sound and holds the result of a command,
+`MCScriptHost` also sends messages to scripts, the language has interfaces of its own
+(section 6, Phase 5), and a test gives them one of its own. `engine-links-baseline.json`
+holds the files that need nothing of the knot. Both Linux builds run the check, so a file
+that is free stays free, or its pull request says why not.
 
 **Code that is there twice.** Eighteen files have a function once for macOS and once
 for the other systems, in `#if defined(_MACOSX) ... #else`, though both do the same but
