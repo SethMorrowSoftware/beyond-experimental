@@ -136,7 +136,8 @@ the screen (green_box): a stack that is made to stand upright must do so in
 the middle of a tablet's screen, and one package's stack must be where
 another's was, as the same stack for API 36 and for API 37 on Android 17,
 which keeps the shape of the first itself and leaves that of the second to
-the Java layer. --serve answers the network probe on this computer, which an
+the Java layer. --sound leaves the app, and asks Android whether its sound
+goes on, and by which service. --serve answers the network probe on this computer, which an
 emulator reaches as a device of its local network (NETWORK_PORT).
 
 boot waits until an emulator has booted (adb sees it and
@@ -312,7 +313,8 @@ TURNS = ('9.81:0:0', '0:9.81:0')
 # and runs (kTestsScript in android-check.livecodescript)
 PROBES = {'app': 'AndroidProbe.livecode', 'java': 'AndroidJavaProbe.livecode', 'busy': 'AndroidBusyProbe.livecode',
           'edge': 'AndroidEdgeProbe.livecode', 'size': 'AndroidSizeProbe.livecode',
-          'network': 'AndroidNetworkProbe.livecode', 'tests': 'StandaloneTestRunnerMainstack.livecode',
+          'network': 'AndroidNetworkProbe.livecode', 'sound': 'AndroidSoundProbe.livecode',
+          'tests': 'StandaloneTestRunnerMainstack.livecode',
           'xtalk': 'AndroidXtalkProbe.livecode'}
 # The network probe (--probe network; kNetworkFile in
 # android-check.livecodescript) gets a file from the computer that the
@@ -323,6 +325,12 @@ NETWORK_TEXT = 'OXT-Beyond probe network file'
 # The permission that an app for API 37 and newer needs to reach it, on
 # Android 17 and newer; for one that targets less it is not declared
 LOCAL_NETWORK = 'android.permission.ACCESS_LOCAL_NETWORK'
+# The sound probe (--probe sound; kSoundFile in android-check.livecodescript)
+# plays a tone with the Android Background Audio library. device --sound goes to
+# the Home screen while it sounds, for SOUND_AWAY s: from this API on the app's
+# service must be in the foreground there, and on older Android never
+SOUND_FOREGROUND_API = 37
+SOUND_AWAY = 20
 # device --place: how long after its green the stack's place is read, and how
 # far one may be from another (a share of the screen's longer side)
 PLACE_WAIT = 4
@@ -1020,6 +1028,32 @@ def place_problems(box, other, width, height):
         return ['the stack is at %s, and at %s in the package it is compared with' % (
             ','.join(map(str, box)), ','.join(map(str, other)))]
     return []
+
+
+def sound_problems(sdk, services, audio, logcat, pid):
+    """(what is wrong with a sound that must go on while the app is not on the
+    screen, what Android says of it), given Android's API, the app's services
+    (dumpsys activity services), the sound of all apps (dumpsys audio), the
+    log and the app's process."""
+    problems = []
+    said = [' '.join(x.split()) for x in services.splitlines() if 'isForeground=' in x]
+    foreground = any('isForeground=true' in x for x in said)
+    if sdk >= SOUND_FOREGROUND_API and not foreground:
+        problems.append('the app\'s service is not in the foreground, without which Android %d ends its sound' % (
+            sdk - 20))
+    if sdk < SOUND_FOREGROUND_API and foreground:
+        problems.append('the app\'s service is in the foreground, and shows a notice, on API %d' % sdk)
+    # a player of the app's, as AudioPlaybackConfiguration says it
+    players = [' '.join(x.split()) for x in audio.splitlines() if re.search(r'u/pid:\d+/%s\b' % re.escape(pid), x)]
+    playing = [x for x in players if 'state:started' in x]
+    if not playing:
+        problems.append('nothing of the app\'s sounds any more (dumpsys audio%s)' % (
+            ': ' + players[-1][:200] if players else ' has no player of it'))
+    # what Android writes when it keeps an app silent
+    silenced = [x.strip() for x in audio.splitlines() + logcat.splitlines() if 'AudioHardening' in x and IDENTIFIER in x]
+    if silenced:
+        problems.append('Android keeps the app silent: %s' % silenced[-1][:300])
+    return problems, said + playing
 
 
 def network_server(port=NETWORK_PORT):
@@ -2126,6 +2160,15 @@ def verify_apk(name, apk, spec, tools, warnings, target=TARGET_SDK):
                 problems.append('%s: the push receiver is not there with android:exported="true"' % name)
             if not spec['push'] and push:
                 problems.append('%s has a push receiver' % name)
+            # the app's service plays sound in the foreground (the builder's
+            # androidServiceType) in the sound probe's packages alone
+            plays = (manifest_element(tree, 'service', '.mblandroidservice') or {}).get('foregroundServiceType')
+            if spec.get('sound') and (plays is None or int(plays, 16) != 2):
+                problems.append('%s: its service does not say that it plays sound (android:foregroundServiceType is '
+                                '%s)' % (name, plays or 'not there'))
+            if not spec.get('sound') and plays is not None:
+                problems.append('%s: its service says what it does in the foreground (android:foregroundServiceType '
+                                'is %s), as no app without the Android Background Audio library does' % (name, plays))
             notes.append('%d components, every one with an intent-filter says android:exported' % len(comps))
             # the stack's orientation kept on large screens at 36, and only there
             # (nor for a stack that fills large screens)
@@ -2629,15 +2672,15 @@ def verify(args):
             else:
                 log('The builder\'s bundletool: %s, SHA-256 %s' % (BUNDLETOOL_VERSION, digest))
                 tools['bundletool'] = jar
-    # the network probe's packages are known by its stack (ide)
-    network = os.path.isfile(os.path.join(work, PROBES['network']))
+    # the network and the sound probe's packages are known by their stacks (ide)
+    network, sound = (os.path.isfile(os.path.join(work, PROBES[x])) for x in ('network', 'sound'))
     for name in names:
         apk = os.path.join(work, 'out', name + '.apk')
         if not os.path.isfile(apk):
             problems.append('there is no %s' % apk)
             continue
-        p, notes = verify_apk(name, apk, dict(BUILDS[name], fills=args.fills_large_screens, network=network), tools,
-                              r['warnings'], args.target)
+        p, notes = verify_apk(name, apk, dict(BUILDS[name], fills=args.fills_large_screens, network=network,
+                                              sound=sound), tools, r['warnings'], args.target)
         if args.engine:
             more, said = verify_engine(name, apk, os.path.abspath(args.engine))
             p, notes = p + more, notes + said
@@ -3950,6 +3993,22 @@ def device_once(args):
             problems.append('the back key did not reach the stack\'s backKey (%.0f%% of the screen its back colour; '
                             'the app is %s)%s' % (back * 100, 'running' if after.strip() else 'gone',
                                                   '; %s' % '; '.join(why) if why and after.strip() else ''))
+    if getattr(args, 'sound', False) and green and pid.strip():
+        # the sound, once the app has left the screen
+        a('shell', 'input', 'keyevent', 'KEYCODE_HOME')
+        time.sleep(SOUND_AWAY)
+        after = pid_now(a)
+        found, notes = sound_problems(int(props) if props.strip().isdigit() else 0,
+                                      a('shell', 'dumpsys', 'activity', 'services', IDENTIFIER)[1],
+                                      a('shell', 'dumpsys', 'audio')[1], a('logcat', '-d', '-v', 'brief')[1],
+                                      after.strip())
+        for note in notes:
+            log('  %s' % note[:300])
+        if after.split() != pid.split():
+            found.append('the app has ended (its process was %s, and is %s)' % (pid.strip(), after.strip() or 'gone'))
+        log('The sound, %d s after the app has left the screen: %s' % (SOUND_AWAY, '; '.join(found) if found else
+                                                                      'it goes on'))
+        problems += found
     # The stack takes every size of its window. And the engine runs once in
     # a process: the app goes on through a change
     # the manifest lists, starts again in a new process for one it does
@@ -4418,7 +4477,8 @@ def main(argv=None):
                         'screen\'s rects (AndroidEdgeProbe); size: the app probe that takes the size of its '
                         'window and says it (AndroidSizeProbe); network: the app probe that gets a file from this '
                         'computer over the emulator\'s local network first, with the permission for that '
-                        '(AndroidNetworkProbe); tests: the script tests\' standalone, from the files '
+                        '(AndroidNetworkProbe); sound: the app probe that plays a tone with the Android Background '
+                        'Audio library (AndroidSoundProbe); tests: the script tests\' standalone, from the files '
                         'android_tests.py prepare puts in --work; xtalk: the xTalk Suite\'s probe, built with '
                         'the IDE\'s xTalk Suite extensions that have Android code and the script libraries over '
                         'them, which calls each one\'s smoke test and then runs the functional tests of %s (its '
@@ -4483,6 +4543,9 @@ def main(argv=None):
     d.add_argument('--place', metavar='FILE', help='once green, write where the stack is on the screen to FILE')
     d.add_argument('--same-place', metavar='FILE',
                    help='once green, the stack must be where --place wrote that another package\'s was')
+    d.add_argument('--sound', action='store_true',
+                   help='once green, go to the Home screen: the sound probe\'s sound must go on, on Android 17 and newer '
+                        'from a service in the foreground, on older Android without one')
     d.add_argument('--serve', action='store_true',
                    help='answer the network probe on this computer (port %d) while it runs' % NETWORK_PORT)
     d.add_argument('--sizes', action='store_true',

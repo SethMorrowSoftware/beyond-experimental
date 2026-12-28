@@ -34,6 +34,11 @@
 #     runs on, a device of its local network to Android: for API 37 Android's
 #     question comes first, which the check answers with Allow (LocalNetwork),
 #     and for API 36 none;
+#   - the sound probe, which plays a tone with the Android Background Audio
+#     library: Android 17 ends the sound of an app that has left the screen,
+#     whichever API it targets, unless a service of it is in the foreground
+#     (LiveCodeService), so it must go on for both, with Android's rules on in
+#     full;
 #   - the Java layer's probe for API 37: its notification, its folder, its
 #     picture and its copy file, and the back key, as on older Android.
 name: Android 17
@@ -185,11 +190,12 @@ jobs:
 
       # The same stack file for both targets of a probe, so that nothing but
       # the target differs. verify reads each package's manifest: its target,
-      # the property that keeps a stack's orientation, and that only the
-      # network probe for API 37 declares ACCESS_LOCAL_NETWORK
+      # the property that keeps a stack's orientation, that only the network
+      # probe for API 37 declares ACCESS_LOCAL_NETWORK, and that only the sound
+      # probe's service says that it plays sound
       - name: Build the probes
         run: |
-          for probe in app network; do
+          for probe in app network sound; do
             stack=
             for target in 36 37; do
               "$PY" tools/ci/android_check.py ide --install "$JAVA_IDE" --platform "$PLATFORM" \
@@ -243,6 +249,17 @@ jobs:
           "$PY" tools/ci/android_check.py device --apk "$WORK/java-37/out/debug.apk" --serial emulator-5554 \
             --sdk "$SDK" --out "$WORK/screen-api37-java-37.png" --log-out "$WORK/logcat-api37-java-37.txt" \
             --allow android.permission.POST_NOTIFICATIONS --picture oxt-beyond-probe.png --back --within-bars
+
+      # Every rule for sound in the background is on, for the app for API 36
+      # too (set-enable-hardening), as Google says to test them
+      - name: Sound goes on in the background
+        run: |
+          "$SDK/platform-tools/adb" -s emulator-5554 shell cmd audio set-enable-hardening enable
+          for target in 36 37; do
+            "$PY" tools/ci/android_check.py device --apk "$WORK/sound-$target/out/debug.apk" --serial emulator-5554 \
+              --sdk "$SDK" --out "$WORK/screen-api37-sound-$target.png" \
+              --log-out "$WORK/logcat-api37-sound-$target.txt" --sound
+          done
 
       - name: Upload the packages and logs
         if: always()

@@ -78,6 +78,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 --                          "size" for the size probe (see kTurns),
 --                          "network" for the network probe (see
 --                          kNetworkFile),
+--                          "sound" for the sound probe (see kSoundFile),
 --                          "tests" for the script tests (see kTestsScript)
 --                          or "xtalk" for the xTalk Suite's probe (see
 --                          kXtalkSays)
@@ -199,6 +200,17 @@ constant kTurns = "portrait,landscape left,landscape right"
 -- and gets the file at once, as on older Android
 constant kNetworkFile = "http://10.0.2.2:8017/oxt-probe.txt"
 constant kNetworkText = "OXT-Beyond probe network file"
+-- kSoundFile: the sound probe (OXT_ANDROID_PROBE "sound") is the app probe
+-- that plays a quiet tone with the Android Background Audio library: its
+-- openStack makes a file of kSoundSeconds seconds of it. Android 17 ends the
+-- sound of an app that is not on the screen, unless a service of it is in
+-- the foreground, which the Java layer sees to (LiveCodeService):
+-- android_check.py device --sound leaves the app and asks Android. The
+-- permissions for that come with the library (its metadata); the probe names
+-- them too, as a release's library may be one from before it had them
+constant kSoundFile = "oxt-probe.wav"
+constant kSoundSeconds = 180
+constant kSoundLibrary = "com.livecode.library.androidbgaudio"
 constant kIdentifier = "org.openxtalk.check.androidprobe"
 -- kTestsScript: the script tests (OXT_ANDROID_PROBE "tests") are the
 -- standalone that tools/ci/android_tests.py runs the LiveCode Script
@@ -1253,6 +1265,9 @@ private function probeName
    if $OXT_ANDROID_PROBE is "network" then
       return "AndroidNetworkProbe"
    end if
+   if $OXT_ANDROID_PROBE is "sound" then
+      return "AndroidSoundProbe"
+   end if
    if $OXT_ANDROID_PROBE is "tests" then
       return "StandaloneTestRunnerMainstack"
    end if
@@ -1338,6 +1353,10 @@ private function probeScript
             "      exit openStack" & return & \
             "   end if" & return after tScript
    end if
+   if probeName() is "AndroidSoundProbe" then
+      -- (see kSoundFile)
+      put soundCalls() after tScript
+   end if
    if probeName() is "AndroidXtalkProbe" then
       -- each extension's smoke test (see kXtalkSays)
       put xtalkCalls() after tScript
@@ -1397,6 +1416,28 @@ private function probeScript
    end if
    return tScript
 end probeScript
+
+-- The sound probe's tone (see kSoundFile): a wave file of 8000 samples a
+-- second, a byte each, whose eight samples of a thousandth of a second are
+-- repeated
+private function soundCalls
+   return "   local tTone, tSamples, tFile" & return & \
+         "   put binaryEncode(" & quote & "C8" & quote & ", 128, 132, 134, 132, 128, 124, 122, 124) into tTone" & return & \
+         "   repeat 1000" & return & \
+         "      put tTone after tSamples" & return & \
+         "   end repeat" & return & \
+         "   put tSamples into tTone" & return & \
+         "   repeat" && kSoundSeconds - 1 & return & \
+         "      put tTone after tSamples" & return & \
+         "   end repeat" & return & \
+         "   put specialFolderPath(" & quote & "documents" & quote & ") &" && quote & "/" & kSoundFile & quote && "into tFile" & return & \
+         "   put binaryEncode(" & quote & "a4ia4a4issiissa4i" & quote & "," && quote & "RIFF" & quote & \
+         ", 36 + the length of tSamples," && quote & "WAVE" & quote & "," && quote & "fmt " & quote & \
+         ", 16, 1, 1, 8000, 8000, 1, 8," && quote & "data" & quote & ", the length of tSamples) & tSamples into url (" & \
+         quote & "binfile:" & quote && "& tFile)" & return & \
+         "   put" && quote & "OXT-Beyond probe: sound" & quote && "&& the length of tSamples && the result" & return & \
+         "   androidStartAudioPlayingInBackground tFile" & return
+end soundCalls
 
 -- The size probe's handlers (see kTurns): the size it is given, said, and
 -- a tap, for the keyboard
@@ -1668,6 +1709,13 @@ private function buildSettings pName
       put true into tSettings["android,application permissions"]["INTERNET"]
       put true into tSettings["android,application permissions"]["ACCESS_LOCAL_NETWORK"]
       put true into tSettings["android,allow http"]
+   end if
+   -- the sound probe's library and its permissions (see kSoundFile)
+   if probeName() is "AndroidSoundProbe" then
+      put "select" into tSettings["inclusions"]
+      put kSoundLibrary into tSettings["extensions"]
+      put true into tSettings["android,application permissions"]["FOREGROUND_SERVICE"]
+      put true into tSettings["android,application permissions"]["FOREGROUND_SERVICE_MEDIA_PLAYBACK"]
    end if
    -- the size probe is ready for every position of a large screen
    if probeName() is "AndroidSizeProbe" then

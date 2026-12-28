@@ -1759,7 +1759,8 @@ for LiveCode 9.6.3's; at 36 the manifest must keep the stack's
 orientation on large screens, below it, and with `--fills-large-screens`
 for the size probe, it must not say so, and the size probe must go on
 through a change of the density), that `ACCESS_LOCAL_NETWORK` is declared
-for the network probe at API 37 and for no other package, and the
+for the network probe at API 37 and for no other package, that the sound
+probe's service alone says that it plays sound, and the
 builder's warnings (the `legacy` build must be told that it
 has no arm64 build). For the `bundle` build it also checks `bundle.aab`:
 it holds the package's files with the same bytes, in the base module
@@ -1837,6 +1838,9 @@ app probe whose `openStack` first gets a file from the computer that the
 emulator runs on (`http://10.0.2.2:8017/`), which Android counts as a
 device of the local network, and turns green once it has it, with the
 Internet permission, the "Local Network" box and "Allow HTTP connections".
+`ide --probe sound` builds the sound probe (`AndroidSoundProbe`): the app
+probe that plays a quiet tone of three minutes (`kSoundSeconds`) with the
+Android Background Audio library, from a file that its `openStack` makes.
 Every probe targets what the builder picks for the runtime, or with `ide
 --target <API>` another API from 33 to 37, as the Android card's Target
 menu sets it.
@@ -1896,8 +1900,13 @@ must stand upright in the middle; `--place <file>` writes where its green
 is, and with `--same-place <file>` that of another package must be there
 too, to a hundredth of the screen's longer side. With `--serve` this
 computer answers the network probe while it runs (on 127.0.0.1 alone,
-which an emulator reaches as 10.0.2.2). With `--back` `device`
-then presses the back key,
+which an emulator reaches as 10.0.2.2). With `--sound` `device` presses
+Home, and 20 seconds later the sound probe must still have a player that
+has started (`dumpsys audio`), in the process it began in: on Android 17
+and newer with the app's service in the foreground (`dumpsys activity
+services`) and no line of Android's that it keeps the app silent
+(`AudioHardening`), on older Android without a service there. With
+`--back` `device` then presses the back key,
 and the probe's `backKey` must turn the screen blue (`-back.png` beside
 `--out` keeps that screen). Three more check that the engine runs once in
 a process, each once the probe is green, in this order, the first that
@@ -1991,7 +2000,10 @@ the same place and inside the bars: Android keeps the shape of the first,
 and the Java layer that of the second (`--keeps-shape`, `--same-place`).
 The network probe is built for both too: Android's question must come for
 API 37 (`--allow android.permission.ACCESS_LOCAL_NETWORK`), and both must
-get their file. The Java layer's probe targets API 37 and takes the same
+get their file. The sound probe is built for both as well, and its sound
+must go on when the app has left the screen, with every rule of Android 17
+for such sound on (`adb shell cmd audio set-enable-hardening enable`). The
+Java layer's probe targets API 37 and takes the same
 steps as on the other emulators.
 
 #### The engine runs once in a process
