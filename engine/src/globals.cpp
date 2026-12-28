@@ -487,7 +487,7 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 
 	MCTemplatesOpenWithScreen();
 
-	MCThemeOpen();
+	MCThemeOpen(MCThemeCreateNative);
 
     MCWidgetEventsInitialize();
     

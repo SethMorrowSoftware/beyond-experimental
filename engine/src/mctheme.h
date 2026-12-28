@@ -272,8 +272,11 @@ const bool kMCThemeIsAqua = false;
 
 // Before anything is drawn
 void MCThemeClear(void);
-// Once there is a screen: the theme of the system, if it has one
-void MCThemeOpen(void);
+// Once there is a screen: the theme of the system, if it has one. p_create is what makes it
+// (MCThemeCreateNative), now and when the lookAndFeel changes. It is handed over because the theme
+// of a system can need much of the engine, and drawing with a theme needs the class MCTheme only
+typedef MCTheme *(*MCThemeCreateCallback)(void);
+void MCThemeOpen(MCThemeCreateCallback p_create);
 void MCThemeClose(void);
 
 inline bool IsNativeWin(void) { return MCThemeGetCurrent() != nil && MCThemeGetCurrent() -> getthemeid() == LF_NATIVEWIN; }

@@ -33,10 +33,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // Choosing the look of the controls, for which the theme of the system is made. mctheme.cpp keeps
 // what has been chosen.
 
-void MCThemeOpen(void)
+static MCThemeCreateCallback s_create = nil;
+
+void MCThemeOpen(MCThemeCreateCallback p_create)
 {
+	s_create = p_create;
+
 	MCTheme *t_theme;
-	t_theme = MCThemeCreateNative();
+	t_theme = s_create();
 	if (t_theme == nil)
 		return;
 
@@ -74,7 +78,7 @@ bool MCThemeSetLook(uint2 p_look)
 			return false;
 
 		// (The web engine has none, and one may fail to load)
-		t_theme = MCThemeCreateNative();
+		t_theme = s_create != nil ? s_create() : nil;
 		if (t_theme == nil || !t_theme -> load())
 		{
 			delete t_theme;
