@@ -1155,6 +1155,21 @@ on TestScriptExcerpt
    TestAssert "a line that is not there", xtaScriptExcerpt(tScript, 99) is empty and xtaScriptExcerpt(tScript, "x") is empty
 end TestScriptExcerpt
 
+-- The lines around an error are those of the script as it was then
+on TestErrorScriptText
+   local tThen, tNow, tText
+   put "on mouseUp" & return & "   frob" & return & "end mouseUp" & return into tThen
+   put "-- a note" & return & tThen into tNow
+   put xtaErrorScriptText("a button", tThen, tThen, 2) into tText
+   TestAssertIs "a script as it was", tText, "The script of a button, around line 2:" & return & xtaScriptExcerpt(tThen, 2)
+   TestAssertIs "one that could not be read then", xtaErrorScriptText("a button", empty, tThen, 2), tText
+   put xtaErrorScriptText("a button", tThen, tNow, 2) into tText
+   TestAssert "one that has changed since says so", line 1 of tText contains "The script of a button has changed since the error"
+   TestAssertIs "   and is shown as it was", line 2 to -1 of tText, xtaScriptExcerpt(tThen, 2)
+   TestAssert "a letter's case is a change too", xtaErrorScriptText("a button", tThen, toUpper(tThen), 2) contains "has changed since the error"
+   TestAssert "a line that is not there", xtaErrorScriptText("a button", tThen, tNow, 99) is empty
+end TestErrorScriptText
+
 -- A stack to read: two cards sharing a group, a substack, scripts
 private command TestMakeStackToRead
    local tOldDefault

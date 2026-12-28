@@ -89,7 +89,8 @@ script "org.openxtalk.plugin.xtalkassistant-core"
 --    xtaDictionaryRank, xtaDictionaryListLine, xtaDictionaryIsNew
 --                                          its index and ranking (see "The
 --                                          Dictionary, every library of it")
---    xtaErrorText(pTrace), xtaScriptExcerpt(pScript, pLine)
+--    xtaErrorText(pTrace), xtaScriptExcerpt(pScript, pLine),
+--    xtaErrorScriptText(pName, pThen, pNow, pLine)
 --                                          an error the user hit, for the model
 --    xtaStackOutline(pStack), xtaObjectText(pObject, pLean)
 --                                          the user's stack, for the model
@@ -5047,6 +5048,29 @@ function xtaScriptExcerpt pScript, pLine
    delete the last char of tText
    return tText
 end xtaScriptExcerpt
+
+-- What the last error says of the script it was in, pName: its lines around
+-- the error (pLine), marked. pThen is that script as it was when the error
+-- came, pNow as it is now. When it has changed since, the line with that
+-- number may be another one by now, which was once marked as the error's:
+-- the lines are those of then, and the text says so. pThen is empty when it
+-- could not be read. Empty when there is no such line.
+function xtaErrorScriptText pName, pThen, pNow, pLine
+   local tExcerpt
+   set the caseSensitive to true
+   if pThen is empty or pThen is pNow then
+      put xtaScriptExcerpt(pNow, pLine) into tExcerpt
+      if tExcerpt is empty then
+         return empty
+      end if
+      return "The script of" && pName & ", around line" && pLine & ":" & return & tExcerpt
+   end if
+   put xtaScriptExcerpt(pThen, pLine) into tExcerpt
+   if tExcerpt is empty then
+      return empty
+   end if
+   return "The script of" && pName && "has changed since the error. Around line" && pLine && "it was this then (line numbers of then; read the script again for how it is now):" & return & tExcerpt
+end xtaErrorScriptText
 
 -- Names that do not read back
 --

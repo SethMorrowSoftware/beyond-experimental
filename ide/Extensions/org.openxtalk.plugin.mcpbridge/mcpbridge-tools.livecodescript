@@ -2547,7 +2547,8 @@ end mcbMessageBoxText
 
 -- The newest error the error hook noted in a script of the user's (not
 -- one of the IDE's), as text for Claude: the engine's messages, then the
--- lines of the script around the error when it can be read; or empty
+-- lines of the script around the error when it can be read, as they were
+-- when the error came (xtaErrorScriptText); or empty
 private function mcbLastError
    local tErrors, tIndex, tFound, tWhere, tObject, tStack, tName, tScript, tExcerpt, tError, tText
    if there is not a stack kErrorHook then
@@ -2603,9 +2604,13 @@ private function mcbLastError
       catch tError
          put empty into tScript
       end try
-      put xtaScriptExcerpt(tScript, tWhere["line"]) into tExcerpt
+      -- (a script that cannot be read now, or has nothing in it, is not shown
+      -- as it was either)
+      if tScript is not empty then
+         put xtaErrorScriptText(tName, tErrors[tIndex]["script"], tScript, tWhere["line"]) into tExcerpt
+      end if
       if tExcerpt is not empty then
-         put return & "The script of" && tName & ", around line" && tWhere["line"] & ":" & return & tExcerpt after tText
+         put return & tExcerpt after tText
       end if
    end if
    return tText

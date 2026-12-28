@@ -544,6 +544,18 @@ on TestIdeContext
    put TestCall("ide_context") into tReply
    TestDiagnostic TestText(tReply)
    TestAssert "the error, and where", TestText(tReply) contains "The last error the IDE showed the user" and TestText(tReply) contains "Go"
+
+   -- The lines around it. Once the script has another text, the line of that
+   -- number is another line: it was marked as the error's still
+   set the script of button "Go" of tStack to "on mouseUp" & return & "  local tX" & return & "  put 1 into tX" & return & "  frobnicate tX" & return & "end mouseUp"
+   dispatch "traceError" to button "Go" of tStack with "mouseUp", 4, 3, "573,4,3,frobnicate" & return & "353,0,0," & the long id of button "Go" of tStack
+   put TestCall("ide_context") into tReply
+   TestAssert "the lines around it", TestText(tReply) contains ">4:   frobnicate tX" and not (TestText(tReply) contains "has changed since")
+   set the script of button "Go" of tStack to "-- a note" & return & the script of button "Go" of tStack
+   put TestCall("ide_context") into tReply
+   TestDiagnostic TestText(tReply)
+   TestAssert "a script that has changed since is said to have", TestText(tReply) contains "has changed since the error"
+   TestAssert "and the line is the one that failed", TestText(tReply) contains ">4:   frobnicate tX" and not (TestText(tReply) contains ">4:   put 1 into tX")
    mcbServerStop
    TestAssert "the hook is taken out", there is not a stack "org.openxtalk.plugin.mcpbridge-errors"
 end TestIdeContext

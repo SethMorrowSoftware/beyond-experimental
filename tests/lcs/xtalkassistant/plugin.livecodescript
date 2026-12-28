@@ -1718,6 +1718,16 @@ on TestExplainTheLastError
    TestAssert "the lines around it", tText contains (">3:    put tX + 1 into tY") and tText contains (" 1: on mouseUp")
    TestAssert "the window says what went with it", field "Conversation" of stack kWindow contains \
          ("(with the last error, in button" && quote & "Bad" & quote && "of stack" && quote & "xtaTestErr" & quote & ")")
+
+   -- The script has another text by now, and another line where the error
+   -- was: that one was marked as the error's
+   set the script of tButton to "-- a note" & return & the script of tButton
+   dispatch "xtaMoreMenuPick" to stack kMain with "Explain the Last Error"
+   TestAssert "asked again", sServed is 2
+   put TestRequestBody() into tBody
+   TestDiagnostic char -900 to -1 of tBody
+   TestAssert "the question says that the script has changed", tBody contains "has changed since the error"
+   TestAssert "the line marked is the one that failed", tBody contains ">3:    put tX + 1 into tY" and not (tBody contains ">3:    local tY")
    delete stack "xtaTestErr"
    delete stack "revXtaTestIDE"
 end TestExplainTheLastError
