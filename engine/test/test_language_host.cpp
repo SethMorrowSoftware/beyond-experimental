@@ -130,19 +130,19 @@ public:
 };
 
 // Hears of everything that a script does
-class Debugger : public MCScriptDebugger, public MCScriptDebuggerHost
+class TestDebugger : public MCScriptDebugger, public MCScriptDebuggerHost
 {
 public:
 	std::string heard;
 	bool takes_errors = false;
 
-	Debugger()
+	TestDebugger()
 	{
 		s_is_stepping = true;
 		s_watch_count = 1;
 	}
 
-	~Debugger()
+	~TestDebugger()
 	{
 		s_is_stepping = false;
 		s_watch_count = 0;
@@ -308,7 +308,7 @@ TEST_F(language_host, compiles_the_statements_it_is_given)
 TEST_F(language_host, tells_the_debugger_what_a_script_does)
 {
 	static const char s_statements[] = "local tNumber\nput 3 into tNumber\nadd 1 to tNumber\nreturn tNumber";
-	Debugger t_debugger;
+	TestDebugger t_debugger;
 	MCScriptDebuggerSetHost(&t_debugger);
 	EXPECT_EQ(run(s_statements), "4");
 	EXPECT_EQ(t_debugger.heard, "line 1 of a handler, line 2, line 3, tNumber is 3, line 4, tNumber is 4, line 5, line 6 of a handler, ");
