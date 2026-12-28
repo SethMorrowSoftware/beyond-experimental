@@ -205,6 +205,8 @@ class Controls(Input):
                 self.picture(name + '-away', area)
         self.act(['move ' + OUTSIDE] + ([] if what == 'tip' else ['release 1']) + ['wait 60'])
         self.do('wait 60 milliseconds with messages')
+        if what == 'menu':
+            self.do('themeCheckDrawAgain')
 
 
 def themes_here(gtk3):

@@ -139,6 +139,29 @@ class Clicks(unittest.TestCase):
             StandIn({'bar': ('across', 200, self.PARTS)}, [3, 3, 3]).ask('case')
 
 
+class Presses(unittest.TestCase):
+    """What the engine and the other program are told when the pointer goes to a control"""
+    def told(self, what):
+        told = []
+        stand_in = StandIn({})
+        stand_in.platform = 'linux'
+        with mock.patch.object(stand_in, 'act', told.extend), mock.patch.object(stand_in, 'do', told.append):
+            stand_in.spot('case', 'name', '30,40', '10,10,50,50', what)
+        return told
+
+    def test_all_is_drawn_anew_once_a_menu_has_closed(self):
+        told = self.told('menu')
+        self.assertEqual(told.count('themeCheckDrawAgain'), 1)
+        self.assertEqual(told[-1], 'themeCheckDrawAgain')
+        self.assertIn('release 1', told)
+
+    def test_a_button_is_seen_as_it_drew_itself(self):
+        for what in ('', 'tip'):
+            told = self.told(what)
+            self.assertIn('move ' + tc.OUTSIDE, told)
+            self.assertNotIn('themeCheckDrawAgain', told)
+
+
 class Themes(unittest.TestCase):
     def test_those_that_are_installed(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(tc, 'THEME_FOLDERS', (folder,)):
