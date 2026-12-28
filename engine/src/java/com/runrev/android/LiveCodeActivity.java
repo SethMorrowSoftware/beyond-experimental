@@ -259,9 +259,28 @@ public class LiveCodeActivity extends Activity
         {
             super(p_activity);
             m_activity = p_activity;
+            m_shape.setProportion(keptProportion(p_activity.getResources()));
             m_shape.ask(p_activity.manifestOrientation());
             // the sides that the stack leaves empty
             setBackgroundColor(Color.BLACK);
+        }
+        
+        // How many times as long as wide Android makes the place on a large screen
+        // of an app that keeps its orientation: the device's maker sets it (the
+        // tablet of Google's emulator has 4:3), in a resource that the SDK does not
+        // name. 0 when there is none: the place has the screen's own proportions
+        protected static float keptProportion(Resources p_resources)
+        {
+            int t_id = p_resources.getIdentifier("config_fixedOrientationLetterboxAspectRatio", "dimen", "android");
+            try
+            {
+                return t_id == 0 ? 0 : p_resources.getFloat(t_id);
+            }
+            catch (Resources.NotFoundException e)
+            {
+                // it is no longer a number
+                return 0;
+            }
         }
         
         // From the engine's thread too, as setRequestedOrientation

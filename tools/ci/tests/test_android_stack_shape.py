@@ -58,6 +58,8 @@ class StackShapeDriver
                 h = t_in.nextInt();
                 t_shape.setWindow(w, h, t_in.nextBoolean());
             }
+            else if (t_what.equals("proportion"))
+                t_shape.setProportion(t_in.nextFloat());
             else if (t_what.equals("ask"))
                 t_fits = t_shape.ask(t_in.nextInt());
             else
@@ -121,7 +123,8 @@ class StackShapes(unittest.TestCase):
 
     def test_a_portrait_stack_stands_upright_in_the_middle(self):
         # as Android 17 places an app that targets 36 and says that it is not
-        # ready: 1600 high, and 1600 / 2560 of that wide
+        # ready, where the device's maker has set no proportion: 1600 high, and
+        # 1600 / 2560 of that wide
         self.assertEqual(self.places('ask 1', self.TABLET)[-1], (PORTRAIT, 780, 0))
         # a foldable, opened
         self.assertEqual(self.places('ask 1', 'window 2208 1840 true')[-1], (PORTRAIT, 337, 0))
@@ -129,6 +132,16 @@ class StackShapes(unittest.TestCase):
     def test_a_landscape_stack_lies_in_the_middle(self):
         self.assertEqual(self.places('ask 6', self.TABLET_UPRIGHT)[-1], (LANDSCAPE, 0, 780))
         self.assertEqual(self.places('ask 0', 'window 1840 2208 true')[-1], (LANDSCAPE, 0, 337))
+
+    def test_the_proportion_that_the_maker_has_set(self):
+        # Google's emulator with Android 17 stood the app for 36 in 1200 x 1600
+        # of its tablet's 2560 x 1600
+        self.assertEqual(self.places('proportion 1.3333334', 'ask 1', self.TABLET, self.TABLET_UPRIGHT, 'ask 0', 'settle'),
+                         [(ANY, 0, 0), (ANY, 0, 0), (PORTRAIT, 680, 0), (ANY, 0, 0), (ANY, 0, 0), (LANDSCAPE, 0, 680)])
+        self.assertEqual(self.places('proportion 1.3333334', 'ask 1', 'window 2208 1840 true')[-1], (PORTRAIT, 414, 0))
+        # what Android takes for none (up to 1.005): the screen's own
+        for none in '0.0', '1.0', '1.005', '-1.0':
+            self.assertEqual(self.places('proportion ' + none, 'ask 1', self.TABLET)[-1], (PORTRAIT, 780, 0), none)
 
     def test_a_window_that_fits_is_the_stacks_as_it_is(self):
         for ask, window in (1, self.TABLET_UPRIGHT), (6, self.TABLET), (1, 'window 1600 1600 true'), \
@@ -224,6 +237,16 @@ class StackShapeInTheEngine(unittest.TestCase):
                       'if (Build.VERSION.SDK_INT >= 37 && losesOrientation()) '
                       's_main_layout = s_shape_layout = new ShapeLayout(this);',
                       self.method('LiveCodeActivity.java', 'protected void onCreate(Bundle p_saved_state)'))
+
+    def test_the_proportion_is_androids(self):
+        # from the activity's own resources: the system's (Resources.getSystem)
+        # are without the overlay that a maker sets it with
+        code = self.read('engine', 'src', 'java', 'com', 'runrev', 'android', 'LiveCodeActivity.java')
+        layout = code[code.index('public ShapeLayout(LiveCodeActivity p_activity)'):]
+        self.assertIn('m_shape.setProportion(keptProportion(p_activity.getResources()));',
+                      layout[:layout.index('\n        }\n')])
+        self.assertIn('p_resources.getIdentifier("config_fixedOrientationLetterboxAspectRatio", "dimen", "android");',
+                      layout[layout.index('float keptProportion(Resources p_resources)'):])
 
     def test_it_reads_what_the_builder_writes(self):
         java = re.search(r'RESTRICTED_RESIZABILITY = "([^"]+)"',

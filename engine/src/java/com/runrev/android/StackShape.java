@@ -26,8 +26,9 @@ package com.runrev.android;
 // reach. Up to target 36 an app can say in its manifest that it is not ready
 // (PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY), and Android 16 and 17 then
 // stand it upright in the middle of the screen: as high as that is (for landscape
-// as wide), in the screen's own proportions, with nothing at its sides. This is
-// the same place, so that a stack finds what it found there before.
+// as wide), in a proportion that the device's maker has set, or else the screen's
+// own, with nothing at its sides. This is the same place, so that a stack finds
+// what it found there before.
 //
 // It knows nothing of Android, so that its answers can be tried without a device
 // (tools/ci/tests/test_android_stack_shape.py).
@@ -41,6 +42,14 @@ class StackShape
     
     // How wide, in dp, the narrower side of a large screen is at least
     static final int LARGE_SCREEN = 600;
+    
+    // The least that Android takes for a proportion of its own
+    // (AppCompatConfiguration.MIN_FIXED_ORIENTATION_LETTERBOX_ASPECT_RATIO)
+    static final float LEAST_PROPORTION = 1.005f;
+    
+    // How many times as long as wide the stack's part of the window is, or 0 when
+    // it has the window's own proportions
+    private float m_proportion = 0;
     
     // The window that the stack is in
     private int m_width = 0;
@@ -83,6 +92,13 @@ class StackShape
                 return LANDSCAPE;
         }
         return ANY;
+    }
+    
+    // How many times as long as wide Android makes the place of an app that keeps
+    // its orientation on this device
+    void setProportion(float p_proportion)
+    {
+        m_proportion = p_proportion > LEAST_PROPORTION ? p_proportion : 0;
     }
     
     // The stack is in a window of this size. p_any_shape: on a large screen, where
@@ -130,6 +146,13 @@ class StackShape
         return t_shape == shapeOf(m_width, m_height) ? ANY : t_shape;
     }
     
+    // How wide the part is, across the window, that is as long as the window's
+    // shorter side
+    private int across(int p_shorter, int p_longer)
+    {
+        return Math.round(m_proportion > 0 ? p_shorter / m_proportion : (float)p_shorter * p_shorter / p_longer);
+    }
+    
     // How far the part that the stack has is from the left and the right side of
     // a window of this size, and how far from its top and bottom. (The window's
     // own size, or what Android gives for it elsewhere, such as its display's.)
@@ -137,14 +160,14 @@ class StackShape
     {
         if (shape() != PORTRAIT || p_width <= p_height)
             return 0;
-        return (p_width - Math.round((float)p_height * p_height / p_width)) / 2;
+        return (p_width - across(p_height, p_width)) / 2;
     }
     
     int insetY(int p_width, int p_height)
     {
         if (shape() != LANDSCAPE || p_height <= p_width)
             return 0;
-        return (p_height - Math.round((float)p_width * p_width / p_height)) / 2;
+        return (p_height - across(p_width, p_height)) / 2;
     }
     
     // How the display would have to be turned for the stack to stand in it as it
