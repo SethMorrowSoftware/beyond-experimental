@@ -3080,8 +3080,7 @@ a popup of an object, with the mouse over no stack
   a script sees Dialog: 240x120 at 300,200, frame 0,0,0,0, mode 8
   open are Dialog,Main; the topStack is Main, the defaultStack Exchange
   the window of Dialog: 240x120 at 300,200, popup, always in front, tool window, from 32x32 to 65535x65535
-  ? the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
-  ? the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, has the keyboard, from 32x32 to 65535x65535
+  the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535, its middle is that of Dialog
   on the screen, from the front: Dialog, Main
   --
   closeCard of Dialog
@@ -3089,6 +3088,7 @@ a popup of an object, with the mouse over no stack
   a script sees Dialog: 240x120 at 300,200, closed
   open are Main; the topStack is Main, the defaultStack Exchange
   the window of Dialog: is gone
+  the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
   on the screen, from the front: Main
 
 a user moves it
