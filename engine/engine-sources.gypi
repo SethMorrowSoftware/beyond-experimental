@@ -600,6 +600,7 @@
 			'src/exec-ide.cpp',
 			'src/exec-idletimer.cpp',
 			'src/exec-interface.cpp',
+			'src/exec-visualeffect.cpp',
 			'src/exec-interface2.cpp',
 			'src/interface-settings.cpp',
 			'src/exec-interface-aclip.cpp',

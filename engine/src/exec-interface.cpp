@@ -142,57 +142,9 @@ static MCExecCustomTypeInfo _kMCInterfaceImagePaletteSettingsTypeInfo =
 
 //////////
 
-void MCInterfaceVisualEffectArgumentCopy(MCExecContext& ctxt, MCInterfaceVisualEffectArgument p_source, MCInterfaceVisualEffectArgument& r_target)
-{
-	r_target . key = (MCStringRef)MCValueRetain(p_source . key);
-	r_target . value = (MCStringRef)MCValueRetain(p_source . value);
-}
-
-void MCInterfaceVisualEffectArgumentFree(MCExecContext& ctxt, MCInterfaceVisualEffectArgument& p_arg)
-{
-	MCValueRelease(p_arg . key);
-	MCValueRelease(p_arg . value);
-}
-
-static MCExecCustomTypeInfo _kMCInterfaceVisualEffectArgumentTypeInfo =
-{
-	"Interface.VisualEffectArgument",
-	sizeof(MCInterfaceVisualEffectArgument),
-	(void *)nil,
-	(void *)nil,
-	(void *)MCInterfaceVisualEffectArgumentFree
-};
-
-//////////
-
-void MCInterfaceVisualEffectFree(MCExecContext& ctxt, MCInterfaceVisualEffect& p_effect)
-{
-	MCValueRelease(p_effect . name);
-	MCValueRelease(p_effect . sound);
-	if (p_effect . arguments != nil)
-	{
-		for (uindex_t i = 0; i < p_effect . nargs; i++)
-			MCInterfaceVisualEffectArgumentFree(ctxt, p_effect . arguments[i]);
-		MCMemoryDeallocate(p_effect . arguments);
-	}
-}
-
-static MCExecCustomTypeInfo _kMCInterfaceVisualEffectTypeInfo =
-{
-	"Interface.VisualEffect",
-	sizeof(MCInterfaceVisualEffect),
-	(void *)nil,
-	(void *)nil,
-	(void *)MCInterfaceVisualEffectFree
-};
-
-//////////
-
 MCExecEnumTypeInfo *kMCInterfaceWindowPositionTypeInfo = &_kMCInterfaceWindowPositionTypeInfo;
 MCExecEnumTypeInfo *kMCInterfaceWindowAlignmentTypeInfo = &_kMCInterfaceWindowAlignmentTypeInfo;
 MCExecCustomTypeInfo *kMCInterfaceImagePaletteSettingsTypeInfo = &_kMCInterfaceImagePaletteSettingsTypeInfo;
-MCExecCustomTypeInfo *kMCInterfaceVisualEffectTypeInfo = &_kMCInterfaceVisualEffectTypeInfo;
-MCExecCustomTypeInfo *kMCInterfaceVisualEffectArgumentTypeInfo = &_kMCInterfaceVisualEffectArgumentTypeInfo;
 //////////
 
 bool MCInterfaceTryToResolveObject(MCExecContext& ctxt, MCStringRef long_id, MCObjectPtr& r_object)
@@ -251,49 +203,6 @@ void MCInterfaceMakeOptimalImagePaletteSettings(MCExecContext& ctxt, integer_t *
 void MCInterfaceMakeWebSafeImagePaletteSettings(MCExecContext& ctxt, MCInterfaceImagePaletteSettings& r_settings)
 {
 	r_settings . type = kMCImagePaletteTypeEmpty;
-}
-
-//////////
-
-void MCInterfaceMakeVisualEffect(MCExecContext& ctxt, MCStringRef name, MCStringRef sound, MCInterfaceVisualEffectArgument *effect_args, uindex_t count, Visual_effects type, Visual_effects direction, Visual_effects speed, Visual_effects image, MCInterfaceVisualEffect& r_effect)
-{
-	MCMemoryClear(r_effect);
-	if (MCMemoryAllocate(count * sizeof(MCInterfaceVisualEffectArgument), r_effect . arguments))
-	{
-		for (uindex_t i = 0; i < count; i++)
-			MCInterfaceVisualEffectArgumentCopy(ctxt, effect_args[i], r_effect . arguments[i]);
-		r_effect . nargs = count;
-		r_effect . name = (MCStringRef)MCValueRetain(name);
-		if (sound != nil)
-			r_effect . sound = (MCStringRef)MCValueRetain(sound);
-		else
-			r_effect . sound = (MCStringRef)MCValueRetain(kMCEmptyString);
-
-		r_effect . type = type;
-		r_effect . direction = direction;
-		r_effect . speed = speed;
-		r_effect . image = image;
-		return;
-	}
-
-	ctxt . Throw();
-}
-
-void MCInterfaceMakeVisualEffectArgument(MCExecContext& ctxt, MCStringRef p_value, MCStringRef p_key, bool p_has_id, MCInterfaceVisualEffectArgument& r_arg)
-{
-    // AL-2014-08-14: [[ Bug 13176 ]] Use p_value for argument value
-	if (p_has_id)
-	{
-		if (!MCStringFormat(r_arg . value, "id %@", p_value))
-		{
-			ctxt . Throw();
-			return;
-		}
-	}
-	else
-		r_arg . value = (MCStringRef)MCValueRetain(p_value);
-
-	r_arg . key = (MCStringRef)MCValueRetain(p_key);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -4861,34 +4770,3 @@ void MCInterfaceExecGoHome(MCExecContext& ctxt, MCCard *p_card)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCInterfaceExecVisualEffect(MCExecContext& ctxt, MCInterfaceVisualEffect p_effect)
-{
-	MCEffectList *effectptr = new (nothrow) MCEffectList;
-	
-	effectptr -> type = p_effect . type;
-	effectptr -> direction = p_effect . direction;
-	effectptr -> speed = p_effect . speed;
-	effectptr -> image = p_effect . image;
-	effectptr -> name = MCValueRetain(p_effect . name);
-	if (MCStringGetLength(p_effect . sound) == 0)
-		effectptr -> sound = NULL;
-	else
-		effectptr -> sound = MCValueRetain(p_effect . sound);
-	
-	MCEffectArgument *t_arguments = nil;
-    MCInterfaceVisualEffectArgument t_arg;
-	for (uindex_t i = 0; i < p_effect . nargs; i++)
-	{
-        t_arg = p_effect . arguments[i];
-		MCEffectArgument *t_kv;
-		t_kv = new (nothrow) MCEffectArgument;
-		t_kv -> next = t_arguments;
-		t_kv -> key = MCValueRetain(t_arg . key);
-		t_kv -> value = MCValueRetain(t_arg . value);
-		t_arguments = t_kv;
-	}
-
-	effectptr -> arguments = t_arguments;
-	
-	MCEffectsAdd(effectptr);
-}
