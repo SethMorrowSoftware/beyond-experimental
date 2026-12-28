@@ -2093,6 +2093,8 @@ REQUIRES_API = {
         (37, 'askFor and show call it only where SDK_INT >= 37'),
     'com/runrev/android/LocalNetwork$Question':
         (37, 'made only by askFor, past its check of SDK_INT'),
+    'com/runrev/android/LiveCodeService.createNotice:()Landroid/app/Notification;':
+        (37, 'goToForeground calls it only where SDK_INT >= 37: the notice of sound in the background'),
 }
 
 # Uses of newer Android, or of REQUIRES_API's methods, that no compare of

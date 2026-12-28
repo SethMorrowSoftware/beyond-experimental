@@ -118,7 +118,7 @@ public class LiveCodeService extends Service
     
     protected void goToForeground()
     {
-        if (m_in_foreground)
+        if (Build.VERSION.SDK_INT < ANDROID_17 || m_in_foreground)
             return;
         try
         {
@@ -136,7 +136,8 @@ public class LiveCodeService extends Service
     protected void leaveForeground()
     {
         m_in_foreground = false;
-        stopForeground(STOP_FOREGROUND_REMOVE);
+        if (Build.VERSION.SDK_INT >= ANDROID_17)
+            stopForeground(STOP_FOREGROUND_REMOVE);
     }
     
     protected Notification createNotice()
