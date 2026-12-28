@@ -3056,19 +3056,26 @@ a popup of an object, with the mouse over no stack
   preOpenCard of Main
   openStack of Main
   openCard of Main
+  preOpenStack of Dialog
+  preOpenCard of Dialog
+  openStack of Dialog
+  openCard of Dialog
   done: dispatch "windowCheckPopup" to card 1 of stack "Main" with "Dialog", "100,50"
   a script sees Main: 300x200 at 200,150, frame 0,28,0,0, mode 1
-  a script sees Dialog: 240x120 at 300,200, closed
-  open are Main; the topStack is Main, the defaultStack Exchange
+  a script sees Dialog: 240x120 at 300,200, frame 0,0,0,0, mode 8
+  open are Dialog,Main; the topStack is Main, the defaultStack Exchange
+  ? the window of Dialog: 240x120 at 300,200, maximized, panel, at the level of menus, from 0x0 to 99999x99999
+  ? the window of Dialog: 240x120 at 300,200, panel, at the level of menus, from 0x0 to 99999x99999
   ? the window of Main: 300x200 at 200,150, frame 0,28,0,0, title, close box, minimize box, can be sized, maximize box, active, has the keyboard, from 0x0 to 99999x99999
   ? the window of Main: 300x200 at 200,150, frame 0,28,0,0, title, close box, minimize box, can be sized, maximize box, from 0x0 to 99999x99999
-  on the screen, from the front: Main
+  on the screen, from the front: Dialog, Main
   --
-  ? suspendStack of Main
-  ? focusOut of Main
-  ? suspend of another stack
-  ? the window of Main: 300x200 at 200,150, frame 0,28,0,0, title, close box, minimize box, can be sized, maximize box, from 0x0 to 99999x99999
-  ? nothing is different
+  closeCard of Dialog
+  closeStack of Dialog
+  a script sees Dialog: 240x120 at 300,200, closed
+  open are Main; the topStack is Main, the defaultStack Exchange
+  the window of Dialog: is gone
+  on the screen, from the front: Main
 
 a user moves it
   preOpenStack of Main

@@ -3046,7 +3046,7 @@ Exec_stat MCObject::dispatch(Handler_type p_type, MCNameRef p_message, MCParamet
 	//   the stack its script went to ("go home", then "doMenu "Paste Button"")
 	if (p_change_default)
 		MCDefaultStackSet(t_this_stack);
-	MCMessageTarget t_target(MCObjectPartHandle(this));
+	MCMessageTarget t_target(this);
 
 	// Dispatch the message
 	Exec_stat t_stat;
@@ -3079,27 +3079,40 @@ Exec_stat MCObject::dispatch(Handler_type p_type, MCNameRef p_message, MCParamet
 	return t_stat;
 }
 
-Exec_stat MCObject::message(MCNameRef mess, MCParameter *paramptr, Boolean changedefault, Boolean send, Boolean p_is_debug_message)
+// Whether the object gets a message now, and not one that is deleted or while messages are
+// locked. What has scrolled meanwhile says so before, and that can delete the object. (Not a part
+// of message(), which is on the stack for each handler that runs: MC_NOT_DURING_CALLS)
+static MC_NOT_DURING_CALLS bool MCObjectGetsMessages(MCObject *p_object, bool p_also_when_disabled)
 {
-	// The one before may have deleted the object
-	if (isdeleted())
-		return ES_NOT_HANDLED;
+	// (The message before may have deleted it)
+	if (p_object -> isdeleted())
+		return false;
 
-	// What has scrolled meanwhile says so before, and that can delete it too
 	if (MCScrollMessagesAreWaiting() && !MCMessagesAreLocked())
 	{
-		MCObjectKeeper t_keeper(this);
+		MCObjectKeeper t_keeper(p_object);
 		MCScrollMessagesSend();
-		return message(mess, paramptr, changedefault, send, p_is_debug_message);
+		return MCObjectGetsMessages(p_object, p_also_when_disabled);
 	}
+
+	MCStack *t_stack;
+	t_stack = p_object -> getstack();
+	if (MCMessagesAreLocked() || MCExitToTop::IsAsked() || p_object -> getstate(CS_NO_MESSAGES) || p_object -> getparent() == nil ||
+		(p_object -> getflag(F_DISABLED) && t_stack -> gettool(p_object) == T_BROWSE && !p_also_when_disabled))
+		return false;
+
+	MCscreen -> flush(t_stack -> getw());
+	return true;
+}
+
+Exec_stat MCObject::message(MCNameRef mess, MCParameter *paramptr, Boolean changedefault, Boolean send, Boolean p_is_debug_message)
+{
 	MCScrollMessagesDoNotWait t_do_not_wait;
+	if (!MCObjectGetsMessages(this, send || p_is_debug_message))
+		return ES_NOT_HANDLED;
 
 	MCStackHandle t_stack = getstack();
-	if (MCMessagesAreLocked() || MCExitToTop::IsAsked() || state & CS_NO_MESSAGES || !parent || (flags & F_DISABLED && t_stack->gettool(this) == T_BROWSE && !send && !p_is_debug_message))
-			return ES_NOT_HANDLED;
 
-	MCscreen->flush(t_stack->getw());
-	
 	// Object's cannot be deleted whilst they are executing script. However,
 	// this method will run script when script in the object is *not* running
 	// i.e. during front scripts and passed handlers after the object handler.
@@ -3115,7 +3128,7 @@ Exec_stat MCObject::message(MCNameRef mess, MCParameter *paramptr, Boolean chang
 	MCDefaultStackBefore t_default_before;
 	if (changedefault)
 		MCDefaultStackSet(t_stack);
-	MCMessageTarget t_target(changedefault ? MCObjectPartHandle(this) : MCMessagePathGetTarget());
+	MCMessageTarget t_target(changedefault ? this : nullptr);
 	MCMessagePathStart t_start(false);
 	Exec_stat stat = ES_NOT_HANDLED;
 	if (MCscreen->abortkey())
@@ -3737,7 +3750,7 @@ Exec_stat MCObject::domess(MCStringRef sptr, MCParameter* p_args, bool p_ignore_
 		delete handlist;
 		return ES_ERROR;
 	}
-	MCMessageTarget t_target(MCObjectPartHandle(this));
+	MCMessageTarget t_target(this);
 	MCHandler *hptr;
     handlist->findhandler(HT_MESSAGE, MCM_message, hptr);
 
@@ -3771,7 +3784,7 @@ void MCObject::eval(MCExecContext &ctxt, MCStringRef p_script, MCValueRef &r_val
 		ctxt.Throw();
 		return;
 	}
-	MCMessageTarget t_target(MCObjectPartHandle(this));
+	MCMessageTarget t_target(this);
 	MCHandler *hptr;
 	MCHandler *oldhandler = ctxt.GetHandler();
 	MCHandlerlist *oldhlist = ctxt.GetHandlerList();

@@ -900,7 +900,7 @@ bool MCWidgetBase::Dispatch(MCNameRef p_event, MCValueRef *x_args, uindex_t p_ar
 	MCWidget *t_host;
 	t_host = GetHost();
 	
-    MCMessageTarget t_target(t_host != nil ? MCObjectPartHandle(t_host) : MCMessagePathGetTarget());
+    MCMessageTarget t_target(t_host);
     if (t_host)
     {
         t_this_stack = t_host -> getstack();

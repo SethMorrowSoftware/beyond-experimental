@@ -296,7 +296,7 @@ Exec_stat MCObject::sendgetprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNam
         MCDefaultStackBefore t_default_before;
         MCDefaultStackSet(getstack());
         MCObjectHandle t_self(this);
-        MCMessageTarget t_target((MCObjectPartHandle(this)));
+        MCMessageTarget t_target(this);
 		MCScriptContextsEntry t_entry(ctxt);
 		t_stat = MCMessagePathHandleInFront(HT_GETPROP, t_getprop_name, &p1);
 		if (t_stat == ES_NOT_HANDLED || t_stat == ES_PASS)
@@ -401,7 +401,7 @@ Exec_stat MCObject::sendsetprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNam
 		MCDefaultStackBefore t_default_before;
 		MCDefaultStackSet(getstack());
         MCObjectHandle t_self(this);
-        MCMessageTarget t_target((MCObjectPartHandle(this)));
+        MCMessageTarget t_target(this);
 		MCScriptContextsEntry t_entry(ctxt);
 
 		t_stat = MCMessagePathHandleInFront(HT_SETPROP, t_setprop_name, &p1);
