@@ -129,9 +129,6 @@ static MCArrayRef MCenvironmentvariables;
 
 // The main window callback to compute the window to parent root modal dialogs to (if any)
 
-// OXT-Beyond: whether X_close has started (X_is_closing)
-static bool s_closing = false;
-
 ////////////////////////////////////////////////////////////////////////////////
 
 extern void MCU_finalize_names();
@@ -157,7 +154,7 @@ void X_clear_globals(void)
 	IO_set_charset(CHARSET);
 	MCprocesses.Clear();
 	MCsockets.Clear();
-	s_closing = false;
+	MCStartupSetClosing(false);
 	MCCallStackInitialize();
 	MCUndoInitialize();
 	MCSelectedObjectsInitialize();
@@ -510,16 +507,11 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 	return true;
 }
 
-bool X_is_closing(void)
-{
-	return s_closing;
-}
-
 int X_close(void)
 {
 	// OXT-Beyond: from here on the stacks are being taken apart; a signal
 	// that comes now must not send them a message (see globals.h)
-	s_closing = true;
+	MCStartupSetClosing(true);
 
     // MW-2012-02-23: [[ FontRefs ]] Finalize the font module.
     MCFontFinalize();
