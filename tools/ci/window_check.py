@@ -402,9 +402,11 @@ def scenarios(kind):
                                                               'close ' + DIALOG])),
         ('a popup', opened('Main') + make('Dialog') + ['later popup %s at 250,200' % DIALOG, 'look'] +
          after(['close ' + DIALOG])),
+        # (what is clicked beside the stacks, with the mouse over none of them, is another program
+        # on Windows and on a Mac, and the popup need not hear of it)
         ('a popup of an object, with the mouse over no stack', opened('Main') + make('Dialog') + [
-            'later dispatch "windowCheckPopup" to card 1 of %s with "Dialog", "100,50"' % MAIN, 'look',
-            'outside 900,650', 'look']),
+            'later dispatch "windowCheckPopup" to card 1 of %s with "Dialog", "100,50"' % MAIN, 'look'] +
+         (['outside 900,650', 'look'] if kind.startswith('linux') else after(['close ' + DIALOG]))),
     ]
 
     # What a user does with the mouse, and a taskbar
@@ -807,7 +809,13 @@ def compared(wanted, once, dragged=False):
     """Whether this comes, at the first time or a later one: "once" does it once. A note when
     it was a later one."""
     for count in range(1, TRIES + 1):
-        got = as_wanted(wanted, once(), dragged)
+        try:
+            got = as_wanted(wanted, once(), dragged)
+        except Wrong as error:
+            if count == 1:
+                raise
+            # (what came before says more)
+            raise Wrong('%s\n    and then %s' % (difference(nearest(wanted, got), got), error)) from error
         if is_as(wanted, got):
             return 'after %d tries' % count if count > 1 else None
     raise Wrong(difference(nearest(wanted, got), got))

@@ -198,6 +198,26 @@ class Compared(unittest.TestCase):
             wc.compared(['a'], lambda: times.append(1) or ['x'])
         self.assertEqual(len(times), wc.TRIES)
 
+    def test_what_goes_wrong_later_does_not_hide_what_came_before(self):
+        def once(comes):
+            line = next(comes)
+            if line.startswith('ERROR'):
+                raise Wrong(line)
+            return [line]
+        with self.assertRaises(Wrong) as raised:
+            wc.compared(['a'], lambda comes=iter(('x', 'ERROR 347')): once(comes))
+        self.assertIn('+x', str(raised.exception))
+        self.assertIn('and then ERROR 347', str(raised.exception))
+        with self.assertRaises(Wrong) as raised:
+            wc.compared(['a'], lambda comes=iter(('ERROR 347',)): once(comes))
+        self.assertEqual('ERROR 347', str(raised.exception))
+
+    def test_the_popup_of_an_object_is_closed_by_a_click_only_where_the_click_comes(self):
+        for kind in ('linux-openbox', 'windows', 'mac'):
+            actions = dict(wc.scenarios(kind))['a popup of an object, with the mouse over no stack']
+            self.assertEqual(any(action.startswith('outside') for action in actions), kind.startswith('linux'), kind)
+            self.assertEqual(any('close stack' in action for action in actions), not kind.startswith('linux'), kind)
+
     def test_it_is_recorded(self):
         comes = [['a', 'b'], ['a']] + [['a', 'b']] * (wc.TIMES - 2)
         self.assertEqual(wc.recorded(lambda: comes.pop(0)), ['a', '? b'])

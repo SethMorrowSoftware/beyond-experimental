@@ -240,7 +240,8 @@ on windowCheckEnd
    local tStack
    lock messages
    set the backdrop to "none"
-   repeat for each item tStack in kStacks
+   -- (the dialog first: an object whose popup it still is cannot be deleted)
+   repeat for each item tStack in "Dialog," & kStacks
       if there is a stack tStack then
          delete stack tStack
       end if
