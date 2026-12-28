@@ -23,6 +23,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "actions.h"
 #include "language-host.h"
+#include "newobj.h"
 #include "object.h"
 #include "osspec.h"
 #include "parentscript.h"
@@ -130,6 +131,7 @@ void MCEngineConnectLanguage(void)
 	MCScriptObjectSetHost(&s_script_objects);
 
 	MCScriptDebuggerSetHost(MCEngineGetDebugger());
+	MCSyntaxSetFactory(MCEngineGetSyntax());
 }
 
 ////////////////////////////////////////////////////////////////////////////////

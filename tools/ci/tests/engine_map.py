@@ -112,8 +112,8 @@ SYSTEM_HEADERS = (
 # here. The last line has the headers that are only that; language-host.cpp,
 # debug.cpp, exec-pasteboard.cpp and currentscreen.cpp answer for the others
 LANGUAGE = re.compile(
-    r'^(actions|scriptpt|lextable|hndlrlst|handler|statemnt|keywords|express|operator'
-    r'|operatorchain|literal'
+    r'^(actions|scriptpt|lextable|hndlrlst|handler|statemnt|keywords'
+    r'|syntaxfactory|express|operator|operatorchain|literal'
     r'|variable|param|mcerror|callstack|engine-settings|clipboard-keys'
     r'|scriptresult|scriptcontexts|scriptflow|scriptdebugger|scriptobject'
     r'|executionerrors|parseerrors'

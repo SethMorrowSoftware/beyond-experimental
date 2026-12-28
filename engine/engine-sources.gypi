@@ -151,6 +151,7 @@
 			'src/scriptobject.cpp',
 			'src/scriptresult.cpp',
 			'src/statemnt.cpp',
+			'src/syntaxfactory.cpp',
 			'src/thereis.cpp',
 			'src/variable.cpp',
 			'src/visual.cpp',

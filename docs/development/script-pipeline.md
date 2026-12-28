@@ -97,9 +97,9 @@ compiled when the first message comes to the object, `MCObjectScript::Compile`
 - `MCHandlerlist::parse` (`hndlrlst.cpp`) reads the top level: handlers, script local
   variables, globals and constants.
 - `MCHandler::parse` (`handler.cpp`) reads a handler line by line.
-  `MCN_new_statement` (`newobj.cpp`) makes the object for the command that a line
-  starts with, and that object reads the rest of the line itself. A line that starts
-  with another word is a call: `MCComref` (`keywords.h`).
+  `MCN_new_statement` (`syntaxfactory.cpp`) makes the object for the command that a line
+  starts with, by the list in `newobj.cpp`, and that object reads the rest of the line
+  itself. A line that starts with another word is a call: `MCComref` (`keywords.h`).
 - `MCScriptPoint::parseexp` (`scriptpt.cpp`) reads an expression and makes a tree of
   it by the rank of its operators (`Factor_rank`, `parsedef.h`): `^` before `*`,
   that before `+`, that before `&`. `^` goes from right to left, all others go from
