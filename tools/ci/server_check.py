@@ -276,6 +276,18 @@ PAGES = collections.OrderedDict([
                  'put tEncoding & "-markup="\nput markup tText\nput ";" & return\n'
                  'put tEncoding & "-content="\nput content tText\nput ";" & return\n'
                  'end repeat\n?>'),
+    # Signs that Windows and Mac keep in one byte, as a euro and a dash, and
+    # that take three in UTF-8. More of them than the engine writes at once
+    ('signs.lc', '<?lc\nlocal tText, tCode, tEncoding\n'
+                 'repeat for each item tCode in "8364,8216,8217,8220,8221,8211,8212,8226,8230,8482"\n'
+                 'put numToCodepoint(tCode) after tText\nend repeat\n'
+                 'repeat 3\nput tText & "." after tText\nend repeat\n'
+                 'repeat for each item tEncoding in "iso-8859-1,windows-1252,macroman,utf-8"\n'
+                 'set the outputTextEncoding to tEncoding\n'
+                 'put tEncoding & "="\nput tText\nput ";" & return\n'
+                 'put tEncoding & "-markup="\nput markup tText\nput ";" & return\n'
+                 'put tEncoding & "-content="\nput content tText\nput ";" & return\n'
+                 'end repeat\n?>'),
     # What the debugger looks at can be the page, which is no handler. The
     # engine crashed when a script asked for the debugContext then, or when
     # another script was compiled
@@ -446,6 +458,12 @@ UPLOAD_BODY, UPLOAD_TYPE = multipart([('note', 'a note')],
 # What puts.lc puts, and the same as the content of a page
 PUT_TEXT = 'caf\u00e9\u263a <b> &'.encode('utf-8')
 PUT_CONTENT = 'caf\u00e9\u263a &lt;b&gt; &amp;'.encode('utf-8')
+
+# What signs.lc puts: a euro, quotation marks, dashes, a bullet, three dots and
+# a trade mark, 87 characters with the points between them
+SIGNS = '\u20ac\u2018\u2019\u201c\u201d\u2013\u2014\u2022\u2026\u2122'
+for _ in range(3):
+    SIGNS += SIGNS + '.'
 ENCODING_NAMES = ('windows-1252', 'windows', 'macintosh', 'macroman', 'mac', 'iso-8859-1', 'linux', 'utf-8', 'utf8')
 
 # (name, request, checks): a check is (what, function(response) -> value,
@@ -552,6 +570,12 @@ CASES = [
          'a\U0001f600b\U0001f600'.encode('utf-8') if encoding == 'utf-8' else wanted)
         for encoding in ('iso-8859-1', 'windows-1252', 'macroman', 'utf-8')
         for kind, wanted in (('', b'a?b?'), ('-markup', b'a&#128512;b&#128512;'), ('-content', b'a&#128512;b&#128512;'))]),
+    ('signs of Windows and Mac', request('signs.lc'), [
+        (encoding + kind, lambda r, name=encoding + kind: r.field_bytes(name),
+         SIGNS.encode(codec, 'xmlcharrefreplace' if kind else 'replace'))
+        for encoding, codec in (('iso-8859-1', 'iso-8859-1'), ('windows-1252', 'cp1252'),
+                                ('macroman', 'mac_roman'), ('utf-8', 'utf-8'))
+        for kind in ('', '-markup', '-content')]),
     ('what a page puts', request('puts.lc'), [
         ('text', lambda r: r.field_bytes('plain'), PUT_TEXT),
         ('content', lambda r: r.field_bytes('content'), PUT_CONTENT),

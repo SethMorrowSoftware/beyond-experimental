@@ -89,21 +89,6 @@ static inline void MCServerOutputLineEnding(char *p_output, uint32_t& x_output_c
 	}
 }
 
-// Output a native char in UTF-8 encoding to the given output buffer.
-static inline void MCServerOutputNativeCharAsUTF8(uint8_t p_native_char, char *p_output, uint32_t& x_output_count)
-{
-	uint32_t t_codepoint;
-	t_codepoint = MCUnicodeMapFromNative(p_native_char);
-
-	if (t_codepoint < 0x80)
-		p_output[x_output_count++] = t_codepoint;
-	else if (t_codepoint < 0x0800)
-	{
-		p_output[x_output_count++] = 0xc0 | (t_codepoint >> 6);
-		p_output[x_output_count++] = 0x80 | (t_codepoint & 0x3f);
-	}
-}
-
 // Output a unicode character in UTF-8 encoding to the given output buffer.
 static inline void MCServerOutputUnicodeCharAsUTF8(uint32_t p_codepoint, char *p_output, uint32_t& x_output_count)
 {
@@ -127,6 +112,14 @@ static inline void MCServerOutputUnicodeCharAsUTF8(uint32_t p_codepoint, char *p
 		p_output[x_output_count++] = 0x80 | ((p_codepoint >> 6) & 0x3f);
 		p_output[x_output_count++] = 0x80 | (p_codepoint & 0x3f);
 	}
+}
+
+// Output a native char in UTF-8 encoding to the given output buffer.
+static inline void MCServerOutputNativeCharAsUTF8(uint8_t p_native_char, char *p_output, uint32_t& x_output_count)
+{
+	// OXT-Beyond: (what is above U+07FF was left out: on Windows and Mac a euro
+	// sign, a dash, or a quotation mark that is no straight one)
+	MCServerOutputUnicodeCharAsUTF8(MCUnicodeMapFromNative(p_native_char), p_output, x_output_count);
 }
 
 // Attempt to map a full unicode cluster to a native char, returning
@@ -224,10 +217,10 @@ static void MCServerOutputMarkupChar(char p_char, bool p_is_content, char *p_out
 // performing any end of line conversion as it goes.
 static void MCServerOutputNativeChars(const char *p_chars, uint32_t p_char_count)
 {
-	// We ensure there is one char of 'slop' in the output buffer. This
-	// is because LF can map to CR LF, and UTF-8 needs 2 bytes for high bit
-	// chars.
-	char t_output[kMCServerOutputBufferSize + 1];
+	// We ensure there are two chars of 'slop' in the output buffer. This
+	// is because LF can map to CR LF, and UTF-8 needs up to 3 bytes for high
+	// bit chars.
+	char t_output[kMCServerOutputBufferSize + 2];
 	uint32_t t_output_count;
 	t_output_count = 0;
 
