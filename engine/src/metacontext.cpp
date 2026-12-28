@@ -74,9 +74,9 @@ MCMetaContext::MCMetaContext(const MCRectangle& p_page)
 	f_state_stack = NULL;
 	f_in_layer = false;
 	
-	m_clip_stack = nil;
-	m_clip_stack_size = 0;
-	m_clip_stack_index = 0;
+	m_saved_stack = nil;
+	m_saved_stack_size = 0;
+	m_saved_stack_index = 0;
     
 	begin(true);
 }
@@ -105,7 +105,7 @@ MCMetaContext::~MCMetaContext(void)
         f_image = f_image -> previous;
     }
 	
-	MCMemoryDeleteArray(m_clip_stack);
+	MCMemoryDeleteArray(m_saved_stack);
 }
 
 
@@ -210,15 +210,38 @@ void MCMetaContext::setprintmode(void)
 
 void MCMetaContext::save()
 {
-	if (m_clip_stack_index + 1 > m_clip_stack_size)
-		/* UNCHECKED */ MCMemoryResizeArray(m_clip_stack_size + 1, m_clip_stack, m_clip_stack_size);
-	m_clip_stack[m_clip_stack_index++] = f_clip;
+	if (m_saved_stack_index + 1 > m_saved_stack_size)
+		/* UNCHECKED */ MCMemoryResizeArray(m_saved_stack_size + 1, m_saved_stack, m_saved_stack_size);
+	m_saved_stack[m_saved_stack_index++] = {f_clip, f_fill_foreground};
+
+	// What is set from here on is another fill, so that this one stays as it is
+	f_fill_foreground_used = true;
 }
 
+// OXT-Beyond: what is filled with comes back too, as on the screen: an object whose pattern
+//   is missing has dots in the colour of what it is on, and had them in that of the object
+//   printed before it.
 void MCMetaContext::restore()
 {
-	if (m_clip_stack_index > 0)
-		f_clip = m_clip_stack[--m_clip_stack_index];
+	if (m_saved_stack_index == 0)
+		return;
+
+	const Saved& t_saved = m_saved_stack[--m_saved_stack_index];
+	f_clip = t_saved . clip;
+	if (t_saved . fill == f_fill_foreground)
+		return;
+
+	if (t_saved . fill != NULL)
+	{
+		setforeground(t_saved . fill -> colour);
+		setfillstyle(t_saved . fill -> style, t_saved . fill -> pattern, t_saved . fill -> origin . x, t_saved . fill -> origin . y);
+		setgradient(t_saved . fill -> gradient);
+	}
+	else
+	{
+		setforeground(getblack());
+		setfillstyle(FillSolid, NULL, 0, 0);
+	}
 }
 
 void MCMetaContext::cliprect(const MCRectangle &p_rect)

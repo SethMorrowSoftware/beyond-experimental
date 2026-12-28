@@ -266,10 +266,16 @@ private:
 	// Whether what is executed is in a group that comes onto the page as a whole
 	bool f_in_layer;
 	
-	// IM-2014-06-03: [[ GraphicsPerformance ]] Minimal implementation of save() & restore()
-	MCRectangle *m_clip_stack;
-	uint32_t m_clip_stack_size;
-	uint32_t m_clip_stack_index;
+	// What save() keeps for restore(): the clip, and what is filled with (NULL if nothing
+	// has said it yet)
+	struct Saved
+	{
+		MCRectangle clip;
+		const MCMarkFill *fill;
+	};
+	Saved *m_saved_stack;
+	uint32_t m_saved_stack_size;
+	uint32_t m_saved_stack_index;
 	
 	heap_t f_heap;
 

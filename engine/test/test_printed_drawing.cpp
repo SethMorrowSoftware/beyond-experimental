@@ -1274,6 +1274,52 @@ TEST_F(printed_drawing, a_pattern_that_is_missing)
 	EXPECT_EQ(difference(paper . pictures[0], shown(t_draw)), "");
 }
 
+// Each object is drawn between a save() and a restore(), and what is filled with after them is
+// what was before. An object whose pattern is missing has its dots in the colour of what it is
+// on, and not in that of the object before it.
+TEST_F(printed_drawing, what_is_filled_with_comes_back)
+{
+	auto t_square = [](MCContext& p_card, int2 p_x) { p_card . fillrect(MCRectangleMake(p_x, 0, 5, 5), false); };
+	Drawing t_solid = [&](MCContext& p_card)
+	{
+		p_card . save();
+		p_card . setforeground(k_red);
+		t_square(p_card, 0);
+		p_card . restore();
+		t_square(p_card, 10);
+		p_card . setforeground(k_blue);
+		p_card . save();
+		p_card . setfillstyle(FillStippled, nil, 0, 0);
+		p_card . setforeground(k_red);
+		p_card . restore();
+		t_square(p_card, 20);
+		p_card . save();
+		p_card . restore();
+		t_square(p_card, 30);
+	};
+	EXPECT_EQ(printed(t_solid), Lines({
+		"fill 0,0,5,5; #FF0000",
+		"fill 10,0,15,5; #000000",
+		"fill 20,0,25,5; #0000FF",
+		"fill 30,0,35,5; #0000FF",
+	}));
+
+	Drawing t_dots = [&](MCContext& p_card)
+	{
+		p_card . setforeground(k_blue);
+		p_card . save();
+		p_card . setforeground(k_red);
+		p_card . restore();
+		p_card . save();
+		p_card . setfillstyle(FillStippled, nil, 0, 0);
+		p_card . fillrect(MCRectangleMake(0, 0, 40, 30), false);
+		p_card . restore();
+	};
+	printed(t_dots);
+	ASSERT_EQ(paper . pictures . size(), 1u);
+	EXPECT_EQ(difference(paper . pictures[0], shown(t_dots)), "");
+}
+
 TEST_F(printed_drawing, a_job_has_a_file_and_options)
 {
 	MCAutoArrayRef t_options;
