@@ -732,6 +732,7 @@ lcs: core/interface/image-editing: TestImageEditingChangedByUndoChangedOfALine  
 lcs: core/interface/image-editing: TestImageEditingChangedByUndoChangedOfAPolygon  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/image-editing: TestImageEditingCopyAndPaste  # Android's clipboard has no pictures in a standalone; the same with OXT-Beyond's engine
 lcs: core/interface/image-editing: TestImageEditingCopyAndPasteWithKeys  # Android's clipboard has no pictures in a standalone; the same with OXT-Beyond's engine
+? lcs: core/interface/image-editing: TestImageEditingCropBesideIt  # 9.6.3 writes beyond the picture, which can crash it; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/image-editing: TestImageEditingDeletedByUndoChanged  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
 ? lcs: core/interface/image-editing: TestImageEditingDropper  # 9.6.3 stops when the dropper is clicked where it cannot see the screen; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/image-editing: TestImageEditingLeftByUndoChanged  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
