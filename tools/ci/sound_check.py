@@ -50,6 +50,7 @@ import wave
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from clipboard_exchange import Wrong, arguments, report  # noqa: E402
+from run_engine_tests import end_process  # noqa: E402
 
 RATE = 48000
 # What is looked at at a time, in seconds, and what counts as silence (of 100)
@@ -294,9 +295,7 @@ class Listener:
 
     def close(self):
         for process in (self.ear, self.server):
-            process.terminate()
-        for process in (self.ear, self.server):
-            process.wait()
+            end_process(process)
         self.thread.join()
         self.ear.stdout.close()
         self.log.close()

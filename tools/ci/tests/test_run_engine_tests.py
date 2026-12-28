@@ -18,14 +18,16 @@
 ("compiler", "parser" and "ide"). A runner that stops before its last test is a
 failure, though every test that it ran passed: a parser test whose first line
 began with "%{" stopped the runner, and the 17 tests from there on were neither
-run nor missed.
+run nor missed. And the screens of --xvfb, which end with their test.
 
   python3 -m unittest discover -s tools/ci/tests
 """
 
 import argparse
 import os
+import signal
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -83,6 +85,39 @@ class RunnerSuite(unittest.TestCase):
         self.assertEqual(run('parser', None, PASSED)[0], [self.FIRST, self.STOPPED])
         self.assertEqual(run('parser', -11, done)[0], [self.FIRST, self.STOPPED])
         self.assertEqual(run('parser', 0, '')[0], [self.STOPPED])
+
+
+@unittest.skipUnless(os.name == 'posix', 'a screen of its own is for Linux')
+class Screens(unittest.TestCase):
+    """Screen, with a stand-in for Xvfb"""
+    STAND_IN = """#!%s
+import os, signal, sys, time
+if %r:
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+os.write(int(sys.argv[sys.argv.index('-displayfd') + 1]), b'77\\n')
+time.sleep(60)
+"""
+
+    def ends_with(self, deaf):
+        """How the X server of a screen ended: its status"""
+        with tempfile.TemporaryDirectory() as folder:
+            xvfb = os.path.join(folder, 'Xvfb')
+            with open(xvfb, 'w', encoding='utf-8') as f:
+                f.write(self.STAND_IN % (sys.executable, deaf))
+            os.chmod(xvfb, 0o755)
+            screen = run_engine_tests.Screen()
+            with mock.patch.dict(os.environ, PATH=folder + os.pathsep + os.environ['PATH']):
+                with screen as display:
+                    self.assertEqual(display, ':77')
+                    self.assertIsNone(screen.server.poll())
+            return screen.server.returncode
+
+    def test_a_screen_ends_with_its_test(self):
+        self.assertEqual(self.ends_with(deaf=False), -signal.SIGTERM)
+
+    def test_a_screen_that_does_not_end_when_asked_is_killed(self):
+        with mock.patch.object(run_engine_tests, 'END_TIME', 0.5):
+            self.assertEqual(self.ends_with(deaf=True), -signal.SIGKILL)
 
 
 if __name__ == '__main__':

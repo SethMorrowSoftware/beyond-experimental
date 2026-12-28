@@ -991,6 +991,7 @@ def make_test(platform, engine, peer, manager, server=None):
     if platform != 'linux':
         return input_check.make_test(platform, engine, peer, server, alone=manager.endswith('not-allowed'))
     from clipboard_exchange_check import X11Test
+    from run_engine_tests import end_process
 
     class ManagedTest(X11Test):
         """A screen with this window manager"""
@@ -1022,8 +1023,7 @@ def make_test(platform, engine, peer, manager, server=None):
                 end_wayland(self.session)
                 return
             if self.manager is not None:
-                self.manager.terminate()
-                self.manager.wait()
+                end_process(self.manager)
             super().close_screen()
     if server is not None:
         ManagedTest.server = staticmethod(server)
