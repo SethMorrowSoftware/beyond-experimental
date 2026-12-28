@@ -281,6 +281,12 @@ class Results(object):
         return [r for r in self.rows if not r[1]]
 
 
+def went_wrong(lines):
+    """Of the try-out server's log: an error that the engine told, and an
+    engine that ended as it does after a crash."""
+    return [x for x in lines if ('rror' in x and 'stderr' in x) or 'exiting on signal' in x or x.startswith('engine exit status')]
+
+
 class Answer(object):
     def __init__(self, status, headers, body):
         self.status, self.headers, self.body = status, headers, body
@@ -5703,7 +5709,7 @@ def check_notes(engine, work, results, repo):
         results.add('notes: the accounts one address makes are counted', codes == [None, None, 'too_many_accounts', 'too_many_accounts'], str(codes))
         got = value(call(root, 'people'))
         results.add('notes: and one too many is not kept', isinstance(got, list) and [p.get('name') for p in got] == ['grace', 'more0', 'more1', 'root'], str(got))
-        results.add('notes: the server said nothing went wrong', not [l for l in lines if 'rror' in l and 'stderr' in l], '\n'.join(lines[-5:]))
+        results.add('notes: the server said nothing went wrong', not went_wrong(lines), '\n'.join(went_wrong(lines)[-5:]))
     finally:
         httpd.shutdown()
         httpd.server_close()
@@ -5778,7 +5784,7 @@ def check_signups_at_once(engine, work, results, repo, sample='notes', app='note
             answers[0] = twin[0]
         statuses = sorted(a.status for a in answers.values())
         results.add('%s, at once: twelve people who sign up in the same moment each have an account' % sample,
-                    statuses == [200] * 12, '%s %s' % (statuses, [str(a)[:200] for a in answers.values() if a.status != 200][:2]))
+                    statuses == [200] * 12, '%s %s' % (statuses, [str(a)[:400] for a in answers.values() if a.status != 200][:2]))
         admins = []
         for n, a in sorted(answers.items()):
             cookie = session_cookie(a)[0] if a.status == 200 else None
@@ -5816,7 +5822,7 @@ def check_signups_at_once(engine, work, results, repo, sample='notes', app='note
                 admins.append('late%02d' % n)
         results.add('%s, at once: and there is still the one admin' % sample, len(admins) == 1, str(admins))
         results.add('%s, at once: the server said nothing went wrong' % sample,
-                    not [l for l in lines if 'rror' in l and 'stderr' in l], '\n'.join(lines[-5:]))
+                    not went_wrong(lines), '\n'.join(went_wrong(lines)[-5:]))
     finally:
         httpd.shutdown()
         httpd.server_close()
@@ -5930,7 +5936,7 @@ def check_notes_mail(engine, work, results, repo):
                         or reset.replace('-', '').encode() in data:
                     kept += name.encode() + b' '
         results.add('notes mail: no file of the server holds a code', confirm != '' and reset != '' and not kept, kept.decode())
-        results.add('notes mail: the server said nothing went wrong', not [l for l in lines if 'rror' in l and 'stderr' in l], '\n'.join(lines[-5:]))
+        results.add('notes mail: the server said nothing went wrong', not went_wrong(lines), '\n'.join(went_wrong(lines)[-5:]))
     finally:
         httpd.shutdown()
         httpd.server_close()

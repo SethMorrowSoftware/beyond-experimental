@@ -188,7 +188,7 @@ on inputCheckLook
    -- (the mouseLoc is a place in that one)
    set the defaultStack to "Input"
    inputCheckSay "looks"
-   put the milliseconds + 2800 into tEnd
+   put the milliseconds + 1500 into tEnd
    repeat until the milliseconds > tEnd
       put "the mouse is" && the mouse && "at" && the mouseLoc & ", its buttons" && \
             mouse(1) && mouse(2) && mouse(3) & ", the keys" && the keysDown & ", Shift" && the shiftKey into tNow
@@ -196,6 +196,9 @@ on inputCheckLook
       if tNow is tBefore and tNow is not tSaid then
          inputCheckSay tNow
          put tNow into tSaid
+         -- (it looks until nothing changes any more: how long it takes until
+         -- all is done is a matter of how busy the computer is)
+         put the milliseconds + 1500 into tEnd
       end if
       put tNow into tBefore
    end repeat

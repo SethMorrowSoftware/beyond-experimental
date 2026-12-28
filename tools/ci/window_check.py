@@ -307,9 +307,10 @@ def scenarios(kind):
         ('a key after a click on the backdrop', opened('Main') + ['do set the backdrop to "blue"', 'outside 900,650',
                                                                   'look', 'key a', 'look']),
         ('a click on the backdrop below a palette', opened('Main') + make('Palette') + [
-            'do set the backdrop to "blue"'] + after(['palette ' + PALETTE]) + ['outside 900,650', 'look']),
+            # (the window manager is done with the backdrop when the palette opens)
+            'do set the backdrop to "blue"', 'do windowCheckSettle'] + after(['palette ' + PALETTE]) + ['outside 900,650', 'look']),
         ('a click on the backdrop below a modal stack', opened('Main') + make('Dialog') + [
-            # (the window manager is done with the backdrop when the other opens)
+            # (here as well)
             'do set the backdrop to "blue"', 'do windowCheckSettle', 'later modal ' + DIALOG, 'look',
             'outside 900,650', 'look'] +
          after(['close ' + DIALOG])),
@@ -699,10 +700,15 @@ class Windows(Input):
         self.clear()
         luck = LUCK if self.platform == 'linux' and 'leave' not in actions else ()
         out = []
+        last = ''
         for action in actions:
             word, _, rest = action.partition(' ')
             if action == 'look':
-                out.append([line for line in self.look() if not line.startswith(luck)])
+                some = [line for line in self.look() if not line.startswith(luck)]
+                if self.platform == 'linux' and last in STEPS:
+                    some = as_one(some, moves=last != 'size')
+                out.append(some)
+                last = ''
             elif word == 'do':
                 self.do(rest)
             elif word == 'busy':
@@ -718,10 +724,47 @@ class Windows(Input):
                 out.append(self.quit(rest))
             else:
                 self.act(action)
+                last = word if word != 'wait' else last
         lines = []
         for number, some in enumerate(out):
             lines += (['--'] if number else []) + (some or ['nothing is different'])
         return lines
+
+
+RESIZED = re.compile(r'resizeStack\((\d+,\d+),(\d+,\d+)\) of (.*)')
+MOVED = re.compile(r'moveStack\(-?\d+,-?\d+\) of (.*)')
+# What a user does that comes in steps
+STEPS = {'size', 'maximize', 'restore'}
+
+
+def as_one(lines, moves=False):
+    """The steps while a user resizes a window, as one from the first size to the last, where the
+    first one was: how many there are, and of which sizes, depends on the speed of the computer.
+    That is so above all where the window manager gives a window a size that it may not have and
+    the engine puts it back, with each step of the mouse. A step that does not begin where the
+    one before it ended stays one of its own.
+    With "moves" the window has a new place too, as when it is maximized. Then the last place
+    comes after the sizes: the window manager says the two one by one, and the engine sees a
+    place in between, or the new place first, when the computer is busy."""
+    if moves:
+        places = {MOVED.fullmatch(line).group(1): line for line in lines if MOVED.fullmatch(line)}
+        steps = [i for i, line in enumerate(lines) if RESIZED.fullmatch(line) or MOVED.fullmatch(line)]
+        if steps:
+            lines = ([line for line in lines[:steps[-1] + 1] if not MOVED.fullmatch(line)] +
+                     list(places.values()) + lines[steps[-1] + 1:])
+    out, at = [], {}
+    for line in lines:
+        step = RESIZED.fullmatch(line)
+        if step:
+            now, before, stack = step.groups()
+            if stack in at and at[stack][1] == before:
+                place, _, first = at[stack]
+                at[stack] = (place, now, first)
+                out[place] = 'resizeStack(%s,%s) of %s' % (now, first, stack)
+                continue
+            at[stack] = (len(out), now, before)
+        out.append(line)
+    return out
 
 
 def may_be(line):
@@ -833,7 +876,7 @@ def recorded(once):
 
 def also(kind, engine):
     """What the file is named after that has what comes otherwise in this engine, if it is one
-    that uses GTK 3: another number of steps while a user resizes a window"""
+    that uses GTK 3 and there is something"""
     return kind.replace('linux-', 'linux-gtk3-') if kind.startswith('linux-') and input_check.uses_gtk3(engine) else None
 
 

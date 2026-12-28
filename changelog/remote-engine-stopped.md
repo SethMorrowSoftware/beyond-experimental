@@ -1,0 +1,1 @@
+- Beyond Remote: the try-out server says how an engine that stopped ended, with its exit status and what it wrote last, such as "exiting on signal 11". It only said "The engine stopped" (oxt-beyond/beyond-experimental-dev#38)

@@ -92,10 +92,22 @@ import run_engine_tests  # noqa: E402
 # and that there are many.
 NO_REPORT = re.compile(r'Thread \d+\b.*:$|More than \d+ errors detected\b|will still be recorded, but\b')
 
+# On a 64-bit ARM processor valgrind gives a signal's number to the function
+# that handles it, but does not tell memcheck that it is a value
+# (sigframe-arm64-linux.c in valgrind 3.22). To memcheck it is what the
+# register had where the signal came, and now and then that has no value. Then
+# it is reported when the function looks at the number: the one function that
+# valgrind itself calls. A fault of such a function's own is still seen on the
+# other processors.
+ARM_SIGNAL = re.compile(r'(Conditional jump or move depends on|Use of) uninitialised value.*\n'
+                        r' +at 0x[0-9A-F]+: .*\n'
+                        r' +by 0x[0-9A-F]+: .*\(in \S*/memcheck-arm64-linux\)'
+                        r'(\n Uninitialised value was created .*(\n +(at|by) 0x.*)*)?$')
+
 
 def memcheck_reports(text):
     """memcheck's reports in its log text: a list of (first line, whole
-    report), the ==pid== prefixes taken off."""
+    report), the ==pid== prefixes taken off, without those of ARM_SIGNAL."""
     reports = []
     current = None
     for line in text.splitlines():
@@ -113,7 +125,8 @@ def memcheck_reports(text):
             reports.append(current)
         elif current is not None:
             current.append(body)
-    return [(lines[0], '\n'.join(lines)) for lines in reports]
+    whole = [(lines[0], '\n'.join(lines)) for lines in reports]
+    return [report for report in whole if not ARM_SIGNAL.match(report[1])]
 
 
 def test_failed(status, out):

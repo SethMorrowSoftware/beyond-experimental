@@ -316,6 +316,51 @@ class Looks(unittest.TestCase):
                 got = stand_in.scenario(actions)
             self.assertEqual([line for line in got if line in news], comes, (platform, actions))
 
+    def test_the_steps_while_a_user_resizes_a_window(self):
+        def steps(*sizes):
+            return ['resizeStack(%s,%s) of Main' % (now, before) for before, now in zip(sizes, sizes[1:])]
+        # with two window managers and with GTK 2 and 3, on a computer that has time and on one that has not
+        for sizes in (['300,200', '225,245', '250,220', '187,267', '250,220', '150,290', '250,220'],
+                      ['300,200', '225,245', '250,220', '250,267', '187,267', '250,220'],
+                      ['300,200', '300,245', '300,220', '187,267', '250,220'], ['300,200', '250,220']):
+            self.assertEqual(wc.as_one(['focusOut of Main'] + steps(*sizes) + ['resumeStack of Main']),
+                             ['focusOut of Main', 'resizeStack(250,220,300,200) of Main', 'resumeStack of Main'], sizes)
+            # (some come after the mouse button is up)
+            self.assertEqual(wc.as_one(steps(*sizes)[:1] + ['resumeStack of Main'] + steps(*sizes)[1:])[1:], ['resumeStack of Main'])
+        self.assertEqual(wc.as_one([]), [])
+        # one that is missing between two others is seen, and so is each stack
+        self.assertEqual(wc.as_one(steps('1,1', '2,2') + steps('3,3', '4,4', '5,5')), steps('1,1', '2,2') + steps('3,3', '5,5'))
+        other = 'resizeStack(2,2,1,1) of Other'
+        self.assertEqual(wc.as_one(steps('1,1', '2,2') + [other] + steps('2,2', '3,3')), steps('1,1', '3,3') + [other])
+
+    def test_a_window_that_is_maximized_has_its_size_and_then_its_place(self):
+        before, after = ['focusOut of Main'], ['a script sees Main: 9x9 at 0,19', 'the window of Main: 9x9 at 0,19']
+        bigger, back = 'resizeStack(9,9,3,2) of Main', 'moveStack(0,19) of Main'
+        for steps in ([bigger, back], [back, bigger], [bigger, 'moveStack(-1,149) of Main', back],
+                      ['resizeStack(5,5,3,2) of Main', 'moveStack(-1,149) of Main', 'resizeStack(9,9,5,5) of Main', back]):
+            self.assertEqual(wc.as_one(before + steps + after, moves=True), before + [bigger, back] + after, steps)
+        # one that is missing is seen, and so are another place and another stack
+        self.assertEqual(wc.as_one(before + [bigger] + after, moves=True), before + [bigger] + after)
+        self.assertEqual(wc.as_one([back], moves=True), [back])
+        self.assertEqual(wc.as_one([back, bigger, 'moveStack(1,1) of Main'], moves=True), [bigger, 'moveStack(1,1) of Main'])
+        other = 'moveStack(5,5) of Other'
+        self.assertEqual(wc.as_one([back, other, bigger], moves=True), [bigger, back, other])
+        # (while the corner of a window is dragged it stays where it is)
+        self.assertEqual(wc.as_one([back, bigger]), [back, bigger])
+
+    def test_only_steps_of_a_user_on_linux_are_one(self):
+        news = ['resizeStack(2,2,1,1) of Main', 'resizeStack(3,3,2,2) of Main']
+        for platform, action, comes in (('linux', 'size Main 2,2', 1), ('linux', 'do resize', 2), ('mac', 'size Main 2,2', 2),
+                                        ('windows', 'size Main 2,2', 2), ('linux', 'maximize Main', 1),
+                                        ('linux', 'restore Main', 1), ('mac', 'maximize Main', 2), ('linux', 'click 9,9', 2)):
+            stand_in = StandIn(window(), script=news, platform=platform)
+            stand_in.act = lambda action: None
+            with mock.patch.object(wc.time, 'sleep'):
+                got = stand_in.scenario([action, 'wait 300', 'look', 'look'])
+            # (only those of the look after it)
+            self.assertEqual([line for line in got if line.startswith('resizeStack')],
+                             (['resizeStack(3,3,1,1) of Main'] if comes == 1 else news) + news, (platform, action))
+
     def test_what_is_heard_when_the_app_quits(self):
         class Quits(StandIn):
             def tell(self, lines, meanwhile=lambda: None):
@@ -517,22 +562,15 @@ class Files(unittest.TestCase):
                 self.assertEqual(wc.also('linux-xfwm4', engine), other)
                 self.assertIsNone(wc.also('windows', engine))
         self.assertEqual(wc.known_of('linux-gtk3-none', wc.FOLDER), {})
-        for kind in ('linux-openbox', 'linux-xfwm4'):
-            usual, other = ic.read_expected(kind, wc.FOLDER), wc.known_of(kind.replace('-', '-gtk3-'), wc.FOLDER)
-            self.assertIn('a user resizes it', other)
-            self.assertLessEqual(set(other), set(usual))
-            for name in other:
-                # (the same at the end)
-                self.assertNotEqual(other[name], usual[name])
-                self.assertEqual([line for line in other[name] if line.startswith('a script sees')],
-                                 [line for line in usual[name] if line.startswith('a script sees')])
-            given = []
-            what = [(name, ['do beep']) for name in ('a user resizes it', 'a user maximizes it')]
-            with mock.patch.object(wc, 'compared', lambda wanted, once, dragged: given.append(wanted)):
-                for _, check in wc.checks('linux', kind, None, what=lambda _: what,
-                                          other=kind.replace('-', '-gtk3-'))[:2]:
-                    check(None)
-            self.assertEqual(given, [other['a user resizes it'], usual['a user maximizes it']])
+        # a file of it goes before the one that both have
+        usual = ic.read_expected('linux-xfwm4', wc.FOLDER)
+        given = []
+        what = [(name, ['do beep']) for name in ('a user resizes it', 'a user maximizes it')]
+        with mock.patch.object(wc, 'known_of', lambda kind, folder: {'a user resizes it': [kind]}), \
+                mock.patch.object(wc, 'compared', lambda wanted, once, dragged: given.append(wanted)):
+            for _, check in wc.checks('linux', 'linux-xfwm4', None, what=lambda _: what, other='linux-gtk3-xfwm4')[:2]:
+                check(None)
+        self.assertEqual(given, [['linux-gtk3-xfwm4'], usual['a user maximizes it']])
 
     def test_the_stacks_of_the_scenarios(self):
         for platform in PLATFORMS:

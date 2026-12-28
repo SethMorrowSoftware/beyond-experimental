@@ -47,15 +47,17 @@ LIBRARY, SYSTEM = pac.WAYS['library'], pac.WAYS['system']
 
 
 def pdf(ground='0.94 0.94 0.94', words='0 0 0', pieces=20, made='20261226143000Z', ident='AB', packed=True,
-        pictures=()):
+        pictures=(), down=False):
     """A PDF of one page of 612 by 792 points: a ground, and as many pieces of
     text; with a picture, a font and a table of characters, which are not
     drawing. And pictures drawn on it, each (its place on the page, (left,
-    top, right, bottom) from its upper left corner; the picture)."""
-    draw = ('%s rg 0 0 400 440 re f %s rg ' % (ground, words) + 'BT (word) Tj ET ' * pieces).encode()
+    top, right, bottom) from its upper left corner; the picture). "down" is a
+    page as cairo 1.18 writes it, from its top down."""
+    draw = ('1 0 0 -1 0 792 cm\n' if down else '').encode() + ('%s rg 0 0 400 440 re f %s rg ' % (ground, words) + 'BT (word) Tj ET ' * pieces).encode()
     out = [b'%PDF-1.4\n']
     for i, ((left, top, right, bottom), (width, height, pixels)) in enumerate(pictures, 10):
-        draw += b'q\n%g 0 0 %g %g %g cm\n/a0 gs /x%d Do\nQ\n' % (right - left, bottom - top, left, 792 - bottom, i)
+        draw += b'q\n%g 0 0 %g %g %g cm\n/a0 gs /x%d Do\nQ\n' % (
+            right - left, top - bottom if down else bottom - top, left, bottom if down else 792 - bottom, i)
         # (cairo writes one without colours in greys)
         grey = all(pixels[j] == pixels[j + 1] == pixels[j + 2] for j in range(0, len(pixels), 3))
         data = zlib.compress(pixels[::3] if grey else pixels)
@@ -190,8 +192,10 @@ class Reading(unittest.TestCase):
     def test_the_pictures_on_a_page_and_where_they_are(self):
         grey, red = marked((240, 240, 240), 72, 64, [(8, 8, 20, 20)]), marked((240, 240, 240), 8, 4, [(1, 1, 3, 2)],
                                                                             (200, 0, 0))
-        data = pdf(pictures=[((42, 42, 60, 58), grey), ((100, 200.5, 102, 201.5), red)])
-        self.assertEqual(pac.pictures_on_page(data), [((42, 42, 60, 58), grey), ((100, 200.5, 102, 201.5), red)])
+        # (cairo before and since 1.17)
+        for down in (False, True):
+            data = pdf(pictures=[((42, 42, 60, 58), grey), ((100, 200.5, 102, 201.5), red)], down=down)
+            self.assertEqual(pac.pictures_on_page(data), [((42, 42, 60, 58), grey), ((100, 200.5, 102, 201.5), red)], down)
         # the page's other picture is not drawn, and a page can have none
         self.assertEqual(pac.pictures_on_page(pdf()), [])
         # one that does not inflate, or is too short, is passed over
@@ -314,6 +318,7 @@ class ThePictures(unittest.TestCase):
         ok, detail = self.judge()
         self.assertTrue(ok, detail)
         self.assertIn('a check box 10x10 points, on the page 10.0x10.0', detail)
+        self.assertEqual(self.judge(pdf(pictures=on_paper(), down=True)), (ok, detail))
         # and a soft edge more or less, but not more than a quarter
         self.assertTrue(self.judge(pdf(pictures=on_paper(11.25)))[0])
         self.assertTrue(self.judge(pdf(pictures=on_paper(7.5)))[0])

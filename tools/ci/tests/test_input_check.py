@@ -385,6 +385,19 @@ class Files(unittest.TestCase):
                 for handler in re.findall(r'inputCheck\w+', ' '.join(actions)):
                     self.assertRegex(script, r'(?m)^on %s\b' % handler)
 
+    def test_the_script_looks_until_nothing_changes(self):
+        """However slowly it all comes: each change that it says moves the end on"""
+        script = re.search(r'(?ms)^on inputCheckLook$.*?^end inputCheckLook$', read(ic.SCRIPT)).group(0)
+        ends = re.findall(r'(?m)^( *)put the milliseconds \+ (\d+) into tEnd$', script)
+        self.assertEqual([len(indent) for indent, _ in ends], [3, 9])
+        self.assertIn('inputCheckSay tNow', script[:script.rindex('into tEnd')].split('if tNow is tBefore')[1])
+        for platform in PLATFORMS:
+            actions, = [a for name, _, a in ic.scenarios(platform) if 'send "inputCheckLook"' in ' '.join(a)]
+            waits = [int(a.split()[1]) for a in actions if a.startswith('wait')]
+            for _, milliseconds in ends:
+                self.assertGreater(int(milliseconds), 5 * max(waits[:-1]))
+                self.assertGreaterEqual(waits[-1], int(milliseconds))
+
     def test_run_in_the_builds(self):
         for name, times in (('build-linux.yml', 1), ('linux-gtk3.yml', 1), ('build-macos.yml', 1),
                             ('build-windows.yml', 2)):
