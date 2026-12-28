@@ -288,6 +288,26 @@ PAGES = collections.OrderedDict([
                  'put tEncoding & "-markup="\nput markup tText\nput ";" & return\n'
                  'put tEncoding & "-content="\nput content tText\nput ";" & return\n'
                  'end repeat\n?>'),
+    # Letters with accents, each of which is an entity where the encoding has
+    # none of them. The engine has room for some at once, and ended at one more:
+    # at a thousand, but also at the three of a Hebrew letter with its vowel
+    # sign, where it was the 61st to 63rd letter
+    ('accents.lc', '<?lc\nlocal tText, tEncoding\n'
+                   'put "xa" into tText\n'
+                   'repeat 1000\nput numToCodepoint(0x0301) after tText\nend repeat\n'
+                   'put "y" after tText\n'
+                   'repeat for each item tEncoding in "iso-8859-1,windows-1252,macroman,utf-8"\n'
+                   'set the outputTextEncoding to tEncoding\n'
+                   'put tEncoding & "="\nput tText\nput ";" & return\n'
+                   'put tEncoding & "-markup="\nput markup tText\nput ";" & return\n'
+                   'put tEncoding & "-content="\nput content tText\nput ";" & return\n'
+                   'end repeat\n'
+                   'set the outputTextEncoding to "windows-1252"\n'
+                   'put numToCodepoint(0x05E9) & numToCodepoint(0x05BC) & numToCodepoint(0x05C1) & '
+                   'numToCodepoint(0x05B8) into tText\n'
+                   'put "places="\n'
+                   'repeat 70\nput markup tText\nput "." before tText\nend repeat\n'
+                   'put ";" & return\n?>'),
     # What the debugger looks at can be the page, which is no handler. The
     # engine crashed when a script asked for the debugContext then, or when
     # another script was compiled
@@ -576,6 +596,14 @@ CASES = [
         for encoding, codec in (('iso-8859-1', 'iso-8859-1'), ('windows-1252', 'cp1252'),
                                 ('macroman', 'mac_roman'), ('utf-8', 'utf-8'))
         for kind in ('', '-markup', '-content')]),
+    ('letters with many accents', request('accents.lc'), [
+        ('three of them at each place', lambda r: r.field_bytes('places'),
+         b''.join(b'.' * n + b'&#1513;&#1468;&#1473;&#1464;' for n in range(70)))] + [
+        (encoding + kind, lambda r, name=encoding + kind: r.field_bytes(name),
+         ('xa' + '\u0301' * 1000 + 'y').encode('utf-8') if encoding == 'utf-8' else wanted)
+        for encoding in ('iso-8859-1', 'windows-1252', 'macroman', 'utf-8')
+        for kind, wanted in (('', b'x?y'), ('-markup', b'x&#97;' + b'&#769;' * 1000 + b'y'),
+                             ('-content', b'x&#97;' + b'&#769;' * 1000 + b'y'))]),
     ('what a page puts', request('puts.lc'), [
         ('text', lambda r: r.field_bytes('plain'), PUT_TEXT),
         ('content', lambda r: r.field_bytes('content'), PUT_CONTENT),
