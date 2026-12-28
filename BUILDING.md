@@ -2109,10 +2109,14 @@ that is not ready for newer (LiveCode 9.6.3's), and 36 with one that is,
 which the builder knows by the two classes it has for it
 (`LiveCodeActivity$BackCallback` and `LiveCodeActivity$SystemBarsPadding`
 in `Runtime/Android/Classes`). Google Play asks for 36 of a new app or
-an update. At 36 the manifest also says
+an update, and for 37 from August 2027. From 36 on the manifest also says
 `android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY`, so that
 Android 16 keeps the stack's orientation and size on a large screen as
-before. A stack with
+before. Android 17 no longer reads that for an app that targets 37, and
+the Java layer does the same instead (`LiveCodeActivity.ShapeLayout`, with
+the rules in `StackShape`, which knows nothing of Android and is tested by
+`test_android_stack_shape.py`): the stack has the part in the middle of the
+window that has its shape. A stack with
 `set the cRevStandaloneSettings["android,fill large screens"] of stack "<name>" to true`
 (the Android card's **Fill large screens** box, beside the title of its
 User Interface Options, made by the `android-card-large-screens-*.txt`
@@ -2121,8 +2125,9 @@ IDE stack patches as the Edge to edge box below is; the UI tour clicks it,
 every position, and its manifest lists `density` among the changes that the
 app goes on through (`androidConfigChanges`). A stack can pin the API with
 `set the cRevStandaloneSettings["android,target sdk"] of stack "<name>" to 33`
-(any of 33 to 36; the build stops with an error for anything else), and
-an empty one leaves it to the runtime. The builder compiles against
+(any of 33 to 37; the build stops with an error for anything else, and for
+37 with a runtime whose Java layer has no `LiveCodeActivity$ShapeLayout`),
+and an empty one leaves it to the runtime. The builder compiles against
 `platforms;android-33` when the SDK has it, as before, whatever the
 target: the manifest's `targetSdkVersion` decides how Android treats the
 app (and build-tools 34's aapt failed on `android-36`'s resources when

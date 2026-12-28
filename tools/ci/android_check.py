@@ -353,13 +353,14 @@ CLASSES = ('Runtime', 'Android', 'Classes')
 # package (verify --engine)
 PACKAGE_ENGINE = 'librevandroid.so'
 # The API the builder targets with a runtime whose Java layer is not ready
-# for newer (as before), and the newest, which it targets when it is
-# (androidTargetAPI); at 36 the manifest keeps the stack's orientation on
-# large screens (LARGE_SCREEN_PROPERTY)
+# for newer (as before), the one it targets when it is, and the newest that a
+# stack may name (androidTargetAPI); from 36 on the manifest keeps the
+# stack's orientation on large screens (LARGE_SCREEN_PROPERTY)
 TARGET_SDK = '33'
-NEWEST_TARGET_SDK = '36'
+DEFAULT_TARGET_SDK = '36'
+NEWEST_TARGET_SDK = '37'
 LARGE_SCREEN_PROPERTY = 'android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY'
-# What makes a runtime's Java layer ready for the newest target: the
+# What makes a runtime's Java layer ready for the default target: the
 # builder's kJavaLayerReady, the classes it looks for in the runtime's
 # Classes jar (androidJavaLayerHas), byte for byte (verify --target-for)
 JAVA_LAYER_READY = ('com/runrev/android/LiveCodeActivity$BackCallback.class',
@@ -2312,7 +2313,7 @@ def release_classes(root):
 def builder_target(root):
     """The API the builder targets with the runtime of the IDE installed
     in ROOT, as androidTargetAPI picks it for a stack that pins none: the
-    newest when the runtime's Java layer has every class of
+    default when the runtime's Java layer has every class of
     JAVA_LAYER_READY (looked for in the jar's bytes, as
     androidJavaLayerHas does), 33 when it has not. Returns (target, what
     decided it, problems)"""
@@ -2324,7 +2325,7 @@ def builder_target(root):
     missing = [x for x in JAVA_LAYER_READY if x.encode('utf-8') not in jar]
     if missing:
         return TARGET_SDK, '%s has no %s' % (classes, ', '.join(missing)), []
-    return NEWEST_TARGET_SDK, '%s has %s' % (classes, ', '.join(JAVA_LAYER_READY)), []
+    return DEFAULT_TARGET_SDK, '%s has %s' % (classes, ', '.join(JAVA_LAYER_READY)), []
 
 
 # --aar (ide) and verify --aar: a real Android library (.aar) in the build,
@@ -4326,7 +4327,7 @@ def main(argv=None):
     which = v.add_mutually_exclusive_group()
     which.add_argument('--target', default=TARGET_SDK,
                        help='the API the packages must target (%s with a runtime whose Java layer is not ready for '
-                            'newer, %s when it is)' % (TARGET_SDK, NEWEST_TARGET_SDK))
+                            'newer, %s when it is)' % (TARGET_SDK, DEFAULT_TARGET_SDK))
     which.add_argument('--target-for', metavar='DIR',
                        help='an installed IDE: the packages must target the API its builder picks for its runtime')
     v.add_argument('--engine', help='the runtime folder that overlay --engine took: each package\'s engine must be '

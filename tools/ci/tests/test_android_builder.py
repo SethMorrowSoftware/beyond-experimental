@@ -1242,13 +1242,16 @@ class TargetAPI(unittest.TestCase):
         self.deploy = code(read(DEPLOY))
 
     def test_oldest_and_newest(self):
-        self.assertIn('constant kDeployAndroidTargetSDK = "33"', self.deploy)
-        self.assertIn('constant kDeployAndroidNewestTargetSDK = "36"', self.deploy)
-        self.assertRegex(handler(self.deploy, 'deployNewestTargetSdkVersion'),
-                         r'return kDeployAndroidNewestTargetSDK\s+end')
-        self.assertRegex(handler(self.src, 'newestTargetSDKVersion'),
-                         r'dispatch function "deployNewestTargetSdkVersion" to stack kDeployLibrary\s+'
-                         r'return the result')
+        # the oldest, the one a stack that names none gets, and the newest a
+        # stack may name
+        for which, api in ('', 33), ('Default', 36), ('Newest', 37):
+            self.assertIn('constant kDeployAndroid%sTargetSDK = "%d"' % (which, api), self.deploy)
+            self.assertRegex(handler(self.deploy, 'deploy%sTargetSdkVersion' % which),
+                             r'return kDeployAndroid%sTargetSDK\s+end' % which)
+            name = which.lower() + 'TargetSDKVersion' if which else 'targetSDKVersion'
+            self.assertRegex(handler(self.src, name),
+                             r'dispatch function "deploy%sTargetSdkVersion" to stack kDeployLibrary\s+'
+                             r'return the result' % which)
 
     def test_the_manifest_takes_it(self):
         main = handler(self.src, 'revSaveAsMobileStandaloneMain')
@@ -1265,14 +1268,24 @@ class TargetAPI(unittest.TestCase):
     def test_the_choice(self):
         choose = handler(self.src, 'androidTargetAPI')
         # a pin first: an integer from the oldest to the newest, else an
-        # error that stops the build; then the newest for a ready Java
-        # layer, else the oldest, as before
+        # error that stops the build, and so is one newer than the default
+        # with a Java layer that is not ready for it; then the default for a
+        # ready Java layer, else the oldest, as before
         self.assertRegex(choose, r'put pSettings\["android,target sdk"\] into tPin\s+if tPin is not empty then\s+'
                                  r'if tPin is not an integer or tPin < targetSDKVersion\(\) or '
                                  r'tPin > newestTargetSDKVersion\(\) then\s+throw ')
-        self.assertRegex(choose, r'return tPin \+ 0\s+end if\s+'
+        self.assertRegex(choose, r'end if\s+if tPin > defaultTargetSDKVersion\(\) and '
+                                 r'not androidJavaLayerHas\(pRuntimeFolder, kNewestTargetClass\) then\s+throw ')
+        self.assertRegex(choose, r'end if\s+return tPin \+ 0\s+end if\s+'
                                  r'if androidJavaLayerIsReady\(pRuntimeFolder\) then\s+'
-                                 r'return newestTargetSDKVersion\(\)\s+end if\s+return targetSDKVersion\(\)\s+end')
+                                 r'return defaultTargetSDKVersion\(\)\s+end if\s+return targetSDKVersion\(\)\s+end')
+
+    def test_the_newest_is_known_by_a_class_the_java_layer_has(self):
+        # an app that targets 37 needs the layout that keeps a stack's shape
+        # on Android 17's large screens
+        name = re.search(r'constant kNewestTargetClass = "com/runrev/android/LiveCodeActivity\$(\w+)\.class"\n',
+                         self.src).group(1)
+        self.assertRegex(read(JAVA + ('LiveCodeActivity.java',)), r'(?m)^\s+protected static class %s\b' % name)
 
     def test_ready_is_known_by_classes_the_java_layer_has(self):
         # the names the builder looks for are classes of this checkout's
@@ -1322,7 +1335,8 @@ class TargetAPI(unittest.TestCase):
         self.assertIn('unitTargetAPI tWork', body)
         target = handler(units, 'unitTargetAPI')
         for case in ('target-no-java-layer', 'target-java-layer-not-ready', 'target-java-layer-ready',
-                     'target-pinned-', 'target-pin-refused-', 'large-screen-below-36', 'large-screen-36',
+                     'target-pinned-', 'target-pin-refused-', 'target-newest-not-ready', 'target-newest-ready',
+                     'large-screen-below-36', 'large-screen-36', 'large-screen-37',
                      'large-screen-filled', 'large-screen-not-filled'):
             self.assertIn(case, target)
 
@@ -1486,6 +1500,11 @@ class TargetAPIMenu(unittest.TestCase):
         library = code(read(('ide-support', 'revdeploylibraryandroid.livecodescript')))
         self.assertIn('return kDeployAndroidTargetSDK', handler(library, 'deployTargetSdkVersion'))
         self.assertIn('return kDeployAndroidNewestTargetSDK', handler(library, 'deployNewestTargetSdkVersion'))
+
+    def test_the_guide_says_what_android_17_changes(self):
+        guide = ' '.join(read(('ide', 'Documentation', 'guides', 'Deploying Your Application.md')).split())
+        self.assertIn('To build for a target of your choice, from 33 to 37,', guide)
+        self.assertIn('choose **API 37**', guide)
 
     def test_the_tour_picks_in_it(self):
         tour = read(TOUR)

@@ -4542,7 +4542,7 @@ class VerifyTarget(unittest.TestCase):
         self.assertEqual(self.check('36'), ['unsigned does not target API 33'])
 
     def test_36_with_the_property(self):
-        self.assertEqual(ac.NEWEST_TARGET_SDK, '36')
+        self.assertEqual(ac.DEFAULT_TARGET_SDK, '36')
         self.assertEqual(self.check('36', '0xffffffff', '36'), [])
         self.assertEqual(self.check('33', None, '36'), [
             'unsigned does not target API 36',
@@ -4643,7 +4643,7 @@ class VerifyTargetFor(unittest.TestCase):
     def test_a_ready_layer_targets_the_newest(self):
         self.layer(('com/runrev/android/LiveCodeActivity.class',) + ac.JAVA_LAYER_READY)
         target, why, problems = ac.builder_target(self.root)
-        self.assertEqual((target, problems), (ac.NEWEST_TARGET_SDK, []))
+        self.assertEqual((target, problems), (ac.DEFAULT_TARGET_SDK, []))
         self.assertIn('LiveCodeActivity$BackCallback.class', why)
 
     def test_9_6_3s_layer_targets_33(self):
@@ -4667,7 +4667,7 @@ class VerifyTargetFor(unittest.TestCase):
         self.assertEqual(ac.builder_target(self.root)[2],
                          ['%s: 0 files Runtime/Android/Classes, not one' % self.root])
         self.layer(ac.JAVA_LAYER_READY)
-        self.assertEqual(ac.builder_target(self.root)[0], ac.NEWEST_TARGET_SDK)
+        self.assertEqual(ac.builder_target(self.root)[0], ac.DEFAULT_TARGET_SDK)
         second = os.path.join(self.root, 'Copy', 'Runtime', 'Android', 'Classes')
         os.makedirs(os.path.dirname(second))
         self.layer((), second)
@@ -4697,8 +4697,8 @@ class VerifyTargetFor(unittest.TestCase):
     def test_verify_takes_the_runtimes_target(self):
         self.layer(ac.JAVA_LAYER_READY)
         status, seen, out = self.verify('--target-for', self.root)
-        self.assertEqual((status, seen), (0, [ac.NEWEST_TARGET_SDK]))
-        self.assertIn('The builder targets API %s with that runtime' % ac.NEWEST_TARGET_SDK, out)
+        self.assertEqual((status, seen), (0, [ac.DEFAULT_TARGET_SDK]))
+        self.assertIn('The builder targets API %s with that runtime' % ac.DEFAULT_TARGET_SDK, out)
         self.layer(())
         status, seen, out = self.verify('--target-for', self.root)
         self.assertEqual((status, seen), (0, [ac.TARGET_SDK]))
@@ -5955,6 +5955,7 @@ class OneSystem(unittest.TestCase):
     def test_target_api(self):
         lib = read('ide-support', 'revdeploylibraryandroid.livecodescript')
         self.assertIn('constant kDeployAndroidTargetSDK = "%s"' % ac.TARGET_SDK, lib)
+        self.assertIn('constant kDeployAndroidDefaultTargetSDK = "%s"' % ac.DEFAULT_TARGET_SDK, lib)
         self.assertIn('constant kDeployAndroidNewestTargetSDK = "%s"' % ac.NEWEST_TARGET_SDK, lib)
         builder = read('ide-support', 'revsaveasandroidstandalone.livecodescript')
         self.assertIn('constant kRestrictedResizability = "%s"' % ac.LARGE_SCREEN_PROPERTY, builder)
@@ -6108,11 +6109,11 @@ class OneSystem(unittest.TestCase):
         self.assertEqual(len(verifies), 6, verifies)
         for v in verifies:
             if '/java-size"' in v:
-                self.assertTrue(v.endswith('--target %s --fills-large-screens' % ac.NEWEST_TARGET_SDK), v)
+                self.assertTrue(v.endswith('--target %s --fills-large-screens' % ac.DEFAULT_TARGET_SDK), v)
             elif any('/java-%s"' % x in v for x in ('new', 'app', 'xtalk')):
-                self.assertTrue(v.endswith('--target %s' % ac.NEWEST_TARGET_SDK), v)
+                self.assertTrue(v.endswith('--target %s' % ac.DEFAULT_TARGET_SDK), v)
             elif '/java-edge"' in v:
-                self.assertTrue(v.endswith('--target %s --adaptive-icon' % ac.NEWEST_TARGET_SDK), v)
+                self.assertTrue(v.endswith('--target %s --adaptive-icon' % ac.DEFAULT_TARGET_SDK), v)
             else:
                 self.assertEqual(v, 'android_check.py verify --work "$WORK/changed" --sdk "$SDK" --jdk "$JDK" '
                                     '--target-for "$CHANGED"')
@@ -6258,7 +6259,7 @@ class OneSystem(unittest.TestCase):
         # back callback
         workflow = read('.github', 'workflows', 'android.yml')
         pick = re.search(r'(?s)img16=\$\((.*?)\)\n', workflow).group(1)
-        self.assertIn("if (v + 0 >= %s) print" % ac.NEWEST_TARGET_SDK, pick)
+        self.assertIn("if (v + 0 >= %s) print" % ac.DEFAULT_TARGET_SDK, pick)
         self.assertTrue(pick.rstrip().endswith('head -n 1'), pick)
 
 

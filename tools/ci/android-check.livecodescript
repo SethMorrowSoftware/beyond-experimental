@@ -363,10 +363,11 @@ private command androidUnits
          "deployRequiredSDK() is" && deployCall("deployRequiredSDK")
 end androidUnits
 
--- The API a package targets: the newest when the runtime's Java layer is
+-- The API a package targets: the default when the runtime's Java layer is
 -- ready for it (its jar names the back callback and the system bars'
 -- padding), 33 as before when it is not, and a stack's pin from 33 to the
--- newest; the large-screen property at 36 and only there
+-- newest, which needs a Java layer that keeps the stack's shape; the
+-- large-screen property from 36
 private command unitTargetAPI pWork
    local tRuntime, tSettings, tAnswer, tError, tManifest, tPin
    put pWork & "/runtime" into tRuntime
@@ -383,7 +384,7 @@ private command unitTargetAPI pWork
          "com/runrev/android/LiveCodeActivity$SystemBarsPadding.class", "UTF-8") into url ("binfile:" & tRuntime & "/Classes")
    put builderCall("androidTargetAPI", tSettings, tRuntime) into tAnswer
    androidUnit "target-java-layer-ready", builderCall("androidJavaLayerIsReady", tRuntime) is true and \
-         tAnswer is deployCall("deployNewestTargetSdkVersion") and tAnswer is 36, tAnswer
+         tAnswer is deployCall("deployDefaultTargetSdkVersion") and tAnswer is 36, tAnswer
    -- a pin, with the layer ready or not
    repeat for each item tPin in "33,34,35,36"
       put tPin into tSettings["android,target sdk"]
@@ -391,18 +392,31 @@ private command unitTargetAPI pWork
             builderCall("androidTargetAPI", tSettings, pWork & "/no-runtime") is tPin, \
             builderCall("androidTargetAPI", tSettings, tRuntime)
    end repeat
-   repeat for each item tPin in "32,37,thirty,35.5"
+   -- the newest, with a layer that is ready for the default alone, and with one
+   -- that keeps the stack's shape too
+   put deployCall("deployNewestTargetSdkVersion") into tSettings["android,target sdk"]
+   put empty into tError
+   try
+      get builderCall("androidTargetAPI", tSettings, tRuntime)
+   catch tError
+   end try
+   androidUnit "target-newest-not-ready", tError contains "runtime's Java layer is not ready for it", \
+         "answered" && it & ", threw" && tError
+   put textEncode("com/runrev/android/LiveCodeActivity$ShapeLayout.class", "UTF-8") after url ("binfile:" & tRuntime & "/Classes")
+   put builderCall("androidTargetAPI", tSettings, tRuntime) into tAnswer
+   androidUnit "target-newest-ready", tAnswer is deployCall("deployNewestTargetSdkVersion") and tAnswer is 37, tAnswer
+   repeat for each item tPin in "32,38,thirty,35.5"
       put tPin into tSettings["android,target sdk"]
       put empty into tError
       try
          get builderCall("androidTargetAPI", tSettings, tRuntime)
       catch tError
       end try
-      androidUnit "target-pin-refused-" & tPin, tError contains "is not one the builder can make: from 33 to 36", \
+      androidUnit "target-pin-refused-" & tPin, tError contains "is not one the builder can make: from 33 to 37", \
             "answered" && it & ", threw" && tError
    end repeat
    removeTree tRuntime
-   -- the large-screen property: at 36, once, in the application; below, nothing
+   -- the large-screen property: from 36, once, in the application; below, nothing
    put "<manifest>" & return & "  <application>" & return & "  </application>" & return & "</manifest>" into tManifest
    androidUnit "large-screen-below-36", builderCall("androidKeepLargeScreenLayout", tManifest, 35) is tManifest, \
          builderCall("androidKeepLargeScreenLayout", tManifest, 35)
@@ -417,6 +431,8 @@ private command unitTargetAPI pWork
    androidUnit "large-screen-36", tAnswer is "<manifest>" & return & "  <application>" & return & \
          "    <property android:name=" & quote & "android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" & quote && \
          "android:value=" & quote & "true" & quote && "/>" & return & "  </application>" & return & "</manifest>", tAnswer
+   androidUnit "large-screen-37", builderCall("androidKeepLargeScreenLayout", tManifest, 37, tSettings) is tAnswer, \
+         builderCall("androidKeepLargeScreenLayout", tManifest, 37, tSettings)
 end unitTargetAPI
 
 -- The Android engine a build takes (androidRuntimeFolder): LiveCode

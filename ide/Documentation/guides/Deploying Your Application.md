@@ -313,14 +313,15 @@ Figure 8 – Standalone Settings – Android
 
 The API level an Android application targets decides how Android treats
 it, and Google Play takes new applications and updates only when they
-target API 36. The standalone builder targets API 36 when the Android
+target API 36 (from August 2027, API 37, which is Android 17). The
+standalone builder targets API 36 when the Android
 runtime it builds with is ready for it, and API 33, as before, when it
 is not (the runtime's Java layer built from OXT-Beyond's source is
 ready; the one that earlier runtimes carried is not). At API 36 the stack still gets
 `backKey` for the back button and gesture, it is kept out of the status
 and navigation bars, which Android 15 and newer would otherwise draw over
 it, and Android 16 keeps its orientation on tablets and other large
-screens. To build for a target of your choice, from 33 to 36, for
+screens. To build for a target of your choice, from 33 to 37, for
 example for an application that is not for Google Play, choose it in the
 **Target** menu beside **Minimum** on the Android card, or set it on the
 stack before you build, which is what the menu does:
@@ -329,6 +330,11 @@ stack before you build, which is what the menu does:
 
 **Default**, or empty, leaves it to the runtime; any other value stops the
 build with an error.
+
+To make an application for Android 17, choose **API 37**. The build stops
+with an error when the Android runtime is older than this choice. The stack
+keeps its orientation on tablets and other large screens as at API 36,
+although Android 17 itself no longer does that for such an application.
 
 On a tablet, or a foldable that is open, an application that is made for
 one orientation stands in the middle of a screen that has the other, with
@@ -343,7 +349,7 @@ build, which is what the box does:
 
 Android 16 and newer then turn the application with the device on screens
 that are 600 dp wide or more, whatever its orientation, when it targets
-API 36. On phones, and on older Android, its orientation is as before:
+API 36 or newer. On phones, and on older Android, its orientation is as before:
 there `mobileSetAllowedOrientations` says how the stack may be turned. A
 stack without the setting keeps its orientation everywhere, as before.
 
