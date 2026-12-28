@@ -187,6 +187,8 @@ class MacOS(Job):
         step = self.step(name)
         self.assertEqual(step.get('if'), 'failure()')
         self.assertIn('_build/mac/Release/test-*.log', step['run'])
+        # (and what a test that failed has said, which nothing else shows)
+        self.assertRegex(step['run'], r"grep -A \d+ ': Failure\$' .*xcodebuild-check\.log")
 
 
 class RunTests(unittest.TestCase):

@@ -814,7 +814,7 @@ jobs:
           xcodebuild -project build-mac/livecode/livecode.xcodeproj \
             -configuration Release -target check \
             -jobs "$(sysctl -n hw.ncpu)" $XCODEBUILD_FLAGS > "$RUNNER_TEMP/xcodebuild-check.log" 2>&1 || status=$?
-          grep -E '(error|\*\* BUILD|Undefined symbols|duplicate symbol|referenced from|^ld: |^\[==========\]|^\[  (PASSED|FAILED)  \]|Failure$)' \
+          grep -E '(error|\*\* BUILD|Undefined symbols|duplicate symbol|referenced from|^ld: |^\[==========\]|^\[  (PASSED|FAILED)  \]|Failure$|^printed otherwise: )' \
             "$RUNNER_TEMP/xcodebuild-check.log" || true
           [ "$status" = 0 ]
           # Every test program has run: each wrote its log
@@ -825,10 +825,12 @@ jobs:
       # A test that does not come to an end is stopped by the time limit, before
       # the step above prints anything. Each program's log has a line for every
       # test that has ended, so it is the one after the last of them. (What
-      # xcodebuild prints lags far behind.)
+      # xcodebuild prints lags far behind.) Before that, what each test that
+      # failed has said.
       - name: End of the C++ unit tests' logs
         if: failure()
         run: |
+          grep -A 8 ': Failure$' "$RUNNER_TEMP/xcodebuild-check.log" | cut -c 1-400 | head -n 400 || true
           for log in _build/mac/Release/test-*.log; do
             if [ -s "$log" ]; then
               echo "::group::$log"
