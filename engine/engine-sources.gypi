@@ -254,6 +254,7 @@
 			'src/callstack.cpp',
 			'src/closedstacks.cpp',
 			'src/currentstacks.cpp',
+			'src/currentscreen.cpp',
 			'src/lockmessages.cpp',
 			'src/library-load.cpp',
 			'src/scrollmessages.cpp',

@@ -289,41 +289,18 @@ void MCPendingMessagesList::ShiftMessageTo(size_t p_to, size_t p_from, real64_t 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCUIDC *s_screen = nil;
-MCUIDC *const& MCscreen = s_screen;
-
 extern MCUIDC *MCCreateScreenDC(void);
-
-void MCScreenInitialize(void)
-{
-	s_screen = nil;
-}
 
 bool MCScreenOpen(bool p_has_windows)
 {
 	if (!p_has_windows)
 	{
-		s_screen = new (nothrow) MCUIDC;
-		return s_screen != nil;
+		MCScreenReplace(new (nothrow) MCUIDC);
+		return MCscreen != nil;
 	}
 
-	s_screen = MCCreateScreenDC();
-	return s_screen != nil && s_screen->open();
-}
-
-void MCScreenReplace(MCUIDC *p_screen)
-{
-	s_screen = p_screen;
-}
-
-void MCScreenClose(void)
-{
-	s_screen->close(True);
-}
-
-void MCScreenDelete(void)
-{
-	delete s_screen;
+	MCScreenReplace(MCCreateScreenDC());
+	return MCscreen != nil && MCscreen->open();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -845,12 +822,6 @@ void MCUIDC::expose()
 Boolean MCUIDC::abortkey()
 {
 	return False;
-}
-
-// (scriptflow.h)
-bool MCScriptsAreStoppedByUser(void)
-{
-	return MCscreen != nil && MCscreen->abortkey();
 }
 
 void MCUIDC::waitfocus()
