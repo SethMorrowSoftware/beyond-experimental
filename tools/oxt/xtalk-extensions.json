@@ -528,7 +528,7 @@
     {
       "name": "mailxt",
       "repository": "SethMorrowSoftware/xtalk-suite",
-      "commit": "4a9c847725cc151c7c68b50e94f320906c0a17c7",
+      "commit": "c21f647e42149db9842cdef0e0ab4b2abe701946",
       "version": "0.1.0",
       "version_from": {
         "path": "mailxt/src/mailxt.livecodescript",
@@ -536,7 +536,7 @@
       },
       "licence": "MIT (the xTalk suite contributors); pure LiveCode Script",
       "files": [
-        {"path": "mailxt/src/mailxt.livecodescript", "role": "source", "sha256": "9be6366fb4ec15000c3c8ce2a1c9318d653904b0386688e091ab09aa1aa61058", "size": 138315},
+        {"path": "mailxt/src/mailxt.livecodescript", "role": "source", "sha256": "b5e1657ecf2d6f50c0dbb28797ccfa4b1d6932fb671b4a98f01a1475b283bcaf", "size": 138354},
         {"path": "mailxt/LICENSE", "role": "licence", "sha256": "c6eb8ccf28e5b2f803c390ffc6387d494f117e3920679c37ac69df71e9428ecb", "size": 1325}
       ],
       "extensions": [

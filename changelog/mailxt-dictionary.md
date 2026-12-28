@@ -1,0 +1,1 @@
+- Dictionary: the page about the **mailxt** library is whole. What came after a line that begins with "the result:" was missing (oxt-beyond/beyond-experimental-dev#43)
