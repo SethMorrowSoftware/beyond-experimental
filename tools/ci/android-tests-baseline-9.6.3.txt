@@ -804,6 +804,8 @@ lcs: core/interface/menus: TestTheMenuObjectOfAStackOpenedAsAMenu  # 9.6.3 still
 ? lcs: core/interface/menus: TestTheMenuObjectOfTheMenuBesideIt  # on a phone a menu opened by a script stays open, and those beside it do not open as on a computer; the same with OXT-Beyond's engine
 lcs: core/interface/modifier-raw-keys: TestModifierRawKeysNameAsBefore  # 9.6.3 cannot compile the script: the modifierRawKeys, new in 0.2.9
 lcs: core/interface/modifier-raw-keys: TestModifierRawKeysProperty  # 9.6.3 cannot compile the script: the modifierRawKeys, new in 0.2.9
+lcs: core/interface/mouse-and-keys: TestClickLocDuringADrag  # 9.6.3 gives the place of the click before in the mouseDown that click and drag send; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/mouse-and-keys: TestClickLocIsThePlaceClickedLast  # 9.6.3 gives the place of the click before in the mouseDown that click and drag send; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/mouse-messages: TestHandlersOfMouseDown  # 9.6.3 stops when the handler of a mouse message deletes, groups or leaves what the mouse is over; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/mouse-messages: TestHandlersOfMouseEnter  # 9.6.3 stops when the handler of a mouse message deletes, groups or leaves what the mouse is over; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/mouse-messages: TestHandlersOfMouseLeave  # 9.6.3 stops when the handler of a mouse message deletes, groups or leaves what the mouse is over; fixed in OXT-Beyond's engine (December 2026)

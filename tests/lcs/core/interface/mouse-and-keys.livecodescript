@@ -154,8 +154,9 @@ on TestClickLocIsThePlaceClickedLast
    get _Log()
    set the uNote of stack kStack to "click"
    click at 60,40
-   _Check "the new place is known when the button goes up", "mouseDown,mouseUp", \
-         "mouseDown one: 100,110 stack Mouse; mouseUp one: 60,40 stack Mouse"
+   -- (the mouseDown had the place of the click before, where that of a real one has its own)
+   _Check "the new place is known when the button goes down", "mouseDown,mouseUp", \
+         "mouseDown one: 60,40 stack Mouse; mouseUp one: 60,40 stack Mouse"
    TestAssertIs "and after the click", _Click(), "60,40 stack Mouse"
    TestAssertIs "the clickH and the clickV", the clickH & "," & the clickV, "60,40"
 
@@ -172,6 +173,29 @@ on TestClickLocIsThePlaceClickedLast
    type "a"
    TestAssertIs "drag and type leave it", _Click(), "-7,-8 stack Mouse"
 end TestClickLocIsThePlaceClickedLast
+
+-- While it lasts the clickLoc is where the button went down. It was still the place of
+-- the click before the drag, as it is after it
+on TestClickLocDuringADrag
+   local tSpeed
+   repeat for each item tSpeed in "0,2000"
+      set the dragSpeed to tSpeed
+      set the defaultStack to kOther
+      click at 5,6
+      set the defaultStack to kStack
+      get _Log()
+      set the uNote of stack kStack to "click"
+      drag from 60,40 to 70,50
+      _Check "the button goes down and up, dragSpeed" && tSpeed, "mouseDown,mouseUp", \
+            "mouseDown one: 60,40 stack Mouse; mouseUp one: 60,40 stack Mouse"
+      TestAssertIs "and after the drag", _Click(), "5,6 stack Mouse other"
+
+      _DoAt "mouseDown", "click at 100,110"
+      drag from 60,40 to 70,50
+      TestAssertIs "a click in its middle stays", _Click(), "100,110 stack Mouse"
+   end repeat
+   set the dragSpeed to 0
+end TestClickLocDuringADrag
 
 on TestClickStackUntilItIsClosed
    set the defaultStack to kStack
