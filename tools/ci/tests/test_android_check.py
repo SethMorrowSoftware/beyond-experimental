@@ -5888,6 +5888,16 @@ class OneSystem(unittest.TestCase):
         self.assertLess(workflow.index('shell cmd audio set-enable-hardening enable'), workflow.index('sound-$target/'))
         # the tablet has settled before the first of them
         self.assertLess(workflow.index('--awake --settle'), workflow.index('android_check.py device'))
+        # it has room for them, and each step tries its own whatever became of
+        # the others, and fails when one of its two does
+        self.assertIn("sed -i '/^hw.ramSize=/d; /^disk.dataPartition.size=/d'", workflow)
+        self.assertIn("'disk.dataPartition.size=12G' >> ", workflow)
+        steps = [x for x in workflow.split('\n      - name: ') if 'android_check.py device' in x]
+        self.assertEqual(len(steps), 4)
+        for step in steps:
+            self.assertIn("\n        if: ${{ !cancelled() && steps.tablet.outcome == 'success' }}\n", step)
+            self.assertEqual('|| bad=1\n' in step, step.split('\n\n')[0].rstrip().endswith('\n          exit $bad'), step)
+        self.assertEqual([step.count('|| bad=1\n') for step in steps], [0, 2, 0, 1])
 
     def test_edge_probe(self):
         # the edge probe is the app probe built to be drawn edge to edge:

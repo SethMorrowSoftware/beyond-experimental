@@ -156,7 +156,9 @@ jobs:
           echo "Image: $img17"
 
       # Started now: it boots while the IDE builds. 3 GB of memory, as
-      # android.yml's Android 16 needs
+      # android.yml's Android 16 needs, and 12 GB of storage (a file that
+      # grows with its use): in the size that avdmanager gives, Android 17
+      # left too little free to install an app of 31 MB
       - name: Start a tablet with Android 17
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
@@ -166,8 +168,9 @@ jobs:
           export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
           mkdir -p "$ANDROID_AVD_HOME" "$WORK"
           echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n tablet17 -k "$IMAGE" -d pixel_tablet --force
-          sed -i '/^hw.ramSize=/d' "$ANDROID_AVD_HOME/tablet17.avd/config.ini"
-          echo 'hw.ramSize=3072M' >> "$ANDROID_AVD_HOME/tablet17.avd/config.ini"
+          grep '^disk.dataPartition.size=' "$ANDROID_AVD_HOME/tablet17.avd/config.ini" || true
+          sed -i '/^hw.ramSize=/d; /^disk.dataPartition.size=/d' "$ANDROID_AVD_HOME/tablet17.avd/config.ini"
+          printf '%s\n' 'hw.ramSize=3072M' 'disk.dataPartition.size=12G' >> "$ANDROID_AVD_HOME/tablet17.avd/config.ini"
           "$SDK/platform-tools/adb" start-server
           nohup "$SDK/emulator/emulator" -avd tablet17 -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect -camera-back none -camera-front none \
@@ -213,16 +216,22 @@ jobs:
 
       # --awake and --settle, as android.yml waits for its Android 16
       - name: Wait for the tablet
+        id: tablet
         timeout-minutes: 25
         run: |
           "$PY" tools/ci/android_check.py boot --serial emulator-5554 --sdk "$SDK" \
             --log "$WORK/emulator-api37.log" --minutes 15 --awake --settle
+          "$SDK/platform-tools/adb" -s emulator-5554 shell df -h /data
+
+      # From here on each step runs whatever became of the others: they try
+      # different things, and one run is to say how each of them is
 
       # For API 36 first: Android 17 itself keeps that stack's shape, and
       # its place is what the other must have. An app's orientation does not
       # turn the whole screen, as on the tablets that Google and Samsung sell
       # (ignore-orientation-request)
       - name: A stack for one orientation keeps its shape
+        if: ${{ !cancelled() && steps.tablet.outcome == 'success' }}
         run: |
           adb="$SDK/platform-tools/adb"
           "$adb" -s emulator-5554 shell cmd window get-ignore-orientation-request || true
@@ -236,15 +245,19 @@ jobs:
 
       # (the wait is for Android's question and its answer too)
       - name: The local network
+        if: ${{ !cancelled() && steps.tablet.outcome == 'success' }}
         run: |
+          bad=0
           "$PY" tools/ci/android_check.py device --apk "$WORK/network-36/out/debug.apk" --serial emulator-5554 \
             --sdk "$SDK" --out "$WORK/screen-api37-network-36.png" --log-out "$WORK/logcat-api37-network-36.txt" \
-            --serve --timeout 180
+            --serve --timeout 180 || bad=1
           "$PY" tools/ci/android_check.py device --apk "$WORK/network-37/out/debug.apk" --serial emulator-5554 \
             --sdk "$SDK" --out "$WORK/screen-api37-network-37.png" --log-out "$WORK/logcat-api37-network-37.txt" \
-            --serve --timeout 180 --allow android.permission.ACCESS_LOCAL_NETWORK
+            --serve --timeout 180 --allow android.permission.ACCESS_LOCAL_NETWORK || bad=1
+          exit $bad
 
       - name: The Java layer's probe
+        if: ${{ !cancelled() && steps.tablet.outcome == 'success' }}
         run: |
           "$PY" tools/ci/android_check.py device --apk "$WORK/java-37/out/debug.apk" --serial emulator-5554 \
             --sdk "$SDK" --out "$WORK/screen-api37-java-37.png" --log-out "$WORK/logcat-api37-java-37.txt" \
@@ -253,13 +266,16 @@ jobs:
       # Every rule for sound in the background is on, for the app for API 36
       # too (set-enable-hardening), as Google says to test them
       - name: Sound goes on in the background
+        if: ${{ !cancelled() && steps.tablet.outcome == 'success' }}
         run: |
           "$SDK/platform-tools/adb" -s emulator-5554 shell cmd audio set-enable-hardening enable
+          bad=0
           for target in 36 37; do
             "$PY" tools/ci/android_check.py device --apk "$WORK/sound-$target/out/debug.apk" --serial emulator-5554 \
               --sdk "$SDK" --out "$WORK/screen-api37-sound-$target.png" \
-              --log-out "$WORK/logcat-api37-sound-$target.txt" --sound
+              --log-out "$WORK/logcat-api37-sound-$target.txt" --sound || bad=1
           done
+          exit $bad
 
       - name: Upload the packages and logs
         if: always()
