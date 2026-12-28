@@ -814,7 +814,8 @@ public:
 	void removeaccels(MCStack *stack);
 	void setwindowname();
 	
-	void openwindow(Boolean override);
+	// (virtual: a palette that comes back with the application needs the class of the stack only)
+	virtual void openwindow(Boolean override);
 	// IM-2014-09-23: [[ Bug 13349 ]] Platform-specific openwindow method
 	void platform_openwindow(Boolean override);
 	
@@ -1162,7 +1163,7 @@ public:
 	MCRectangle recttoroot(const MCRectangle& orect);
 	MCRectangle rectfromroot(const MCRectangle& rrect);
 	
-	void enablewindow(bool p_enable);
+	virtual void enablewindow(bool p_enable);
 	bool haswindow(void);
 
     bool attach(void *ctxt, MCStackAttachmentCallback callback);

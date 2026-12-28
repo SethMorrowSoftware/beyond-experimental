@@ -86,6 +86,19 @@ std::vector<MCStackHandle> MCOpenStacksGetAll(void)
 	return t_stacks;
 }
 
+void MCOpenStacksReopenWindows(void)
+{
+	// MW-2014-05-15: [[ Bug 12414 ]] Go backwards through the list to stop infinite loopage.
+	// (A window that is opened again can come to the front, and messages can be sent)
+	std::vector<MCStackHandle> t_stacks = MCOpenStacksGetAll();
+	for (size_t i = t_stacks . size(); i > 0; i--)
+	{
+		const MCStackHandle& t_stack = t_stacks[i - 1];
+		if (t_stack . IsValid() && t_stack -> getopened() && t_stack -> getwindow() != nil)
+			t_stack -> reopenwindow();
+	}
+}
+
 // A menu, or a stack of the engine's own
 static bool is_menu(MCStack *p_stack)
 {
