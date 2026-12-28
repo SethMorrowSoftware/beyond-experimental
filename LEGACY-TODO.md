@@ -144,8 +144,8 @@ Workarounds their authors were not happy with. 30 notes, by part of the reposito
 ### HACK: engine (8)
 
 - [engine/engine.gyp:146](engine/engine.gyp#L146) `Really nasty hack to prevent this from being treated as a path`
-- [engine/src/font.cpp:429](engine/src/font.cpp#L429) `This is a really ugly hack to get LTR/RTL overrides working correctly -`
-- [engine/src/font.cpp:446](engine/src/font.cpp#L446) `Another ugly hack - this time, to avoid incoming strings being coerced`
+- [engine/src/font.cpp:438](engine/src/font.cpp#L438) `This is a really ugly hack to get LTR/RTL overrides working correctly -`
+- [engine/src/font.cpp:463](engine/src/font.cpp#L463) `Another ugly hack - this time, to avoid incoming strings being coerced`
 - [engine/src/line.h:50](engine/src/line.h#L50) `Dirty hack`
 - [engine/src/mac-dialog.mm:437](engine/src/mac-dialog.mm#L437) `MW-2014-07-25: [[ Bug 12250 ]] Hack to find tableview inside the savepanel so we can force`
 - [engine/src/mac-dialog.mm:458](engine/src/mac-dialog.mm#L458) `MW-2014-07-25: [[ Bug 12250 ]] Use the hack from:`
