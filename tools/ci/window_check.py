@@ -700,13 +700,15 @@ class Windows(Input):
         self.clear()
         luck = LUCK if self.platform == 'linux' and 'leave' not in actions else ()
         out = []
-        sized = False
+        last = ''
         for action in actions:
             word, _, rest = action.partition(' ')
             if action == 'look':
                 some = [line for line in self.look() if not line.startswith(luck)]
-                out.append(as_one(some) if sized else some)
-                sized = False
+                if self.platform == 'linux' and last in STEPS:
+                    some = as_one(some, moves=last != 'size')
+                out.append(some)
+                last = ''
             elif word == 'do':
                 self.do(rest)
             elif word == 'busy':
@@ -722,7 +724,7 @@ class Windows(Input):
                 out.append(self.quit(rest))
             else:
                 self.act(action)
-                sized = word == 'size' and self.platform == 'linux'
+                last = word if word != 'wait' else last
         lines = []
         for number, some in enumerate(out):
             lines += (['--'] if number else []) + (some or ['nothing is different'])
@@ -730,14 +732,26 @@ class Windows(Input):
 
 
 RESIZED = re.compile(r'resizeStack\((\d+,\d+),(\d+,\d+)\) of (.*)')
+MOVED = re.compile(r'moveStack\(-?\d+,-?\d+\) of (.*)')
+# What a user does that comes in steps
+STEPS = {'size', 'maximize', 'restore'}
 
 
-def as_one(lines):
+def as_one(lines, moves=False):
     """The steps while a user resizes a window, as one from the first size to the last, where the
     first one was: how many there are, and of which sizes, depends on the speed of the computer.
     That is so above all where the window manager gives a window a size that it may not have and
     the engine puts it back, with each step of the mouse. A step that does not begin where the
-    one before it ended stays one of its own."""
+    one before it ended stays one of its own.
+    With "moves" the window has a new place too, as when it is maximized. Then the last place
+    comes after the sizes: the window manager says the two one by one, and the engine sees a
+    place in between, or the new place first, when the computer is busy."""
+    if moves:
+        places = {MOVED.fullmatch(line).group(1): line for line in lines if MOVED.fullmatch(line)}
+        steps = [i for i, line in enumerate(lines) if RESIZED.fullmatch(line) or MOVED.fullmatch(line)]
+        if steps:
+            lines = ([line for line in lines[:steps[-1] + 1] if not MOVED.fullmatch(line)] +
+                     list(places.values()) + lines[steps[-1] + 1:])
     out, at = [], {}
     for line in lines:
         step = RESIZED.fullmatch(line)

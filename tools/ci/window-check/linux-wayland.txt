@@ -2989,9 +2989,7 @@ a user maximizes one that has limits
   preOpenCard of Main
   openStack of Main
   openCard of Main
-  resizeStack(1280,987,300,200) of Main
-  moveStack(0,37) of Main
-  resizeStack(600,400,1280,987) of Main
+  resizeStack(600,400,300,200) of Main
   moveStack(200,150) of Main
   a script sees Main: 600x400 at 200,150, frame 0,37,0,0, mode 1
   open are Main; the topStack is Main, the defaultStack Main

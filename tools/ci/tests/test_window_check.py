@@ -333,14 +333,30 @@ class Looks(unittest.TestCase):
         other = 'resizeStack(2,2,1,1) of Other'
         self.assertEqual(wc.as_one(steps('1,1', '2,2') + [other] + steps('2,2', '3,3')), steps('1,1', '3,3') + [other])
 
+    def test_a_window_that_is_maximized_has_its_size_and_then_its_place(self):
+        before, after = ['focusOut of Main'], ['a script sees Main: 9x9 at 0,19', 'the window of Main: 9x9 at 0,19']
+        bigger, back = 'resizeStack(9,9,3,2) of Main', 'moveStack(0,19) of Main'
+        for steps in ([bigger, back], [back, bigger], [bigger, 'moveStack(-1,149) of Main', back],
+                      ['resizeStack(5,5,3,2) of Main', 'moveStack(-1,149) of Main', 'resizeStack(9,9,5,5) of Main', back]):
+            self.assertEqual(wc.as_one(before + steps + after, moves=True), before + [bigger, back] + after, steps)
+        # one that is missing is seen, and so are another place and another stack
+        self.assertEqual(wc.as_one(before + [bigger] + after, moves=True), before + [bigger] + after)
+        self.assertEqual(wc.as_one([back], moves=True), [back])
+        self.assertEqual(wc.as_one([back, bigger, 'moveStack(1,1) of Main'], moves=True), [bigger, 'moveStack(1,1) of Main'])
+        other = 'moveStack(5,5) of Other'
+        self.assertEqual(wc.as_one([back, other, bigger], moves=True), [bigger, back, other])
+        # (while the corner of a window is dragged it stays where it is)
+        self.assertEqual(wc.as_one([back, bigger]), [back, bigger])
+
     def test_only_steps_of_a_user_on_linux_are_one(self):
         news = ['resizeStack(2,2,1,1) of Main', 'resizeStack(3,3,2,2) of Main']
         for platform, action, comes in (('linux', 'size Main 2,2', 1), ('linux', 'do resize', 2), ('mac', 'size Main 2,2', 2),
-                                        ('windows', 'size Main 2,2', 2)):
+                                        ('windows', 'size Main 2,2', 2), ('linux', 'maximize Main', 1),
+                                        ('linux', 'restore Main', 1), ('mac', 'maximize Main', 2), ('linux', 'click 9,9', 2)):
             stand_in = StandIn(window(), script=news, platform=platform)
             stand_in.act = lambda action: None
             with mock.patch.object(wc.time, 'sleep'):
-                got = stand_in.scenario([action, 'look', 'look'])
+                got = stand_in.scenario([action, 'wait 300', 'look', 'look'])
             # (only those of the look after it)
             self.assertEqual([line for line in got if line.startswith('resizeStack')],
                              (['resizeStack(3,3,1,1) of Main'] if comes == 1 else news) + news, (platform, action))
