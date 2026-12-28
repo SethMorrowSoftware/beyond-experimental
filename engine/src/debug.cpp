@@ -38,11 +38,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "saveprops.h"
 #include "debug.h"
+#include "language-host.h"
 #include "parentscript.h"
 #include "chunk.h"
 #include "scriptpt.h"
 #include "dispatch.h"
-#include "statemnt.h"
 
 #include "scriptflow.h"
 #include "globals.h"
@@ -97,10 +97,6 @@ MCObjectHandle s_stopped_object;
 bool s_in_trace_error = false;
 
 } // namespace
-
-bool MCScriptDebugger::s_is_stepping = false;
-uindex_t MCScriptDebugger::s_breakpoint_count = 0;
-uindex_t MCScriptDebugger::s_watch_count = 0;
 
 MCStackHandle MCDebugger::s_trace_stack;
 bool MCDebugger::s_trace_return = true;
@@ -183,27 +179,51 @@ void MCDebugger::ForgetWindow(Window p_window)
 
 ////////////////////////////////////////////////////////////////////////////////
 
+namespace
+{
+
+// What the script language tells the debugger (scriptdebugger.h)
+class EngineDebugger : public MCScriptDebuggerHost
+{
+public:
+	void Trace(MCExecContext &ctxt, uint2 line, uint2 pos) override;
+	void Break(MCExecContext &ctxt, uint2 line, uint2 pos) override;
+	void VariableChanged(MCExecContext &ctxt, MCNameRef p_name, bool p_is_global, const MCExecValue& p_value) override;
+	bool Error(MCExecContext &ctxt, uint2 line, uint2 pos, uint2 id) override;
+	void SetMessageBox(MCExecContext &ctxt, MCStringRef p_string) override;
+};
+
+} // namespace
+
+MCScriptDebuggerHost *MCEngineGetDebugger(void)
+{
+	static EngineDebugger s_debugger;
+	return &s_debugger;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
 #if defined(_SERVER)
 
 #include "srvdebug.h"
 
-void MCB_setmsg(MCExecContext& ctxt, MCStringRef p_string)
+void EngineDebugger::SetMessageBox(MCExecContext& ctxt, MCStringRef p_string)
 {
 	// At some point we will add the ability to manipulate/look at the 'message box' in a
 	// remote debugging session.
 }
 
-void MCB_trace(MCExecContext &ctxt, uint2 line, uint2 pos)
+void EngineDebugger::Trace(MCExecContext &ctxt, uint2 line, uint2 pos)
 {
 	MCServerDebugTrace(ctxt, line, pos);
 }
 
-void MCB_break(MCExecContext &ctxt, uint2 line, uint2 pos)
+void EngineDebugger::Break(MCExecContext &ctxt, uint2 line, uint2 pos)
 {
 	MCServerDebugBreak(ctxt, line, pos);
 }
 
-bool MCB_error(MCExecContext &ctxt, uint2 line, uint2 pos, uint2 id)
+bool EngineDebugger::Error(MCExecContext &ctxt, uint2 line, uint2 pos, uint2 id)
 {
 	MCServerDebugError(ctxt, line, pos, id);
 	
@@ -225,7 +245,7 @@ static void MCB_setvalue(MCExecContext &ctxt, const MCExecValue& p_value, MCName
 
 #else
 
-void MCB_setmsg(MCExecContext &ctxt, MCStringRef p_string)
+void EngineDebugger::SetMessageBox(MCExecContext &ctxt, MCStringRef p_string)
 {
     Exec_stat t_stat = ES_NOT_HANDLED;
     
@@ -380,7 +400,7 @@ static Exec_stat MCB_prepmessage(MCExecContext &ctxt, MCNameRef mess, uint2 line
 	return t_stat;
 }
 
-void MCB_trace(MCExecContext &ctxt, uint2 line, uint2 pos)
+void EngineDebugger::Trace(MCExecContext &ctxt, uint2 line, uint2 pos)
 {
     // MW-2015-03-03: [[ Bug 13110 ]] If this is an internal handler as a result of do
     //   then *don't* debug it.
@@ -409,7 +429,7 @@ void MCB_trace(MCExecContext &ctxt, uint2 line, uint2 pos)
 	}
 }
 
-void MCB_break(MCExecContext &ctxt, uint2 line, uint2 pos)
+void EngineDebugger::Break(MCExecContext &ctxt, uint2 line, uint2 pos)
 {
     // We hit a breakpoint - end all modal loops
     MCscreen->breakModalLoops();
@@ -417,7 +437,7 @@ void MCB_break(MCExecContext &ctxt, uint2 line, uint2 pos)
     MCB_prepmessage(ctxt, MCM_trace_break, line, pos, 0);
 }
 
-bool MCB_error(MCExecContext &ctxt, uint2 line, uint2 pos, uint2 id)
+bool EngineDebugger::Error(MCExecContext &ctxt, uint2 line, uint2 pos, uint2 id)
 {
 	// An unhandled error has been thrown - end all modal loops
 	MCscreen->breakModalLoops();
@@ -461,42 +481,6 @@ static void MCB_setvalue(MCExecContext &ctxt, const MCExecValue& p_value, MCName
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
-
-bool MCB_wantserror(uint2 p_own_try)
-{
-	return MCScriptDebugger::IsFollowing() &&
-		MCOpenTry::Count() == p_own_try && !MCErrorDialogsAreLocked() && !MCExitToTop::IsAsked();
-}
-
-bool MCB_retry(MCExecContext &ctxt, uint2 line, uint2 pos, uint2 id, uint2 p_own_try)
-{
-	if (!MCB_wantserror(p_own_try))
-		return false;
-
-	// The debugger looks at the script's variables with debugDo, which runs in
-	// this context: in a state of error, not even the first of them would.
-	ctxt . IgnoreLastError();
-
-	// (Whether it steps on from there is up to the debugger)
-	return MCB_error(ctxt, line, pos, id) && MCDebugger::IsStepping();
-}
-
-Exec_stat MCB_retrystatement(MCExecContext &ctxt, MCStatement *p_statement, uint2 id, uint2 p_own_try)
-{
-	Exec_stat t_stat;
-	t_stat = ES_ERROR;
-	while (t_stat == ES_ERROR &&
-		   MCB_retry(ctxt, p_statement -> getline(), p_statement -> getpos(), id, p_own_try))
-	{
-		p_statement -> exec_ctxt(ctxt);
-		t_stat = ctxt . GetExecStat();
-		ctxt . IgnoreLastError();
-
-		MCActionsRunAfterStatement();
-	}
-
-	return t_stat;
-}
 
 Exec_stat MCDebugger::Run(MCHandler *p_handler, MCExecContext& ctxt, MCParameter *p_parameters)
 {
@@ -796,7 +780,7 @@ static bool MCB_conditionistrue(MCExecContext& ctxt, MCStringRef p_condition)
 	return t_success && *t_is_true == kMCTrue;
 }
 
-void MCB_variablechanged(MCExecContext &ctxt, MCNameRef p_name, bool p_is_global, const MCExecValue& p_value)
+void EngineDebugger::VariableChanged(MCExecContext &ctxt, MCNameRef p_name, bool p_is_global, const MCExecValue& p_value)
 {
 	// (The first that there is for it counts)
 	for (const WatchedVariable& t_watched : s_watched_variables)

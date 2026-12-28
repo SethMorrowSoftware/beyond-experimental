@@ -32,6 +32,9 @@ class MCStatement;
 // debug.cpp sends one of these to the object whose script it is about, and the script stands
 // still until "the traceReturn" is true. What the rest of the engine has to do with the
 // debugger is in debug.h.
+//
+// So the debugger needs all of the engine, and the language only what is here: it tells it to
+// a MCScriptDebuggerHost (below).
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -41,6 +44,9 @@ public:
 	// Whether it is to hear of each statement: it goes through a script step by step, or
 	// there is a breakpoint somewhere. (This is asked before every statement that runs)
 	static bool IsFollowing(void) { return s_is_stepping || s_breakpoint_count != 0; }
+
+	// Whether it is told of the next statement, whichever handler that is in
+	static bool IsStepping(void) { return s_is_stepping; }
 
 	// Whether it is to hear of the new values of a variable
 	static bool IsWatching(void) { return s_watch_count != 0; }
@@ -95,6 +101,30 @@ extern Exec_stat MCB_retrystatement(MCExecContext &ctxt, MCStatement *p_statemen
 // (This one is for the message box, not for the debugger.) A script has given "msg" a new
 // text: the IDE is told, or it goes to the terminal where nobody shows it
 extern void MCB_setmsg(MCExecContext &ctxt, MCStringRef p_string);
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The debugger itself: what the functions above tell. The engine's own is in debug.cpp, and a
+// test can have another.
+class MCScriptDebuggerHost
+{
+public:
+	virtual void Trace(MCExecContext &ctxt, uint2 line, uint2 pos) = 0;
+	virtual void Break(MCExecContext &ctxt, uint2 line, uint2 pos) = 0;
+	virtual void VariableChanged(MCExecContext &ctxt, MCNameRef p_name, bool p_is_global, const MCExecValue& p_value) = 0;
+
+	// Whether somebody has heard of it
+	virtual bool Error(MCExecContext &ctxt, uint2 line, uint2 pos, uint2 id) = 0;
+
+	virtual void SetMessageBox(MCExecContext &ctxt, MCStringRef p_string) = 0;
+
+protected:
+	// (nobody deletes one)
+	~MCScriptDebuggerHost(void) = default;
+};
+
+// As long as there is none, nobody hears of anything
+void MCScriptDebuggerSetHost(MCScriptDebuggerHost *p_host);
 
 ////////////////////////////////////////////////////////////////////////////////
 

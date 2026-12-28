@@ -26,4 +26,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // engine's start calls it too.
 void MCEngineConnectLanguage(void);
 
+// What of it has a file of its own: debug.cpp
+class MCScriptDebuggerHost;
+MCScriptDebuggerHost *MCEngineGetDebugger(void);
+
 #endif

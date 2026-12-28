@@ -109,8 +109,8 @@ SYSTEM_HEADERS = (
 # (docs/development/script-pipeline.md). exec.h only includes the headers of
 # all commands and functions, so it is not one of them. What the language asks
 # the rest of the engine has a header here, and the file that answers is not
-# here. The last line has the headers that are only that; exec-engine.cpp,
-# exec-pasteboard.cpp, debug.cpp and uidc.cpp answer for the others
+# here. The last line has the headers that are only that; language-host.cpp,
+# debug.cpp, exec-pasteboard.cpp and currentscreen.cpp answer for the others
 LANGUAGE = re.compile(
     r'^(actions|scriptpt|lextable|hndlrlst|handler|statemnt|keywords|express|operator'
     r'|operatorchain|literal'

@@ -147,6 +147,7 @@
 			'src/scriptpt.cpp',
 			'src/scriptcalls.cpp',
 			'src/scriptcontexts.cpp',
+			'src/scriptdebugger.cpp',
 			'src/scriptobject.cpp',
 			'src/scriptresult.cpp',
 			'src/statemnt.cpp',
