@@ -149,6 +149,7 @@ void MCAndroidFinalizeBuildInfo();
 void X_clear_globals(void)
 {
 	MCEngineConnectLanguage();
+	MCReferencedImageRep::SetFetcher(MCU_fetchurl);
 	MCStartupInitialize();
 	MCSecureModeInitialize();
 	MCPatternsClear();

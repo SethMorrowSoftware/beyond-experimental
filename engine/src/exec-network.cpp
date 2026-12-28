@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "scriptresult.h"
 #include "lockmessages.h"
 #include "socket.h"
@@ -1050,6 +1051,17 @@ void MCU_geturl(MCExecContext& ctxt, MCStringRef p_url, MCValueRef &r_output)
 
 	if (r_output == nil)
 		r_output = MCValueRetain(kMCEmptyString);
+}
+
+// (util.h)
+bool MCU_fetchurl(MCStringRef p_url, MCDataRef& r_data)
+{
+	MCExecContext ctxt(MCDefaultStackGet(), nil, nil);
+	MCAutoValueRef t_data;
+	MCU_geturl(ctxt, p_url, &t_data);
+	if (ctxt.HasError() || MCValueIsEmpty(*t_data))
+		return false;
+	return ctxt . ConvertToData(*t_data, r_data);
 }
 
 void MCU_puturl(MCExecContext &ctxt, MCStringRef p_url, MCValueRef p_data)

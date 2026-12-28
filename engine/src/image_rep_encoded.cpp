@@ -28,11 +28,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "context.h"
 #include "securemode.h"
 #include "globals.h"
-#include "currentstacks.h"
 
-#include "exec.h"
 #include "util.h"
-#include "stack.h"
 
 #include "image.h"
 
@@ -191,6 +188,13 @@ uint32_t MCEncodedImageRep::GetDataCompression()
 
 ////////////////////////////////////////////////////////////////////////////////
 
+MCReferencedImageRep::Fetcher MCReferencedImageRep::s_fetcher = nil;
+
+void MCReferencedImageRep::SetFetcher(Fetcher p_fetcher)
+{
+	s_fetcher = p_fetcher;
+}
+
 MCReferencedImageRep::MCReferencedImageRep(MCStringRef p_file_name, MCStringRef p_search_key)
 {
 	m_file_name = MCValueRetain(p_file_name);
@@ -223,13 +227,9 @@ bool MCReferencedImageRep::GetDataStream(IO_handle &r_stream)
             // MW-2013-09-25: [[ Bug 10983 ]] Mark the rep has having attempted url load.
             m_url_load_attempted = true;
 
-            MCExecContext ctxt(MCDefaultStackGet(), nil, nil);
-            MCAutoValueRef t_data;
-            MCU_geturl(ctxt, m_file_name, &t_data);
-            if (ctxt.HasError() || MCValueIsEmpty(*t_data))
-                return false;
             MCAutoDataRef t_dataref;
-            /* UNCHECKED */ ctxt . ConvertToData(*t_data, &t_dataref);
+            if (s_fetcher == nil || !s_fetcher(m_file_name, &t_dataref))
+                return false;
 
             /* UNCHECKED */ MCMemoryAllocateCopy(MCDataGetBytePtr(*t_dataref), MCDataGetLength(*t_dataref), m_url_data);
             m_url_data_size = MCDataGetLength(*t_dataref);

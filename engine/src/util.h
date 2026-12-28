@@ -154,6 +154,8 @@ extern void MCU_urldecode(MCStringRef p_source, bool p_use_utf8, MCStringRef& r_
 extern bool MCU_urlencode(MCStringRef p_url, bool p_use_utf8, MCStringRef &r_encoded);
 //extern void MCU_get_color(MCExecPoint &ep, const char *name, MCColor &c);
 extern void MCU_geturl(MCExecContext& ctxt, MCStringRef p_target, MCValueRef &r_output);
+// The same for what is no script: the default stack's scripts are asked. False when there is nothing
+extern bool MCU_fetchurl(MCStringRef p_url, MCDataRef& r_data);
 
 // MW-2013-07-01: [[ Bug 10975 ]] This method returns true if the given string could be a url
 //   (as used by MCU_geturl, to determine whether to try and fetch via libUrl).
