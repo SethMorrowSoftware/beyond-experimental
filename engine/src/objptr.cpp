@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "object.h"
+#include "card.h"
 #include "mccontrol.h"
 #include "stack.h"
 #include "objptr.h"
@@ -105,4 +106,21 @@ void MCObjptr::setid(uint4 newid)
     // Update the stored ID. The object pointer will only be bound when needed.
     m_objptr = nullptr;
     m_id = newid;
+}
+
+// Whether one of a card's is to the control with this id
+Boolean MCCard::getchildid(uint4 inid)
+{
+	if (objptrs != NULL)
+	{
+		MCObjptr *optr = objptrs;
+		do
+		{
+			if (optr->getid() == inid)
+				return True;
+			optr = (MCObjptr *)optr->next();
+		}
+		while (optr != objptrs);
+	}
+	return False;
 }

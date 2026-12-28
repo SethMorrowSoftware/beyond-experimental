@@ -242,69 +242,6 @@ MCCard *MCStack::findcardbyid(uint4 p_id)
 }
 
 
-MCControl *MCStack::getcontrolid(Chunk_term type, uint4 inid, bool p_recurse)
-{
-	if (controls == NULL && (editing == NULL || savecontrols == NULL))
-		return NULL;
-
-	// MW-2012-10-10: [[ IdCache ]] Lookup the object in the cache.
-	// (Also while a group with nothing in it is edited: a card finds a shared group that
-	// relayer has put into another one in the cache alone)
-	MCObject *t_object;
-	t_object = findobjectbyid(inid);
-	if (t_object != nil && ((type == CT_LAYER && t_object -> gettype() > CT_CARD) || t_object -> gettype() == type))
-		return (MCControl *)t_object;
-
-	if (controls != NULL)
-	{
-		MCControl *tobj = controls;
-		do
-		{
-			MCControl *foundobj;
-			if (p_recurse)
-			{
-				if (tobj -> gettype() == CT_GROUP)
-				{
-					MCGroup *t_group;
-					t_group = (MCGroup *)tobj;
-					foundobj = t_group -> findchildwithid(type, inid);
-				}
-				else
-					foundobj = tobj -> findid(type, inid, False);
-			}
-			else
-				foundobj = tobj->findid(type, inid, False);
-
-			if (foundobj != NULL)
-			{
-				// MW-2012-10-10: [[ IdCache ]] Put the object in the id cache.
-				cacheobjectbyid(foundobj);
-				return foundobj;
-			}
-
-			tobj = (MCControl *)tobj->next();
-		}
-		while (tobj != controls);
-	}
-	if (editing != NULL && savecontrols != NULL)
-	{
-		MCControl *tobj = savecontrols;
-		do
-		{
-			MCControl *foundobj = tobj->findid(type, inid, False);
-			if (foundobj != NULL)
-			{
-				// MW-2012-10-10: [[ IdCache ]] Put the object in the id cache.
-				cacheobjectbyid(foundobj);
-				return foundobj;
-			}
-			tobj = (MCControl *)tobj->next();
-		}
-		while (tobj != savecontrols);
-	}
-	return NULL;
-}
-
 MCControl *MCStack::getcontrolname(Chunk_term type, MCNameRef p_name)
 {
 	if (controls == NULL)

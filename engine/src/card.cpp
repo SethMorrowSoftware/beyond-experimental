@@ -2689,22 +2689,6 @@ MCControl *MCCard::getchildbyname(MCNameRef p_name, Chunk_term p_object_type, Ch
     return nil;
 }
 
-Boolean MCCard::getchildid(uint4 inid)
-{
-	if (objptrs != NULL)
-	{
-		MCObjptr *optr = objptrs;
-		do
-		{
-			if (optr->getid() == inid)
-				return True;
-			optr = (MCObjptr *)optr->next();
-		}
-		while (optr != objptrs);
-	}
-	return False;
-}
-
 Exec_stat MCCard::groupmessage(MCNameRef gmessage, MCCard *other)
 {
 	if (objptrs != NULL)
