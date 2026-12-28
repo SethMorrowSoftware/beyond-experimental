@@ -4187,12 +4187,21 @@ other things. The fifth starts a session of GNOME on Wayland, without a
 screen and apart from the desktop that it is started on, with the engine in
 it and a program for Wayland beside it: the accents that are typed, what is
 copied and dragged from each to the other, a dialog, and what is left on the
-clipboard when the app has quit. The last compares what the two draw, print to a PDF and
-measure: with `--other-theme` a picture and a PDF may differ where the
-theme draws, and nowhere else. They need Xvfb, xdotool, openbox and
+clipboard when the app has quit. The last compares what the two draw, print
+to a PDF and measure: with `--other-theme` a picture and a PDF may differ
+where the theme draws, and nowhere else. They need Xvfb, xdotool, openbox and
 ImageMagick, and `gnome_check.py` needs `gnome-shell`,
 `gnome-settings-daemon`, `ibus`, `python3-gi`, `gir1.2-gtk-3.0` and IBus's
 part for the engine's GTK (`ibus-gtk3`, or `ibus-gtk` for the GTK 2 build).
+
+How each control looks, and what a click on every place of it does, is
+compared with a release of the same GTK ([`theme_check.py`](tools/ci/theme_check.py)):
+`build-linux.yml` takes the newest release for it, and `linux-gtk3.yml` the
+newest that has a GTK 3 build. No pixel may differ but for what is named,
+with the reason, in [`theme-changed-linux.txt`](tools/ci/theme-changed-linux.txt)
+for both builds and in
+[`theme-changed-linux-gtk3.txt`](tools/ci/theme-changed-linux-gtk3.txt) for the
+GTK 3 one alone.
 
 ## 13. Building on macOS
 

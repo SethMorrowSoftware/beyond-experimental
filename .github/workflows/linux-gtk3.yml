@@ -39,7 +39,7 @@
 #                  side: system (the engine, the browsers and the player, the
 #                  desktop, the launcher), on a machine without GTK 2, and ide
 #                  (the IDE's screenshots, the everyday tasks, and the drawing
-#                  beside the release's), which has it;
+#                  and the controls beside the newest releases'), which has it;
 #   package-done   once every part passed, the artifact that a nightly and a
 #                  release take: OXT-Beyond-linux-<arch>-gtk3.
 #
@@ -99,11 +99,13 @@ on:
       - engine/src/lnx*
       - engine/src/native-layer-x11.*
       - engine/src/sysdefs.h
+      - tools/ci/gnome_*.py
       - tools/ci/linux_gtk_check.py
       - tools/ci/linux-gtk-check.livecodescript
       - tools/ci/linux_print_check.py
       - tools/ci/linux-print-check.livecodescript
       - tools/ci/tests/test_linux_gtk3.py
+      - tools/ci/theme-changed-linux-gtk3.txt
       - util/weak_stub_maker.pl
 
 permissions:
@@ -1174,6 +1176,36 @@ jobs:
           /usr/bin/python3 tools/ci/drawing_diff.py check --other-theme --old "$old" \
             --new "$OXT_ROOT/Runtime/Linux/x86-64/Standalone" --out "$RUNNER_TEMP/logs/drawing-diff" \
             --changed tools/ci/drawing-changed-linux.txt
+
+      # GTK 3 draws every control in another way than GTK 2, so the release of
+      # the step before is no measure for them. This one is the newest that
+      # has a GTK 3 build
+      - name: The newest release with GTK 3
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' && matrix.part == 'ide' }}
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: SethMorrowSoftware/beyond-experimental
+        run: |
+          found=$(python3 tools/ci/fetch_newest_release.py --repo "$REPO" \
+            --suffix=-linux-x86_64-gtk3-binaries.tar.xz --dir "$RUNNER_TEMP/gtk3-base")
+          [ -n "$found" ] || { echo "::error::no release of $REPO has a GTK 3 build to compare the controls with"; exit 1; }
+          echo "Release: ${found%% *}"
+          tar -xJf "${found#* }" -C "$RUNNER_TEMP/gtk3-base"
+
+      # As in build-linux.yml, with that release: no pixel, no click and
+      # nothing that a script reads of a control may differ, but for what the
+      # two lists name, the one of both builds and that of this one alone.
+      # It is in the ide part because that has more themes. About six minutes
+      - name: Theme check with the newest release
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' && matrix.part == 'ide' }}
+        timeout-minutes: 15
+        run: |
+          old=$(find "$RUNNER_TEMP/gtk3-base" -type f -name standalone-community | head -n 1)
+          [ -n "$old" ] || { echo "::error::no release to compare the controls with (see the step before)"; exit 1; }
+          /usr/bin/python3 tools/ci/theme_check.py check --old "$old" \
+            --new "$OXT_ROOT/Runtime/Linux/x86-64/Standalone" --out "$RUNNER_TEMP/logs/theme-check" \
+            --changed tools/ci/theme-changed-linux.txt --changed tools/ci/theme-changed-linux-gtk3.txt
 
       - name: TLS write check
         if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.part == 'system' }}

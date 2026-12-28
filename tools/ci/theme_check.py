@@ -372,7 +372,8 @@ def main(argv=None):
     compare.add_argument('--report', help='a folder for the pictures that differ')
     for p in (compare, sub.choices['check']):
         p.add_argument('--other-theme', action='store_true', help='as with tools/ci/drawing_diff.py')
-        p.add_argument('--changed', metavar='FILE', help='what was changed on purpose, and why: as with it too')
+        p.add_argument('--changed', metavar='FILE', action='append', default=[],
+                       help='what was changed on purpose, and why: as with it too (may be given more than once)')
     args = ap.parse_args(argv)
     if args.command != 'compare' and (args.only or args.look):
         drawing_diff.MIN_CASES = 1
@@ -382,7 +383,7 @@ def main(argv=None):
         return run_engine(args.platform, engine, args.peer, folder, args.theme, args.only, printed,
                           [look for look in LOOKS if not args.look or look[1] in args.look])
     try:
-        changed = drawing_diff.read_changed(args.changed) if getattr(args, 'changed', None) else ()
+        changed = [entry for path in getattr(args, 'changed', ()) for entry in drawing_diff.read_changed(path)]
         if args.command != 'compare':
             # (both or none)
             engines = [args.engine] if args.command == 'run' else [args.old, args.new]

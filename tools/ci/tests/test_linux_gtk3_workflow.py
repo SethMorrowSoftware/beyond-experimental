@@ -89,8 +89,6 @@ NOT_HERE = {
         'Beyond Remote kit': 'nothing in it is built',
         'Upload the Beyond Remote kit': 'nothing in it is built',
         "Repeat the Stack Player's failed checks": PLAYER,
-        'Theme check with the newest release':
-            'the newest release draws its controls with GTK 2, and GTK 3 draws every one of them in another way',
     },
     'package-done': {
         'Add the Stack Player': PLAYER,
@@ -125,6 +123,12 @@ CHANGED = {
              ("' system '", "' ide '")],
             "the release draws its controls with GTK 2's theme, this build with GTK 3's; and the release needs GTK 2 "
             'to start, which the part "system" does without'),
+        'Theme check with the newest release': (
+            [('/drawing-base"', '/gtk3-base"'), ('(see the drawing diff)', '(see the step before)'), ("' system '", "' ide '"),
+             ('--changed tools/ci/theme-changed-linux.txt',
+              '--changed tools/ci/theme-changed-linux.txt --changed tools/ci/theme-changed-linux.txt')],
+            'its release is the newest one that has a GTK 3 build, it has a list of its own beside that of both, and '
+            'the part "ide" has more themes'),
         'Install GNOME for its check': (
             # (as_gtk2 takes the "-gtk3" off)
             [(' ibus-gtk ', ' ibus ')], "the engine's part of IBus is that of its GTK, and the other one brings GTK 2"),
@@ -138,7 +142,7 @@ CHANGED = {
 OWN = {
     'build': ('Tests of what the GTK 3 build is made of',),
     'make-package': ('Install what the AppImage is made with',),
-    'package': ("Install the package's libraries and the checks' tools", 'Menu marks, Yaru'),
+    'package': ("Install the package's libraries and the checks' tools", 'Menu marks, Yaru', 'The newest release with GTK 3'),
     'package-done': (),
 }
 
