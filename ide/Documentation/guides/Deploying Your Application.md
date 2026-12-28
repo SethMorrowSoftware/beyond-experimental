@@ -375,7 +375,8 @@ On a tablet, or a foldable that is open, an application that is made for
 one orientation stands in the middle of a screen that has the other, with
 the rest of the screen empty. An application whose stack is laid out for
 every size (`resizeStack`) can fill such a screen in every position, which
-Google Play asks of applications from April 2027. Tick **Fill large
+Google Play asks of applications from April 2027, but not of games, which
+may stand in the middle. Tick **Fill large
 screens** beside User Interface Options on the Android card (it can be
 ticked once an architecture is), or set this on the stack before you
 build, which is what the box does:
