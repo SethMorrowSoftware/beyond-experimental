@@ -383,6 +383,7 @@
 			'src/button.cpp',
 			'src/buttondraw.cpp',
 			'src/card.cpp',
+			'src/cardcontrols.cpp',
 			'src/cardlst.cpp',
 			'src/recentcards-go.cpp',
 			'src/cardmessages.cpp',
