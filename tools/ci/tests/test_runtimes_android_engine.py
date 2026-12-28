@@ -501,9 +501,11 @@ class Workflow(unittest.TestCase):
         """The names the engine workflow's jobs run under"""
         names = []
         for job in self.engine['jobs'].values():
-            matrix = job.get('strategy', {}).get('matrix', {}).get('include')
-            if matrix:
-                names += [job['name'].replace('${{ matrix.arch }}', m['arch']) for m in matrix]
+            matrix = job.get('strategy', {}).get('matrix', {})
+            if 'include' in matrix:
+                names += [job['name'].replace('${{ matrix.arch }}', m['arch']) for m in matrix['include']]
+            elif 'engine' in matrix:
+                names += [job['name'].replace('${{ matrix.engine }}', engine) for engine in matrix['engine']]
             else:
                 names.append(job['name'])
         return names
@@ -594,13 +596,15 @@ class Workflow(unittest.TestCase):
     @unittest.skipIf(shutil.which('bash') is None or os.name == 'nt', 'no bash')
     def test_the_check_step(self):
         # the asset waits for the four builds and the emulator's run of the
-        # engine, not for the script tests' job (android_tests.py), whose
+        # engine, not for the script tests' jobs (android_tests.py), whose
         # results are judged against their baselines as evidence for the
         # engine, not a gate on its asset, nor for the job that says which
         # of the others a change needs (android_runs.py): a run whose builds
         # it skipped built no engine, and the builds' own jobs say so
-        self.assertEqual(len(self.engine_jobs()), 7)
-        for name in ('Script tests on the emulator', 'What the change needs'):
+        others = ('Script tests on the emulator (9.6.3)', 'Script tests on the emulator (beyond)',
+                  'Script tests on the emulator, the two engines', 'What the change needs')
+        self.assertEqual(len(self.engine_jobs()), 5 + len(others))
+        for name in others:
             self.assertIn(name, self.engine_jobs())
             self.assertNotIn(name, self.steps['Check the label and the runs']['run'])
         # (a run of a change that needed no engine skipped its builds)
