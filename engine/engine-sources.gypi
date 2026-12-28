@@ -909,6 +909,7 @@
 			'src/lnxmplayer.cpp',
 			'src/lnx-player.cpp',
 			'src/lnxpsprinter.cpp',
+			'src/lnxprintcommand.cpp',
 			'src/lnxspec.cpp',
 			'src/lnxstack.cpp',
 			'src/lnxtextlayout.cpp',
