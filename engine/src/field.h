@@ -473,7 +473,8 @@ public:
 	void startselection(int2 x, int2 y, Boolean words);
 	void extendselection(int2 x, int2 y);
 	void endselection();
-	void unselect(Boolean clear, Boolean internal);
+	// (virtual: what selects an object needs the class of the field only)
+	virtual void unselect(Boolean clear, Boolean internal);
 	Boolean deleteselection(Boolean force);
 	void centerfound();
 	void clearfound();

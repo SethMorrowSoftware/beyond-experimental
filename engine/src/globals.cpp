@@ -160,6 +160,7 @@ void X_clear_globals(void)
 	MCCallStackInitialize();
 	MCUndoInitialize();
 	MCSelectedObjectsInitialize();
+	MCSelectedObjectsInitializeMove();
 	MCOpenStacksInitialize();
 	MCClosedStacksInitialize();
 	MCMenuKeysInitialize();

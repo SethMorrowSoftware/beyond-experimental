@@ -478,6 +478,8 @@
 			'src/scrollbardraw.cpp',
 			'src/segment.cpp',
 			'src/sellst.cpp',
+			'src/selectedobjects.cpp',
+			'src/selectedobjects.h',
 			'src/stack.cpp',
 			'src/stack2.cpp',
 			'src/stackflags.cpp',
