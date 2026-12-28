@@ -47,7 +47,7 @@ namespace printed_card
 typedef std::function<void(MCContext&)> Drawing;
 
 // The pixels of a picture, a word for each
-struct Picture
+struct CardPicture
 {
 	uint32_t width = 0;
 	uint32_t height = 0;
@@ -58,9 +58,9 @@ struct Picture
 	int Cover(uint32_t x, uint32_t y) const { return pixels[y * width + x] >> 24; }
 };
 
-inline Picture picture(uint32_t p_width, uint32_t p_height, const void *p_data)
+inline CardPicture picture(uint32_t p_width, uint32_t p_height, const void *p_data)
 {
-	Picture t_picture;
+	CardPicture t_picture;
 	t_picture . width = p_width;
 	t_picture . height = p_height;
 	t_picture . pixels . assign((const uint32_t *)p_data, (const uint32_t *)p_data + p_width * p_height);
@@ -68,7 +68,7 @@ inline Picture picture(uint32_t p_width, uint32_t p_height, const void *p_data)
 }
 
 // Empty if the two are the same picture
-inline std::string difference(const Picture& p_paper, const Picture& p_screen)
+inline std::string difference(const CardPicture& p_paper, const CardPicture& p_screen)
 {
 	if (p_paper . width != p_screen . width || p_paper . height != p_screen . height)
 		return std::to_string(p_paper . width) + "," + std::to_string(p_paper . height) + " pixels on paper, " +
@@ -188,9 +188,9 @@ inline Drawing seen_through(const Drawing& p_draw)
 }
 
 // The picture that the screen's code makes of the card
-inline Picture shown(const Drawing& p_draw)
+inline CardPicture shown(const Drawing& p_draw)
 {
-	Picture t_picture;
+	CardPicture t_picture;
 	MCGContextRef t_pixels = nil;
 	EXPECT_TRUE(MCGContextCreate(160, 120, true, t_pixels));
 	MCGContextScaleCTM(t_pixels, 4, 4);

@@ -58,7 +58,7 @@ const int k_few = 64;
 
 #if defined(_WINDOWS_DESKTOP)
 
-Picture printed(const Drawing& p_draw)
+CardPicture printed(const Drawing& p_draw)
 {
 	BITMAPINFO t_info;
 	memset(&t_info, 0, sizeof(t_info));
@@ -69,7 +69,7 @@ Picture printed(const Drawing& p_draw)
 	t_info . bmiHeader . biPlanes = 1;
 	t_info . bmiHeader . biBitCount = 32;
 
-	Picture t_picture;
+	CardPicture t_picture;
 	void *t_pixels = nullptr;
 	HDC t_dc = CreateCompatibleDC(NULL);
 	HBITMAP t_bitmap = CreateDIBSection(t_dc, &t_info, DIB_RGB_COLORS, &t_pixels, NULL, 0);
@@ -97,7 +97,7 @@ Picture printed(const Drawing& p_draw)
 
 #else
 
-Picture printed(const Drawing& p_draw)
+CardPicture printed(const Drawing& p_draw)
 {
 	std::vector<uint32_t> t_pixels(k_width * k_height * k_scale * k_scale, 0xffffffff);
 
@@ -122,9 +122,9 @@ Picture printed(const Drawing& p_draw)
 #endif
 
 // What the screen shows, on white paper
-Picture shown_on_white(const Drawing& p_draw)
+CardPicture shown_on_white(const Drawing& p_draw)
 {
-	Picture t_picture = shown(p_draw);
+	CardPicture t_picture = shown(p_draw);
 	for(uint32_t& t_pixel : t_picture . pixels)
 	{
 		uint32_t t_clear = 255 - (t_pixel >> 24);
@@ -135,7 +135,7 @@ Picture shown_on_white(const Drawing& p_draw)
 
 // How many pixels of a picture have one of the three colours lighter or darker than all that
 // lies around their place in the other one
-int strange_pixels(const Picture& p_picture, const Picture& p_other, std::string& x_first)
+int strange_pixels(const CardPicture& p_picture, const CardPicture& p_other, std::string& x_first)
 {
 	int t_count = 0;
 	for(int y = 0; y < (int)p_picture . height; y++)
@@ -168,7 +168,7 @@ int strange_pixels(const Picture& p_picture, const Picture& p_other, std::string
 std::string unlike(const Drawing& p_draw)
 {
 	Drawing t_object = [&p_draw](MCContext& x_card) { draw_with_defaults(x_card, p_draw); };
-	Picture t_paper = printed(t_object), t_screen = shown_on_white(t_object);
+	CardPicture t_paper = printed(t_object), t_screen = shown_on_white(t_object);
 	if (t_paper . pixels . size() != t_screen . pixels . size())
 		return "no picture";
 

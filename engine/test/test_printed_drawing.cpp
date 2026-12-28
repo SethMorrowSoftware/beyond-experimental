@@ -98,7 +98,7 @@ public:
 
 	// What it was told, and the pictures that it was given
 	Lines lines;
-	std::vector<Picture> pictures;
+	std::vector<CardPicture> pictures;
 
 	// (It is the test's, and not made with new)
 	void Destroy(void) override { lines . push_back("gone"); }
@@ -352,11 +352,11 @@ protected:
 	}
 
 	// The picture that all of the card is on paper, which is the last one that the printer gets
-	Picture mixed(const Drawing& p_draw)
+	CardPicture mixed(const Drawing& p_draw)
 	{
 		Lines t_lines = printed(p_draw);
 		EXPECT_EQ(t_lines . empty() ? "" : t_lines . back(), "picture 160,120 clear by 0.25,0,0,0.25");
-		return paper . pictures . empty() ? Picture() : paper . pictures . back();
+		return paper . pictures . empty() ? CardPicture() : paper . pictures . back();
 	}
 
 	Paper paper;
@@ -1136,7 +1136,7 @@ TEST_F(printed_text, a_picture_of_what_the_screen_shows)
 	};
 	for(auto& t_drawing : k_drawings)
 	{
-		Picture t_shown = shown(seen_through(t_drawing . draw));
+		CardPicture t_shown = shown(seen_through(t_drawing . draw));
 		int t_drawn = 0;
 		for(uint32_t t_pixel : t_shown . pixels)
 			t_drawn += t_pixel != 0;

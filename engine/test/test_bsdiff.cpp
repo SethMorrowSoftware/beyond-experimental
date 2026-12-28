@@ -161,7 +161,7 @@ TEST(bsdiff, an_old_file_without_a_size_is_no_base)
 std::string patched(const std::string& p_patch, const std::string& p_old)
 {
 	Input t_patch(p_patch);
-	int32_t t_control_size, t_diff_size, t_extra_size, t_new_size;
+	int32_t t_control_size = 0, t_diff_size = 0, t_extra_size = 0, t_new_size = 0;
 	EXPECT_TRUE(t_patch.ReadInt32(t_control_size) && t_patch.ReadInt32(t_diff_size) &&
 			t_patch.ReadInt32(t_extra_size) && t_patch.ReadInt32(t_new_size));
 	EXPECT_EQ(p_patch.size(), size_t(16 + t_control_size + t_diff_size + t_extra_size));
@@ -170,7 +170,7 @@ std::string patched(const std::string& p_patch, const std::string& p_old)
 	size_t t_diff = 16 + t_control_size, t_extra = t_diff + t_diff_size, t_old = 0;
 	for (int32_t t_at = 0; t_at < t_control_size; t_at += 12)
 	{
-		int32_t t_same, t_more, t_skip;
+		int32_t t_same = 0, t_more = 0, t_skip = 0;
 		EXPECT_TRUE(t_patch.ReadInt32(t_same) && t_patch.ReadInt32(t_more) && t_patch.ReadInt32(t_skip));
 		for (; t_same > 0; t_same--)
 			t_new += char(p_patch.at(t_diff++) + p_old.at(t_old++));
