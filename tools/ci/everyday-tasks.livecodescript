@@ -2150,6 +2150,9 @@ on ed_dictionary_search
       set the itemDelimiter to "|"
       if not (item 1 of tGot > 0) then throw "the Dictionary's search for answer file found nothing:" && tGot
       if not (item 2 of tGot contains "answer file") then throw "the Dictionary's first result for answer file is" && item 2 of tGot
+      -- (with thousands of them WebKitGTK was busy for minutes when its
+      -- window became active: the page was blank and answered nothing)
+      if the last item of tGot is not 0 then throw "cells of the Dictionary's list that scroll for themselves:" && the last item of tGot
       set the itemDelimiter to comma
       edShotStack tDict, "31-dictionary-search"
    catch tError
@@ -2173,20 +2176,23 @@ end edDictionaryPageIn
 -- field's text then as the last search, so a term typed before it would
 -- be lost, and typed again ignored), pTerm is typed in; once the
 -- first line of its list has pTerm it answers the list's length, its
--- first line, and where the entry's text is in the page. It answers so
+-- first line, where the entry's text is in the page, and how many cells
+-- of the whole list, before pTerm, scrolled for themselves. It answers so
 -- whatever the page shows 15 s after pTerm was typed, or 50 s after it was
 -- run if the page is not ready for pTerm by then: both come within the
 -- time that edPageReport waits
 function edDictionarySearchJS pTerm
-   return "(function(){var t0=Date.now(),typed=0,told=0;" & \
+   return "(function(){var t0=Date.now(),typed=0,told=0,areas=-1;" & \
          "function rows(){return $('#table_list tr');}" & \
          "function first(r){return r.length?$(r[0]).text().replace(/\s+/g,' ').substr(0,80):'';}" & \
+         "function scrolling(){var c=$('#table_list td').toArray(),n=0;" & \
+         "for(var i=0;i<c.length;i++){var s=getComputedStyle(c[i]);if(/auto|scroll/.test(s.overflowX+s.overflowY))n++;}return n;}" & \
          "function report(){var r=window.jQuery?rows():[];told=told||Date.now();" & \
          "if(!(window.liveCode&&liveCode.oxtEdReport)){if(Date.now()-told<20000)setTimeout(report,250);return;}" & \
-         "liveCode.oxtEdReport(r.length+'|'+first(r)+'|'+(document.body?document.body.innerText.indexOf('Displays a standard file dialog'):-1));}" & \
+         "liveCode.oxtEdReport(r.length+'|'+first(r)+'|'+(document.body?document.body.innerText.indexOf('Displays a standard file dialog'):-1)+'|'+areas);}" & \
          "function step(){" & \
          "if(!typed&&window.jQuery&&$.isReady&&typeof dictionary_data!=='undefined'&&$('#ui_filer').length&&$('#table_list tr').length){" & \
-         "typed=Date.now();try{$('#ui_filer').val('" & pTerm & "').keyup();}catch(e){}}" & \
+         "areas=scrolling();typed=Date.now();try{$('#ui_filer').val('" & pTerm & "').keyup();}catch(e){}}" & \
          "var r=typed?rows():[];" & \
          "if((typed&&Date.now()-typed>=500&&first(r).indexOf('" & pTerm & "')>=0)||(typed?Date.now()-typed>=15000:Date.now()-t0>=50000)){report();return;}" & \
          "setTimeout(step,250);}" & \

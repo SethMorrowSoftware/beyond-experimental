@@ -64,8 +64,14 @@ html, body {
 	width: 55%;
 }
 
-#table_list thead, #table_list tbody, #table_list tr, #table_list td, #table_list th {
-	overflow: auto;
+/* OXT-Beyond: a name too long for its column goes on in the next line. Up
+to 0.2.10-experimental.1 each cell of the list scrolled for itself (overflow:
+auto), about 17,000 of them. WebKitGTK looks at all scrolling areas of a page
+once for each of them when its window becomes active or inactive: while the
+page was still narrow, and nearly every cell too small for its words, that
+took it minutes, and the page was blank and answered nothing. */
+#table_list td, #table_list th {
+	overflow-wrap: break-word;
 }
 
 #table_list tr.deprecated > td:nth-child(1):before {
