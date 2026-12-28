@@ -65,6 +65,15 @@ static gint MCThemeGtkGetTabFlags(const MCWidgetInfo& p_info)
 	return t_flags;
 }
 
+// Those of a scrollbar's thumb: whether it can be at more than one place
+static gint MCThemeGtkGetThumbFlags(const MCWidgetInfo& p_info)
+{
+	if (p_info . datatype != WTHEME_DATA_SCROLLBAR)
+		return 0;
+	const MCWidgetScrollBarInfo& t_values = *(const MCWidgetScrollBarInfo *)p_info . data;
+	return t_values . thumbsize < t_values . endvalue - t_values . startvalue;
+}
+
 MCThemeGtkWidget MCThemeGtkGetWidget(const MCWidgetInfo& p_info)
 {
 	MCThemeGtkWidget t_widget;
@@ -128,9 +137,11 @@ MCThemeGtkWidget MCThemeGtkGetWidget(const MCWidgetInfo& p_info)
 		break;
 	case WTHEME_TYPE_SCROLLBAR_THUMB_VERTICAL:
 		t_widget . type = MOZ_GTK_SCROLLBAR_THUMB_VERTICAL;
+		t_widget . flags = MCThemeGtkGetThumbFlags(p_info);
 		break;
 	case WTHEME_TYPE_SCROLLBAR_THUMB_HORIZONTAL:
 		t_widget . type = MOZ_GTK_SCROLLBAR_THUMB_HORIZONTAL;
+		t_widget . flags = MCThemeGtkGetThumbFlags(p_info);
 		break;
 	case WTHEME_TYPE_SCROLLBAR_BUTTON_UP:
 		t_widget . type = MOZ_GTK_SCROLLBAR_BUTTON;

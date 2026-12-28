@@ -150,6 +150,7 @@ private command makeLook
    aBox "radiobutton", "Dot"
    aBar "Arrows"
    aBar "Bar"
+   aBar "Bar off"
    set the rect of scrollbar "Slider true" to 20, 110, 180, 136
    set the rect of scrollbar "Slider false" to 20, 140, 180, 166
    set the rect of scrollbar "Upright true" to 200, 110, 226, 210
@@ -165,6 +166,8 @@ private command makeLook
    -- (one that is hardly longer than it is thick is a pair of small arrows)
    set the rect of scrollbar "Arrows" to 304, 186, 324, 210
    set the rect of scrollbar "Bar" to 332, 140, 348, 208
+   set the rect of scrollbar "Bar off" to 260, 140, 276, 208
+   disable scrollbar "Bar off"
 
    go stack "Look"
    focus on nothing

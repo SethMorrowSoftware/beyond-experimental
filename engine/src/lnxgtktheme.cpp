@@ -354,6 +354,8 @@ void MCNativeTheme::drawpart(MCDC *dc, const MCWidgetInfo& winfo, Widget_Part p_
 	memset(&t_info, 0, sizeof(MCWidgetInfo));
 	t_info.type = p_type;
 	t_info.state = winfo.part == p_part ? winfo.state : winfo.state & WTHEME_STATE_DISABLED;
+	t_info.datatype = winfo.datatype;
+	t_info.data = winfo.data;
 	drawwidget(dc, t_info, p_rect);
 }
 

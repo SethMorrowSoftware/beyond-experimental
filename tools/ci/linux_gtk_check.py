@@ -73,6 +73,8 @@ those do not (OTHERS), for a picture of a card whose colour is no theme's:
     picture had none;
   * a scrollbar's thumb is not cut off at its sides, and a pair of small arrows
     has both: in KDE's theme neither was so;
+  * a disabled scrollbar has its thumb, fainter than an enabled one's: it had
+    none in most themes, so where it was could not be seen;
   * a slider has its knob, enabled or not: a disabled one had only its track;
   * a slider that is lower than the theme's has all of its knob, in its middle:
     the bottom was cut off;
@@ -319,6 +321,14 @@ def thumb_sides(picture, name):
     return [side.index(True) for side in (thumb, thumb[::-1])] if True in thumb else []
 
 
+def thumb_contrast(picture, name):
+    """The most that a scrollbar's thumb, which is in its upper half, differs from
+    its track, in luminance (0 to 255)."""
+    left, top, right, bottom = picture.rects[name]
+    y, below = top + (bottom - top) // 4, bottom - 6
+    return max(abs(picture.luminance(x, y) - picture.luminance(x, below)) for x in range(left, right))
+
+
 def others_checks(picture):
     """The checks of a picture in the theme OTHERS."""
     (left, top, _, bottom), (_, high, right, low) = picture.rects['Menu true'], picture.rects['Combo']
@@ -356,6 +366,10 @@ def look_checks(picture):
     sides = thumb_sides(picture, 'Bar')
     results.append((bool(sides) and min(sides) >= 1, "a scrollbar's thumb is not cut off at its sides",
                     'points of the track at its sides: %s' % (sides or 'there is no thumb')))
+    enabled, disabled = thumb_contrast(picture, 'Bar'), thumb_contrast(picture, 'Bar off')
+    results.append((disabled >= 16 and (disabled <= 0.75 * enabled or not enabled),
+                    "a disabled scrollbar's thumb is seen, and is fainter than an enabled one's",
+                    'they differ from the track by %d and %d' % (disabled, enabled)))
     for name in ('Slider true', 'Slider false', 'Upright true', 'Upright false'):
         knob, track = knob_and_track(picture, name)
         what = '%s slider%s has its knob' % ('an enabled' if name.endswith('true') else 'a disabled',

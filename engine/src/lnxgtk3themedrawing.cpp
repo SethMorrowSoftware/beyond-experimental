@@ -502,7 +502,11 @@ static gint get_thumb_outside(MCGtk3Style p_style, int p_flags, gint p_thickness
 	return (p_thickness - (t_least + t_paddings + t_borders + t_margins)) / 2;
 }
 
-static gint paint_scrollbar_thumb(cairo_t *p_cr, const GdkRectangle& p_rect, GtkWidgetState *p_state, bool p_vertical)
+// GTK 3's themes show no thumb in a scrollbar that is off: in the desktop's programs there
+// is nothing to scroll then. OXT-Beyond: one that a script has disabled, and that of a
+// disabled field, still say where they are, as with GTK 2. So where the thumb can be at more
+// than one place it is that of an enabled scrollbar, and fainter
+static gint paint_scrollbar_thumb(cairo_t *p_cr, const GdkRectangle& p_rect, GtkWidgetState *p_state, bool p_vertical, bool p_can_move)
 {
 	GdkRectangle t_rect = p_rect;
 	if (p_vertical)
@@ -511,13 +515,23 @@ static gint paint_scrollbar_thumb(cairo_t *p_cr, const GdkRectangle& p_rect, Gtk
 		t_rect.x += 1, t_rect.width -= 2;
 	MCGtk3Style t_which = p_vertical ? kStyleVScrollbarSlider : kStyleHScrollbarSlider;
 	int t_flags = get_state_flags(p_state) & ~GTK_STATE_FLAG_FOCUSED;
+	bool t_faint = p_state->disabled && p_can_move && (sample_box(t_which, GtkStateFlags(t_flags), false) >> 24) < 0x10;
+	if (t_faint)
+		t_flags = GTK_STATE_FLAG_NORMAL;
 	gint t_outside = get_thumb_outside(t_which, t_flags, p_vertical ? t_rect.width : t_rect.height, p_vertical);
 	if (p_vertical)
 		t_rect.x += t_outside, t_rect.width -= 2 * t_outside;
 	else
 		t_rect.y += t_outside, t_rect.height -= 2 * t_outside;
+	if (t_faint)
+		cairo_push_group(p_cr);
 	// (with its margin, which some themes keep between it and the track)
 	paint_box(p_cr, t_which, t_flags, t_rect, true);
+	if (t_faint)
+	{
+		cairo_pop_group_to_source(p_cr);
+		cairo_paint_with_alpha(p_cr, 0.5);
+	}
 	return MOZ_GTK_SUCCESS;
 }
 
@@ -890,7 +904,7 @@ gint moz_gtk_widget_paint(GtkThemeWidgetType p_widget, cairo_t *p_cr,
 		break;
 	case MOZ_GTK_SCROLLBAR_THUMB_HORIZONTAL:
 	case MOZ_GTK_SCROLLBAR_THUMB_VERTICAL:
-		t_result = paint_scrollbar_thumb(p_cr, t_rect, p_state, p_widget == MOZ_GTK_SCROLLBAR_THUMB_VERTICAL);
+		t_result = paint_scrollbar_thumb(p_cr, t_rect, p_state, p_widget == MOZ_GTK_SCROLLBAR_THUMB_VERTICAL, p_flags != 0);
 		break;
 	case MOZ_GTK_ENTRY:
 		t_result = paint_entry(p_cr, t_rect, p_state);

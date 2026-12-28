@@ -138,6 +138,32 @@ TEST(theme_widgets, arrows)
 	EXPECT_EQ(TypeAndFlags(MOZ_GTK_SPINBUTTON, GTK_POS_BOTTOM), TypeAndFlags(Control(WTHEME_TYPE_SMALLSCROLLBAR, 0, 0, WTHEME_PART_ARROW_INC)));
 }
 
+// GTK 3's are told whether the thumb can be at more than one place
+TEST(theme_widgets, thumbs)
+{
+	EXPECT_EQ(TypeAndFlags(MOZ_GTK_SCROLLBAR_THUMB_VERTICAL), TypeAndFlags(Control(WTHEME_TYPE_SCROLLBAR_THUMB_VERTICAL)));
+
+	MCWidgetScrollBarInfo t_values;
+	memset(&t_values, 0, sizeof(t_values));
+	t_values . startvalue = 10;
+	t_values . endvalue = 110;
+	t_values . thumbsize = 20;
+	MCWidgetInfo t_info;
+	t_info = Control(WTHEME_TYPE_SCROLLBAR_THUMB_HORIZONTAL, WTHEME_STATE_DISABLED);
+	t_info . datatype = WTHEME_DATA_SCROLLBAR;
+	t_info . data = &t_values;
+	EXPECT_EQ(TypeAndFlags(MOZ_GTK_SCROLLBAR_THUMB_HORIZONTAL, 1), TypeAndFlags(t_info));
+	EXPECT_EQ(1, MCThemeGtkGetWidget(t_info) . state . disabled);
+	t_info . type = WTHEME_TYPE_SCROLLBAR_THUMB_VERTICAL;
+	EXPECT_EQ(TypeAndFlags(MOZ_GTK_SCROLLBAR_THUMB_VERTICAL, 1), TypeAndFlags(t_info));
+
+	// As long as its track, or longer
+	t_values . thumbsize = 100;
+	EXPECT_EQ(TypeAndFlags(MOZ_GTK_SCROLLBAR_THUMB_VERTICAL), TypeAndFlags(t_info));
+	t_values . thumbsize = 120;
+	EXPECT_EQ(TypeAndFlags(MOZ_GTK_SCROLLBAR_THUMB_VERTICAL), TypeAndFlags(t_info));
+}
+
 TEST(theme_widgets, progress)
 {
 	EXPECT_EQ(TypeAndFlags(MOZ_GTK_PROGRESSBAR), TypeAndFlags(Control(WTHEME_TYPE_PROGRESSBAR_VERTICAL)));
