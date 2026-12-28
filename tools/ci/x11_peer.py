@@ -134,7 +134,8 @@ class Peer:
     def offer(self, forms):
         self.forms = []
         for f in forms:
-            name, _, rest = f.partition('=')
+            # (a form's own name can have an equals sign)
+            name, _, rest = f.rpartition('=')
             path, _, how = rest.partition(':')
             with open(path, 'rb') as file:
                 self.forms.append((name, file.read(), how))

@@ -1142,8 +1142,39 @@ void MCLinuxRawClipboardItem::FetchExternalRepresentations(GdkDragContext* p_dra
             m_reps[t_index] = new (nothrow) MCLinuxRawClipboardItemRep(m_clipboard, (GdkAtom)t_atom);
         }
     }
+    
+    // OXT-Beyond: Text has another name on Wayland than on X11, and GNOME hands a drag on
+    // with the names that the program gave: nothing of a text arrived that was dragged
+    // from one of its own. (For the clipboard it adds the name that X11 has)
+    ListTextByName();
 #endif
 }
+
+#ifndef _SERVER
+void MCLinuxRawClipboardItem::ListTextByName() const
+{
+    GdkAtom t_text = GDK_NONE;
+    for (uindex_t i = 0; i < m_reps.Size(); i++)
+    {
+        if (m_reps[i] == NULL || !m_reps[i]->m_type.IsSet())
+            continue;
+        if (MCStringIsEqualToCString(*m_reps[i]->m_type, "UTF8_STRING", kMCStringOptionCompareExact))
+            return;
+        if (MCStringIsEqualToCString(*m_reps[i]->m_type, "text/plain;charset=utf-8", kMCStringOptionCompareCaseless))
+            t_text = m_reps[i]->m_atom;
+    }
+    if (t_text == GDK_NONE)
+        return;
+    
+    // (it is asked for by the name that its owner knows)
+    MCLinuxRawClipboardItemRep *t_rep = new (nothrow) MCLinuxRawClipboardItemRep(m_clipboard, t_text);
+    if (t_rep == NULL)
+        return;
+    t_rep->m_type.Reset(MCSTR("UTF8_STRING"));
+    if (!m_reps.Push(t_rep))
+        delete t_rep;
+}
+#endif
 
 
 MCLinuxRawClipboardItemRep::MCLinuxRawClipboardItemRep(MCLinuxRawClipboard* p_clipboard, GdkAtom p_atom) :

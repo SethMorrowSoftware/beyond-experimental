@@ -367,6 +367,19 @@ def dropped_picture(t):
     same(t.do('say the uDropped of stack "Exchange"'), b'image ' + about(DATA['large']))
 
 
+@check('and a text with the only name that it has on Wayland')
+def dropped_from_wayland(t):
+    # GNOME hands a drag from one of its own programs on with that program's names
+    lines = t.drags('drag', BUTTON, 'text/plain;charset=utf-8=words', 'text/plain=latin')
+    same(lines[-1], 'FINISHED accept XdndActionCopy')
+    same(t.do('say the uDropped of stack "Exchange"'),
+         b'text,unicode,styles,rtf,html ' + WORDS.decode().encode('latin-1', 'replace'))
+    t.do('put empty into field "Words" of stack "Exchange"')
+    t.drags('drag', FIELD, 'text/plain;charset=utf-8=words')
+    same(t.do('say textEncode(the text of field "Words" of stack "Exchange", "UTF-8")\n'
+              'put empty into field "Words" of stack "Exchange"'), WORDS)
+
+
 @check('what is only dragged across a window stays with the program that drags it')
 def dragged_across(t):
     for _ in range(2):

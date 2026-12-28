@@ -259,8 +259,9 @@ class Test:
     # The other program
 
     def forms(self, forms):
-        """FORM=NAME[:HOW] with the files that are meant"""
-        return [f.partition('=')[0] + '=' + self.named(f.partition('=')[2]) for f in forms]
+        """FORM=NAME[:HOW] with the files that are meant (a form's own name can have an
+        equals sign)"""
+        return [f.rpartition('=')[0] + '=' + self.named(f.rpartition('=')[2]) for f in forms]
 
     @contextlib.contextmanager
     def other(self, *args):
