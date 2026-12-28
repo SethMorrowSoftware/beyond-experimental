@@ -698,7 +698,7 @@ class LeftOut(unittest.TestCase):
         self.assertEqual(parts[-1].strip(), '')
         for why, entry in zip(parts[0::2], parts[1::2]):
             name, kind, *frames = [line.strip() for line in entry.splitlines()]
-            self.assertRegex(why, r'(?s)\n\n# .*\n$|^# .*\n$', name)
+            self.assertRegex(why, r'(\A|\n)(# .*\n)+\Z', name)
             self.assertRegex(kind, r'^Memcheck:\w+$', name)
             # (the first is valgrind's own memcpy or malloc, in any place)
             self.assertTrue([f for f in frames[1:] if re.match(r'(fun|obj):[^*?]+$', f)], name)
