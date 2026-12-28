@@ -106,13 +106,6 @@ MCCapsuleInfo MCcapsule = {0, {0, 0, 0}};
 MCCapsuleInfo MCcapsule = {0, {0, 0, 0}};
 #endif
 
-MCLicenseParameters MClicenseparameters =
-{
-	NULL, NULL, NULL, kMCLicenseClassNone, 0,
-	0,
-	NULL,
-};
-
 // We don't include error string in this mode
 const char *MCparsingerrors = "";
 const char *MCexecutionerrors = "";

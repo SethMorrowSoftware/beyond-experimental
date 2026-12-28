@@ -124,14 +124,6 @@ __attribute__((section("__PROJECT,__project"),__used__)) volatile MCCapsuleInfo 
 
 #endif
 
-// The default license parameters to use for the installer engine.
-MCLicenseParameters MClicenseparameters =
-{
-	NULL, NULL, NULL, kMCLicenseClassNone, 0,
-	0,
-	NULL,
-};
-
 // This method is implemented per-platform and locates a named section in the 
 // current exe.
 static void *MCExecutableFindSection(const char *p_name);

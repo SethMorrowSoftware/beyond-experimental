@@ -100,13 +100,6 @@ void MCInternalObjectListenerSetThrottleTime(uint32_t p_time);
 //  Globals specific to DEVELOPMENT mode
 //
 
-MCLicenseParameters MClicenseparameters =
-{
-	NULL, NULL, NULL, kMCLicenseClassNone, 0,
-	0,
-	NULL,
-};
-
 Boolean MCcrashreportverbose = False;
 MCStringRef MCcrashreportfilename = nil;
 
