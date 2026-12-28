@@ -151,6 +151,33 @@ class Pages(Work):
                      behind(53, 18, left=71.5) + box(1, 2, 3, 4), behind(53, 18, left=73.6) + box(1, 2, 3, 4)):
             self.assertEqual(self.compare(old, self.run_of(page + text(72, 90, 11, 'case 4')), *entries)[0][0], 'page')
 
+    def test_a_filled_box_may_reach_a_dot_further(self):
+        def filled(right, bottom, left=72, top=90, colour='1 .86 .47'):
+            return ('%s rg %g %g m %g %g l %g %g l %g %g l h f\n' % (colour, left, top, right, top, right, bottom, left, bottom)).encode()
+
+        def page(drawing, size=12):
+            return self.run_of(drawing + box(1, 2, 3, 4) + text(72, 90, size, 'case 4'))
+        old, entry = page(filled(132, 110)), ('filled/printed/*', 'as on the screen')
+        a_dot = ('changed box', 'printed/case-004', 'as on the screen')
+        for right, bottom in (132.16, 110.16), (132.16, 110), (132, 110.16):
+            found = self.compare(old, page(filled(right, bottom)), entry)
+            self.assertEqual(found, [a_dot])
+            self.assertEqual(drawing_diff_printer.failing(found), [])
+            self.assertEqual(self.compare(old, page(filled(right, bottom)))[0][0], 'page')
+        # and not more, nor on its other sides, nor less, nor another colour or shape
+        for other in (filled(132.32, 110), filled(132, 110.32), filled(132.16, 110.16, left=71.84), filled(132.16, 110.16, top=90.16),
+                      filled(131.84, 110), filled(132.16, 110.16, colour='0 0 1'), filled(132.16, 110.16) + box(5, 6, 7, 8),
+                      filled(132, 110) * 2):
+            self.assertEqual(self.compare(old, page(other), entry)[-1][0], 'page')
+        # The text is held to the old one still, but where it may differ by itself
+        self.assertEqual(self.compare(old, page(filled(132.16, 110.16), 11), entry)[-1][0], 'page')
+        found = self.compare(old, page(filled(132.16, 110.16), 11), entry, ('printed/*', 'its size'))
+        self.assertEqual(found, [a_dot, ('changed page', 'printed/case-004', 'its size')])
+        # and so is the colour behind it, which can be one of them
+        found = self.compare(page(filled(132, 110) * 2), page(filled(120, 105) + filled(132.16, 110.16), 11), entry,
+                             ('printed/*', 'its size'), ('behind-text/printed/*', 'as large as the text'))
+        self.assertEqual(found, [a_dot, ('changed colour', 'printed/case-004', 'as large as the text')])
+
     def test_a_page_says_what_else_differs_where_its_text_may(self):
         old = self.run_of(text(72, 90, 11, 'case 4') + box(1, 2, 3, 4) + box(5, 6, 7, 8))
         new = self.run_of(text(72, 90, 12, 'case 4') + box(1, 2, 3, 4) + box(5, 6, 7, 9))

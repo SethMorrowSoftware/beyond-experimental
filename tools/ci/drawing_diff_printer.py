@@ -41,7 +41,9 @@ pdf"): Windows draws the page, with GDI, in the fonts that it has for that.
       smaller, too, and begin up to a point further right: Windows draws it with
       the text, where that is and as large. With drawn/printed/<case> as well, its
       shapes, lines and pictures may differ in any way, and only what the page
-      says of itself is held to the old one.
+      says of itself is held to the old one. filled/printed/<case> is about the
+      filled boxes alone: they may reach up to a dot of the printer further to the
+      right and down.
 
 Exit status 0 when all pages are the same, 1 when one differs, 2 when they
 could not be compared. What is compared is each page's drawing, with the text
@@ -212,6 +214,33 @@ def but_for_colour_behind_text(was, now):
                                         for (what, how), (new, other) in zip(was, now))
 
 
+# A filled box in a page's drawing: its four corners
+BOX = re.compile(rb'(?<!\S)' + rb'l\s+'.join([rb'([-+.\d]+)\s+([-+.\d]+)\s+m\s+([-+.\d]+)\s+([-+.\d]+)\s+'] +
+                                          [rb'([-+.\d]+)\s+([-+.\d]+)\s+'] * 2) + rb'l\s+h\s+f(?!\S)')
+
+
+def with_the_boxes_of(now, was):
+    """A page's drawing, with those of its filled boxes as another one has them that are in
+    the same place there and reach up to a dot further to the right and down."""
+    def ends(box):
+        numbers = [float(x) for x in box.groups()]
+        return min(numbers[::2]), min(numbers[1::2]), max(numbers[::2]), max(numbers[1::2])
+
+    def a_dot_larger(old, new):
+        old, new = ends(old), ends(new)
+        return (all(abs(new[x] - old[x]) < DOT / 10 for x in (0, 1)) and
+                all(-DOT / 10 < new[x] - old[x] < DOT * 1.1 for x in (2, 3)))
+    others = list(BOX.finditer(now))
+    if len(others) != len(BOX.findall(was)):
+        return was
+    others = iter(others)
+
+    def one(box):
+        other = next(others)
+        return other.group() if a_dot_larger(box, other) else box.group()
+    return BOX.sub(one, was)
+
+
 # --------------------------------------------------------------------- runs
 
 def printed_pages(data):
@@ -310,7 +339,8 @@ def compare(old, new, changed=()):
     one that differs in its text alone, and changed has an entry for it, or
     'changed colour', one that differs in the colour behind that, too, or
     'changed drawing', in anything that is on it, and changed has an entry for
-    both."""
+    both. 'changed box' is one whose filled boxes reach a dot further, with an entry
+    for that, and it can be there beside another one for the page."""
     found = []
     for page in list(old) + [x for x in new if x not in old]:
         if page not in old or page not in new:
@@ -318,6 +348,10 @@ def compare(old, new, changed=()):
         elif old[page] != new[page]:
             (was_says, was), (now_says, now) = [(says, without_idle_limits(drawing))
                                                 for says, drawing in (old[page], new[page])]
+            filled = drawing_diff.why_changed(drawing_diff.FILLED + page, changed)
+            if filled and with_the_boxes_of(now, was) != was:
+                was = with_the_boxes_of(now, was)
+                found.append(('changed box', page, filled))
             if (was_says, was) == (now_says, now):
                 continue
             why = was_says == now_says and drawing_diff.why_changed(page, changed)
@@ -343,7 +377,7 @@ def compare(old, new, changed=()):
 
 # The kinds that are no differences, and what differs in such a page
 CHANGED = {'changed page': 'their text', 'changed colour': 'their text and the colour behind it',
-           'changed drawing': 'what is drawn on them'}
+           'changed box': 'how far their filled boxes reach', 'changed drawing': 'what is drawn on them'}
 
 
 def failing(found):
@@ -356,17 +390,18 @@ def finish(found, count, old_name, new_name, changed=()):
     wrong, title = failing(found), 'Drawing diff on paper'
     lines = ['%d page(s) differ between %s and %s:' % (len(wrong), old_name, new_name)] if wrong else [
         'Every %spage of %s and %s is the same: %d of %d.' % ('other ' if found else '', old_name, new_name,
-                                                              count - len(found), count)]
+                                                              count - len({x[1] for x in found}), count)]
     lines += ['  %s: %s' % (page, text) for _, page, text in wrong]
     for kind, reason in sorted({(x[0], x[2]) for x in found if x[0] in CHANGED}, reverse=True):
         pages = [x[1] for x in found if x[0] == kind and x[2] == reason]
         lines.append('%d page(s) differ in %s, which was changed on purpose: %s (%s)'
                      % (len(pages), CHANGED[kind], reason, drawing_diff.names(pages)))
     lines += drawing_diff.not_needed(
-        [x[1] for x in found if x[0] in CHANGED] +
+        [x[1] for x in found if x[0] in CHANGED and x[0] != 'changed box'] +
         [drawing_diff.BEHIND_TEXT + x[1] for x in found if x[0] == 'changed colour'] +
+        [drawing_diff.FILLED + x[1] for x in found if x[0] == 'changed box'] +
         [drawing_diff.DRAWN + x[1] for x in found if x[0] == 'changed drawing'],
-        [x for x in changed if x[0].startswith(drawing_diff.ON_PAPER + (drawing_diff.BEHIND_TEXT, drawing_diff.DRAWN))])
+        [x for x in changed if x[0].startswith(drawing_diff.ON_PAPER + drawing_diff.OF_PAPER)])
     log('\n'.join(lines))
     drawing_diff.summary(title, lines)
     if wrong and os.environ.get('GITHUB_ACTIONS') == 'true':

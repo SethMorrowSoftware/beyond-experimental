@@ -24,8 +24,6 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "printer.h"
 #include "startup.h"
 
-#include <iostream>
-
 #if defined(_WINDOWS_DESKTOP)
 #include "w32printer-drawing.h"
 #elif defined(TARGET_PLATFORM_MACOS_X)
@@ -56,6 +54,8 @@ const uint32_t k_width = 40;
 const uint32_t k_height = 30;
 const uint32_t k_scale = 4;
 const int k_reach = 3;
+// (what each has as its own way round a curve)
+const int k_near = 2;
 // (four square points)
 const int k_few = 64;
 
@@ -127,18 +127,18 @@ CardPicture printed(const Drawing& p_draw)
 #endif
 
 // How many pixels of a picture have one of the three colours lighter or darker than all that
-// lies around their place in the other one. (What would lie around those at the edge isn't in
-// the picture. Windows, for one, fills a rectangle only up to the pixel before its last one.)
-int strange_pixels(const CardPicture& p_picture, const CardPicture& p_other, std::string& x_first)
+// lies around their place in the other one, up to so many pixels away. (What would lie around
+// those at the edge isn't in the picture.)
+int strange_pixels(const CardPicture& p_picture, const CardPicture& p_other, int p_reach, std::string& x_first)
 {
 	int t_count = 0;
-	for(int y = k_reach; y < (int)p_picture . height - k_reach; y++)
-		for(int x = k_reach; x < (int)p_picture . width - k_reach; x++)
+	for(int y = p_reach; y < (int)p_picture . height - p_reach; y++)
+		for(int x = p_reach; x < (int)p_picture . width - p_reach; x++)
 			for(int t_shift = 0; t_shift <= 16; t_shift += 8)
 			{
 				int t_least = 255, t_most = 0;
-				for(int v = y - k_reach; v <= y + k_reach; v++)
-					for(int u = x - k_reach; u <= x + k_reach; u++)
+				for(int v = y - p_reach; v <= y + p_reach; v++)
+					for(int u = x - p_reach; u <= x + p_reach; u++)
 					{
 						int t_value = p_other . pixels[v * p_other . width + u] >> t_shift & 255;
 						t_least = MCMin(t_least, t_value);
@@ -158,8 +158,8 @@ int strange_pixels(const CardPicture& p_picture, const CardPicture& p_other, std
 	return t_count;
 }
 
-// Empty if the paper has what the screen shows
-std::string unlike(const Drawing& p_draw)
+// Empty if the paper has what the screen shows, but for so many pixels
+std::string unlike(const Drawing& p_draw, int p_reach = k_reach, int p_few = k_few)
 {
 	// (As every card, it begins with its own colour, which what is seen through or has an ink
 	// is mixed with)
@@ -177,9 +177,9 @@ std::string unlike(const Drawing& p_draw)
 		return "no picture";
 
 	std::string t_too_much, t_missing;
-	int t_too_much_count = strange_pixels(t_paper, t_screen, t_too_much);
-	int t_missing_count = strange_pixels(t_screen, t_paper, t_missing);
-	if (t_too_much_count <= k_few && t_missing_count <= k_few)
+	int t_too_much_count = strange_pixels(t_paper, t_screen, p_reach, t_too_much);
+	int t_missing_count = strange_pixels(t_screen, t_paper, p_reach, t_missing);
+	if (t_too_much_count <= p_few && t_missing_count <= p_few)
 		return "";
 	return std::to_string(t_too_much_count) + " pixels of the paper are strange to the screen" + t_too_much + ", and " +
 		std::to_string(t_missing_count) + " of the screen to the paper" + t_missing;
@@ -211,18 +211,6 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// What a Mac prints otherwise, as LiveCode 9.6.3 does: a gradient is the plain colour of what
-// has it, and the colours of a pattern are taken for those of another colour space. (Windows
-// gets a graphic with a gradient as a picture.)
-bool is_known(const std::string& p_name)
-{
-#if defined(TARGET_PLATFORM_MACOS_X)
-	return p_name == "gradients" || p_name == "a pattern" || p_name == "a pattern, and then a colour";
-#else
-	return false;
-#endif
-}
-
 TEST_F(printer_drawing, paper_has_what_the_screen_shows)
 {
 	CardDrawings t_card;
@@ -236,10 +224,7 @@ TEST_F(printer_drawing, paper_has_what_the_screen_shows)
 			t_drawing . draw(c);
 			c . end();
 		});
-		if (!is_known(t_name))
-			EXPECT_EQ(t_unlike, "") << t_name;
-		else if (t_unlike != "")
-			std::cout << "printed otherwise: " << t_name << ": " << t_unlike << std::endl;
+		EXPECT_EQ(t_unlike, "") << t_name;
 	}
 }
 
@@ -272,6 +257,56 @@ TEST_F(printer_drawing, corners)
 			}), "") << (t_closed ? "closed" : "open") << ", miterLimit " << t_limit;
 }
 
+// A shape that is filled is as large as on the screen, to the last pixel: so two that lie side
+// by side have nothing between them, and nothing looks out of the line around one.
+TEST_F(printer_drawing, filled_shapes_have_their_size)
+{
+	const MCRectangle k_bounds[] = {MCRectangleMake(4, 3, 32, 24), MCRectangleMake(7, 5, 13, 9), MCRectangleMake(30, 20, 1, 1)};
+	for(const MCRectangle& r : k_bounds)
+		// (0 is a shape without a line around it)
+		for(int t_line : {0, 1, 2, 3, 6})
+		{
+			if (t_line >= r . width || t_line >= r . height)
+				continue;
+			auto t_fill = [=](const std::function<void(MCContext&, bool)>& p_fill) -> Drawing
+			{
+				return [=](MCContext& c)
+				{
+					c . setforeground(k_red);
+					if (t_line != 0)
+						c . setlineatts(t_line, LineSolid, CapButt, JoinMiter);
+					p_fill(c, t_line != 0);
+				};
+			};
+			std::string t_where = std::to_string(r . width) + " by " + std::to_string(r . height) + ", in a line of " + std::to_string(t_line);
+			EXPECT_EQ(unlike(t_fill([=](MCContext& c, bool p_inside) { c . fillrect(r, p_inside); }), 0, 0), "") << "a box of " << t_where;
+			EXPECT_EQ(unlike(t_fill([=](MCContext& c, bool p_inside) { c . fillroundrect(r, 9, p_inside); }), k_near, 4), "") << "a round box of " << t_where;
+			EXPECT_EQ(unlike(t_fill([=](MCContext& c, bool p_inside) { c . fillarc(r, 0, 360, p_inside); }), k_near, 4), "") << "an oval of " << t_where;
+			EXPECT_EQ(unlike(t_fill([=](MCContext& c, bool p_inside) { c . fillarc(r, 30, 200, p_inside); }), k_near, 4), "") << "a piece of an oval of " << t_where;
+		}
+}
+
+// The line around a piece of an oval is one line, with its corners
+TEST_F(printer_drawing, line_around_a_piece_of_an_oval)
+{
+	for(int t_line : {1, 3, 4, 5})
+		for(bool t_closed : {true, false})
+			for(int t_angle : {30, 90, 200, 300})
+				EXPECT_EQ(unlike([=](MCContext& c)
+				{
+					MCRectangle r = MCRectangleMake(5, 3, 30, 24);
+					c . setforeground(k_blue);
+					c . setlineatts(t_line, LineSolid, CapButt, JoinBevel);
+					if (t_closed)
+						c . drawsegment(r, 20, t_angle, true);
+					else
+						c . drawarc(r, 20, t_angle, true);
+				}, k_near, 8), "") << t_angle << " degrees, " << (t_closed ? "closed" : "open") << ", a line of " << t_line;
+
+	// (and of none of it there is nothing)
+	EXPECT_EQ(unlike([](MCContext& c) { c . setlineatts(3, LineSolid, CapButt, JoinBevel); c . drawsegment(MCRectangleMake(5, 3, 30, 24), 20, 0, true); }, 0, 0), "");
+}
+
 // (An odd number of dashes and gaps goes round twice, and a system has room for a few of them)
 TEST_F(printer_drawing, dashes)
 {
@@ -279,14 +314,6 @@ TEST_F(printer_drawing, dashes)
 	const std::vector<uint8_t> k_dashes[] = {{5}, {8, 3}, {8, 3, 2}, {1, 2, 3, 4, 5, 6}, t_many};
 	for(const std::vector<uint8_t>& t_dashes : k_dashes)
 		for(uint32_t t_from : {0u, 4u})
-		{
-#if defined(_WINDOWS_DESKTOP)
-			// (Windows' own pen goes round a rectangle the other way, from its other upper
-			// corner. What that pen can't do is a picture of what the screen shows.)
-			bool t_round_a_rectangle = t_from != 0 || t_dashes . size() > 16;
-#else
-			bool t_round_a_rectangle = true;
-#endif
 			EXPECT_EQ(unlike([&](MCContext& c)
 			{
 				c . setforeground(k_blue);
@@ -294,10 +321,8 @@ TEST_F(printer_drawing, dashes)
 				c . setlineatts(3, LineOnOffDash, CapButt, JoinMiter);
 				c . setmiterlimit(10);
 				c . drawline(3, 5, 37, 5);
-				if (t_round_a_rectangle)
-					c . drawrect(MCRectangleMake(4, 12, 30, 14), true);
+				c . drawrect(MCRectangleMake(4, 12, 30, 14), true);
 			}), "") << t_dashes . size() << " dashes, from " << t_from;
-		}
 }
 
 TEST_F(printer_drawing, one_page_after_another)

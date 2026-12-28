@@ -10,9 +10,11 @@
 # and with "printed-ideal/" about that with the formatForPrinting: such a page may
 # differ in its text alone. With "behind-text/" before that, in another entry, the
 # colour behind its text may be smaller, too, and with "drawn/" before it all that is
-# drawn on the page may differ. All else of the card, and what a script
-# can measure of it, is compared as always. So a card only goes into this list when
-# somebody has looked at how it changes, and with the reason.
+# drawn on the page may differ. With "filled/" before it, in an entry that needs no
+# other one, the page's filled boxes may reach a dot of the printer further. All else
+# of the card, and what a script can measure of it, is compared as always. So a card
+# only goes into this list when somebody has looked at how it changes, and with the
+# reason.
 #
 # One card a line, then why it changed; "*" stands for any characters, "#" starts
 # a comment. An entry can go once the newest release has the change too: the check
@@ -117,3 +119,16 @@ drawn/printed-ideal/shape-polygon-* a closed line has a corner where it ends too
 drawn/printed-ideal/shape-regular-* a closed line has a corner where it ends too, as on the screen
 drawn/printed-ideal/stroke-*    lines have the ends, the corners and the dashes that they have on the screen
 drawn/printed-ideal/text-*-box* the corners of a box are corners
+
+# engine/test/test_printer_drawing.cpp compares the shapes that Windows prints with the screen's
+filled/printed/*                a filled box has its last row and column of dots, as on the screen
+filled/printed-ideal/*          a filled box has its last row and column of dots, as on the screen
+printed-ideal/shape-oval-*          a piece of an oval has its corners, and what is filled is as large as on the screen
+drawn/printed/shape-oval-*          a piece of an oval has its corners, and what is filled is as large as on the screen
+drawn/printed-ideal/shape-oval-*    a piece of an oval has its corners, and what is filled is as large as on the screen
+printed-ideal/shape-rectangle-*     what is filled lies where it does on the screen, up to the middle of its line
+drawn/printed/shape-rectangle-*     what is filled lies where it does on the screen, up to the middle of its line
+drawn/printed-ideal/shape-rectangle-* what is filled lies where it does on the screen, up to the middle of its line
+printed-ideal/shape-roundrect-*     what is filled lies where it does on the screen, up to the middle of its line
+drawn/printed/shape-roundrect-*     what is filled lies where it does on the screen, up to the middle of its line
+drawn/printed-ideal/shape-roundrect-* what is filled lies where it does on the screen, up to the middle of its line
