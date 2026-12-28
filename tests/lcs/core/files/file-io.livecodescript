@@ -76,3 +76,49 @@ end TestTheResultIsEmptyInAParameter
 private command _Return pWhat
    return pWhat
 end _Return
+
+-- An emoji is two units of a text, and so are a letter and an accent that stands alone in
+-- it. In the encoding of the system each such pair is one character, or a question mark.
+-- A write took as many as there are units, so bytes of the engine's memory that were
+-- behind the text went into the file
+on TestWriteOfCharactersOfSeveralUnits
+   local tFile, tText, tWanted, tBytes
+   repeat 40
+      put "a" & numToCodepoint(0x1F600) & "e" & numToCodepoint(0x0301) after tText
+      put "a?" & textEncode(numToCodepoint(0xE9), "native") after tWanted
+   end repeat
+   put tempName() into tFile
+
+   open file tFile for text write
+   write tText to file tFile
+   close file tFile
+   put url ("binfile:" & tFile) into tBytes["text"]
+
+   open file tFile for write
+   write tText to file tFile
+   close file tFile
+   put url ("binfile:" & tFile) into tBytes["no encoding"]
+
+   open file tFile for binary write
+   write tText to file tFile
+   write "end" to file tFile
+   close file tFile
+   put url ("binfile:" & tFile) into tBytes["binary"]
+
+   open file tFile for text update
+   write tText to file tFile at eof
+   close file tFile
+   put url ("binfile:" & tFile) into tBytes["at eof"]
+
+   open file tFile for "UTF-8" text write
+   write tText to file tFile
+   close file tFile
+   put url ("binfile:" & tFile) into tBytes["UTF-8"]
+   delete file tFile
+
+   TestAssert "text", tBytes["text"] is tWanted
+   TestAssert "no encoding named", tBytes["no encoding"] is tWanted
+   TestAssert "binary", tBytes["binary"] is tWanted & "end"
+   TestAssert "at eof", tBytes["at eof"] is tWanted & "end" & tWanted
+   TestAssert "UTF-8", tBytes["UTF-8"] is textEncode(tText, "UTF-8")
+end TestWriteOfCharactersOfSeveralUnits

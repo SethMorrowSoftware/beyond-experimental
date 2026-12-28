@@ -2542,7 +2542,10 @@ void MCFilesExecWriteToStream(MCExecContext& ctxt, IO_handle p_stream, MCStringR
                 {
                     MCAutoStringRefAsCString t_output;
                     /* UNCHECKED */ t_output . Lock(p_data);
-                    r_stat = MCS_write(*t_output, sizeof(char), len, p_stream);
+                    // OXT-Beyond: (its own length. That of the text is more where
+                    // a character of it is several units, as an emoji is, and what
+                    // is behind these chars in the memory was written too)
+                    r_stat = MCS_write(*t_output, sizeof(char), t_output . Size(), p_stream);
                     break;
                 }
             case kMCFileEncodingUTF8:

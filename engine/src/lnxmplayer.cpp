@@ -428,7 +428,7 @@ void MPlayer::write_command (MCStringRef p_cmd )
 	MCAutoStringRefAsCString t_cstring;
 	if (t_cstring.Lock(p_cmd))
 	{
-		write(m_pfd_write[WRITE], *t_cstring, MCStringGetLength(p_cmd));
+		write(m_pfd_write[WRITE], *t_cstring, t_cstring.Size());
 		write(m_pfd_write[WRITE], "\n", 1);
 	}
 }
