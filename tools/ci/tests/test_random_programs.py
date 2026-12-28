@@ -111,6 +111,19 @@ class Programs(unittest.TestCase):
         self.assertGreater(changed, 10)
         self.assertLess(changed, 60)
 
+    def test_no_loop_loses_its_end(self):
+        """The place that is changed is not in what ends a loop that has gone on too long"""
+        def ends(number, damaged):
+            with mock.patch.object(random_language, 'DAMAGED', damaged):
+                lines = random_language.program('ends', number)[1]
+            return [line.strip() for line in lines].count(random_language.HELD_BACK)
+        loops = 0
+        for number in range(1500):
+            whole = ends(number, 0)
+            loops += whole
+            self.assertEqual(ends(number, 1), whole, number)
+        self.assertGreater(loops, 500)
+
     def test_the_scripts_that_run_them(self):
         """Each step of a program about behaviors is one that its script knows, and each function
         that a program of the language calls is in the other script"""
