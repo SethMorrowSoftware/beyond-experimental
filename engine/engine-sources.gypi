@@ -388,6 +388,7 @@
 			'src/cardmessages.cpp',
 			'src/cdata.cpp',
 			'src/control.cpp',
+			'src/focused.cpp',
 			'src/controldrag.cpp',
 			'src/cpalette.cpp',
 			'src/dispatch.cpp',

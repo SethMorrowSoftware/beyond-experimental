@@ -2052,16 +2052,6 @@ void MCGroup::removecontrol(MCControl *cptr, Boolean cf)
 		layer_redrawrect(cptr -> geteffectiverect());
 }
 
-MCControl *MCGroup::getkfocused()
-{
-	return kfocused;
-}
-
-MCControl *MCGroup::getmfocused()
-{
-	return mfocused;
-}
-
 void MCGroup::clearfocus(MCControl *cptr)
 {
 	if (cptr == mfocused)
