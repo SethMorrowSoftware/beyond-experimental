@@ -256,6 +256,8 @@ MCTheme *MCThemeCreateNative(void);
 MCTheme *MCThemeGetCurrent(void);
 // LF_MOTIF, LF_WIN95 or LF_MAC. With a theme it is the one that is the most like it
 uint2 MCThemeGetLook(void);
+// (For the functions below, which make and delete the theme)
+void MCThemeSetCurrent(MCTheme *p_theme, uint2 p_look);
 
 // Chooses one of the three, or the theme of the system with LF_AM. Returns whether that is
 // another than before: a system without a theme keeps the look it has

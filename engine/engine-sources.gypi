@@ -55,6 +55,7 @@
 			'src/imagelist.cpp',
 			'src/pattern.cpp',
 			'src/mctheme.cpp',
+			'src/choosetheme.cpp',
 			'src/theme-geometry.cpp',
 			'src/metacontext.cpp',
 			'src/path.cpp',
