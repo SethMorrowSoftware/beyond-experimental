@@ -188,59 +188,6 @@ Exec_stat MCStack::resubstack(MCStringRef p_data)
 	return ES_NORMAL;
 }
 
-MCCard *MCStack::getcardid(uint4 inid)
-{
-	// MW-2012-10-10: [[ IdCache ]] First check for the object in the cache.
-	MCObject *t_object;
-	t_object = findobjectbyid(inid);
-	if (t_object != nil && t_object -> gettype() == CT_CARD)
-		return (MCCard *)t_object;
-	
-	MCCard *cptr;
-	cptr = cards;
-	do
-	{
-		if (cptr->getid() == inid)
-		{
-			// MW-2012-10-10: [[ IdCache ]] Cache the found object.
-			cacheobjectbyid(cptr);
-			return cptr;
-		}
-		cptr = (MCCard *)cptr->next();
-	}
-	while (cptr != cards);
-
-	// (While a group is edited, the other cards wait in the saved list)
-	if (editing != NULL && savecards != NULL)
-		return findcardbyid(inid);
-	return NULL;
-}
-
-// OK-2009-03-12: [[Bug 7787]] - Temporary fix. This method is the same as getcardid() except
-// that it searches the savecards member, enabling cards to be found in edit group mode.
-MCCard *MCStack::findcardbyid(uint4 p_id)
-{
-	MCCard *t_cards;
-	if (editing == NULL)
-		t_cards = cards;
-	else
-		t_cards = savecards;
-
-	MCCard *t_card;
-	t_card = t_cards;
-
-	do
-	{
-		if (t_card -> getid() == p_id)
-			return t_card;
-
-		t_card = (MCCard *)t_card -> next();
-	}
-	while (t_card != t_cards);
-
-	return NULL;
-}
-
 
 MCControl *MCStack::getcontrolname(Chunk_term type, MCNameRef p_name)
 {

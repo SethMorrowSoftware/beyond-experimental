@@ -471,6 +471,7 @@
 			'src/stackflags.cpp',
 			'src/stack3.cpp',
 			'src/stackcache.cpp',
+			'src/stackcards.cpp',
 			'src/stackpaths.cpp',
 			'src/stacke.cpp',
 			'src/stackfile.cpp',

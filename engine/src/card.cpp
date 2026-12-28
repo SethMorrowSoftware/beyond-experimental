@@ -2161,42 +2161,6 @@ void MCCard::geometrychanged(const MCRectangle &p_rect)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCCard *MCCard::findname(Chunk_term type, MCNameRef inname)
-{
-	if (type == CT_CARD && MCU_matchname(inname, CT_CARD, getname()))
-		return this;
-	else
-		return NULL;
-}
-
-MCCard *MCCard::findid(Chunk_term type, uint4 inid, Boolean alt)
-{
-	if (type == CT_CARD && (inid == obj_id || (alt && inid == altid)))
-		return this;
-	else
-		return NULL;
-}
-
-Boolean MCCard::countme(uint4 groupid, Boolean marked)
-{
-	if (marked && !(flags & F_MARKED))
-		return False;
-	if (groupid == 0)
-		return True;
-	if (objptrs != NULL)
-	{
-		MCObjptr *tptr = objptrs;
-		do
-		{
-			if (tptr->getid() == groupid)
-				return True;
-			tptr = tptr->next();
-		}
-		while (tptr != objptrs);
-	}
-	return False;
-}
-
 Boolean MCCard::count(Chunk_term otype, Chunk_term ptype,
                       MCObject *stop, uint2 &num, Boolean dohc)
 {

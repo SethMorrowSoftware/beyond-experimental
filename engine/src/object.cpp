@@ -1368,13 +1368,6 @@ void MCObject::help()
 	getstack()->resetcursor(True);
 }
 
-MCCard *MCObject::getcard(uint4 cid)
-{
-	if (cid == 0)
-		return getstack()->getchild(CT_THIS, kMCEmptyString, CT_CARD);
-	return getstack()->getcardid(cid);
-}
-
 bool MCObject::isvisible(bool p_effective)
 {
 	if (!getflag(F_VISIBLE))
