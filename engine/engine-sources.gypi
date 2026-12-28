@@ -900,6 +900,7 @@
 			'src/lnxdce.cpp',
 			'src/lnxdcs.cpp',
 			'src/lnxdnd.cpp',
+			'src/lnx-drag-cursors.cpp',
 			'src/lnxgtktheme.cpp',
 			'src/lnxgtk3themedrawing.cpp',
 			'src/lnxgtkthemedrawing.cpp',

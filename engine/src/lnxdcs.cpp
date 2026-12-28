@@ -661,8 +661,6 @@ Boolean MCScreenDC::open()
 extern void gtk_file_tidy_up ( void );
 
 //XDND
-extern void MCLinuxDragAndDropFinalize();
-
 Boolean MCScreenDC::close(Boolean force)
 {
 	// TODO - We may need to do clipboard persistance here
