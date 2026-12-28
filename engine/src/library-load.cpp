@@ -65,6 +65,24 @@ MCU_path_has_extension(MCStringRef p_path)
                                     t_ext);
 }
 
+#if defined(_LINUX_DESKTOP)
+// Why the engine cannot use a library that it has just loaded for a stack or an
+// extension, or nullptr. GTK 2 and GTK 3 have
+// types of the same names, and a program has one of each name: the first widget
+// that a library makes with GTK 2 beside this engine's GTK 3 waits for its type
+// for ever, and the engine with it. So the engine that uses GTK 3 takes no
+// library that needs GTK 2, itself or for another one. (An engine without
+// windows has not started its GTK. GTK 3 knows GTK 2 by the same function.)
+static MCStringRef MCLinuxLibraryUnfit(MCSLibraryRef p_library)
+{
+#ifdef _LINUX_GTK3
+	if (MCStartupHasUI() && MCSLibraryLookupSymbol(p_library, MCSTR("gtk_progress_get_type")) != nullptr)
+		return MCSTR("it uses GTK 2, which cannot be in one program with this engine's GTK 3");
+#endif
+	return nullptr;
+}
+#endif
+
 static bool
 __MCU_library_load_verbatim(MCStringRef p_path,
                             MCSLibraryRef& r_library,
@@ -91,8 +109,7 @@ __MCU_library_load_verbatim(MCStringRef p_path,
     
 #if defined(_LINUX_DESKTOP)
     // OXT-Beyond: a library that the engine cannot use beside its own is not
-    // used (lnxmisc.cpp says which, and why)
-    extern MCStringRef MCLinuxLibraryUnfit(MCSLibraryRef p_library);
+    // used
     MCStringRef t_unfit = MCLinuxLibraryUnfit(r_library);
     if (t_unfit != nullptr)
     {
@@ -363,3 +380,44 @@ void *MCSupportLibraryLookupSymbol(void *p_handle,
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+
+// AL-2015-02-10: [[ Standalone Inclusions ]] Add functions to fetch relative paths present
+//  in the resource mapping array of MCdispatcher.
+// (dispatch.h; only the paths of libraries are looked up in it)
+void MCDispatch::addlibrarymapping(MCStringRef p_mapping)
+{
+    MCAutoStringRef t_name, t_target;
+    MCNewAutoNameRef t_name_as_nameRef;
+
+    if (!MCStringDivideAtChar(p_mapping, ':', kMCStringOptionCompareExact, &t_name, &t_target)
+            || !MCNameCreate(*t_name, &t_name_as_nameRef))
+        return;
+
+    MCArrayStoreValue(m_library_mapping, false, *t_name_as_nameRef, *t_target);
+}
+
+// SN-2015-04-07: [[ Bug 15164 ]] Change p_name to be a StringRef.
+bool MCDispatch::fetchlibrarymapping(MCStringRef p_name, MCStringRef& r_path)
+{
+    MCNewAutoNameRef t_name;
+    MCStringRef t_value;
+
+    if (!MCNameCreate(p_name, &t_name))
+        return false;
+
+    // m_library_mapping only stores strings (function above)
+    if (!MCArrayFetchValue(m_library_mapping, false, *t_name, (MCValueRef&)t_value))
+        return false;
+
+    if (MCStringIsEmpty(t_value))
+        return false;
+
+    r_path = MCValueRetain(t_value);
+    return true;
+}
+
+bool MCDispatch::haslibrarymapping(MCStringRef p_name)
+{
+    MCAutoStringRef t_mapping;
+    return fetchlibrarymapping(p_name, &t_mapping);
+}

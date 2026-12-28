@@ -1735,46 +1735,6 @@ void MCDispatch::flushfonts(void)
 	MCGraphicsCompact();
 }
 
-// AL-2015-02-10: [[ Standalone Inclusions ]] Add functions to fetch relative paths present
-//  in the resource mapping array of MCdispatcher.
-void MCDispatch::addlibrarymapping(MCStringRef p_mapping)
-{
-    MCAutoStringRef t_name, t_target;
-    MCNewAutoNameRef t_name_as_nameRef;
-
-    if (!MCStringDivideAtChar(p_mapping, ':', kMCStringOptionCompareExact, &t_name, &t_target)
-            || !MCNameCreate(*t_name, &t_name_as_nameRef))
-        return;
-
-    MCArrayStoreValue(m_library_mapping, false, *t_name_as_nameRef, *t_target);
-}
-
-// SN-2015-04-07: [[ Bug 15164 ]] Change p_name to be a StringRef.
-bool MCDispatch::fetchlibrarymapping(MCStringRef p_name, MCStringRef& r_path)
-{
-    MCNewAutoNameRef t_name;
-    MCStringRef t_value;
-
-    if (!MCNameCreate(p_name, &t_name))
-        return false;
-
-    // m_library_mapping only stores strings (function above)
-    if (!MCArrayFetchValue(m_library_mapping, false, *t_name, (MCValueRef&)t_value))
-        return false;
-
-    if (MCStringIsEmpty(t_value))
-        return false;
-
-    r_path = MCValueRetain(t_value);
-    return true;
-}
-
-bool MCDispatch::haslibrarymapping(MCStringRef p_name)
-{
-    MCAutoStringRef t_mapping;
-    return fetchlibrarymapping(p_name, &t_mapping);
-}
-
 bool MCDispatch::recomputefonts(MCFontRef, bool p_force)
 {
     // Call the general recompute function first
