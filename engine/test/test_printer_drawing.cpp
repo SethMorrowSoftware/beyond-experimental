@@ -127,17 +127,18 @@ CardPicture printed(const Drawing& p_draw)
 #endif
 
 // How many pixels of a picture have one of the three colours lighter or darker than all that
-// lies around their place in the other one
+// lies around their place in the other one. (What would lie around those at the edge isn't in
+// the picture. Windows, for one, fills a rectangle only up to the pixel before its last one.)
 int strange_pixels(const CardPicture& p_picture, const CardPicture& p_other, std::string& x_first)
 {
 	int t_count = 0;
-	for(int y = 0; y < (int)p_picture . height; y++)
-		for(int x = 0; x < (int)p_picture . width; x++)
+	for(int y = k_reach; y < (int)p_picture . height - k_reach; y++)
+		for(int x = k_reach; x < (int)p_picture . width - k_reach; x++)
 			for(int t_shift = 0; t_shift <= 16; t_shift += 8)
 			{
 				int t_least = 255, t_most = 0;
-				for(int v = MCMax(y - k_reach, 0); v <= MCMin(y + k_reach, (int)p_other . height - 1); v++)
-					for(int u = MCMax(x - k_reach, 0); u <= MCMin(x + k_reach, (int)p_other . width - 1); u++)
+				for(int v = y - k_reach; v <= y + k_reach; v++)
+					for(int u = x - k_reach; u <= x + k_reach; u++)
 					{
 						int t_value = p_other . pixels[v * p_other . width + u] >> t_shift & 255;
 						t_least = MCMin(t_least, t_value);
