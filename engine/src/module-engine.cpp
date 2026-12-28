@@ -641,27 +641,6 @@ extern "C" MC_DLLEXPORT_DEF MCValueRef MCEngineExecSendToScriptObject(bool p_is_
 
 extern void MCWidgetExecPostToParentWithArguments(MCStringRef p_message, MCProperListRef p_arguments);
 
-MCObject* MCEngineCurrentContextObject(void)
-{
-    MCObject *t_object = nullptr;
-    if (MCWidgetGetCurrent())
-    {
-        t_object = MCWidgetGetHost(MCWidgetGetCurrent());
-    }
-    else if (MCDefaultStackGet() != nil)
-    {
-        t_object = MCDefaultStackGet()->getcurcard();
-    }
-    
-    if (t_object == nullptr)
-    {
-        MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", MCSTR("no default stack"), nil);
-        return nullptr;
-    }
-    
-    return t_object;
-}
-
 extern "C" MC_DLLEXPORT_DEF MCValueRef MCEngineExecSendWithArguments(bool p_is_function, MCStringRef p_message, MCProperListRef p_arguments)
 {
     MCObject *t_target = MCEngineCurrentContextObject();

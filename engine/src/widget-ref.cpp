@@ -1236,11 +1236,6 @@ bool MCWidgetIsAncestorOf(MCWidgetRef self, MCWidgetRef p_child)
     return false;
 }
 
-MCWidget *MCWidgetGetHost(MCWidgetRef self)
-{
-    return MCWidgetAsBase(self) -> GetHost();
-}
-
 MCWidgetRef MCWidgetGetOwner(MCWidgetRef self)
 {
     return MCWidgetAsBase(self) -> GetOwner();
@@ -1521,12 +1516,6 @@ bool MCChildWidgetSetDisabled(MCWidgetRef p_widget, bool p_disabled)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCWidgetBase *MCWidgetAsBase(MCWidgetRef self)
-{
-    MCAssert(self != nil);
-    return (MCWidgetBase *)MCValueGetExtraBytesPtr(self);
-}
-
 MCWidgetChild *MCWidgetAsChild(MCWidgetRef self)
 {
     MCWidgetBase *t_base;
@@ -1541,47 +1530,6 @@ MCWidgetRoot *MCWidgetAsRoot(MCWidgetRef self)
     t_base = (MCWidgetBase *)MCValueGetExtraBytesPtr(self);
     MCAssert(t_base -> IsRoot());
     return static_cast<MCWidgetRoot *>(t_base);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-static MCWidgetRef s_current_widget = nil;
-
-MCWidgetRef MCWidgetGetCurrent(void)
-{
-    return s_current_widget;
-}
-
-void *MCWidgetEnter(MCScriptInstanceRef p_instance, void *p_host_ptr)
-{
-    void *t_cookie = s_current_widget;
-    
-    auto t_widget = static_cast<MCWidgetRef>(p_host_ptr);
-    
-	// Make sure the host object's script depth is incremented and
-	// decremented appropriately. This prevents script from deleting
-	// a widget which has its LCB code on the stack (just as it would if
-	// it had its LCS code on the stack).
-    MCWidget *t_host = MCWidgetAsBase(t_widget)->GetHost();
-    if (t_host != nullptr)
-        t_host->lockforexecution();
-    
-    // Update the current widget context
-    s_current_widget = t_widget;
-    
-    return t_cookie;
-}
-
-void MCWidgetLeave(MCScriptInstanceRef p_instance, void *p_host_ptr, void *p_cookie)
-{
-    auto t_old_widget = static_cast<MCWidgetRef>(p_cookie);
-    s_current_widget = t_old_widget;
-
-    auto t_widget = static_cast<MCWidgetRef>(p_host_ptr);
-    
-    MCWidget *t_host = MCWidgetAsBase(t_widget)->GetHost();
-    if (t_host != nullptr)
-        t_host->unlockforexecution();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

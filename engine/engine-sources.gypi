@@ -434,6 +434,7 @@
 			'src/objectscript.h',
 			'src/objectstream.cpp',
 			'src/objptr.cpp',
+			'src/currentwidget.cpp',
 			'src/paragraf.cpp',
 			'src/paragrafattr.cpp',
 			'src/parentscript.cpp',
