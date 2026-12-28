@@ -1416,6 +1416,34 @@ void MCInterfaceEvalControlAtScreenLoc(MCExecContext& ctxt, MCPoint p_location, 
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// OXT-Beyond: the clickLoc and the clickStack of a scripted drag: the button goes down where the
+//   drag begins, and what hears of that and of the moves after it is told so. It was told the
+//   place of the click before (inherited from LiveCode). After the drag the two are those of
+//   that click again, which scripts have always got there, unless there was another one since.
+class MCInterfaceDragClickLoc
+{
+public:
+	MCInterfaceDragClickLoc(MCStack *p_stack, MCPoint p_start)
+		: m_start(p_start), m_old_stack(MCInputGetClickStack()), m_old_loc(MCPointMake(MCInputGetClickX(), MCInputGetClickY()))
+	{
+		MCInputSetClickStack(p_stack);
+		MCInputSetClickLoc(p_start . x, p_start . y);
+	}
+
+	~MCInterfaceDragClickLoc(void)
+	{
+		if (MCInputGetClickX() != m_start . x || MCInputGetClickY() != m_start . y)
+			return;
+		MCInputSetClickStack(m_old_stack . IsValid() ? m_old_stack . Get() : nil);
+		MCInputSetClickLoc(m_old_loc . x, m_old_loc . y);
+	}
+
+private:
+	MCPoint m_start;
+	MCStackHandle m_old_stack;
+	MCPoint m_old_loc;
+};
+
 void MCInterfaceExecDrag(MCExecContext& ctxt, uint2 p_which, MCPoint p_start, MCPoint p_end, uint2 p_modifiers)
 {
 	MCControlDragByScript t_by_script;
@@ -1428,6 +1456,7 @@ void MCInterfaceExecDrag(MCExecContext& ctxt, uint2 p_which, MCPoint p_start, MC
 	MCInputSetMouseLoc(p_start . x, p_start . y);
 	MCscreen->setlockmods(True);
 	MCDefaultStackGet()->mfocus(p_start . x, p_start . y);
+	MCInterfaceDragClickLoc t_click_loc(MCDefaultStackGet(), p_start);
 	MCDefaultStackGet()->mdown(p_which);
 	if (MCInterfaceRateSettings() . drag_speed == 0)
 	{
@@ -1660,6 +1689,10 @@ void MCInterfaceExecClickCmd(MCExecContext& ctxt, uint2 p_button, MCPoint p_loca
 	MCdispatcher->wmfocus_stack(MCDefaultStackGet(), t_view_clickloc.x, t_view_clickloc.y);
 	MCInputSetModifiers(p_modifiers);
 	MCInputAddButtons(0x1L << (p_button - 1));
+	// OXT-Beyond: the clickLoc is where the button went down, already for what hears of
+	//   that. In the mouseDown of a scripted click it was still that of the click before
+	//   (inherited from LiveCode)
+	MCscreen->setclickloc(MCDefaultStackGet(), t_view_clickloc);
 	MCdispatcher->wmdown_stack(MCDefaultStackGet(), p_button);
 
 	if (MCInputGetMouseStack() != nil)

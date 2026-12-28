@@ -298,7 +298,16 @@ coord_t MCFontGetXHeight(MCFontRef self)
     return self -> fontstruct -> m_xheight;
 }
 
-void MCFontBreakText(MCFontRef p_font, MCStringRef p_text, MCRange p_range, MCFontBreakTextCallback p_callback, void *p_callback_data, bool p_rtl)
+#if !defined(_WIN32)
+static bool MCFontTextIsJoined(MCStringRef p_text, MCRange p_range)
+{
+    codepoint_t t_letter;
+    return !MCStringIsNative(p_text) &&
+            MCUnicodeFindJoiningLetter(MCStringGetCharPtr(p_text) + p_range.offset, p_range.length, t_letter);
+}
+#endif
+
+void MCFontBreakText(MCFontRef p_font, MCStringRef p_text, MCRange p_range, MCFontBreakTextCallback p_callback, void *p_callback_data, bool p_rtl, bool p_measure)
 {
 	// MW-2013-12-19: [[ Bug 11559 ]] If the font has a nil font, do nothing.
     // PM-2015-04-16: [[ Bug 14244 ]] If the font is nil, do nothing
@@ -436,10 +445,18 @@ void MCFontBreakText(MCFontRef p_font, MCStringRef p_text, MCRange p_range, MCFo
             t_override = 0x202E;
         else
             t_override = 0x202D;
+        // OXT-Beyond: Text is measured without being told its direction, as if all of it went from left to right.
+        //  That is as wide as it is drawn until letters are joined, as in Arabic: put in the order from left to
+        //  right each has the form that it would have beside the letter on its other side, so a word was measured
+        //  with letters that it isn't drawn with (inherited from LiveCode). Such text goes its own way.
+        bool t_own_way;
+        t_own_way = p_measure && MCFontTextIsJoined(p_text, t_range);
         /* UNCHECKED */ MCStringCreateMutable(0, &t_temp);
-        /* UNCHECKED */ MCStringAppendChar(*t_temp, t_override);
+        if (!t_own_way)
+            /* UNCHECKED */ MCStringAppendChar(*t_temp, t_override);
         /* UNCHECKED */ MCStringAppendSubstring(*t_temp, p_text, t_range);
-        /* UNCHECKED */ MCStringAppendChar(*t_temp, 0x202C);
+        if (!t_own_way)
+            /* UNCHECKED */ MCStringAppendChar(*t_temp, 0x202C);
         
         p_callback(p_font, *t_temp, MCRangeMake(0, MCStringGetLength(*t_temp)), p_callback_data);
 #else
@@ -511,7 +528,7 @@ MCGFloat MCFontMeasureTextSubstringFloat(MCFontRef p_font, MCStringRef p_string,
     ctxt.m_width = 0;
     ctxt.m_transform = p_transform;
     
-    MCFontBreakText(p_font, p_string, p_range, (MCFontBreakTextCallback)MCFontMeasureTextCallback, &ctxt, false);
+    MCFontBreakText(p_font, p_string, p_range, (MCFontBreakTextCallback)MCFontMeasureTextCallback, &ctxt, false, true);
     
     return ctxt . m_width;
 }
@@ -541,6 +558,19 @@ static void MCFontMeasureTextImageBoundsCallback(MCFontRef p_font, MCStringRef p
 	MCGRectangle t_bounds;
 	if (MCGContextMeasurePlatformTextImageBounds(NULL, MCStringGetCharPtr(p_string) + p_range.offset, p_range.length*2, t_font, ctxt -> m_transform, t_bounds))
 	{
+#if !defined(_WIN32)
+		// OXT-Beyond: letters that are joined go their own way here too (MCFontBreakText), and where that is
+		//   from right to left, a space before them is at their right. The pieces of the text are put side by
+		//   side from the left, with the space between them: so the picture is taken from the other side of
+		//   the piece.
+		if (MCUnicodeIsWhitespace(MCStringGetCharAtIndex(p_string, p_range.offset)) &&
+			MCFontTextIsJoined(p_string, p_range) && MCBidiFirstStrongIsolate(p_string, p_range.offset) != 0)
+		{
+			MCGFloat t_width;
+			t_width = MCGContextMeasurePlatformText(NULL, MCStringGetCharPtr(p_string) + p_range.offset, p_range.length*2, t_font, ctxt -> m_transform);
+			t_bounds.origin.x = t_width - (t_bounds.origin.x + t_bounds.size.width);
+		}
+#endif
 		t_bounds.origin.x += ctxt->m_bounds.size.width;
 		ctxt->m_bounds = MCGRectangleUnion(ctxt->m_bounds, t_bounds);
 	}
@@ -557,7 +587,7 @@ bool MCFontMeasureTextSubstringImageBounds(MCFontRef p_font, MCStringRef p_strin
 	ctxt.m_transform = p_transform;
 	ctxt.m_bounds = MCGRectangleMake(0, 0, 0, 0);
 	
-	MCFontBreakText(p_font, p_string, p_range, MCFontMeasureTextImageBoundsCallback, &ctxt, false);
+	MCFontBreakText(p_font, p_string, p_range, MCFontMeasureTextImageBoundsCallback, &ctxt, false, true);
 	
 	r_bounds = ctxt.m_bounds;
 	
@@ -604,7 +634,7 @@ void MCFontDrawTextSubstring(MCGContextRef p_gcontext, coord_t x, coord_t y, MCS
     ctxt.rtl = p_rtl;
     
     if (p_can_break)
-        MCFontBreakText(p_font, p_text, p_range, (MCFontBreakTextCallback)MCFontDrawTextCallback, &ctxt, p_rtl);
+        MCFontBreakText(p_font, p_text, p_range, (MCFontBreakTextCallback)MCFontDrawTextCallback, &ctxt, p_rtl, false);
     else
     {
 #if defined(TARGET_SUBPLATFORM_ANDROID) || defined(__EMSCRIPTEN__)

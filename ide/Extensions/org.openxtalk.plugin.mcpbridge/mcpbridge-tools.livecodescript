@@ -2547,7 +2547,8 @@ end mcbMessageBoxText
 
 -- The newest error the error hook noted in a script of the user's (not
 -- one of the IDE's), as text for Claude: the engine's messages, then the
--- lines of the script around the error when it can be read; or empty
+-- lines of the script around the error when it can be read, as they were
+-- when the error came (xtaErrorScriptText); or empty
 private function mcbLastError
    local tErrors, tIndex, tFound, tWhere, tObject, tStack, tName, tScript, tExcerpt, tError, tText
    if there is not a stack kErrorHook then
@@ -2603,9 +2604,13 @@ private function mcbLastError
       catch tError
          put empty into tScript
       end try
-      put xtaScriptExcerpt(tScript, tWhere["line"]) into tExcerpt
+      -- (a script that cannot be read now, or has nothing in it, is not shown
+      -- as it was either)
+      if tScript is not empty then
+         put xtaErrorScriptText(tName, tErrors[tIndex]["script"], tScript, tWhere["line"]) into tExcerpt
+      end if
       if tExcerpt is not empty then
-         put return & "The script of" && tName & ", around line" && tWhere["line"] & ":" & return & tExcerpt after tText
+         put return & tExcerpt after tText
       end if
    end if
    return tText
@@ -3069,7 +3074,7 @@ end mcbToolSearchScripts
 -- by code, when they still read as old_text). The whole script is then
 -- set by a batch of one change, as make_changes sets one.
 private function mcbToolEditScript pArguments
-   local tFound, tEdit, tPlan, tApplied
+   local tFound, tEdit, tPlan, tApplied, tText
    put mcbScriptObject(mcbArg(pArguments, "stack"), mcbArg(pArguments, "id")) into tFound
    if tFound["problem"] is not empty then
       return mcbResult("Nothing was changed:" && tFound["problem"], true)
@@ -3086,8 +3091,11 @@ private function mcbToolEditScript pArguments
    if tApplied["ok"] is not true then
       return mcbResult(tApplied["error"], true)
    end if
-   return mcbResult(tEdit["what"] & ". The script now has" && the number of lines of tEdit["new"] && "lines (line numbers after the edit have moved: read again before another edit by lines)." & \
-         return & mcbHowToUndo(tApplied["entry"], "it back"), false)
+   put tEdit["what"] & ". The script now has" && the number of lines of tEdit["new"] && "lines (line numbers after the edit have moved: read again before another edit by lines)." into tText
+   if tApplied["waiting"] is not empty then
+      put return & tApplied["waiting"] after tText
+   end if
+   return mcbResult(tText & return & mcbHowToUndo(tApplied["entry"], "it back"), false)
 end mcbToolEditScript
 
 --------------------------------------------------------------------------------
@@ -4234,6 +4242,9 @@ private function mcbToolSetScriptFromFile pArguments
       put return & "Its first line (" & tNamed & ") names a script-only stack and is not code: it was left empty, so the lines keep the file's numbers." after tText
    end if
    put return & "Nothing ran. A handler such as openStack runs when the stack is next opened, or when you call it with run_code." after tText
+   if tApplied["waiting"] is not empty then
+      put return & tApplied["waiting"] after tText
+   end if
    put return & mcbHowToUndo(tApplied["entry"], "it back") after tText
    return mcbResult(tText, false)
 end mcbToolSetScriptFromFile
@@ -4519,10 +4530,9 @@ private command mcbQuietOff
    mcbQuietNote empty
 end mcbQuietOff
 
--- Whether a playLoudness of pLevel is what 0 gives. Windows' engine rounds
--- the level down as it is set and up as it is asked for
--- (MCS_getplayloudness), so that 0 reads as 1 there (and as 0 on a
--- computer with no sound device, which keeps none)
+-- Whether a playLoudness of pLevel is what 0 gives. On Windows the engine
+-- of 0.2.10-experimental.1, and each before it, gave 0 back as 1, and this
+-- can run in one of those
 function mcbIsSilent pLevel, pPlatform
    return pLevel is 0 or (pLevel is 1 and pPlatform is "Win32")
 end mcbIsSilent

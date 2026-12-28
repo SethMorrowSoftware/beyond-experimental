@@ -26,12 +26,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 
 #if !defined(_WINDOWS_SERVER) && !defined(_WINDOWS_DESKTOP)
+#include <errno.h>
 #include <sys/mman.h>
 #include <unistd.h>
 
 #if defined(_MAC_SERVER) || defined(_MAC_DESKTOP)
 #define ftello64(a) ftello(a)
 #define fseeko64(a, b, c) fseeko(a, b, c)
+#define pread64(a, b, c, d) pread(a, b, c, d)
 
 #define opendir64(a) opendir(a)
 #define readdir64(a) readdir(a)
@@ -299,29 +301,119 @@ protected:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#if !defined(_WINDOWS_SERVER) && !defined(_WINDOWS_DESKTOP)
-class MCMemoryMappedFileHandle: public MCMemoryFileHandle
+#if defined(_LINUX_DESKTOP) || defined(_LINUX_SERVER) || defined(_MAC_DESKTOP) || defined(_MAC_SERVER)
+// OXT-Beyond: a file that is only read. It is as long as it was when it was
+//   opened, and each read command of a script sees what is in it at that moment.
+//   Both were so when such a file was mapped into memory, but there the engine
+//   ended with a bus error when it read from a file that had become shorter: a
+//   script had put less into it, or another program had begun to write it anew.
+//   Now such a read has the bytes that are there, and then comes the end.
+class MCReadOnlyFileHandle: public MCMemoryFileHandle
 {
 public:
-    MCMemoryMappedFileHandle(int p_fd, void *p_buffer, size_t p_length)
-    : MCMemoryFileHandle(p_buffer, p_length)
+    MCReadOnlyFileHandle(int p_fd, size_t p_length)
+    : MCMemoryFileHandle(nullptr, p_length)
     {
         m_fd = p_fd;
-        m_buffer = p_buffer;
-        m_length = p_length;
+        m_ahead_start = 0;
+        m_ahead_length = 0;
     }
     
     void Close(void)
     {
-        munmap((char *)m_buffer, m_length);
         close(m_fd);
         MCMemoryFileHandle::Close();
     }
     
+    bool Read(void *p_buffer, uint32_t p_length, uint32_t& r_read)
+    {
+        size_t t_wanted;
+        t_wanted = MCMin((size_t)p_length, m_length - m_pointer);
+        
+        size_t t_read;
+        bool t_success;
+        t_read = 0;
+        t_success = true;
+        while (t_read < t_wanted)
+        {
+            // What was read ahead is for the many reads of a few bytes that
+            // follow each other in one command, or while a stack is loaded
+            if (m_pointer < m_ahead_start || m_pointer >= m_ahead_start + m_ahead_length)
+            {
+                size_t t_count;
+                if (t_wanted - t_read >= sizeof(m_ahead))
+                {
+                    t_success = ReadAt((char *)p_buffer + t_read, t_wanted - t_read, t_count);
+                    if (!t_success || t_count == 0)
+                        break;
+                    
+                    m_pointer += t_count;
+                    t_read += t_count;
+                    continue;
+                }
+                
+                m_ahead_length = 0;
+                t_success = ReadAt(m_ahead, MCMin(sizeof(m_ahead), m_length - m_pointer), t_count);
+                if (!t_success || t_count == 0)
+                    break;
+                
+                m_ahead_start = m_pointer;
+                m_ahead_length = t_count;
+            }
+            
+            size_t t_offset, t_part;
+            t_offset = m_pointer - m_ahead_start;
+            t_part = MCMin(t_wanted - t_read, m_ahead_length - t_offset);
+            memcpy((char *)p_buffer + t_read, m_ahead + t_offset, t_part);
+            m_pointer += t_part;
+            t_read += t_part;
+        }
+        
+        r_read = (uint32_t)t_read;
+        m_is_eof = t_success && t_read < p_length;
+        return t_success;
+    }
+    
+    bool Write(const void *p_buffer, uint32_t p_length)
+    {
+        return false;
+    }
+    
+    bool Seek(int64_t p_offset, int p_dir)
+    {
+        m_ahead_length = 0;
+        return MCMemoryFileHandle::Seek(p_offset, p_dir);
+    }
+    
+    bool Sync(void)
+    {
+        m_ahead_length = 0;
+        return true;
+    }
+    
+    bool TakeBuffer(void*& r_buffer, size_t& r_length)
+    {
+        return false;
+    }
+    
 private:
+    // Reads from where the file is now, up to p_length bytes: none at its end
+    bool ReadAt(char *p_buffer, size_t p_length, size_t& r_count)
+    {
+        // (macOS reads no more than 2 GB at a time)
+        ssize_t t_count;
+        do
+            t_count = pread64(m_fd, p_buffer, MCMin(p_length, (size_t)1 << 30), m_pointer);
+        while (t_count < 0 && errno == EINTR);
+        
+        r_count = t_count < 0 ? 0 : (size_t)t_count;
+        return t_count >= 0;
+    }
+    
     int m_fd;
-    void *m_buffer;
-    size_t m_length;
+    char m_ahead[4096];
+    size_t m_ahead_start;
+    size_t m_ahead_length;
 };
 #endif
 

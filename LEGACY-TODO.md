@@ -144,8 +144,8 @@ Workarounds their authors were not happy with. 30 notes, by part of the reposito
 ### HACK: engine (8)
 
 - [engine/engine.gyp:146](engine/engine.gyp#L146) `Really nasty hack to prevent this from being treated as a path`
-- [engine/src/font.cpp:429](engine/src/font.cpp#L429) `This is a really ugly hack to get LTR/RTL overrides working correctly -`
-- [engine/src/font.cpp:446](engine/src/font.cpp#L446) `Another ugly hack - this time, to avoid incoming strings being coerced`
+- [engine/src/font.cpp:438](engine/src/font.cpp#L438) `This is a really ugly hack to get LTR/RTL overrides working correctly -`
+- [engine/src/font.cpp:463](engine/src/font.cpp#L463) `Another ugly hack - this time, to avoid incoming strings being coerced`
 - [engine/src/line.h:50](engine/src/line.h#L50) `Dirty hack`
 - [engine/src/mac-dialog.mm:437](engine/src/mac-dialog.mm#L437) `MW-2014-07-25: [[ Bug 12250 ]] Hack to find tableview inside the savepanel so we can force`
 - [engine/src/mac-dialog.mm:458](engine/src/mac-dialog.mm#L458) `MW-2014-07-25: [[ Bug 12250 ]] Use the hack from:`
@@ -254,10 +254,10 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/dispatch.cpp:273](engine/src/dispatch.cpp#L273) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/dispatch.cpp:594](engine/src/dispatch.cpp#L594) `PLATFORM-TODO: This is needed at the moment to make sure that we don't`
 - [engine/src/dispatch.cpp:916](engine/src/dispatch.cpp#L916) `TODO: what about other 'special' chars added by unicode?`
-- [engine/src/dskmac.cpp:1221](engine/src/dskmac.cpp#L1221) `TODO assign relevant error code`
-- [engine/src/dskmac.cpp:1246](engine/src/dskmac.cpp#L1246) `void MCS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?`
-- [engine/src/dskmac.cpp:1648](engine/src/dskmac.cpp#L1648) `TODO Add MCSystemFileHandle::SetStream(char *newptr) ?`
-- [engine/src/dskmac.cpp:3251](engine/src/dskmac.cpp#L3251) `TODO: Report errno appropriately.`
+- [engine/src/dskmac.cpp:1227](engine/src/dskmac.cpp#L1227) `TODO assign relevant error code`
+- [engine/src/dskmac.cpp:1252](engine/src/dskmac.cpp#L1252) `void MCS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?`
+- [engine/src/dskmac.cpp:1654](engine/src/dskmac.cpp#L1654) `TODO Add MCSystemFileHandle::SetStream(char *newptr) ?`
+- [engine/src/dskmac.cpp:3257](engine/src/dskmac.cpp#L3257) `TODO: Report errno appropriately.`
 - [engine/src/dskmain.cpp:261](engine/src/dskmain.cpp#L261) `TODO Remove -g,-geometry flag because it's not used any more`
 - [engine/src/dskw32path.cpp:156](engine/src/dskw32path.cpp#L156) `TODO: still necessary with GetFileAttributes instead of stat?`
 - [engine/src/dskw32path.cpp:166](engine/src/dskw32path.cpp#L166) `TODO: still necessary with GetFileAttributes instead of stat?`

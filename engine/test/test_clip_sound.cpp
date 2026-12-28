@@ -147,3 +147,35 @@ TEST(clip_sound, samples_are_made_quieter)
 		EXPECT_EQ(kCases[i] . after, t_samples) << i;
 	}
 }
+
+// A script reads back what it has set. On Windows 0, 20, 40, 60 and 80 were one more
+TEST(clip_sound, loudness_is_read_back_as_it_was_set)
+{
+	for (int t_loudness = 0; t_loudness <= 100; t_loudness++)
+	{
+		int t_volume = MCClipSoundGetVolume((uint2)t_loudness);
+		EXPECT_EQ(t_loudness * 0xFFFF / 100, t_volume);
+		// (a system can keep it as another kind of number)
+		for (int t_beside = -2; t_beside <= 2; t_beside++)
+			if (t_volume + t_beside >= 0 && t_volume + t_beside <= 0xFFFF)
+				EXPECT_EQ(t_loudness, MCClipSoundGetLoudness((uint2)(t_volume + t_beside))) << t_volume + t_beside;
+	}
+}
+
+// Any other volume, which the user has set, is what it was
+TEST(clip_sound, loudness_of_other_volumes)
+{
+	int t_others = 0;
+	for (int t_volume = 0; t_volume <= 0xFFFF; t_volume++)
+	{
+		int t_before = MCU_min(t_volume * 100 / 0xFFFF + 1, 100);
+		int t_now = MCClipSoundGetLoudness((uint2)t_volume);
+		if (t_now == t_before)
+			continue;
+		// (just above a whole hundredth)
+		EXPECT_EQ(t_before - 1, t_now) << t_volume;
+		EXPECT_LE(t_volume * 100 % 0xFFFF, 200) << t_volume;
+		t_others++;
+	}
+	EXPECT_LE(t_others, 300);
+}

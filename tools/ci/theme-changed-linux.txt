@@ -18,6 +18,11 @@ screen/*-native-scales                the thumb of a slider with a small range h
 screen/*-native-scales-card           the thumb of a slider with a small range has its usual size
 *-native-scales                       the thumb of a slider with a small range has its usual size
 
+# engine/src/scrolbar.cpp; tests/lcs/core/interface/scrollbar-mouse.livecodescript
+measured/*-across/clicks-bar-7        a scrollbar from high to low, whose increments no script has set, goes the way it is clicked
+measured/*-along/clicks-bar-7         a scrollbar from high to low, whose increments no script has set, goes the way it is clicked
+measured/*-fixed/clicks-*-4           a scrollbar from high to low, whose increments no script has set, goes the way it is clicked
+
 # engine/src/scrollbardraw.cpp and theme-geometry.cpp; tests/lcs/core/interface/progress-bar.livecodescript
 screen/*-progress                     a progress bar is as full as its thumbPosition says, a standing one from the bottom up
 screen/*-progress-card                a progress bar is as full as its thumbPosition says, a standing one from the bottom up

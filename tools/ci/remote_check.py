@@ -894,6 +894,29 @@ def check_limits(engine, work, results, repo):
                         modes == {0o600} and stat.S_IMODE(os.stat(rate).st_mode) == 0o700, str(modes))
         results.add('limits: under names that say no address', not any('127' in n.split('-')[0] for n in names), str(names))
 
+        # a sign-in that works is taken out of the count, which another
+        # call may be reading at that moment: the file is replaced, and
+        # never cut to nothing where it is (one of twelve people who
+        # signed up at once got "502", 2026-12-28: the engine that read
+        # the count ended)
+        if os.name != 'nt':
+            clear_of_window_end(900, 30)
+            page_with(t.kit, 'moved.lc', '', replace=(('remoteLimit "signIn", 5, 300\n', 'remoteLimit "signIn", 5, 900\n'),))
+            codes = [send(port, path='/moved.lc', call='signIn', params=['ada', 'no']).status for _ in range(2)]
+            names = [n for n in os.listdir(rate) if n.split('-')[-2:-1] == ['900']]
+            results.add('limits: two wrong tries are counted in one file', codes == [422, 422] and len(names) == 1,
+                        '%s %s' % (codes, names))
+            if len(names) == 1:
+                with open(os.path.join(rate, names[0]), 'rb') as f:
+                    a = send(port, path='/moved.lc', call='signIn', params=['ada', 'lovelace-1843'])
+                    held = f.read()
+                with open(os.path.join(rate, names[0]), 'rb') as f:
+                    now = f.read()
+                results.add('limits: whoever has the count open does not see it cut when a try is taken out of it',
+                            a.status == 200 and held == b'xxx' and now == b'xx', '%s %r %r' % (a, held, now))
+                left = [n for n in os.listdir(rate) if n.split('-')[-2:-1] == ['900']]
+                results.add('limits: and nothing is left beside it', left == names, str(left))
+
         page_with(t.kit, 'few.lc', 'remoteSetOption "rateLimit", "3/600"')
         codes = [send(port, path='/few.lc', call='quoteFor', params=[1, 'gold']).status for _ in range(5)]
         results.add('limits: the limit on all calls', codes == [200, 200, 200, 429, 429], str(codes))

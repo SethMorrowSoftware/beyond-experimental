@@ -1468,7 +1468,7 @@ class Sources(unittest.TestCase):
             for name, make, *more in (('oxt-tiny.pfb', 'make_type1'), ('oxt-tiny-cid.otf', 'make_cid', cff),
                                       ('oxt-tiny-colour.ttf', 'make_colour'), ('oxt-tiny-layered.ttf', 'make_layered'),
                                       ('oxt-tiny-painted.ttf', 'make_painted'),
-                                      ('oxt-tiny-letters.ttf', 'make_letters')):
+                                      ('oxt-tiny-letters.ttf', 'make_letters'), ('oxt-tiny-joined.ttf', 'make_joined')):
                 with self.subTest(font=name):
                     fonts[make](made, *more)
                     self.assertEqual(read_bytes_as_text(os.path.join(folder, name + '.fixture')),

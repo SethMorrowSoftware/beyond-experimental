@@ -19,6 +19,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "foundation.h"
 #include "foundation-auto.h"
 #include "foundation-bidi.h"
+#include "foundation-unicode.h"
 
 #include <unicode/ubidi.h>
 
@@ -112,4 +113,39 @@ TEST(bidi, visual_runs_are_in_the_order_of_icu)
 
 		ASSERT_EQ(t_ours, t_theirs) << "text " << t_try;
 	}
+}
+
+// The first letter of a text that is joined to those beside it, or 0
+static codepoint_t joining(const std::vector<unichar_t>& p_chars)
+{
+	codepoint_t t_letter = 0;
+	return MCUnicodeFindJoiningLetter(p_chars.data(), uindex_t(p_chars.size()), t_letter) ? t_letter : 0;
+}
+
+TEST(bidi, joining_letters)
+{
+	// none in Latin, Hebrew and Chinese, nor in Arabic's digits and marks
+	EXPECT_EQ(joining({}), 0U);
+	EXPECT_EQ(joining({'a', 'b', ' ', '1'}), 0U);
+	EXPECT_EQ(joining({0x05D0, 0x05D1}), 0U);
+	EXPECT_EQ(joining({0x4E2D, 0x6587}), 0U);
+	EXPECT_EQ(joining({0x0661, 0x060C, 0x064E}), 0U);
+	EXPECT_EQ(joining({0x200D}), 0U);
+
+	// to both sides (beh), and to the one before only (alef)
+	EXPECT_EQ(joining({0x0628}), 0x0628U);
+	EXPECT_EQ(joining({'a', ' ', 0x0627, 0x0628}), 0x0627U);
+	EXPECT_EQ(joining({0x200D, 0x064E, 0x0628}), 0x0628U);
+
+	// hamza is joined to none
+	EXPECT_EQ(joining({0x0621}), 0U);
+	EXPECT_EQ(joining({0x0621, 0x0644}), 0x0644U);
+
+	// Syriac, Mongolian, and Adlam, which has two units to a letter
+	EXPECT_EQ(joining({0x0712}), 0x0712U);
+	EXPECT_EQ(joining({0x1820}), 0x1820U);
+	EXPECT_EQ(joining({0xD83A, 0xDD00}), 0x1E900U);
+	// half a letter is none
+	EXPECT_EQ(joining({0xD83A}), 0U);
+	EXPECT_EQ(joining({0xD83A, 0x0628}), 0x0628U);
 }

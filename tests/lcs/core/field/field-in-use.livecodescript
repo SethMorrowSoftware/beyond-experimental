@@ -256,7 +256,6 @@ end TestFindWhoseHandlersDeleteTheStack
 
 on TestClickFieldIsTheOneClickedLast
    TestSkipIfNot "ui"
-   TestSkipIf "platform", "Web"
 
    set the defaultStack to kStack
    click at the loc of field "a"

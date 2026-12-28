@@ -1067,7 +1067,10 @@ IO_handle MCLinuxFiles::OpenFile(MCStringRef p_path, intenum_t p_mode, Boolean p
                 //   rather than '-1'.
                 if (t_buffer != MAP_FAILED)
                 {
-                    t_handle = new (nothrow) MCMemoryMappedFileHandle(t_fd, t_buffer, t_len);
+                    // OXT-Beyond: only a file that can be mapped is
+                    //   opened this way, as ever, but it is not read there
+                    munmap(t_buffer, t_len);
+                    t_handle = new (nothrow) MCReadOnlyFileHandle(t_fd, t_len);
                     return t_handle;
                 }
             }

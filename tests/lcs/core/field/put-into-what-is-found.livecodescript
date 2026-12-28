@@ -111,7 +111,6 @@ end __PlaceOfWord
 
 on TestPutIntoWhatIsClicked
    TestSkipIfNot "ui"
-   TestSkipIf "platform", "Web"
 
    set the defaultStack to kStack
    set the lockText of field "F" to true

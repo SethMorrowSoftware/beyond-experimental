@@ -373,6 +373,26 @@ TEST(string, nativize_after_composing_with_unmappable)
     EXPECT_EQ(t_native[2], 'x');
 }
 
+TEST(string, codepoints_of_two_units_one_by_one)
+//
+// Goes from codepoint to codepoint as the server does with what a page
+// writes. Whether two units are one codepoint was read off the second unit
+// of the text, wherever they are.
+//
+{
+	const unichar_t kText[] = {'a', 0xD83D, 0xDE00, 'b', 0xD83D, 0xDE00, 0xD83D, 'c', 0xDE00, 0xD83D};
+	const uint32_t kCodepoints[] = {'a', 0x1F600, 'b', 0x1F600, 0xD83D, 'c', 0xDE00, 0xD83D};
+
+	// (the second time with an emoji at the beginning, where it was right)
+	for (uinteger_t t_from = 0; t_from < 2; t_from++)
+	{
+		uinteger_t t_index = 0;
+		for (uinteger_t i = t_from; i < sizeof(kCodepoints) / sizeof(kCodepoints[0]); i++)
+			EXPECT_EQ(kCodepoints[i], MCUnicodeCodepointAdvance(kText + t_from, sizeof(kText) / sizeof(kText[0]) - t_from, t_index)) << t_from << ", " << i;
+		EXPECT_EQ(sizeof(kText) / sizeof(kText[0]) - t_from, t_index);
+	}
+}
+
 TEST(string, map_codepoint_indices_after_surrogate_pair)
 //
 // Codepoint ranges count codepoints all the way: the walk used to stop by

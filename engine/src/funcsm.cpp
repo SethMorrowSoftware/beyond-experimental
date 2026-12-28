@@ -295,11 +295,11 @@ Parse_stat MCRound::parse(MCScriptPoint &sp, Boolean the)
 void MCRound::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 {
     real64_t t_source;
-    if (!ctxt . EvalExprAsDouble(source, EE_RANDOM_BADSOURCE, t_source))
+    if (!ctxt . EvalExprAsDouble(source, EE_ROUND_BADSOURCE, t_source))
         return;
 
     real64_t t_digit;
-    if (!ctxt . EvalOptionalExprAsDouble(digit, 0, EE_RANDOM_BADSOURCE, t_digit))
+    if (!ctxt . EvalOptionalExprAsDouble(digit, 0, EE_ROUND_BADSOURCE, t_digit))
         return;
 
 	if (digit != nil)
@@ -330,12 +330,12 @@ Parse_stat MCStatRound::parse(MCScriptPoint &sp, Boolean the)
 void MCStatRound::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 {
     real64_t t_source;
-    if (!ctxt . EvalExprAsDouble(source, EE_RANDOM_BADSOURCE, t_source))
+    if (!ctxt . EvalExprAsDouble(source, EE_ROUND_BADSOURCE, t_source))
         return;
 	
 
     real64_t t_digit;
-    if (!ctxt . EvalOptionalExprAsDouble(digit, 0, EE_RANDOM_BADSOURCE, t_digit))
+    if (!ctxt . EvalOptionalExprAsDouble(digit, 0, EE_ROUND_BADSOURCE, t_digit))
         return;
     
     if (digit != nil)

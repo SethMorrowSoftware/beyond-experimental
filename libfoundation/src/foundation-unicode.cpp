@@ -569,6 +569,30 @@ bool MCUnicodeIsIdentifierContinue(codepoint_t p_codepoint)
     return !!u_hasBinaryProperty(p_codepoint, UCHAR_ID_CONTINUE);
 }
 
+bool MCUnicodeFindJoiningLetter(const unichar_t *p_chars, uindex_t p_char_count, codepoint_t &r_letter)
+{
+    for (uindex_t i = 0; i < p_char_count; i++)
+    {
+        // The first of these scripts is Arabic, and most text is in none of them
+        codepoint_t t_letter = p_chars[i];
+        if (t_letter < 0x0600)
+            continue;
+        
+        if (MCUnicodeCodepointIsHighSurrogate(t_letter) && i + 1 < p_char_count &&
+            MCUnicodeCodepointIsLowSurrogate(p_chars[i + 1]))
+            t_letter = MCUnicodeSurrogatesToCodepoint(t_letter, p_chars[++i]);
+        
+        int32_t t_joining = MCUnicodeGetIntegerProperty(t_letter, kMCUnicodePropertyJoiningType);
+        if (t_joining == kMCUnicodeJoiningDual || t_joining == kMCUnicodeJoiningLeft || t_joining == kMCUnicodeJoiningRight)
+        {
+            r_letter = t_letter;
+            return true;
+        }
+    }
+    
+    return false;
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 bool MCUnicodeNormaliseNFC(const unichar_t *p_in, uindex_t p_in_length,

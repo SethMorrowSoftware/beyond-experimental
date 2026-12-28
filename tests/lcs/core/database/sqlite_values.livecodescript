@@ -160,3 +160,21 @@ on TestNumbersFromText
          "SELECT CAST('0.1' AS REAL), CAST('4.35' AS REAL) * 100, '0.1' + '0.2', CAST('1e-7' AS REAL)", \
          "0.1" & tab & "435.0" & tab & "0.3" & tab & "1.0e-07"
 end TestNumbersFromText
+
+on TestTextOfAVariable
+   -- An accent that stands alone in a text becomes a part of its letter for an external.
+   -- The text had its old length then, and bytes from behind it went into the database
+   local tText, tWanted, tDatabaseID, tCursor, tBytes
+   repeat 40
+      put "e" & numToCodepoint(0x0301) after tText
+      put textEncode(numToCodepoint(0xE9), "native") after tWanted
+   end repeat
+   put revOpenDatabase("sqlite", sDatabaseFile, "binary",,,) into tDatabaseID
+   revExecuteSQL tDatabaseID, "INSERT INTO oxt_values (id, t) VALUES (5, :1)", "*btText"
+   put revQueryDatabase(tDatabaseID, "SELECT t FROM oxt_values WHERE id = 5") into tCursor
+   get revDatabaseColumnNumbered(tCursor, 1, "tBytes")
+   revCloseCursor tCursor
+   revCloseDatabase tDatabaseID
+   TestDiagnostic "bytes:" && the number of bytes of tBytes
+   TestAssert "the text and no more", tBytes is tWanted
+end TestTextOfAVariable

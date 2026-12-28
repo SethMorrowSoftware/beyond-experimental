@@ -15,6 +15,9 @@ screen/native-along-card          the thumb of a scrollbar from high to low is a
 native-across                     the thumb of a scrollbar from high to low is as long as it should be
 native-along                      the thumb of a scrollbar from high to low is as long as it should be
 
+# engine/src/scrolbar.cpp; tests/lcs/core/interface/scrollbar-mouse.livecodescript
+measured/native-fixed/clicks-*-4  a scrollbar from high to low, whose increments no script has set, goes the way it is clicked
+
 # engine/src/scrollbar.cpp; tests/lcs/core/interface/scrollbar-hover.livecodescript
 screen/native-across-*-over       the part of a scrollbar below the mouse is the one that is lit
 screen/native-along-*-over        the part of a scrollbar below the mouse is the one that is lit

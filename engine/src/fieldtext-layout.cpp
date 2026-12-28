@@ -1614,6 +1614,79 @@ bool MCBlock::fit(coord_t x, coord_t maxwidth, findex_t& r_break_index, bool& r_
     return t_whole_block;
 }
 
+static int32_t MCBlockGetJoining(codepoint_t p_codepoint)
+{
+	// (nothing below the first marks is joined)
+	if (p_codepoint < 0x0300)
+		return kMCUnicodeJoiningNone;
+	return MCUnicodeGetIntegerProperty(p_codepoint, kMCUnicodePropertyJoiningType);
+}
+
+bool MCBlock::isjoinedat(findex_t p_index)
+{
+	if (p_index <= m_index || p_index >= m_index + m_size)
+		return false;
+
+	int32_t t_after = kMCUnicodeJoiningTransparent;
+	for (findex_t i = p_index; i < m_index + m_size && t_after == kMCUnicodeJoiningTransparent; i = parent -> IncrementIndex(i))
+		t_after = MCBlockGetJoining(parent -> GetCodepointAtIndex(i));
+	if (t_after != kMCUnicodeJoiningCausing && t_after != kMCUnicodeJoiningDual && t_after != kMCUnicodeJoiningRight)
+		return false;
+
+	int32_t t_before = kMCUnicodeJoiningTransparent;
+	for (findex_t i = p_index; i > m_index && t_before == kMCUnicodeJoiningTransparent; )
+	{
+		i = parent -> DecrementIndex(i);
+		t_before = MCBlockGetJoining(parent -> GetCodepointAtIndex(i));
+	}
+	return t_before == kMCUnicodeJoiningCausing || t_before == kMCUnicodeJoiningDual || t_before == kMCUnicodeJoiningLeft;
+}
+
+// OXT-Beyond: A letter that is joined to the next one has another form there than alone, and
+//   another width. The text up to it was measured as if it ended with that letter, so in
+//   Arabic the places of the letters were not those where they are drawn: a click in the
+//   middle of a letter put the insertion point beside another (inherited from LiveCode).
+//   A ZERO WIDTH JOINER in the place of the letter on the other side gives each side the
+//   form that it has in the word. Where a font has one sign for both letters, as for lam
+//   and alef, or sets them closer together, each has its share of the width.
+coord_t MCBlock::getjoinedwidth(findex_t p_from, findex_t p_to)
+{
+	const codepoint_t kZeroWidthJoiner = 0x200D;
+
+	// The joined letters that these two are among, and the marks on them
+	findex_t t_start, t_end;
+	t_start = parent -> DecrementIndex(p_to);
+	while (t_start > p_from &&
+	       (isjoinedat(t_start) || MCBlockGetJoining(parent -> GetCodepointAtIndex(t_start)) == kMCUnicodeJoiningTransparent))
+		t_start = parent -> DecrementIndex(t_start);
+	t_end = parent -> IncrementIndex(p_to);
+	while (t_end < m_index + m_size &&
+	       (isjoinedat(t_end) || MCBlockGetJoining(parent -> GetCodepointAtIndex(t_end)) == kMCUnicodeJoiningTransparent))
+		t_end = parent -> IncrementIndex(t_end);
+
+	MCStringRef t_text = parent -> GetInternalStringRef();
+	MCGAffineTransform t_transform = parent -> getparent() -> getstack() -> getdevicetransform();
+	coord_t t_before, t_with;
+	t_before = MCFontMeasureTextSubstringFloat(m_font, t_text, MCRangeMakeMinMax(p_from, t_start), t_transform);
+	t_with = MCFontMeasureTextSubstringFloat(m_font, t_text, MCRangeMakeMinMax(p_from, t_end), t_transform);
+
+	MCAutoStringRef t_first_text, t_second_text;
+	if (!MCStringCreateMutable(0, &t_first_text) ||
+	    !MCStringAppendSubstring(*t_first_text, t_text, MCRangeMakeMinMax(t_start, p_to)) ||
+	    !MCStringAppendCodepoint(*t_first_text, kZeroWidthJoiner) ||
+	    !MCStringCreateMutable(0, &t_second_text) ||
+	    !MCStringAppendCodepoint(*t_second_text, kZeroWidthJoiner) ||
+	    !MCStringAppendSubstring(*t_second_text, t_text, MCRangeMakeMinMax(p_to, t_end)))
+		return t_with;
+
+	coord_t t_first, t_second;
+	t_first = MCFontMeasureTextFloat(m_font, *t_first_text, t_transform);
+	t_second = MCFontMeasureTextFloat(m_font, *t_second_text, t_transform);
+	if (t_first + t_second <= 0)
+		return t_with;
+	return t_before + (t_with - t_before) * t_first / (t_first + t_second);
+}
+
 coord_t MCBlock::getsubwidth(MCDC *dc, coord_t x /* IGNORED */, findex_t i, findex_t l)
 {
 	if (l == 0)
@@ -1663,6 +1736,9 @@ coord_t MCBlock::getsubwidth(MCDC *dc, coord_t x /* IGNORED */, findex_t i, find
 				l -= sl;
 			}
 		}*/
+		if (isjoinedat(sptr + l))
+			return twidth + getjoinedwidth(sptr, sptr + l);
+
 		MCRange t_range;
 		t_range = MCRangeMake(sptr, l);
         // MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.

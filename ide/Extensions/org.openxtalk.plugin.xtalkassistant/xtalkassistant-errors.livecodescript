@@ -24,7 +24,9 @@ constant kSameError = 2
 
 -- The errors noted, the oldest first: keys 1 to N, each with "trace" (the
 -- execution error, lines of "code,line,column,hint"), "target" (the long
--- id of the object the message was sent to) and "seconds" (when)
+-- id of the object the message was sent to), "seconds" (when) and "script"
+-- (the script the error is in, as it was then: the line numbers of the
+-- trace are those of that text, not of what an edit makes of it later)
 local sErrors
 
 on traceError pHandler, pLine, pPosition, pError
@@ -67,9 +69,35 @@ private command xtaErrorHookNote pTrace, pTarget
       put pTrace into sErrors[tCount]["trace"]
       put pTarget into sErrors[tCount]["target"]
       put the seconds into sErrors[tCount]["seconds"]
+      put xtaErrorHookScript(pTrace, pTarget) into sErrors[tCount]["script"]
    catch tError
    end try
 end xtaErrorHookNote
+
+-- The script that the error pTrace is in: of the object that its first line
+-- with the code 353 names, or of pTarget. Empty when it cannot be read (the
+-- stack has a password), and when the object's long id does not read back
+-- as that object (a name in it has a quotation mark of its own).
+private function xtaErrorHookScript pTrace, pTarget
+   local tLine, tObject, tScript, tError
+   put pTarget into tObject
+   repeat for each line tLine in pTrace
+      if item 1 of tLine is 353 then
+         put item 4 to -1 of tLine into tObject
+         exit repeat
+      end if
+   end repeat
+   if not matchText(tObject, "^([A-Za-z ]+ id [0-9]+ of )*stack " & quote & "[^\r\n" & quote & "]*" & quote & \
+         "( of stack " & quote & "[^\r\n" & quote & "]*" & quote & ")?\z") then
+      return empty
+   end if
+   try
+      put the script of tObject into tScript
+   catch tError
+      put empty into tScript
+   end try
+   return tScript
+end xtaErrorHookScript
 
 function xtaErrorHookErrors
    return sErrors

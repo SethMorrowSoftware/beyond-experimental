@@ -47,4 +47,13 @@ public handler CanvasTestCapStyle(in pStyle as String) returns String
 	return the cap style of tCanvas
 end handler
 
+-- The width of a text, and the left and the right of what is drawn of it
+public handler CanvasTestTextWidths(in pText as String, in pFamily as String, in pSize as Number) returns List
+	variable tFont as Font
+	put font pFamily at size pSize into tFont
+	variable tBounds as Rectangle
+	put the image bounds of text pText with tFont into tBounds
+	return [the width of (the layout bounds of text pText with tFont), the left of tBounds, the right of tBounds]
+end handler
+
 end library

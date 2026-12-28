@@ -55,6 +55,25 @@ void MCClipSamplesMakeQuieter(uint8_t *x_samples, size_t p_size, uint32_t p_widt
 	}
 }
 
+uint2 MCClipSoundGetVolume(uint2 p_loudness)
+{
+	return (uint2)(p_loudness * 0xFFFF / 100);
+}
+
+// OXT-Beyond: a part of a hundredth is a whole one more, as it always was. But one more came
+// where nothing is left over too: 0, 20, 40, 60 and 80 were read back as 1, 21, 41, 61 and 81,
+// and a script that kept a playLoudness of 0 and set it again made a sound of it (inherited
+// from LiveCode). A volume that the system gives back two parts beside what it was set to is
+// still that hundredth.
+uint2 MCClipSoundGetLoudness(uint2 p_volume)
+{
+	const uint4 kBeside = 2 * 100;
+	uint4 t_hundredths = p_volume * 100U;
+	if (t_hundredths <= kBeside)
+		return 0;
+	return (uint2)((t_hundredths - kBeside + 0xFFFF - 1) / 0xFFFF);
+}
+
 MCClipFile::MCClipFile(void)
 	: m_file(nil), m_size(0), m_samples()
 {

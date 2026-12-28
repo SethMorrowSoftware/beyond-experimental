@@ -24,6 +24,23 @@ measured/text-mixed-*/*Rects    text from right to left is measured where it is 
 measured/text-nofont-*/*Rects   text from right to left is measured where it is drawn
 measured/field-bidi/*Rects      text from right to left is measured where it is drawn
 
+# engine/src/font.cpp (MCFontBreakText); tests/lcs/core/field/joined-letters.livecodescript
+# measures each letter. Joined letters were measured with other forms than those that they are
+# drawn with: their words stood too far apart, or one on another. (In Cousine, whose Arabic is
+# from a font with one width for all signs, a line has one sign more for each "بالعالم" and "لا"
+# now: "لا" is one sign, and "ال" is two. Measured backwards it was the other way round)
+screen/text-arabic-*                     joined letters are as wide as they are drawn
+measured/text-arabic-*/*Width            joined letters are as wide as they are drawn
+measured/text-arabic-*/lines             a line wraps where its words end
+measured/text-arabic-*/formattedText     a line wraps where its words end
+measured/text-arabic-*/formattedHeight   a line wraps where its words end
+measured/text-arabic-*/themedAreas       the button is as wide as its label
+screen/text-mixed-*                      joined letters are as wide as they are drawn
+measured/text-mixed-*/*Width             joined letters are as wide as they are drawn
+measured/text-mixed-*/formattedText      a line wraps where its words end
+measured/text-mixed-*/themedAreas        the button is as wide as its label
+screen/field-bidi                        joined letters are as wide as they are drawn
+
 # What is printed looks as it does on the screen (engine/test/test_printed_drawing.cpp
 # and test_printer_drawing.cpp compare the two)
 effect-*        nothing of the inside of a shape shows outside the line around it

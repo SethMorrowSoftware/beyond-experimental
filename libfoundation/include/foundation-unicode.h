@@ -254,6 +254,17 @@ enum MCUnicodeDirection
     kMCUnicodeDirectionPopDirectionalIsolate
 };
 
+// How a letter is joined to those beside it, as in Arabic (kMCUnicodePropertyJoiningType)
+enum MCUnicodeJoining
+{
+    kMCUnicodeJoiningNone,
+    kMCUnicodeJoiningCausing,           // joins both ways, and has no other form itself
+    kMCUnicodeJoiningDual,              // to the letter before and the one after
+    kMCUnicodeJoiningLeft,              // to the letter after only
+    kMCUnicodeJoiningRight,             // to the letter before only
+    kMCUnicodeJoiningTransparent        // a mark: the letters beside it are joined past it
+};
+
 // Types used when retrieving properties
 enum MCUnicodePropertyType
 {
@@ -309,6 +320,10 @@ bool    MCUnicodeIsPrinting(codepoint_t);
 // Shortcuts for identifier name properties
 bool    MCUnicodeIsIdentifierInitial(codepoint_t);      // Can begin an identifier
 bool    MCUnicodeIsIdentifierContinue(codepoint_t);     // Can continue an identifier
+
+// Finds the first letter of a text that is joined to those beside it, and so has another form
+// there than alone, as in Arabic
+bool    MCUnicodeFindJoiningLetter(const unichar_t *p_chars, uindex_t p_char_count, codepoint_t &r_letter);
 
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -606,7 +621,9 @@ inline codepoint_t MCUnicodeCombineSurrogates(unichar_t p_leading, unichar_t p_t
 // rare case).
 inline uinteger_t MCUnicodeCodepointAdvanceSurrogate(const unichar_t* p_input, uinteger_t p_length, uinteger_t& x_index)
 {
-	if (x_index + 1 < p_length && MCUnicodeCodepointIsLowSurrogate(p_input[1]))
+	// OXT-Beyond: (it looked at the second unit of the whole text, so an emoji that is not at
+	//   its beginning was two halves, and in a UTF-8 page of the server no character at all)
+	if (x_index + 1 < p_length && MCUnicodeCodepointIsLowSurrogate(p_input[x_index + 1]))
 	{
         // FG-2014-10-23: [[ Bugfix 13761 ]] Codepoint was calculated incorrectly
         uinteger_t t_codepoint;

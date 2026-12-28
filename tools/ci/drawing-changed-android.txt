@@ -37,3 +37,16 @@ measured/text-hebrew-*/*Rects   text from right to left is measured where it is 
 measured/text-mixed-*/*Rects    text from right to left is measured where it is drawn
 measured/text-nofont-*/*Rects   text from right to left is measured where it is drawn
 measured/field-bidi/*Rects      text from right to left is measured where it is drawn
+
+# libgraphics/src/harfbuzztext.cpp (MCHarfbuzzMeasure); tests/lcs/core/field/joined-letters.livecodescript
+# measures each letter. Joined letters were measured with other forms than those that they are
+# drawn with: their words stood too far apart, or one on another
+screen/text-arabic-*                     joined letters are as wide as they are drawn
+measured/text-arabic-*/*Width            joined letters are as wide as they are drawn
+measured/text-arabic-*/lines             a line wraps where its words end
+measured/text-arabic-*/formattedText     a line wraps where its words end
+measured/text-arabic-*/formattedHeight   a line wraps where its words end
+measured/text-arabic-*/themedAreas       the button is as wide as its label
+screen/text-mixed-*                      joined letters are as wide as they are drawn
+measured/text-mixed-*/*Width             joined letters are as wide as they are drawn
+screen/field-bidi                        joined letters are as wide as they are drawn

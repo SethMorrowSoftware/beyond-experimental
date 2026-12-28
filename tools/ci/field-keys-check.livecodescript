@@ -75,10 +75,12 @@ command checkCaret
 end checkCaret
 
 -- The keys of a scrollbar that has the keyboard. Home is where it begins. It was 0,
--- also when that is its middle or its end
+-- also when that is its middle or its end. The third item of a range is the size of the
+-- thumb where a line and a page are what that made of them, a sixteenth of it and all of
+-- it: in a scrollbar that runs backwards the keys went the other way then
 command checkScrollbar
-   local tRange, tBar, tKey, tWay, tValues, tExpected
-   repeat for each line tRange in "0,1000" & return & "-100,100" & return & "100,0"
+   local tRange, tBar, tKey, tWay, tValues, tExpected, tLine, tPage
+   repeat for each line tRange in "0,1000" & return & "-100,100" & return & "100,0" & return & "0,100,16" & return & "100,0,16"
       put empty into sDone
       create scrollbar "Bar"
       put the long id of scrollbar "Bar" into tBar
@@ -86,8 +88,16 @@ command checkScrollbar
       set the style of tBar to "scale"
       set the startValue of tBar to item 1 of tRange
       set the endValue of tBar to item 2 of tRange
-      set the lineIncrement of tBar to 10
-      set the pageIncrement of tBar to 20
+      if item 3 of tRange is empty then
+         put 10 into tLine
+         put 20 into tPage
+         set the lineIncrement of tBar to tLine
+         set the pageIncrement of tBar to tPage
+      else
+         put item 3 of tRange / 16 into tLine
+         put item 3 of tRange into tPage
+         set the thumbSize of tBar to tPage
+      end if
       set the traversalOn of tBar to true
       doStep "set the thumbPosition of scrollbar" && quote & "Bar" & quote && "to 50"
       focus on tBar
@@ -98,10 +108,10 @@ command checkScrollbar
       end repeat
       if item 2 of tRange > item 1 of tRange then put 1 into tWay
       else put -1 into tWay
-      put item 2 of tRange, item 1 of tRange, item 1 of tRange + 20 * tWay, item 1 of tRange + 30 * tWay, \
-            item 1 of tRange + 20 * tWay, item 1 of tRange into tExpected
+      put item 2 of tRange, item 1 of tRange, item 1 of tRange + tPage * tWay, item 1 of tRange + (tPage + tLine) * tWay, \
+            item 1 of tRange + tPage * tWay, item 1 of tRange into tExpected
       put "scrollbar from" && item 1 of tRange && "to" && item 2 of tRange & ":" && tValues & return after sDone
-      reportCheck "the keys of a scrollbar from" && item 1 of tRange && "to" && item 2 of tRange, tValues is tExpected & comma
+      reportCheck "the keys of a scrollbar from" && replaceText(tRange, comma, " to "), tValues is tExpected & comma
       delete tBar
    end repeat
 end checkScrollbar

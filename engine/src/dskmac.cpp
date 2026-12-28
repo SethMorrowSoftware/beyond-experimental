@@ -186,7 +186,13 @@ bool FourCharCodeFromString(MCStringRef p_string, uindex_t p_start, FourCharCode
     if (!t_temp.Lock(p_string))
         return false;
     
-    memcpy(&t_four_char_code, *t_temp + p_start, 4);
+    // OXT-Beyond: a character that the text is too short for is 0. (It was whatever
+    // the memory after the text held.)
+    size_t t_length;
+    t_length = strlen(*t_temp);
+    t_four_char_code = 0;
+    if (p_start < t_length)
+        memcpy(&t_four_char_code, *t_temp + p_start, MCMin(t_length - p_start, sizeof(t_four_char_code)));
     r_four_char_code = MCSwapInt32HostToNetwork(t_four_char_code);
     
     return true;
@@ -3743,7 +3749,10 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
                     //   rather than '-1'.
                     if (t_buffer != MAP_FAILED)
                     {
-                        t_handle = new (nothrow) MCMemoryMappedFileHandle(t_fd, t_buffer, t_len);
+                        // OXT-Beyond: only a file that can be mapped is
+                        //   opened this way, as ever, but it is not read there
+                        munmap(t_buffer, t_len);
+                        t_handle = new (nothrow) MCReadOnlyFileHandle(t_fd, t_len);
                         return t_handle;
                     }
                 }

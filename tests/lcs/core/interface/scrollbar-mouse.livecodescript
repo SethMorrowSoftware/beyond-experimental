@@ -195,25 +195,86 @@ on TestArrowsWithTheShiftKey
    end repeat
 end TestArrowsWithTheShiftKey
 
--- A page that is not more than a line: a press beside the thumb took the line from
--- it, and the thumb went nowhere, or in the other direction
+-- A press beside the thumb moves it by the pageIncrement without the lineIncrement. The
+-- dictionary says so, and that a pageIncrement of less than that makes it go the other way
 on TestAPageOfALineOrLess
-   local tCase, tVertical, tRange, tName, tMiddle, tWay, tPage
+   local tCase, tVertical, tRange, tName, tMiddle, tWay
    repeat for each line tCase in _Cases()
       _CreateFor tCase, "scrollbar", tVertical, tRange, tName
       put (item 1 of tRange + item 2 of tRange) / 2 into tMiddle
       if item 2 of tRange > item 1 of tRange then put 1 into tWay
       else put -1 into tWay
-      repeat for each item tPage in "5,2"
-         set the pageIncrement of sTarget to tPage
-         TestAssertIs tName && "before the thumb, a page of" && tPage, _Press(tVertical, tRange, 60), \
-               _Told("scrollbarPageDec", tMiddle - tPage * tWay)
-         TestAssertIs tName && "behind the thumb, a page of" && tPage, _Press(tVertical, tRange, 240), \
-               _Told("scrollbarPageInc", tMiddle + tPage * tWay)
-      end repeat
+      -- (the line is 5)
+      set the pageIncrement of sTarget to 5
+      TestAssertIs tName && "before the thumb, a page of 5", _Press(tVertical, tRange, 60), "nothing; at" && tMiddle
+      TestAssertIs tName && "behind the thumb, a page of 5", _Press(tVertical, tRange, 240), "nothing; at" && tMiddle
+      set the pageIncrement of sTarget to 2
+      TestAssertIs tName && "before the thumb, a page of 2", _Press(tVertical, tRange, 60), \
+            _Told("scrollbarPageDec", tMiddle + 3 * tWay)
+      TestAssertIs tName && "behind the thumb, a page of 2", _Press(tVertical, tRange, 240), \
+            _Told("scrollbarPageInc", tMiddle - 3 * tWay)
       delete sTarget
    end repeat
 end TestAPageOfALineOrLess
+
+-- The increments of a new scrollbar, and those that its thumbSize gives it, are more
+-- than 0 also where it runs backwards: only one that a script set there is less. So a
+-- press went the other way, or at that end did nothing
+on TestIncrementsThatNoScriptHasSet
+   local tLook, tVertical, tSet, tName, tPage, tLine
+   repeat for each item tLook in kLooks
+      set the lookAndFeel to tLook
+      repeat for each item tVertical in "false,true"
+         repeat for each item tSet in "nothing,the thumbSize,both before it ran backwards"
+            _CreateRange "scale", tVertical, tSet, tPage, tLine
+            put "slider, look" && tLook & ", with" && tSet && "set:" into tName
+            if tVertical then put "standing" && tName into tName
+            TestAssertIs tName && "before the thumb", _Press(tVertical, "100,0", 60), \
+                  _Told("scrollbarPageDec", min(100, 50 + tPage))
+            TestAssertIs tName && "behind the thumb", _Press(tVertical, "100,0", 240), \
+                  _Told("scrollbarPageInc", max(0, 50 - tPage))
+            TestAssertIs tName && "the pageIncrement is what it was", the pageIncrement of sTarget, tPage
+            TestAssertIs tName && "the lineIncrement too", the lineIncrement of sTarget, tLine
+            delete sTarget
+
+            _CreateRange "scrollbar", tVertical, tSet, tPage, tLine
+            -- (the first one's thumb is as large as it can be: it stays)
+            if tSet is not "nothing" then
+               replace "slider" with "scrollbar" in tName
+               TestAssertIs tName && "the first arrow", _Press(tVertical, "100,0", 3), _Told("scrollbarLineDec", 50 + tLine)
+               TestAssertIs tName && "before the thumb", _Press(tVertical, "100,0", 60), _Told("scrollbarPageDec", 50 + tPage - tLine)
+               TestAssertIs tName && "behind the thumb", _Press(tVertical, "100,0", 240), _Told("scrollbarPageInc", 50 - tPage + tLine)
+               TestAssertIs tName && "the last arrow", _Press(tVertical, "100,0", kLength - 3), _Told("scrollbarLineInc", 50 - tLine)
+            end if
+            delete sTarget
+         end repeat
+      end repeat
+   end repeat
+end TestIncrementsThatNoScriptHasSet
+
+-- A scrollbar from 100 to 0, with pSet of its increments set
+private command _CreateRange pStyle, pVertical, pSet, @rPage, @rLine
+   set the defaultStack to kStack
+   create scrollbar "Bar"
+   put the long id of scrollbar "Bar" into sTarget
+   set the style of sTarget to pStyle
+   if pVertical then set the rect of sTarget to 50, 50, 70, 50 + kLength
+   else set the rect of sTarget to 50, 50, 50 + kLength, 70
+   if pSet begins with "both" then
+      set the startValue of sTarget to 0
+      set the endValue of sTarget to 100
+      set the thumbSize of sTarget to 10
+      set the pageIncrement of sTarget to 20
+      set the lineIncrement of sTarget to 5
+   end if
+   -- (never from a value to the same: the thumb is no larger than the way there)
+   set the startValue of sTarget to 200
+   set the endValue of sTarget to 0
+   set the startValue of sTarget to 100
+   if pSet is "the thumbSize" then set the thumbSize of sTarget to 16
+   put the pageIncrement of sTarget into rPage
+   put the lineIncrement of sTarget into rLine
+end _CreateRange
 
 -- `drag` with a slow dragSpeed holds the button down for a while. The thumb comes to
 -- the mouse page by page and stays there. A standing one went a page too far

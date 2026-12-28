@@ -866,7 +866,7 @@ jobs:
           - arch: x86_64
             runner: macos-15-intel
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
+    timeout-minutes: 110
     env:
       ARCH: ${{ matrix.arch }}
     steps:
@@ -1008,8 +1008,12 @@ jobs:
       # test (on 1 December 2026 the step took about 9 minutes on Apple
       # silicon and 17 on Intel with them). The build products as the
       # artifact holds them, extracted where the build made them.
+      # On 28 December, with 5,247 tests instead of 3,387, it took 36, 44
+      # and more than 45 minutes on Intel, where it was stopped with
+      # nothing failing. One test takes as long as before: 0.38 to 0.52
+      # seconds, as the machine is.
       - name: Engine tests
-        timeout-minutes: 45
+        timeout-minutes: 90
         run: python3 tools/ci/run_engine_tests.py --bin _build/mac/Release --jobs 4 --log engine-tests.log
 
       # The newest release (or release candidate), for the comparison below,
@@ -1568,8 +1572,10 @@ jobs:
     # nothing (tools/ci/tests/test_screenshot_review.py, TheTourBudget).
     # On 16 December the Intel Mac's Beyond Remote check passed 20
     # minutes (16 to 17 the day before, about 12 on arm64), so that step
-    # may now take 40 and the other steps an hour: 18 minutes besides it
-    timeout-minutes: 120
+    # may now take 40 and the other steps an hour: 18 minutes besides it.
+    # On 28 December the check took 31 minutes and the job 95 there, so
+    # the step has an hour and the job half an hour more
+    timeout-minutes: 150
     env:
       ARCH: ${{ matrix.arch }}
       VERSION: ${{ needs.package.outputs.version }}
@@ -1701,7 +1707,7 @@ jobs:
       # there on main and on this branch, every check before it passing).
       - name: Beyond Remote check
         if: ${{ !cancelled() }}
-        timeout-minutes: 40
+        timeout-minutes: 60
         run: |
           standalone="$APP/Contents/Tools/Runtime/Mac OS X/x64-ARM64/Standalone-blank.app/Contents/MacOS/Standalone-Community"
           test -x "$standalone"

@@ -41,6 +41,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <SkUtils.h>
 #include <SkTypeface_FreeType.h>
 
+#include "foundation-bidi.h"
 #include "foundation-unicode.h"
 #include <unicode/uscript.h>
 
@@ -182,12 +183,15 @@ void MCGPlatformFinalize(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
+static const unichar_t kZeroWidthJoiner = 0x200D;
+
 static hb_script_t HBScriptFromText(const unichar_t *p_text, uindex_t p_count)
 {
     UScriptCode t_script;
     t_script = USCRIPT_COMMON;
     
-    while (p_count && MCUnicodeIsWhitespace(*p_text))
+    // (nor is a ZERO WIDTH JOINER in a script: it is in that of the letter after it)
+    while (p_count && (MCUnicodeIsWhitespace(*p_text) || *p_text == kZeroWidthJoiner))
     {
         p_text++;
         p_count--;
@@ -199,6 +203,17 @@ static hb_script_t HBScriptFromText(const unichar_t *p_text, uindex_t p_count)
         t_script = uscript_getScript((uint32_t)(*p_text), &t_error);
         
         //MCLog("script: %s", uscript_getShortName(t_script));
+    }
+    
+    // OXT-Beyond: a bracket or a quotation mark is in no script of its own, and the first half
+    //   of a letter that has two is not either. Letters that are joined, as in Arabic, were
+    //   each drawn alone behind one (inherited from LiveCode)
+    codepoint_t t_letter;
+    if ((t_script == USCRIPT_COMMON || t_script == USCRIPT_INHERITED || t_script == USCRIPT_UNKNOWN) &&
+        MCUnicodeFindJoiningLetter(p_text, p_count, t_letter))
+    {
+        UErrorCode t_error = U_ZERO_ERROR;
+        t_script = uscript_getScript(t_letter, &t_error);
     }
     
     return hb_icu_script_to_script(t_script);
@@ -347,6 +362,40 @@ static bool cluster_is_supported(hb_glyph_info_t* p_info, uindex_t p_index, uind
     return t_supported;
 }
 
+// OXT-Beyond: a ZERO WIDTH JOINER gives the letter before or after it the form that it has
+//   beside another one, as in Arabic. It has no sign of its own to miss, so it stayed with a
+//   font that lacks that letter, and the font that has it drew the letter as if it stood
+//   alone. The two go to that font together. (A joiner of emoji stays where it was)
+static void take_joiners_along(const unichar_t *p_text, uindex_t p_char_count, hb_glyph_info_t *x_infos, uindex_t p_glyph_count)
+{
+	// whether the cluster before is such a letter, and how many joiners there are since
+	bool t_after_letter = false;
+	uindex_t t_joiners = 0;
+	
+	uindex_t t_next;
+	for (uindex_t i = 0; i < p_glyph_count; i = t_next)
+	{
+		bool t_supported = cluster_is_supported(x_infos, i, p_glyph_count, t_next);
+		const unichar_t *t_char = p_text + x_infos[i] . cluster;
+		if (t_supported && *t_char == kZeroWidthJoiner)
+		{
+			if (t_after_letter)
+				x_infos[i] . codepoint = 0;
+			else
+				t_joiners += t_next - i;
+			continue;
+		}
+		
+		codepoint_t t_letter;
+		uindex_t t_length = MCUnicodeCodepointIsHighSurrogate(*t_char) && t_char + 1 < p_text + p_char_count ? 2 : 1;
+		t_after_letter = !t_supported && MCUnicodeFindJoiningLetter(t_char, t_length, t_letter);
+		if (t_after_letter)
+			for (uindex_t j = i - t_joiners; j < i; j++)
+				x_infos[j] . codepoint = 0;
+		t_joiners = 0;
+	}
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 inline void cluster_to_char_bounds(uindex_t p_start, uindex_t p_end, const hb_glyph_info_t *p_infos, uindex_t p_glyph_count, uindex_t p_char_count, bool p_rtl, uindex_t &r_char_start, uindex_t &r_char_end)
@@ -385,6 +434,8 @@ static bool MCHarfbuzzShape(const unichar_t* p_text, uindex_t p_char_count, bool
 		// font that has glyphs for the first char in the string.
 		const unichar_t* t_text = p_text;
 		SkUnichar t_uni_char = SkUTF16_NextUnichar(&t_text);
+		if (t_uni_char == kZeroWidthJoiner && p_char_count > 1)
+			t_uni_char = SkUTF16_NextUnichar(&t_text);
 		sk_sp<SkFontMgr> t_fnt_mgr(SkFontMgr::RefDefault());
 		t_typeface = sk_ref_sp<SkTypeface>(t_fnt_mgr -> matchFamilyStyleCharacter(nil, ((SkTypeface *)p_font . fid) -> fontStyle(), nil, 0, t_uni_char));
 	}
@@ -451,6 +502,9 @@ static bool MCHarfbuzzShape(const unichar_t* p_text, uindex_t p_char_count, bool
 				glyph_pos[i].x_offset = lround(glyph_pos[i].x_offset * t_hb_sk_face->scale);
 				glyph_pos[i].y_offset = lround(glyph_pos[i].y_offset * t_hb_sk_face->scale);
 			}
+
+		if (!p_use_fallback)
+			take_joiners_along(p_text, p_char_count, glyph_info, glyph_count);
 	}
 	
 	if (t_hb_sk_face != nil && t_hb_font != nil)
@@ -626,6 +680,30 @@ static bool _measure_text_callback(void *context, const hb_glyph_info_t *p_infos
 	return true;
 }
 
+// OXT-Beyond: Text is measured without being told its direction, as if all of it went from
+//   left to right. That is as wide as it is drawn until letters are joined, as in Arabic:
+//   from left to right each has the form that it would have beside the letter on its other
+//   side, so a word was measured with letters that it isn't drawn with. A text with such
+//   letters is measured in the pieces of one direction that it is drawn in.
+static bool MCHarfbuzzMeasure(const unichar_t *p_text, uindex_t p_char_count, const MCGFont &p_font, MCHarfbuzzShapeCallback p_callback, void *p_context)
+{
+	codepoint_t t_letter;
+	if (!MCUnicodeFindJoiningLetter(p_text, p_char_count, t_letter))
+		return MCHarfbuzzShape(p_text, p_char_count, false, p_font, false, p_callback, p_context);
+
+	MCAutoStringRef t_text;
+	MCAutoArray<MCBidiRun> t_runs;
+	if (!MCStringCreateWithChars(p_text, p_char_count, &t_text) ||
+		!MCBidiGetVisualRuns(*t_text, MCBidiFirstStrongIsolate(*t_text, 0), t_runs . PtrRef(), t_runs . SizeRef()))
+		return false;
+
+	for (uindex_t i = 0; i < t_runs . Size(); i++)
+		if (!MCHarfbuzzShape(p_text + t_runs[i] . range . offset, t_runs[i] . range . length, (t_runs[i] . level & 1) != 0, p_font, false, p_callback, p_context))
+			return false;
+
+	return true;
+}
+
 MCGFloat __MCGContextMeasurePlatformText(MCGContextRef self, const unichar_t *p_text, uindex_t p_length, const MCGFont &p_font, const MCGAffineTransform &p_transform)
 {	
 	//if (!MCGContextIsValid(self))
@@ -634,7 +712,7 @@ MCGFloat __MCGContextMeasurePlatformText(MCGContextRef self, const unichar_t *p_
 	MCGFloat t_width;
 	t_width = 0.0;
 	
-	/* UNCHECKED */ MCHarfbuzzShape(p_text, p_length / 2, false, p_font, false, _measure_text_callback, &t_width);
+	/* UNCHECKED */ MCHarfbuzzMeasure(p_text, p_length / 2, p_font, _measure_text_callback, &t_width);
 
 	return t_width;
 }
@@ -693,7 +771,7 @@ bool MCGContextMeasurePlatformTextImageBounds(MCGContextRef self, const unichar_
 	t_context.location = MCGPointMake(0,0);
 	t_context.bounds = SkRect::MakeEmpty();
 
-	/* UNCHECKED */ MCHarfbuzzShape(p_text, p_length / 2, false, p_font, false, _measure_image_bounds_callback, &t_context);
+	/* UNCHECKED */ MCHarfbuzzMeasure(p_text, p_length / 2, p_font, _measure_image_bounds_callback, &t_context);
 
 	r_bounds = MCGRectangleFromSkRect(t_context.bounds);
 

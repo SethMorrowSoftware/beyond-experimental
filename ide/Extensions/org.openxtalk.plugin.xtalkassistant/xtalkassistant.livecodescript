@@ -7946,11 +7946,13 @@ private function xtaLastError pAsked
       catch tError
          put empty into tScript
       end try
-      put xtaScriptExcerpt(tScript, tWhere["line"]) into tExcerpt
+      if tScript is not empty then
+         put xtaErrorScriptText(tName, tErrors[tIndex]["script"], tScript, tWhere["line"]) into tExcerpt
+      end if
       if tExcerpt is not empty then
          put xtaMainStackOf(tStack) into tMain
          if pAsked is true or sReadAllowed[tMain] is true then
-            put return & "The script of" && tName & ", around line" && tWhere["line"] & ":" & return & tExcerpt after tResult["text"]
+            put return & tExcerpt after tResult["text"]
          else
             put return & "The lines of the script around line" && tWhere["line"] && "were left out: the user has not let the assistant read the stack" && \
                   quote & the short name of tMain & quote & "." after tResult["text"]

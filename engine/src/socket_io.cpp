@@ -178,6 +178,8 @@ void MCS_write_socket(const MCStringRef d, MCSocket *s, MCObject *optr, MCNameRe
 {
 	if (s->datagram)
 	{
+        // OXT-Beyond: (as long as it is itself: the text can have more units
+        // than it has chars, and what is behind them in the memory went out)
         MCAutoStringRefAsCString temp_d;
         /* UNCHECKED */ temp_d.Lock(d);
 
@@ -204,14 +206,14 @@ void MCS_write_socket(const MCStringRef d, MCSocket *s, MCObject *optr, MCNameRe
 			uint2 port = atoi(portptr + 1);
 			to.sin_port = MCSwapInt16HostToNetwork(port);
 			if (!inet_aton(*t_name_copy, (in_addr *)&to.sin_addr.s_addr)
-				|| sendto(s->fd, *temp_d, MCStringGetLength(d), 0,
+				|| sendto(s->fd, *temp_d, temp_d.Size(), 0,
 						  (sockaddr *)&to, sizeof(to)) < 0)
 			{
 				mptr = NULL;
 				MCsockets.GetScriptHost()->SetResult("error sending datagram");
 			}
 		}
-		else if (send(s->fd, *temp_d, MCStringGetLength(d), 0) < 0)
+		else if (send(s->fd, *temp_d, temp_d.Size(), 0) < 0)
 		{
 			mptr = NULL;
 			MCsockets.GetScriptHost()->SetResult("error sending datagram");

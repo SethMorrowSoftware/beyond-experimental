@@ -141,6 +141,24 @@ on TestDatagramSenderIsListedAndAnswered
    TestAssert "the sender hears the answer", __waitFor("pong", false)
 end TestDatagramSenderIsListedAndAnswered
 
+-- A text with emoji, or with accents that stand alone in it, has more units than
+-- characters. A datagram had as many bytes as units, and those at its end were from
+-- the engine's memory
+on TestDatagramOfCharactersOfSeveralUnits
+   local tSender, tText, tWanted
+   put __hearOne(47607, "ping") into tSender
+   TestAssert "a datagram listener hears a sender", tSender is not empty
+
+   repeat 40
+      put "a" & numToCodepoint(0x1F600) after tText
+      put "a?" after tWanted
+   end repeat
+   write tText to socket "127.0.0.1:47607"
+   TestAssert "the listener hears the text and no more", __waitFor(tWanted, true)
+   write tText to socket tSender
+   TestAssert "the sender hears the text and no more", __waitFor(tWanted, false)
+end TestDatagramOfCharactersOfSeveralUnits
+
 -- Unchanged from LiveCode: the sender's name stays listed after its
 -- listener closes, until it is closed itself
 on TestDatagramSenderNameOutlivesItsListener

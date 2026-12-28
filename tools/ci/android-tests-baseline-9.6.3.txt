@@ -360,6 +360,8 @@ lcs: core/field/found-in-unopened-stack: TestFoundLineOfTheFirstAndLastLines  # 
 lcs: core/field/htmlText: TestEmojiInAStyledRun  # 9.6.3 writes an emoji as two halves in the htmlText when its style does not begin at the paragraph's start; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/htmlText: TestEmojiInTwoHalves  # 9.6.3 writes an emoji as two halves in the htmlText when its style does not begin at the paragraph's start; fixed in OXT-Beyond's engine (December 2026)
 ? lcs: core/field/interactive-mutation: TestReplaceStyledTextWithFocus  # 9.6.3 reads the text of a field from memory that it has given back, which can crash it; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/joined-letters: TestClicksInTheSystemsFont  # 9.6.3 measures text from right to left as if it went from left to right, and a joined letter as if it stood alone; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/joined-letters: TestWidthsInTheSystemsFont  # in text from right to left, the formattedRect of 9.6.3 has no width; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/layout-after-edits: TestBaselineOfAllLines  # 9.6.3 moves only some of the lines when the deepest one of them changes; fixed in OXT-Beyond's engine (December 2026)
 ? lcs: core/field/layout-after-edits: TestBothScrollbars  # not drawn as from anew once, at the scale of this screen (2.75), when all tests ran before it; the same with OXT-Beyond's engine. Alone it passes
 lcs: core/field/layout-after-edits: TestBoxStaysInTheField  # 9.6.3 draws the box of text that is partly out of view across the card; fixed in OXT-Beyond's engine (December 2026)
@@ -495,6 +497,7 @@ lcs: core/files/damaged-stacks: TestSetIndexPastTheEndIsRefused  # 9.6.3 makes p
 lcs: core/files/damaged-stacks: TestSetThatIsNotAnArrayIsRefused  # 9.6.3 crashes on this stack; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/damaged-stacks: TestTextPastItsParagraphIsCut  # 9.6.3 reads the style past the field's text; fixed in OXT-Beyond's engine (December 2026)
 ? lcs: core/files/damaged-stacks: TestUnreadableArrayKeyIsRefused  # 9.6.3 asks for 2 GB for the key, and crashes when it cannot have it; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/file-io: TestWriteOfCharactersOfSeveralUnits  # 9.6.3 writes bytes of its memory behind a text with emoji, or with accents that stand alone; fixed in OXT-Beyond's engine (December 2026)
 ? lcs: core/files/file-links: TestAliasToADeletedFileInLists  # 9.6.3 gives a link that points nowhere the details of the entry before it in the folder, and none at all when it is the first; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/file-names: TestNamesRoundTrip  # 9.6.3 reads the UTF-8 of the folder it is in as native characters, so the defaultFolder and a relative path are wrong where a name has an accent; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/process-list: TestCloseEndedProcessesNameAsBefore  # 9.6.3 cannot compile the script: the closeEndedProcesses, new in 0.2.8-dp.3
@@ -804,6 +807,8 @@ lcs: core/interface/menus: TestTheMenuObjectOfAStackOpenedAsAMenu  # 9.6.3 still
 ? lcs: core/interface/menus: TestTheMenuObjectOfTheMenuBesideIt  # on a phone a menu opened by a script stays open, and those beside it do not open as on a computer; the same with OXT-Beyond's engine
 lcs: core/interface/modifier-raw-keys: TestModifierRawKeysNameAsBefore  # 9.6.3 cannot compile the script: the modifierRawKeys, new in 0.2.9
 lcs: core/interface/modifier-raw-keys: TestModifierRawKeysProperty  # 9.6.3 cannot compile the script: the modifierRawKeys, new in 0.2.9
+lcs: core/interface/mouse-and-keys: TestClickLocDuringADrag  # 9.6.3 gives the place of the click before in the mouseDown that click and drag send; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/mouse-and-keys: TestClickLocIsThePlaceClickedLast  # 9.6.3 gives the place of the click before in the mouseDown that click and drag send; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/mouse-messages: TestHandlersOfMouseDown  # 9.6.3 stops when the handler of a mouse message deletes, groups or leaves what the mouse is over; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/mouse-messages: TestHandlersOfMouseEnter  # 9.6.3 stops when the handler of a mouse message deletes, groups or leaves what the mouse is over; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/mouse-messages: TestHandlersOfMouseLeave  # 9.6.3 stops when the handler of a mouse message deletes, groups or leaves what the mouse is over; fixed in OXT-Beyond's engine (December 2026)
@@ -906,6 +911,7 @@ lcs: core/interface/usesystemwindowcolor: TestUseSystemWindowColorSet
 lcs: core/logic/logic: TestOrderOfAMicroSign  # 9.6.3 puts a micro sign in two places in the order of letters, by what the text had in it before; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/logic/number-comparisons: TestNANByStackHyperTalkCompatible  # 9.6.3 has no hyperTalkCompatible, which OXT-Beyond added
 lcs: core/math/errors: TestBaseConvertError
+lcs: core/math/math: TestRoundOfNoNumber  # 9.6.3 says that the mistake is in random; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/math/random: TestEncryptionLeavesTheSeedAlone  # 9.6.3 sets the randomSeed to what was in memory at the first use of encryption; fixed in OXT-Beyond's engine (December 2026)
 - lcs: core/math/whole-number-text: TestFormatsLongerThanTheLongestNumber  # 9.6.3 writes over its memory for a numberFormat of more than 384 characters; fixed in OXT-Beyond's engine (December 2026)
 - lcs: core/math/whole-number-text: TestScrollbarWithALongFormat  # 9.6.3 writes over its memory for a numberFormat of more than 384 characters; fixed in OXT-Beyond's engine (December 2026)
@@ -951,6 +957,7 @@ lcs: core/multimedia/sound-files: TestSamplesOfAFile  # 9.6.3 cannot compile the
 - lcs: core/multimedia/sound-files: TestSoundThatIsSaidToBeLonger  # 9.6.3 believes the lengths in the file and moves the sound from and to memory outside it; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/multimedia/sound-files: TestWholeFiles  # 9.6.3 cannot compile the script
 lcs: core/multimedia/sound-files: TestWordsBeforeTheSound  # 9.6.3 cannot compile the script
+lcs: core/network/datagram: TestDatagramOfCharactersOfSeveralUnits  # 9.6.3 sends bytes of its memory behind a text with emoji, or with accents that stand alone; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/network/datagram: TestDatagramReopenedListenerAnswersTheSenderAgain # 9.6.3's engine stops reading its sockets once a datagram listener that heard a sender closes (fixed in OXT-Beyond's, #628)
 ? lcs: core/network/datagram: TestDatagramSenderIsListedAndAnswered # 9.6.3's engine: a sender's name an earlier datagram test left can stop it reading its sockets (fixed in OXT-Beyond's, #628)
 ? lcs: core/network/datagram: TestDatagramSenderNameOutlivesItsListener # 9.6.3's engine: a sender's name an earlier datagram test left can stop it reading its sockets (fixed in OXT-Beyond's, #628)
