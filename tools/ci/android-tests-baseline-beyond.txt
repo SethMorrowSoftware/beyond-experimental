@@ -18,6 +18,7 @@ lcs: core/field/layout-after-edits: TestLinesBesideAnEdit  # a line with a box b
 ? lcs: core/field/layout-after-edits: TestOtherEditsDrawn  # a line with a box beside an edit is not drawn right at the scale of this screen (2.75); the same with 9.6.3
 lcs: core/field/layout-after-edits: TestSizeOfTheTextAfterAStyle  # bold letters of this font are as wide as the plain ones there
 ? lcs: core/field/layout-after-edits: TestStillMoreEditsDrawn  # a line with a box beside an edit is not drawn right at the scale of this screen (2.75); the same with 9.6.3
+? lcs: core/field/layout-after-edits: TestThumbAfterAnEdit  # not drawn as from anew once, at the scale of this screen (2.75); it had passed in the round before
 lcs: core/interface/choose-tool: TestChosenToolEndsTheInsertionPoint  # a field keeps its insertion point when a tool is chosen; the same with 9.6.3
 lcs: core/interface/hypercard-import: TestHyperCardImportGame
 lcs: core/interface/hypercard-import: TestHyperCardImportPlayNotes
