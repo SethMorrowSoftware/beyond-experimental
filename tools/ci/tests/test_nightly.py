@@ -962,7 +962,7 @@ class TheWorkflow(unittest.TestCase):
         self.assertIn("github.ref == 'refs/heads/main'", due_if)
         self.assertNotIn('github.event.schedule', due_if)
         self.assertIn("!(github.event_name == 'workflow_dispatch' && inputs.cutoff)", due_if)
-        self.assertIn('nightly.py due', jobs['due']['steps'][1]['run'])
+        self.assertIn('nightly.py due', jobs['due']['steps'][2]['run'])
         self.assertEqual(jobs['due']['outputs']['due'], '${{ steps.due.outputs.due }}')
         cut = jobs['cutoff']
         self.assertEqual(cut['needs'], 'due')
@@ -972,7 +972,7 @@ class TheWorkflow(unittest.TestCase):
         self.assertNotIn('github.event.schedule', cut['if'])
         # asked again under the cutoff's lock, but for a run by hand that
         # asks for a new cutoff
-        step = cut['steps'][1]
+        step = cut['steps'][2]
         self.assertIn('$IF_DUE', step['run'])
         self.assertIn("'--if-due'", step['env']['IF_DUE'])
         self.assertIn("!(github.event_name == 'workflow_dispatch' && inputs.cutoff)", step['env']['IF_DUE'])
@@ -1039,13 +1039,14 @@ class TheWorkflow(unittest.TestCase):
         self.assertIn('$RETRY', plan['run'])
         self.assertEqual(plan['env']['RETRY'], "${{ github.event_name != 'pull_request' && '--retry' || '' }}")
         for job in jobs.values():
-            checkout = job['steps'][0]
+            limit, checkout = job['steps'][:2]
+            self.assertEqual(limit['name'], "Limit git's fetches")
             self.assertIs(checkout['with']['persist-credentials'], False)
 
     def test_a_pull_request_is_a_dry_run(self):
-        cut = self.data['jobs']['cutoff']['steps'][1]
+        cut = self.data['jobs']['cutoff']['steps'][2]
         self.assertEqual(cut['env']['DRY_RUN'], "${{ github.event_name == 'pull_request' && '--dry-run' || '' }}")
-        for step in self.data['jobs']['publish']['steps'][1:]:
+        for step in self.data['jobs']['publish']['steps'][2:]:
             if step.get('id') == 'plan':
                 continue  # it only reads
             self.assertIn("github.event_name != 'pull_request'", step['if'], step['name'])

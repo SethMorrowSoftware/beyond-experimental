@@ -81,6 +81,16 @@ jobs:
       PLATFORM: linux-x86_64
       PY: python3
     steps:
+      # GitHub lets one fetch in 300 stand still, for up to half an hour, and the
+      # limits above do not end each of them. This ends a fetch after three
+      # minutes, where 10 seconds are usual, and the check-out step tries again.
+      - name: Limit git's fetches
+        if: runner.os == 'Linux'
+        run: |
+          real=$(command -v git) dir=$RUNNER_TEMP/limit-git; mkdir -p "$dir"
+          printf '#!/bin/sh\ncase " $* " in *" fetch "*) exec timeout -k 5 180 %s "$@";; esac\nexec %s "$@"\n' "$real" "$real" > "$dir/git"
+          chmod +x "$dir/git"; echo "$dir" >> "$GITHUB_PATH"
+
       - name: Check out
         uses: actions/checkout@v7
         with:
