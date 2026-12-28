@@ -179,7 +179,8 @@ def parser_files(root, start):
     found = []
     for at, dirs, files in os.walk(root):
         dirs.sort()
-        found += [os.path.relpath(os.path.join(at, f), root) for f in sorted(files) if f.endswith(PARSER_TESTS)]
+        found += [os.path.relpath(os.path.join(at, f), root).replace(os.sep, '/')
+                  for f in sorted(files) if f.endswith(PARSER_TESTS)]
     return [path for path in found if path.startswith(start)]
 
 

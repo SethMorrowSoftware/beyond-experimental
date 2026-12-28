@@ -306,7 +306,7 @@ class EngineFix(unittest.TestCase):
 
         win = function(read('engine', 'src', 'w32-window.cpp'), 'void MCStack::realize()')
         self.assertLess(win.index('setopacity(blendlevel * 255 / 100);'),
-                        win.index('if (m_window_shape == NULL || m_window_shape -> is_sharp)\n\t\t\told_blendlevel = blendlevel;'))
+                        win.index('if (m_window_shape == NULL || m_window_shape -> is_sharp)\n\t\told_blendlevel = blendlevel;'))
 
         # Linux gives a new window no opacity: it is opaque until
         # applyupdates gives it the blendLevel

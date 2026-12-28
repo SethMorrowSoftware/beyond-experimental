@@ -1203,6 +1203,8 @@ class Files(unittest.TestCase):
 
     # What is printed otherwise, as the screen shows it, of what has no text or has it between two points
     PRINTED_OTHERWISE = '(effect|gradient|ink|stroke)-|text-.*-box|field-(table|tabs)$'
+    # and what a PDF alone shows otherwise: an image that is partly clear
+    IN_A_PDF_OTHERWISE = PRINTED_OTHERWISE + '|pdf-pictures$'
 
     def test_the_entries_of_the_changed_file_stand_for_cases(self):
         cases = self.cases() + self.shapes()
@@ -1217,7 +1219,8 @@ class Files(unittest.TestCase):
             otherwise = re.match(self.PRINTED_OTHERWISE, case)
             # not one PDF or picture of a plain text
             if not re.search('arabic|hebrew|mixed|nofont|thai|emoji|bidi', case):
-                self.assertEqual(bool(drawing_diff.why_changed(case, changed)), bool(otherwise), case)
+                self.assertEqual(bool(drawing_diff.why_changed(case, changed)),
+                                 bool(re.match(self.IN_A_PDF_OTHERWISE, case)), case)
                 self.assertIsNone(drawing_diff.why_changed('screen/' + case, changed), case)
             # and with the formatForPrinting no page without Hebrew, Arabic or a list
             if not re.search('arabic|hebrew|mixed|styled|bidi|lists', case):
@@ -1227,7 +1230,7 @@ class Files(unittest.TestCase):
         for system in ('windows', 'macos', 'linux'):
             changed = drawing_diff.read_changed(os.path.join(CI, 'drawing-changed-%s.txt' % system))
             for case in [x for x in self.shapes() if re.match('(effect|gradient|ink)-', x)] + [
-                    'stroke-arrows', 'text-latin-arimo-box', 'field-table', 'field-tabs']:
+                    'stroke-arrows', 'text-latin-arimo-box', 'field-table', 'field-tabs', 'pdf-pictures']:
                 self.assertTrue(drawing_diff.why_changed(case, changed), (system, case))
 
     def test_in_a_browser_only_labels_in_two_directions_lists_and_missing_letters_were_changed(self):
