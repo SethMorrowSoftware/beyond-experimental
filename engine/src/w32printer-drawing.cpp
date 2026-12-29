@@ -623,7 +623,12 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 					BeginPath(t_dc);
 				MCGDIAddShape(t_dc, p_mark);
 				if (!t_is_pattern_fill)
+				{
+					// (None of these crosses itself, so either mode fills all of it. This is the
+					// one that GDI's own functions for these shapes give to the printer.)
+					SetPolyFillMode(t_dc, WINDING);
 					MCGDIDrawPath(t_dc, p_mark -> stroke != NULL);
+				}
 			}
 		break;
 

@@ -332,6 +332,26 @@ def run_and_read(engine, out, timeout, printer):
 
 # --------------------------------------------------------------- comparison
 
+def what_else_differs(was, now, most=3):
+    """How many of two lists of painted differ when it is more than one, and one of each
+    kind behind the first: one cause can hide others, and a run on Windows takes hours."""
+    pairs = [x for x in itertools.zip_longest(was, now) if x[0] != x[1]]
+    if len(pairs) < 2:
+        return ''
+
+    def kind(pair):
+        # (what paints it, and with which lines, but not where)
+        return repr([x and (x[0][0], [y[0] for y in x[0][1] if isinstance(y, tuple)]) for x in pair])
+    kinds = {}
+    for pair in pairs:
+        kinds.setdefault(kind(pair), pair)
+    kinds.pop(kind(pairs[0]))
+    text = ', and %d shapes and pictures of the page differ' % len(pairs)
+    for pair in list(kinds.values())[:most]:
+        text += '; `%s` was, `%s` is' % drawing_diff.first_difference(*(repr(x).encode() for x in pair), width=240)
+    return text
+
+
 def compare(old, new, changed=()):
     """The differences between the pages of two engines (as read_printed gives
     them), a list of (kind, page, text). Kind 'page', one that differs; 'cases',
@@ -363,7 +383,7 @@ def compare(old, new, changed=()):
             elif why and drawing_diff.why_changed(drawing_diff.DRAWN + page, changed):
                 found.append(('changed drawing', page, drawing_diff.why_changed(drawing_diff.DRAWN + page, changed)))
             else:
-                width = 60
+                width, more = 60, what_else_differs(painted(was), painted(now))
                 if was_says != now_says:
                     was, now = was_says, now_says
                 elif why:
@@ -371,7 +391,7 @@ def compare(old, new, changed=()):
                     pairs = itertools.zip_longest(painted(was), painted(now))
                     was, now = next([repr(x).encode() for x in pair] for pair in pairs if pair[0] != pair[1])
                     width = 240
-                found.append(('page', page, '`%s` was, `%s` is' % drawing_diff.first_difference(was, now, width)))
+                found.append(('page', page, '`%s` was, `%s` is' % drawing_diff.first_difference(was, now, width) + more))
     return found
 
 

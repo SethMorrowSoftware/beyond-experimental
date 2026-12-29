@@ -336,6 +336,41 @@ TEST_F(printer_drawing, one_page_after_another)
 }
 
 #if defined(_WINDOWS_DESKTOP)
+// How the shapes that are filled are given to the printer: 'w' for one that is filled in the
+// winding mode, as GDI's own functions for them do, and 'a' for one in the alternate mode
+std::string fill_modes(const Drawing& p_draw)
+{
+	HDC t_dc = CreateEnhMetaFileW(NULL, NULL, NULL, NULL);
+	EXPECT_NE(t_dc, (HDC)NULL);
+	{
+		MCGDIMetaContext t_card(MCRectangleMake(0, 0, k_width, k_height));
+		draw_with_defaults(t_card, p_draw);
+		t_card . render(t_dc, MCPrinterRectangle{0, 0, k_width, k_height}, MCPrinterRectangle{0, 0, k_width, k_height});
+	}
+	HENHMETAFILE t_file = CloseEnhMetaFile(t_dc);
+
+	struct Filled { std::string shapes; DWORD mode; } t_filled = {"", ALTERNATE};
+	EnumEnhMetaFile(NULL, t_file, [](HDC, HANDLETABLE *, const ENHMETARECORD *p_record, int, LPARAM p_filled) -> int
+	{
+		Filled& x_filled = *(Filled *)p_filled;
+		if (p_record -> iType == EMR_SETPOLYFILLMODE)
+			x_filled . mode = p_record -> dParm[0];
+		else if (p_record -> iType == EMR_FILLPATH)
+			x_filled . shapes += x_filled . mode == WINDING ? 'w' : 'a';
+		return 1;
+	}, &t_filled, NULL);
+	DeleteEnhMetaFile(t_file);
+	return t_filled . shapes;
+}
+
+TEST_F(printer_drawing, shapes_are_filled_as_gdi_does)
+{
+	EXPECT_EQ(fill_modes([](MCContext& c) { c . fillrect(MCRectangleMake(4, 3, 32, 24), false); }), "w");
+	EXPECT_EQ(fill_modes([](MCContext& c) { c . fillroundrect(MCRectangleMake(4, 3, 32, 24), 9, false); }), "w");
+	EXPECT_EQ(fill_modes([](MCContext& c) { c . fillarc(MCRectangleMake(4, 3, 32, 24), 0, 360, false); }), "w");
+	EXPECT_EQ(fill_modes([](MCContext& c) { c . fillarc(MCRectangleMake(4, 3, 32, 24), 30, 200, false); }), "w");
+}
+
 // What this printer can't draw is a picture of that part of the card, which is copied onto the
 // page. Windows keeps a bitmap that is deleted while a device context has it.
 TEST_F(printer_drawing, no_picture_stays_in_memory)

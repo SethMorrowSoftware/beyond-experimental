@@ -114,6 +114,16 @@ class Pages(Work):
         new = dict(old, **{'printed/case-001': (says.replace(b'612', b'595'), drawing)})
         self.assertEqual([x[:2] for x in drawing_diff_printer.compare(old, new)], [('page', 'printed/case-001')])
 
+    def test_one_cause_does_not_hide_the_others(self):
+        old = self.run_of(box(1, 2, 3, 4) + box(5, 2, 3, 4) + box(9, 2, 3, 4) + text(72, 90, 12, 'case 4'))
+        new = self.run_of(box(1, 2, 3, 5) + box(5, 2, 3, 5) + text(72, 90, 12, 'case 4'))
+        (kind, page, says), = self.compare(old, new)
+        self.assertEqual((kind, page), ('page', 'printed/case-004'))
+        # the second box differs as the first one does, and the third is of another kind
+        self.assertIn(', and 3 shapes and pictures of the page differ; `', says)
+        self.assertEqual(says.count('` was, `'), 2)
+        self.assertTrue(says.endswith('`None` is'), says)
+
     def test_text_may_differ_where_it_was_changed_and_nothing_else(self):
         old = self.run_of(box(1, 2, 3, 4) + text(72, 90, 11, 'case 4'))
         larger = self.run_of(box(1, 2, 3, 4) + text(72, 90, 12, 'case 4'))
