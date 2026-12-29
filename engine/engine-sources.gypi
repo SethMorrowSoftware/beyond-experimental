@@ -508,6 +508,7 @@
 			'src/stackfile-controls.cpp',
 			'src/stackfile-field.cpp',
 			'src/stackfile-media.cpp',
+			'src/stackfile-scrollbar.cpp',
 			'src/stackfileformat.cpp',
 			'src/stacklst.cpp',
 			'src/openstackwindows.cpp',

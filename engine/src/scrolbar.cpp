@@ -33,6 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sellst.h"
 #include "stack.h"
 #include "card.h"
+#include "control-host.h"
 #include "field.h"
 #include "scrolbar.h"
 #include "mcerror.h"
@@ -310,7 +311,7 @@ Boolean MCScrollbar::mdown(uint2 which)
 	MCObjectKeeper t_keeper(this);
 	state |= CS_MFOCUSED;
 	if (!IsMacEmulatedLF() && flags & F_TRAVERSAL_ON && !(state & CS_KFOCUSED))
-		getstack()->kfocusset(this);
+		MCControlGetHost()->SetKeyFocus(getstack(), this);
 	Tool tool = state & CS_NO_MESSAGES ? T_BROWSE : getstack()->gettool(this);
 	switch (which)
 	{
