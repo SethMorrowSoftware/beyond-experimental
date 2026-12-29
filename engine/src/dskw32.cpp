@@ -169,15 +169,18 @@ Boolean wsainit()
 				s_socket_window = CreateWindowA(MC_WIN_CLASS_NAME, "MCsocket", WS_POPUP, 0, 0,
 										   8, 8, NULL, NULL, MChInst, NULL);
 #endif
-			// Without a user interface (-ui, and the server engine) the sockets
-			// signal this event (WSAEventSelect) instead of sending messages
-			// to that window, and Poll waits for it. Creating it was lost when
-			// w32spec.cpp was removed in 2016: since then WSAEventSelect failed
-			// on its NULL handle, so accept connections never listened.
-			if (!MCStartupHasUI() && s_socket_event == NULL)
-				s_socket_event = CreateEvent(NULL, FALSE, FALSE, NULL);
 		}
 	}
+
+	// Without a user interface (-ui, and the server engine) the sockets
+	// signal this event (WSAEventSelect) instead of sending messages
+	// to that window, and Poll waits for it. Creating it was lost when
+	// w32spec.cpp was removed in 2016: since then WSAEventSelect failed
+	// on its NULL handle, so accept connections never listened.
+	// (Not only the first time: the C++ tests run both kinds one after the other.)
+	if (wsainited && !MCStartupHasUI() && s_socket_event == NULL)
+		s_socket_event = CreateEvent(NULL, FALSE, FALSE, NULL);
+
 	MCS_seterrno(0);
 	return wsainited;
 }
