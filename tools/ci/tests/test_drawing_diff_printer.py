@@ -209,6 +209,37 @@ class Pages(Work):
         words = text(72, 90, 12, 'words') + box(1, 2, 3, 4)
         self.assertEqual(without(words), words)
 
+    def test_a_limit_beyond_what_is_filled_shows_nothing(self):
+        def sides(left, top, right, bottom):
+            return b' %g %g m %g %g l %g %g l %g %g l h' % (left, top, right, top, right, bottom, left, bottom)
+
+        def page(limit, what, around=b' .75 0 0 -.75 0 792 cm'):
+            return around + b' q' + limit + b' W* n 1 .86 .86 rg' + what + b' Q' + sides(1, 2, 3, 4) + b' f'
+        line, under, a_dot_more = sides(60, 264, 900, 286.72), sides(109.28, 264, 642.72, 286.72), sides(109.28, 264, 642.72, 286.88)
+        fill = line + b' f'
+
+        def alike(old, new):
+            found = {self.compare(self.run_of(old, old), self.run_of(new, new)) == [],
+                     self.compare(self.run_of(new, new), self.run_of(old, old)) == []}
+            self.assertEqual(len(found), 1)
+            return found.pop()
+        self.assertTrue(alike(page(under, fill), page(a_dot_more, fill)))
+        self.assertTrue(alike(page(under, line + b' f*'), page(a_dot_more, line + b' f*')))
+        # as large as all that is filled within it
+        lower = sides(200, 280, 300, 290) + b' f'
+        self.assertFalse(alike(page(under, fill + lower), page(a_dot_more, fill + lower)))
+        self.assertTrue(alike(page(sides(109.28, 264, 642.72, 290), fill + lower), page(sides(109.28, 264, 642.72, 299), fill + lower)))
+        # where it hides or shows something of the box, or of anything else, it is one
+        self.assertFalse(alike(page(under, fill), page(sides(109.28, 264, 642.72, 286.56), fill)))
+        self.assertFalse(alike(page(under, fill), page(sides(109.44, 264, 642.72, 286.72), fill)))
+        self.assertFalse(alike(page(under, fill), page(under, sides(60, 264, 900, 286.88) + b' f')))
+        for other in (line + b' S', fill + line + b' S', fill + b' ' + text(72, 90, 12, 'words'), b' q 2 0 0 2 0 0 cm' + fill + b' Q',
+                      b' 60 264 840 22.72 re f'):
+            self.assertFalse(alike(page(under, other), page(a_dot_more, other)), other)
+        # and what is not limited by it any more says nothing of it
+        for drawing in (page(under, b''), under + b' W n', sides(1, 2, 3, 4) + b' f', b' q' + line + b' 5 5 l W n' + fill + b' Q'):
+            self.assertEqual(drawing_diff_printer.without_idle_edges(drawing), drawing)
+
     def test_what_is_drawn_may_differ_where_it_was_changed(self):
         # the engine draws lines and shapes another way, on the pages that are named
         old = self.run_of(box(1, 2, 3, 4) + text(72, 90, 11, 'case 4'))

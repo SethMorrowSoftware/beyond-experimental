@@ -191,6 +191,54 @@ def without_idle_limits(drawing):
     return b''.join(out) + drawing[at:]
 
 
+def without_idle_edges(drawing):
+    """A page's drawing in which a rectangle that limits what is filled is only as large as
+    that: where it reaches further it shows nothing. (With a box that lies partly under
+    something Windows gives a printer such a rectangle, and it is a dot higher than the box
+    when that is a path.)"""
+    limits, stack, words, path, clip, start = [], [], [], [], False, 0
+    state = {'in': (1, 0, 0, 1, 0, 0), 'limits': ()}
+    for word, end in pdf_page.values(drawing):
+        if not isinstance(word, pdf_page.Word):
+            if not words:
+                first = start
+            words.append(word)
+            start = end
+            continue
+        if word == 'q':
+            stack.append(dict(state))
+        elif word == 'Q':
+            state = stack.pop()
+        elif word == 'cm':
+            state['in'] = pdf_page.times(words, state['in'])
+        elif word in ('m', 'l', 'c', 'v', 'y', 'h', 're'):
+            place = place[0] if path else first, end
+            path.append((word, list(zip(words[::2], words[1::2]))))
+        elif word in ('W', 'W*'):
+            clip = True
+        elif word in ('n', 'f', 'f*', 'S', 's', 'B', 'B*', 'b', 'b*', 'Do', 'sh', 'BT'):
+            for limit in state['limits'] if word != 'n' else ():
+                # (a curve is within the box of its points)
+                if word in ('f', 'f*') and limit['in'] == state['in'] and 're' not in [x for x, _ in path]:
+                    limit['filled'] += path
+                else:
+                    limit['shows more'] = True
+            if clip:
+                limits.append({'in': state['in'], 'place': place, 'box': pdf_page.rectangle(path), 'filled': []})
+                state['limits'] += limits[-1],
+            path, clip = [], False
+        words, start = [], end
+    out, at = [], 0
+    for limit in limits:
+        box = limit['box'] and limit['filled'] and 'shows more' not in limit and pdf_page.common(
+            limit['box'], pdf_page.path_box(limit['filled']))
+        if box:
+            (left, top, right, bottom), (first, end) = box, limit['place']
+            out += drawing[at:first], b' %f %f m %f %f l %f %f l %f %f l h' % (left, top, right, top, right, bottom, left, bottom)
+            at = end
+    return b''.join(out) + drawing[at:]
+
+
 def filled_rectangle(what):
     """The left, top, right and bottom of what is one, or None."""
     word, path = what
@@ -336,7 +384,7 @@ def compare(old, new, changed=()):
         if page not in old or page not in new:
             found.append(('cases', page, 'is printed by the %s engine only' % ('old' if page in old else 'new')))
         elif old[page] != new[page]:
-            (was_says, was), (now_says, now) = [(says, without_idle_limits(drawing))
+            (was_says, was), (now_says, now) = [(says, without_idle_edges(without_idle_limits(drawing)))
                                                 for says, drawing in (old[page], new[page])]
             if (was_says, was) == (now_says, now):
                 continue
