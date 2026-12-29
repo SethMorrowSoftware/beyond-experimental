@@ -29,7 +29,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include <atomic>
 
 #if defined(_MAC_DESKTOP)
-extern void MCMacBreakWait(void);
+// (mac-wait.mm)
+extern void MCPlatformBreakWait(void);
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -56,7 +57,7 @@ void MCWakeUp(void)
 #if defined(_MAC_DESKTOP)
 	if (MCStartupHasUI())
 	{
-		MCMacBreakWait();
+		MCPlatformBreakWait();
 		return;
 	}
 #endif

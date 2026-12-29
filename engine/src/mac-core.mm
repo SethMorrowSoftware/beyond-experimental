@@ -29,7 +29,7 @@
 
 #include "mac-internal.h"
 
-// Below: whether the system is set to Dark, read afresh
+// Whether the system is set to Dark, read afresh (mac-system.mm)
 bool MCMacPlatformSystemStyleIsDark(void);
 
 #include "graphics_util.h"
@@ -40,8 +40,6 @@ bool MCMacPlatformSystemStyleIsDark(void);
 #include <objc/objc-runtime.h>
 
 ////////////////////////////////////////////////////////////////////////////////
-
-static NSLock *s_callback_lock = nil;
 
 // MW-2014-08-14: [[ Bug 13016 ]] This holds the window that is currently being
 //   moved by the windowserver.
@@ -262,7 +260,7 @@ static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_repl
 {
     extern OSErr MCAppleEventHandlerDoAEAnswer(const AppleEvent *event, AppleEvent *reply, long refcon);
     extern OSErr MCAppleEventHandlerDoSpecial(const AppleEvent *event, AppleEvent *reply, long refcon);
-    extern OSErr MCAppleEventHandlerDoOpenDoc(const AppleEvent *event, AppleEvent *reply, long refcon);
+    extern OSErr MCAppleEventHandlerDoOpenDoc(const AppleEvent *event, AppleEvent *reply, void (*p_open)(MCStringRef p_path));
     
     if (!m_running)
     {
@@ -299,7 +297,7 @@ static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_repl
     if (t_err == errAEEventNotHandled)
     {
         if (aeclass == kCoreEventClass && aeid == kAEOpenDocuments)
-            t_err = MCAppleEventHandlerDoOpenDoc(p_event, p_reply, 0);
+            t_err = MCAppleEventHandlerDoOpenDoc(p_event, p_reply, MCPlatformCallbackSendApplicationOpenDocument);
     }
     
     if (t_err != errAEEventNotHandled)
@@ -641,203 +639,8 @@ static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_repl
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPlatformGetSystemProperty(MCPlatformSystemProperty p_property, MCPlatformPropertyType p_type, void *r_value)
-{
-	switch(p_property)
-	{
-		case kMCPlatformSystemPropertyDoubleClickInterval:
-            // Get the double-click interval, in milliseconds
-            *(uint16_t *)r_value = uint16_t([NSEvent doubleClickInterval] * 1000.0);
-			break;
-			
-		case kMCPlatformSystemPropertyCaretBlinkInterval:
-        {
-            // Query the user's settings for the cursor blink rate
-            NSInteger t_rate_ms = [[NSUserDefaults standardUserDefaults] integerForKey:@"NSTextInsertionPointBlinkPeriod"];
-            
-            // If the query failed, use the standard value (this seems to be
-            // 567ms on OSX, not that this is documented anywhere).
-            if (t_rate_ms == 0)
-                t_rate_ms = 567;
-            
-            *(uint16_t *)r_value = uint16_t(t_rate_ms);
-			break;
-        }
-			
-		case kMCPlatformSystemPropertyHiliteColor:
-		{
-            NSColor *t_color;
-            t_color = [[NSColor selectedTextBackgroundColor] colorUsingColorSpaceName: NSCalibratedRGBColorSpace];
-			((MCColor *)r_value) -> red = [t_color redComponent] * 65535;
-			((MCColor *)r_value) -> green = [t_color greenComponent] * 65535;
-			((MCColor *)r_value) -> blue = [t_color blueComponent] * 65535;
-		}
-		break;
-			
-		case kMCPlatformSystemPropertyAccentColor:
-		{
-			//-- tperry 18th October 2025
-			// Get the actual system accent color from NSColor
-			if (@available(macOS 10.14, *))
-			{
-				NSColor *t_accent = [NSColor controlAccentColor];
-				// Convert to RGB color space
-				NSColor *t_rgb = [t_accent colorUsingColorSpace:[NSColorSpace sRGBColorSpace]];
-				if (t_rgb != nil)
-				{
-					((MCColor *)r_value) -> red = [t_rgb redComponent] * 65535;
-					((MCColor *)r_value) -> green = [t_rgb greenComponent] * 65535;
-					((MCColor *)r_value) -> blue = [t_rgb blueComponent] * 65535;
-				}
-				else
-				{
-					// Fallback to blue if conversion fails
-					((MCColor *)r_value) -> red = 0x0000;
-					((MCColor *)r_value) -> green = 0x0000;
-					((MCColor *)r_value) -> blue = 0x8080;
-				}
-			}
-			else
-			{
-				// Pre-Mojave: always blue
-				((MCColor *)r_value) -> red = 0x0000;
-				((MCColor *)r_value) -> green = 0x0000;
-				((MCColor *)r_value) -> blue = 0x8080;
-			}
-		}
-			break;
-			
-		case kMCPlatformSystemPropertyMaximumCursorSize:
-			*(int32_t *)r_value = 256;
-			break;
-		
-		case kMCPlatformSystemPropertyCursorImageSupport:
-			*(MCPlatformCursorImageSupport *)r_value = kMCPlatformCursorImageSupportAlpha; 
-			break;
-			
-        case kMCPlatformSystemPropertyVolume:
-            MCMacPlatformGetGlobalVolume(*(double *)r_value);
-            break;
-		
-		case kMCPlatformSystemPropertySystemAppearance:
-		{
-			// OXT-Beyond: all 32 bits, as the caller asks for an Int32 (an
-			// MCSystemAppearance, desktop-dc.cpp) and Windows writes one.
-			// With 16 the other 16 were whatever the caller's stack held,
-			// so the systemAppearance could come back empty, and the
-			// Tools palette's modern look took its light colours in the
-			// dark appearance (CI's IDE tour on Apple silicon)
-			// (light while a page is printed: MCPlatformForceLightAppearance)
-			if (MCPlatformLightAppearanceIsForced() || !MCMacPlatformSystemStyleIsDark())
-			{
-				*(int32_t *)r_value = kMCPlatformSystemAppearanceLight;
-			}
-			else
-			{
-				*(int32_t *)r_value = kMCPlatformSystemAppearanceDark;
-			}
-		}
-			break;
-		default:
-			assert(false);
-			break;
-	}
-}
-
-void MCPlatformSetSystemProperty(MCPlatformSystemProperty p_property, MCPlatformPropertyType p_type, void *p_value)
-{
-    switch(p_property)
-    {
-        case kMCPlatformSystemPropertyVolume:
-            MCMacPlatformSetGlobalVolume(*(double *)p_value);
-            break;
-        
-        default:
-            assert(false);
-            break;
-    }
-}
-
-// OXT-Beyond: true while a page is printed (MCPrinter::DoPrint)
-static bool s_light_appearance_forced = false;
-
-//-- tperry 11th October 2025
-// Helper function to check if system is in dark mode
-// tperry 7-12-2025 -- Fixed to use effectiveAppearance instead of NSUserDefaults
-// NSUserDefaults is cached and doesn't update when appearance changes at runtime
-static bool MCMacPlatformAppAppearanceIsDark(void)
-{
-	if (@available(macOS 10.14, *))
-	{
-		NSAppearance *t_appearance = [NSApp effectiveAppearance];
-		NSString *t_name = [t_appearance bestMatchFromAppearancesWithNames:@[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]];
-		return [t_name isEqualToString:NSAppearanceNameDarkAqua];
-	}
-	
-	// Fallback for older macOS versions
-	return MCMacPlatformSystemStyleIsDark();
-}
-
-// OXT-Beyond: a page that is printed is drawn in the light appearance. All
-// that asks whether the appearance is dark is told it is not, and the system's
-// colours are resolved in the light one (MCPlatformGetControlThemePropColor,
-// mac-theme.mm). Before, each part of a card that was drawn light on a page
-// said so itself: the card and the bezels of buttons did, words and fields
-// did not, so that a page printed in the dark appearance had the dark one's
-// white words on its white card
-bool MCPlatformForceLightAppearance(bool p_force)
-{
-	bool t_was_forced = s_light_appearance_forced;
-	s_light_appearance_forced = p_force;
-	return t_was_forced;
-}
-
-bool MCPlatformLightAppearanceIsForced(void)
-{
-	return s_light_appearance_forced && MCMacPlatformAppAppearanceIsDark();
-}
-
-bool MCPlatformGetSystemAppearanceIsDark(void)
-{
-	return !s_light_appearance_forced && MCMacPlatformAppAppearanceIsDark();
-}
-
-// OXT-Beyond: whether the system is set to Dark (System Settings >
-// Appearance), read afresh each time. NSUserDefaults keeps the global
-// domain's AppleInterfaceStyle in a cache that cfprefsd updates some time
-// after the switch, so when AppleInterfaceThemeChangedNotification arrived
-// the cache could still hold the old style: the windows and NSApp were set
-// to the appearance being left, NSApp's effectiveAppearance (pinned by
-// that) and the systemAppearance stayed on it, and the next switch
-// seemed to do nothing (bwmilby, openxtalk.org p=25665, p=25668). The
-// argument domain (a launch with -AppleInterfaceStyle Dark) still wins, as
-// it did through NSUserDefaults.
-bool MCMacPlatformSystemStyleIsDark(void)
-{
-	NSString *t_style = nil;
-	NSDictionary *t_arguments = [[NSUserDefaults standardUserDefaults] volatileDomainForName: NSArgumentDomain];
-	id t_argument = [t_arguments objectForKey: @"AppleInterfaceStyle"];
-	if ([t_argument isKindOfClass: [NSString class]])
-		t_style = t_argument;
-	CFPropertyListRef t_value = NULL;
-	if (t_style == nil)
-	{
-		CFPreferencesAppSynchronize(kCFPreferencesAnyApplication);
-		t_value = CFPreferencesCopyAppValue(CFSTR("AppleInterfaceStyle"), kCFPreferencesAnyApplication);
-		if (t_value != NULL && CFGetTypeID(t_value) == CFStringGetTypeID())
-			t_style = (NSString *)t_value;
-	}
-	bool t_dark = (t_style != nil && [t_style isEqualToString: @"Dark"]);
-	if (t_value != NULL)
-		CFRelease(t_value);
-	return t_dark;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
 static CFRunLoopObserverRef s_observer = nil;
 static bool s_in_blocking_wait = false;
-static bool s_wait_broken = false;
 
 struct MCModalSession
 {
@@ -848,15 +651,6 @@ struct MCModalSession
 
 static MCAutoArray<MCModalSession> s_modal_sessions;
 static MCAutoArray<NSModalSession> s_running_modal_sessions;
-
-struct MCCallback
-{
-	void (*method)(void *);
-	void *context;
-};
-
-static MCCallback *s_callbacks = nil;
-static uindex_t s_callback_count;
 
 static MCPlatformPreWaitForEventCallback s_pre_waitforevent_callback = nullptr;
 static MCPlatformPostWaitForEventCallback s_post_waitforevent_callback = nullptr;
@@ -871,37 +665,6 @@ void MCPlatformBringProgramToFront(void)
 {
 	ProcessSerialNumber t_psn = { 0, kCurrentProcess };
 	SetFrontProcess(&t_psn);
-}
-
-void MCPlatformBreakWait(void)
-{
-    [s_callback_lock lock];
-	if (s_wait_broken)
-    {
-        [s_callback_lock unlock];
-        return;
-    }
-    s_wait_broken = true;
-	[s_callback_lock unlock];
-    
-	NSAutoreleasePool *t_pool;
-	t_pool = [[NSAutoreleasePool alloc] init];
-	
-	NSEvent *t_event;
-	t_event = [NSEvent otherEventWithType:NSApplicationDefined
-								 location:NSMakePoint(0, 0)
-							modifierFlags:0
-								timestamp:0
-							 windowNumber:0
-								  context:NULL
-								  subtype:kMCMacPlatformBreakEvent
-									data1:0
-									data2:0];
-	
-	[NSApp postEvent: t_event
-			 atStart: YES];
-	
-	[t_pool release];
 }
 
 void MCMacPlatformWaitEventObserverCallback(CFRunLoopObserverRef observer, CFRunLoopActivity activity, void *info)
@@ -952,21 +715,7 @@ bool MCPlatformWaitForEvent(double p_duration, bool p_blocking)
     }
     
 	// Handle all the pending callbacks.
-    MCCallback *t_callbacks;
-    uindex_t t_callback_count;
-    [s_callback_lock lock];
-	s_wait_broken = false;
-    t_callbacks = s_callbacks;
-    t_callback_count = s_callback_count;
-    s_callbacks = nil;
-    s_callback_count = 0;
-    [s_callback_lock unlock];
-    
-	for(uindex_t i = 0; i < t_callback_count; i++)
-		t_callbacks[i] . method(t_callbacks[i] . context);
-	MCMemoryDeleteArray(t_callbacks);
-	t_callbacks = nil;
-	t_callback_count = 0;
+	MCMacPlatformRunScheduledCallbacks();
 	
 	s_in_blocking_wait = true;
 	
@@ -1051,9 +800,7 @@ bool MCPlatformWaitForEvent(double p_duration, bool p_blocking)
 	// began MCPlatformBreakWait did nothing, as this one was broken already: a
 	// notification of another thread that came meanwhile, while the engine drew
 	// the screen, say, did not wake it then.
-	[s_callback_lock lock];
-	s_wait_broken = false;
-	[s_callback_lock unlock];
+	MCMacPlatformWaitHasEnded();
 
 	if (t_event != nil)
 		[NSApp sendEvent: t_event];
@@ -1113,17 +860,6 @@ void MCMacPlatformEndModalSession(MCMacPlatformWindow *p_window)
 		
 		[NSApp endModalSession: t_session.session];
 	}
-}
-
-void MCMacPlatformScheduleCallback(void (*p_callback)(void *), void *p_context)
-{
-    [s_callback_lock lock];
-	/* UNCHECKED */ MCMemoryResizeArray(s_callback_count + 1, s_callbacks, s_callback_count);
-	s_callbacks[s_callback_count - 1] . method = p_callback;
-	s_callbacks[s_callback_count - 1] . context = p_context;
-    [s_callback_lock unlock];
-    
-    MCPlatformBreakWait();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1264,56 +1000,6 @@ bool MCMacPlatformIsDrawSyncEvent(NSEvent *event)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMacPlatformShowMessageDialog(MCStringRef p_title,
-                                    MCStringRef p_message)
-{
-    NSAlert *t_alert = [[NSAlert alloc] init];
-    [t_alert addButtonWithTitle:@"OK"];
-    [t_alert setMessageText: MCStringConvertToAutoreleasedNSString(p_title)];
-    [t_alert setInformativeText: MCStringConvertToAutoreleasedNSString(p_message)];
-    [t_alert setAlertStyle:NSInformationalAlertStyle];
-    [t_alert runModal];
-    [t_alert release];
-
-    // [[ Bug 525 ]] Resync the mouse window after the modal alert closes.
-    MCMacPlatformSyncMouseAfterModal();
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-// OXT-Beyond: "move file <path> to trash" and "show <path> in finder", for
-// MCMacDesktop's MoveToTrash and RevealInFileManager (dskmac.cpp). From
-// HyperXTalk (Emily-Elizabeth Howard, #538 and #539): the Finder's own Move
-// to Trash, which can be put back from the Trash, and its reveal, which
-// opens the folder that holds the file with the file selected
-
-bool MCMacPlatformMoveToTrash(MCStringRef p_path)
-{
-    NSAutoreleasePool *t_pool = [[NSAutoreleasePool alloc] init];
-    NSURL *t_url = [NSURL fileURLWithPath: MCStringConvertToAutoreleasedNSString(p_path)];
-    NSError *t_error = nil;
-    bool t_moved = t_url != nil &&
-        [[NSFileManager defaultManager] trashItemAtURL: t_url resultingItemURL: nil error: &t_error];
-    [t_pool release];
-    return t_moved;
-}
-
-bool MCMacPlatformRevealInFinder(MCStringRef p_path)
-{
-    NSAutoreleasePool *t_pool = [[NSAutoreleasePool alloc] init];
-    NSURL *t_url = [NSURL fileURLWithPath: MCStringConvertToAutoreleasedNSString(p_path)];
-    bool t_shown = false;
-    if (t_url != nil)
-    {
-        [[NSWorkspace sharedWorkspace] activateFileViewerSelectingURLs: [NSArray arrayWithObject: t_url]];
-        t_shown = true;
-    }
-    [t_pool release];
-    return t_shown;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
 static void display_reconfiguration_callback(CGDirectDisplayID display, CGDisplayChangeSummaryFlags flags, void *userInfo)
 {
 	MCMacPlatformHandleScreensChanged();
@@ -1331,7 +1017,8 @@ int platform_main(int argc, char *argv[], char *envp[])
 	NSAutoreleasePool *t_pool;
 	t_pool = [[NSAutoreleasePool alloc] init];
 	
-    s_callback_lock = [[NSLock alloc] init];
+	MCMacPlatformInitializeBreakWait();
+	MCMacPlatformAfterMessageDialog(MCMacPlatformSyncMouseAfterModal);
     
 	// Create the normal NSApplication object.
 	NSApplication *t_application;

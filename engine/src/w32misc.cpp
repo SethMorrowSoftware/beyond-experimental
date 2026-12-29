@@ -173,60 +173,6 @@ bool create_temporary_dib(HDC p_dc, uint4 p_width, uint4 p_height, HBITMAP& r_bi
 	return true;
 }
 
-void gdi_do_arc(HDC p_dc, HDC p_mask_dc, bool p_fill, int4 p_left, int4 p_top, int4 p_right, int4 p_bottom, int4 p_start, int4 p_end)
-{
-	if (p_start == p_end)
-		return;
-
-	if (p_start == p_end + 360)
-	{
-		Ellipse(p_dc, p_left, p_top, p_right, p_bottom);
-		if (p_mask_dc != NULL)
-			Ellipse(p_mask_dc, p_left, p_top, p_right, p_bottom);
-	}
-	else
-	{
-		real8 t_start_angle, t_end_angle;
-		int4 t_x_radius, t_y_radius;
-		int4 t_sx, t_sy;
-		int4 t_ex, t_ey;
-		int4 t_cx, t_cy;
-
-		if (p_fill)
-			p_right += 1, p_bottom += 1;
-
-		t_start_angle = p_start * 2.0 * M_PI / 360.0;
-		t_end_angle = p_end * 2.0 * M_PI / 360.0;
-
-		t_x_radius = p_right - p_left;
-		t_y_radius = p_bottom - p_top;
-
-		t_cx = (p_left + p_right) / 2;
-		t_cy = (p_top + p_bottom) / 2;
-
-		t_sx = t_cx + int4(t_x_radius * cos(t_start_angle));
-		t_sy = t_cy - int4(t_y_radius * sin(t_start_angle));
-		t_ex = t_cx + int4(t_x_radius * cos(t_end_angle));
-		t_ey = t_cy - int4(t_y_radius * sin(t_end_angle));
-
-		if (t_cx == t_ex && t_cy == t_ey)
-			t_ey += 1;
-
-		if (p_fill)
-		{
-			Pie(p_dc, p_left, p_top, p_right, p_bottom, t_sx, t_sy, t_ex, t_ey);
-			if (p_mask_dc != NULL)
-				Pie(p_mask_dc, p_left, p_top, p_right, p_bottom, t_sx, t_sy, t_ex, t_ey);
-		}
-		else
-		{
-			Arc(p_dc, p_left, p_top, p_right, p_bottom, t_sx, t_sy, t_ex, t_ey);
-			if (p_mask_dc != NULL)
-				Arc(p_mask_dc, p_left, p_top, p_right, p_bottom, t_sx, t_sy, t_ex, t_ey);
-		}
-	}
-}
-
 static bool s_theme_dc_initialized = false;
 static HDC s_theme_dc = NULL;
 
@@ -442,14 +388,4 @@ bool MCGImageSplitHBITMAPWithMask(HDC p_dc, MCGImageRef p_image, HBITMAP &r_bitm
 	MCImageBitmapCheckTransparency(&t_bitmap);
 
 	return MCImageBitmapSplitHBITMAPWithMask(p_dc, &t_bitmap, r_bitmap, r_mask);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-//
-//  REFACTORED FROM GLOBALS.CPP
-//
-
-MCUIDC *MCCreateScreenDC(void)
-{
-	return new MCScreenDC;
 }

@@ -23,7 +23,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "prefix.h"
 
-#if defined(__linux__)
+#if defined(__linux__) || defined(_MACOSX) || defined(_WIN32)
 
 #include "system_in_memory.h"
 
@@ -34,28 +34,84 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "network-settings.h"
 #include "notify.h"
 #include "object.h"
+#include "scriptresult.h"
+#include "startup.h"
 #include "undolst.h"
 
 #include "socket.h"
 #include "socket_events.h"
 #include "socket_list.h"
+#include "socket_system.h"
 
-#include <arpa/inet.h>
-#include <netinet/in.h>
-#include <string.h>
+#if defined(_WIN32)
+// (dskw32.cpp)
+extern Boolean wsainit(void);
+#else
 #include <sys/select.h>
-#include <sys/socket.h>
-#include <unistd.h>
+#endif
+#include <string.h>
 
+#include <chrono>
 #include <functional>
 #include <initializer_list>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace
 {
 
 typedef std::vector<std::string> Log;
+
+const MCSocketHandle kNoSocket = (MCSocketHandle)-1;
+
+struct sockaddr_in ThisComputer(int p_port)
+{
+	struct sockaddr_in t_address;
+	memset(&t_address, 0, sizeof(t_address));
+	t_address.sin_family = AF_INET;
+	t_address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+	t_address.sin_port = htons((unsigned short)p_port);
+	return t_address;
+}
+
+int PortOf(MCSocketHandle p_socket)
+{
+	struct sockaddr_in t_address;
+	socklen_t t_length = sizeof(t_address);
+	EXPECT_EQ(0, getsockname(p_socket, (struct sockaddr *)&t_address, &t_length));
+	return ntohs(t_address.sin_port);
+}
+
+// Two sockets that are connected to each other. The first does not wait, as those that the
+// engine opens do not
+bool Pair(MCSocketHandle r_ends[2])
+{
+	unsigned long t_yes = 1;
+#if defined(_WIN32)
+	// (Windows has no socketpair())
+	MCSocketHandle t_listener = socket(AF_INET, SOCK_STREAM, 0);
+	struct sockaddr_in t_address = ThisComputer(0);
+	bool t_success = bind(t_listener, (struct sockaddr *)&t_address, sizeof(t_address)) == 0 && listen(t_listener, 1) == 0;
+	if (t_success)
+	{
+		t_address = ThisComputer(PortOf(t_listener));
+		r_ends[1] = socket(AF_INET, SOCK_STREAM, 0);
+		t_success = connect(r_ends[1], (struct sockaddr *)&t_address, sizeof(t_address)) == 0;
+	}
+	if (t_success)
+		r_ends[0] = accept(t_listener, nullptr, nullptr);
+	MCS_destroy_socket(t_listener);
+#else
+	bool t_success = socketpair(AF_UNIX, SOCK_STREAM, 0, r_ends) == 0;
+#endif
+	return t_success && MCS_valid_socket(r_ends[0]) && MCS_socket_ioctl(r_ends[0], FIONBIO, t_yes) == 0;
+}
+
+void AMoment(void)
+{
+	std::this_thread::sleep_for(std::chrono::milliseconds(1));
+}
 
 class Host : public MCScriptHost
 {
@@ -159,7 +215,15 @@ protected:
 	void SetUp() override
 	{
 		ASSERT_TRUE(MCInitialize());
+		// (On Windows an engine with windows gets messages about its sockets)
+		m_had_ui = MCStartupHasUI();
+		MCStartupSetHasUI(false);
 		m_system = new SystemInMemory;
+#if defined(_WIN32)
+		// (it clears the result)
+		ASSERT_TRUE(MCScriptResultInitialize());
+		ASSERT_TRUE(wsainit());
+#endif
 		m_host = new Host(*m_system);
 		m_old_host = MCsockets.GetScriptHost();
 		MCsockets.SetScriptHost(m_host);
@@ -180,8 +244,8 @@ protected:
 
 	void TearDown() override
 	{
-		if (m_other_end != -1)
-			close(m_other_end);
+		if (m_other_end != kNoSocket)
+			MCS_destroy_socket(m_other_end);
 		MCSocketsDeleteAll();
 		delete m_host->owner;
 		MCDeletedObjectsTeardown();
@@ -194,6 +258,8 @@ protected:
 		MCsockets.SetScriptHost(m_old_host);
 		delete m_host;
 		delete m_system;
+		MCStartupSetHasUI(m_had_ui);
+		MCScriptResultFinalize();
 		MCFinalize();
 	}
 
@@ -201,8 +267,8 @@ protected:
 	// script has opened
 	MCSocket *Connected(void)
 	{
-		int t_ends[2];
-		EXPECT_EQ(0, socketpair(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK, 0, t_ends));
+		MCSocketHandle t_ends[2] = {kNoSocket, kNoSocket};
+		EXPECT_TRUE(Pair(t_ends));
 		m_other_end = t_ends[1];
 		MCSocket *t_socket = new MCSocket(MCNAME("a"), nullptr, m_host->owner, nullptr, False, t_ends[0], False, False, False);
 		t_socket->connected = True;
@@ -212,13 +278,13 @@ protected:
 
 	void OtherEndWrites(const std::string& p_text)
 	{
-		EXPECT_EQ((ssize_t)p_text.size(), write(m_other_end, p_text.data(), p_text.size()));
+		EXPECT_EQ((int)p_text.size(), (int)send(m_other_end, p_text.data(), (int)p_text.size(), 0));
 	}
 
 	void OtherEndCloses(void)
 	{
-		close(m_other_end);
-		m_other_end = -1;
+		MCS_destroy_socket(m_other_end);
+		m_other_end = kNoSocket;
 	}
 
 	// Deals with what has come for a socket: with all of it, as it looks until there is
@@ -232,7 +298,7 @@ protected:
 			FD_SET(p_socket->fd, &t_read);
 			// (it can take a moment from one socket of this computer to another)
 			struct timeval t_moment = {0, i == 0 ? 500000 : 0};
-			if (select(p_socket->fd + 1, &t_read, nullptr, nullptr, &t_moment) <= 0)
+			if (select(int(p_socket->fd + 1), &t_read, nullptr, nullptr, &t_moment) <= 0)
 				return;
 			p_socket->handleevents(kMCSocketEventRead);
 		}
@@ -264,20 +330,14 @@ protected:
 		if (t_socket == nullptr)
 			return nullptr;
 		EXPECT_TRUE(MCsockets.Add(t_socket));
-		memset(&r_address, 0, sizeof(r_address));
-		r_address.sin_family = AF_INET;
-		r_address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-		r_address.sin_port = htons(atoi(Host::Text(t_socket->name).c_str()));
+		r_address = ThisComputer(atoi(Host::Text(t_socket->name).c_str()));
 		return t_socket;
 	}
 
 	// The name that a script knows m_other_end by
 	std::string OtherEnd(void)
 	{
-		struct sockaddr_in t_address;
-		socklen_t t_length = sizeof(t_address);
-		EXPECT_EQ(0, getsockname(m_other_end, (struct sockaddr *)&t_address, &t_length));
-		return "127.0.0.1:" + std::to_string(ntohs(t_address.sin_port));
+		return "127.0.0.1:" + std::to_string(PortOf(m_other_end));
 	}
 
 	// What was asked and told since the last time
@@ -290,9 +350,10 @@ protected:
 
 	SystemInMemory *m_system = nullptr;
 	Host *m_host = nullptr;
-	int m_other_end = -1;
+	MCSocketHandle m_other_end = kNoSocket;
 
 private:
+	bool m_had_ui = false;
 	MCScriptHost *m_old_host = nullptr;
 	MCNameRef m_old_closed = nullptr, m_old_error = nullptr, m_old_timeout = nullptr;
 };
@@ -402,7 +463,13 @@ TEST_F(sockets, a_connection)
 	m_other_end = socket(AF_INET, SOCK_STREAM, 0);
 	ASSERT_EQ(0, connect(m_other_end, (struct sockaddr *)&t_address, sizeof(t_address)));
 	Handle(t_socket);
-	EXPECT_EQ(Log({"came " + OtherEnd() + ", " + Host::Text(t_socket->name)}), Asked());
+	ASSERT_EQ(2u, MCsockets.GetCount());
+	// (on Windows its name does not end in the port that it came from: acceptone)
+	std::string t_name = OtherEnd();
+#if defined(_WIN32)
+	t_name = "127.0.0.1:" + std::to_string((int)MCsockets[1]->fd);
+#endif
+	EXPECT_EQ(Log({"came " + t_name + ", " + Host::Text(t_socket->name)}), Asked());
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -425,7 +492,7 @@ TEST_F(sockets, the_name_of_an_address)
 {
 	std::function<void(void)> t_look = [&]
 	{
-		usleep(1000);
+		AMoment();
 		MCNotifyDispatch(false);
 		m_host->during = t_look;
 	};
@@ -453,7 +520,7 @@ TEST_F(sockets, the_address_of_a_name_with_a_message)
 	EXPECT_EQ(Log({"the result is \"\""}), t_asked);
 	for (int i = 0; i < 10000 && m_host->log.empty(); i++)
 	{
-		usleep(1000);
+		AMoment();
 		MCNotifyDispatch(false);
 	}
 	EXPECT_EQ(Log({"found 127.0.0.1, 127.0.0.1"}), Asked());

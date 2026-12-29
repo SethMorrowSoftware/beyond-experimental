@@ -2422,7 +2422,8 @@ class DeviceAnotherAppsAnr(unittest.TestCase):
     """device with another app's "isn't responding" dialog in front of the
     probe (run 42354758286: the launcher's, its scrim dimming the probe's
     green): it taps the dialog's Wait, and the probe's green ends the wait;
-    a dialog that stays is answered at most ANR_TAPS times"""
+    a dialog that stays is answered at most ANR_TAPS times, and its app is
+    closed from the second one on (run 52438212618)"""
 
     setUp = Device.setUp
     tearDown = Device.tearDown
@@ -2431,7 +2432,7 @@ class DeviceAnotherAppsAnr(unittest.TestCase):
     LOG = Device.LOG
     EVENTS = Device.EVENTS
 
-    def run_probe(self, wait_closes=True, package='com.google.android.apps.nexuslauncher'):
+    def run_probe(self, wait_closes=True, package='com.google.android.apps.nexuslauncher', close_closes=False):
         d = self.tmp.name
         with open(os.path.join(d, 'logcat.txt'), 'w') as f:
             f.write(Device.LOG.split('I/lowmemorykiller')[0])
@@ -2447,9 +2448,11 @@ class DeviceAnotherAppsAnr(unittest.TestCase):
         anr = ('[ -f "%s/answered" ] || printf "  mCurrentFocus=Window{22bc663 u0 Application Not Responding: '
                '%s}\\n"' % (d, package))
         tap = ('cp "%(d)s/green.raw" "%(d)s/screen.raw"; touch "%(d)s/answered"' % {'d': d}) if wait_closes else 'true'
+        close = 'cp "%(d)s/green.raw" "%(d)s/screen.raw"; touch "%(d)s/answered"' % {'d': d} if close_closes else 'true'
         cases = ('  "shell uiautomator dump /sdcard/oxt-ui.xml") true ;;\n'
                  '  "shell cat /sdcard/oxt-ui.xml") cat "%(d)s/ui.xml" ;;\n'
-                 '  "shell input tap 540 1280") %(tap)s ;;\n' % {'d': d, 'tap': tap})
+                 '  "shell input tap 540 1280") %(tap)s ;;\n'
+                 '  "shell input tap 540 1160") %(close)s ;;\n' % {'d': d, 'tap': tap, 'close': close})
         status, out = self.device('echo 3475', timeout='20', cases=cases, window=anr)
         return status, out, [c for c in self.calls() if c.startswith(('shell uiautomator', 'shell input'))]
 
@@ -2462,10 +2465,22 @@ class DeviceAnotherAppsAnr(unittest.TestCase):
         self.assertRegex(out, r"After \d+ s: 100% of the screen is the probe's green")
 
     def test_a_dialog_that_stays_is_answered_three_times(self):
-        status, out, calls = self.run_probe(wait_closes=False)
-        self.assertEqual(status, 1, out)
-        self.assertEqual(calls.count('shell input tap 540 1280'), ac.ANR_TAPS)
-        self.assertIn("PROBLEM: the screen never turned the probe's green", out)
+        for package, taps in (('com.google.android.apps.nexuslauncher', [1280] + [1160] * (ac.ANR_TAPS - 1)),
+                              # (what the screen is made of is waited for)
+                              ('com.android.systemui', [1280] * ac.ANR_TAPS)):
+            with self.subTest(package):
+                status, out, calls = self.run_probe(wait_closes=False, package=package)
+                self.assertEqual(status, 1, out)
+                self.assertEqual([x for x in calls if 'input' in x][-ac.ANR_TAPS:],
+                                 ['shell input tap 540 %d' % y for y in taps])
+                self.assertIn("PROBLEM: the screen never turned the probe's green", out)
+
+    def test_an_app_that_is_asked_about_again_is_closed(self):
+        status, out, calls = self.run_probe(wait_closes=False, close_closes=True)
+        self.assertEqual(status, 0, out)
+        self.assertEqual([x for x in calls if 'input' in x], ['shell input tap 540 1280', 'shell input tap 540 1160'])
+        self.assertIn("  com.google.android.apps.nexuslauncher isn't responding, its dialog in front of the probe: "
+                      "tapped Close app at 540,1160", out)
 
     def test_the_probes_own_is_not_answered(self):
         status, out, calls = self.run_probe(package=ac.IDENTIFIER)

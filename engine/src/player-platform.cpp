@@ -1404,6 +1404,98 @@ void MCPlayer::showcontroller(Boolean show)
 	}
 }
 
+////////////////////////////////////////////////////////////////////////////////
+
+// What a player of the system tells goes to the player object that has it
+
+static MCPlayer *find_player(MCPlatformPlayerRef p_player)
+{
+	for(MCPlayerHandle t_player(MCPlayer::getplayers()); t_player.IsValid(); t_player = t_player -> getnextplayer())
+	{
+		if (t_player -> getplatformplayer() == p_player)
+            return t_player;
+    }
+    
+    return nil;
+}
+
+namespace
+{
+
+class EnginePlayerHost : public MCPlatformPlayerHost
+{
+public:
+	void FrameChanged(MCPlatformPlayerRef p_player) override
+	{
+		MCPlayer *t_player;
+		t_player = find_player(p_player);
+		if (t_player == nil)
+			return;
+
+		t_player -> layer_redrawall();
+		MCPlatformBreakWait();
+	}
+
+	void MarkerChanged(MCPlatformPlayerRef p_player, MCPlatformPlayerDuration p_time) override
+	{
+		MCPlayer *t_player;
+		t_player = find_player(p_player);
+		if (t_player == nil)
+			return;
+
+		t_player -> markerchanged(p_time);
+	}
+
+	void CurrentTimeChanged(MCPlatformPlayerRef p_player) override
+	{
+		MCPlayer *t_player;
+		t_player = find_player(p_player);
+		if (t_player == nil)
+			return;
+
+		t_player -> currenttimechanged();
+	}
+
+	void Finished(MCPlatformPlayerRef p_player) override
+	{
+		MCPlayer *t_player;
+		t_player = find_player(p_player);
+		if (t_player == nil)
+			return;
+
+		// PM-2016-01-18: [[ Bug 16737 ]] Make sure controller is updated and playstopped msg is sent immediately
+		MCPlatformBreakWait();
+
+		t_player -> layer_redrawall();
+		t_player -> moviefinished();
+	}
+
+	void BufferUpdated(MCPlatformPlayerRef p_player) override
+	{
+		MCPlayer *t_player;
+		t_player = find_player(p_player);
+		if (t_player == nil)
+			return;
+
+		// Make sure download progress is updated
+		MCPlatformBreakWait();
+		t_player -> redrawcontroller();
+		// PM-2014-11-20: [[ Bug 14035 ]] Make sure movie frames are shown
+		t_player -> layer_redrawall();
+	}
+
+	void WaitForEvent(void) override
+	{
+		MCPlatformWaitForEvent(60.0, true);
+	}
+};
+
+EnginePlayerHost s_player_host;
+
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
 Boolean MCPlayer::prepare(MCStringRef options)
 {
 	Boolean ok = False;
@@ -1416,6 +1508,7 @@ Boolean MCPlayer::prepare(MCStringRef options)
     
 	if (m_platform_player == nil)
     {
+        MCPlatformPlayerSetHost(&s_player_host);
         MCPlatformCreatePlayer(dontuseqt, m_platform_player);
     }
 
@@ -1503,6 +1596,28 @@ Boolean MCPlayer::prepare(MCStringRef options)
 	}
     
 	return ok;
+}
+
+void MCPlayer::DetachPlayers(MCStack* p_stack)
+{
+    for(MCPlayerHandle t_player = players;
+        t_player.IsValid();
+        t_player = t_player -> getnextplayer())
+    {
+        if (t_player -> getstack() == p_stack)
+            t_player -> detachplayer();
+    }
+}
+
+void MCPlayer::AttachPlayers(MCStack* p_stack)
+{
+    for(MCPlayerHandle t_player = players;
+        t_player.IsValid();
+        t_player = t_player -> getnextplayer())
+    {
+        if (t_player -> getstack() == p_stack)
+            t_player -> attachplayer();
+    }
 }
 
 // PM-2014-10-14: [[ Bug 13569 ]] Make sure changes to player are not visible in preOpenCard

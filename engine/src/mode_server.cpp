@@ -126,13 +126,6 @@ IO_stat MCDispatch::startup(void)
 //  Implementation of MCStack::mode* hooks for SERVER mode.
 //
 
-#ifdef _WINDOWS_SERVER
-MCSysWindowHandle MCStack::getrealwindow(void)
-{
-	return nil;
-}
-#endif
-
 void MCStack::mode_load(void)
 {
 }

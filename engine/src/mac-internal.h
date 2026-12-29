@@ -640,6 +640,16 @@ private:
 
 void MCMacPlatformScheduleCallback(void (*)(void*), void *);
 
+// For the engine's wait itself (mac-wait.mm). The first is for the start of the program. The
+// second is for the beginning of a wait: it does what was scheduled, and what breaks a wait
+// from then on breaks this one. After the third it is the next one that breaks.
+void MCMacPlatformInitializeBreakWait(void);
+void MCMacPlatformRunScheduledCallbacks(void);
+void MCMacPlatformWaitHasEnded(void);
+
+// What is to be done when MCMacPlatformShowMessageDialog has shown its dialog (mac-system.mm)
+void MCMacPlatformAfterMessageDialog(void (*p_callback)(void));
+
 void MCMacPlatformBeginModalSession(MCMacPlatformWindow *window);
 void MCMacPlatformEndModalSession(MCMacPlatformWindow *window);
 

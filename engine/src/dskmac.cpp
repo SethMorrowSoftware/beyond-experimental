@@ -42,12 +42,10 @@
 #include "mcio.h"
 #include "stack.h"
 #include "handler.h"
-#include "dispatch.h"
 #include "card.h"
 #include "group.h"
 #include "button.h"
 #include "param.h"
-#include "mode.h"
 #include "securemode.h"
 #include "usersignals.h"
 #include "text.h"
@@ -57,6 +55,8 @@
 #include "dskmacfiles.h"
 #include "dskmacprocess.h"
 #include "dskunxprocesstable.h"
+#include "processtable.h"
+#include "command-host.h"
 #include "dskunxwait.h"
 
 #include <sys/stat.h>
@@ -425,7 +425,8 @@ OSErr MCAppleEventHandlerDoSpecial(const AppleEvent *ae, AppleEvent *reply, long
 	return err;
 }
 
-OSErr MCAppleEventHandlerDoOpenDoc(const AppleEvent *theAppleEvent, AppleEvent *reply, long refCon)
+// (What a document is to the engine, the caller knows: p_open opens it)
+OSErr MCAppleEventHandlerDoOpenDoc(const AppleEvent *theAppleEvent, AppleEvent *reply, void (*p_open)(MCStringRef p_path))
 { //Apple Event for opening documnets, in our use is to open stacks when user
 	//double clicked on a MC stack icon
 
@@ -463,16 +464,7 @@ OSErr MCAppleEventHandlerDoOpenDoc(const AppleEvent *theAppleEvent, AppleEvent *
         MCAutoStringRef t_full_path_name;
 		MCS_mac_fsref_to_path(t_doc_fsref, &t_full_path_name);
         
-		if (MCModeShouldQueueOpeningStacks())
-		{
-			MCStartupAddStack(*t_full_path_name);
-		}
-		else
-		{
-			MCStack *stkptr;  //stack pointer
-			if (MCdispatcher->loadfile(*t_full_path_name, stkptr) == IO_NORMAL)
-				stkptr->open();
-		}
+		p_open(*t_full_path_name);
 	}
 	AEDisposeDesc(&docList);
 	return noErr;
@@ -2388,7 +2380,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
             real8 endtime = MCS_lasttime() + AETIMEOUT;
             while (True)
             {
-                if (MCscreen->wait(READ_INTERVAL, False, True))
+                if (MCprocesses.GetHost()->Wait(READ_INTERVAL, true))
                 {
                     MCScriptResultSet("user interrupt");
                     return;
@@ -2596,7 +2588,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         real8 endtime = MCS_lasttime() + AETIMEOUT;
         while (True)
         {
-            if (MCscreen->wait(READ_INTERVAL, False, True))
+            if (MCprocesses.GetHost()->Wait(READ_INTERVAL, true))
             {
                 MCScriptResultSet("user interrupt");
                 r_value = MCValueRetain(kMCEmptyString);

@@ -196,8 +196,8 @@ static NSColor *MCMacResolveWindowBackgroundColor(void)
     return t_resolved;
 }
 
-// (mac-core.mm: NSApp's effectiveAppearance is dark.) The server engine
-// compiles this file too but has no app, nor mac-core.mm: its stacks are
+// (mac-system.mm: NSApp's effectiveAppearance is dark.) The server engine
+// compiles this file too but has no app, nor mac-system.mm: its stacks are
 // never in the dark appearance
 #ifdef _SERVER
 static bool MCPlatformGetSystemAppearanceIsDark(void)

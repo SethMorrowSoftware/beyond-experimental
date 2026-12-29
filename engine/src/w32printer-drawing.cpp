@@ -102,8 +102,6 @@ static inline DWORD colour_to_pixel(const MCColor& p_colour)
 	return RGB(p_colour . red >> 8, p_colour . green >> 8, p_colour . blue >> 8);
 }
 
-extern void gdi_do_arc(HDC p_dc, HDC p_mask_dc, bool p_fill, int4 p_left, int4 p_top, int4 p_right, int4 p_bottom, int4 p_start, int4 p_end);
-
 // OXT-Beyond: how many dashes and gaps a pen has for a line, and how many it can have. An odd
 //   number of them goes round twice: after a gap comes a dash.
 #define MAX_DASHES 16
@@ -115,28 +113,27 @@ static uint32_t count_dashes(const MCMarkStroke *p_stroke)
 	return t_count % 2 == 0 ? t_count : 2 * t_count;
 }
 
-// OXT-Beyond: adds what a path has to the one that the device has begun. (Its points are in
-//   256ths of the units that everything else is in, and in the middle of one. Lines and
-//   polygons are drawn at its corner here.)
-static void MCGDIAddPath(HDC p_dc, const MCMarkPath& p_path)
+// OXT-Beyond: adds what a path has to the one that the device has begun, with its ordinates
+//   shifted to the right by p_shift
+static void MCGDIAddPath(HDC p_dc, const uint1 *p_commands, uint32_t p_command_count, const int4 *p_ordinates, int p_shift)
 {
 	POINT t_points[3], t_first, t_last;
 	t_first . x = t_first . y = 0;
 	t_last = t_first;
 
 	const int4 *t_next;
-	t_next = p_path . ordinates;
+	t_next = p_ordinates;
 	auto t_fetch = [&](int p_count)
 	{
 		for(int i = 0; i < p_count; i++, t_next += 2)
 		{
-			t_points[i] . x = t_next[0] >> 8;
-			t_points[i] . y = t_next[1] >> 8;
+			t_points[i] . x = t_next[0] >> p_shift;
+			t_points[i] . y = t_next[1] >> p_shift;
 		}
 	};
 
-	for(uint32_t i = 0; i < p_path . command_count; i++)
-		switch(p_path . commands[i])
+	for(uint32_t i = 0; i < p_command_count; i++)
+		switch(p_commands[i])
 		{
 		case PATH_COMMAND_MOVE_TO:
 			t_fetch(1);
@@ -172,6 +169,171 @@ static void MCGDIAddPath(HDC p_dc, const MCMarkPath& p_path)
 		}
 }
 
+// OXT-Beyond: the units of a path are this many times smaller than those of everything else,
+//   which is a shift by so much
+#define PATH_SCALE 256
+#define PATH_SHIFT 8
+
+// OXT-Beyond: where a mark lies that has bounds, and by how much its shape is smaller than
+//   that. (The mark stays as it is, for the picture of something above it that this printer
+//   can't draw.)
+static MCRectangle MCGDIGetBounds(const MCMark *p_mark, uint2& r_inset)
+{
+	switch(p_mark -> type)
+	{
+	case MARK_TYPE_RECTANGLE:
+		r_inset = p_mark -> rectangle . inset;
+		return p_mark -> rectangle . bounds;
+	case MARK_TYPE_ROUND_RECTANGLE:
+		r_inset = p_mark -> round_rectangle . inset;
+		return p_mark -> round_rectangle . bounds;
+	case MARK_TYPE_ARC:
+		r_inset = p_mark -> arc . inset;
+		return p_mark -> arc . bounds;
+	default:
+		r_inset = 0;
+		return MCRectangleMake(0, 0, 0, 0);
+	}
+}
+
+// OXT-Beyond: the first dot of the printer at or behind an ordinate of a path
+static int4 MCGDIDotOfOrdinate(int4 p_ordinate, int32_t p_window_origin, int32_t p_window_extent, int32_t p_viewport_origin, int32_t p_viewport_extent)
+{
+	int64_t t_dots, t_scale;
+	t_dots = ((int64_t)p_ordinate - (int64_t)p_window_origin * PATH_SCALE) * p_viewport_extent;
+	t_scale = (int64_t)p_window_extent * PATH_SCALE;
+	if (t_scale < 0)
+		t_dots = -t_dots, t_scale = -t_scale;
+	return (int4)(t_dots / t_scale + (t_dots % t_scale > 0 ? 1 : 0)) + p_viewport_origin;
+}
+
+// OXT-Beyond: adds a shape that has bounds to the path that the device has begun, where the
+//   screen has it. If p_on_dots, its points are moved to the dots of the printer: a box has
+//   the dots from its left and top edges up to those before its right and bottom ones, and
+//   this is what GDI's own function for it tells a printer that draws no dots, as one that
+//   makes a PDF.
+static void MCGDIAddShape(HDC p_dc, const MCMark *p_mark, bool p_on_dots)
+{
+	uint2 t_inset;
+	MCRectangle t_bounds;
+	t_bounds = MCGDIGetBounds(p_mark, t_inset);
+	// (as the pen has it for a line that is not two units wide)
+	if (p_mark -> stroke != NULL && p_mark -> stroke -> width < 2)
+		t_inset = 1;
+	// (There is something of a shape, however wide its line is. An odd number is the most that
+	// can be taken from its smaller side.)
+	int32_t t_most;
+	t_most = MCMin((int32_t)t_bounds . width, (int32_t)t_bounds . height);
+	if (t_inset > t_most)
+		t_inset = (uint2)t_most;
+	if (t_inset == t_most && t_inset != 0 && t_inset % 2 == 0)
+		t_inset -= 1;
+
+	// (what is left of an odd one is half a unit on each side)
+	bool t_adjust;
+	t_adjust = t_inset % 2 != 0;
+	t_inset /= 2;
+	t_bounds = MCRectangleMake(t_bounds . x + t_inset, t_bounds . y + t_inset, t_bounds . width - 2 * t_inset, t_bounds . height - 2 * t_inset);
+
+	MCPath *t_path;
+	if (p_mark -> type == MARK_TYPE_RECTANGLE)
+		t_path = MCPath::create_rectangle(t_bounds, t_adjust);
+	else if (p_mark -> type == MARK_TYPE_ROUND_RECTANGLE)
+		t_path = MCPath::create_rounded_rectangle(t_bounds, p_mark -> round_rectangle . radius / 2, t_adjust);
+	else if (p_mark -> arc . complete || (p_mark -> stroke == NULL && p_mark -> arc . angle < 360))
+		t_path = MCPath::create_segment(t_bounds, p_mark -> arc . start, p_mark -> arc . angle, t_adjust);
+	else
+		t_path = MCPath::create_arc(t_bounds, p_mark -> arc . start, p_mark -> arc . angle, t_adjust);
+	if (t_path == nil)
+		return;
+
+	POINT t_origin;
+	SIZE t_extent;
+	GetWindowOrgEx(p_dc, &t_origin);
+	GetWindowExtEx(p_dc, &t_extent);
+
+	uint32_t t_command_count, t_point_count;
+	t_path -> get_lengths(t_command_count, t_point_count);
+
+	const int4 *t_ordinates;
+	t_ordinates = t_path -> get_ordinates();
+
+	MCAutoArray<int4> t_dots;
+	if (p_on_dots && t_extent . cx != 0 && t_extent . cy != 0 && t_dots . New(t_point_count * 2))
+	{
+		POINT t_view_origin;
+		SIZE t_view_extent;
+		GetViewportOrgEx(p_dc, &t_view_origin);
+		GetViewportExtEx(p_dc, &t_view_extent);
+		for(uint32_t i = 0; i < t_point_count; i++)
+		{
+			t_dots[2 * i] = MCGDIDotOfOrdinate(t_ordinates[2 * i], t_origin . x, t_extent . cx, t_view_origin . x, t_view_extent . cx);
+			t_dots[2 * i + 1] = MCGDIDotOfOrdinate(t_ordinates[2 * i + 1], t_origin . y, t_extent . cy, t_view_origin . y, t_view_extent . cy);
+		}
+		t_ordinates = t_dots . Ptr();
+
+		// (now a unit is a dot)
+		SetWindowOrgEx(p_dc, t_view_origin . x, t_view_origin . y, NULL);
+		SetWindowExtEx(p_dc, t_view_extent . cx, t_view_extent . cy, NULL);
+	}
+	else
+	{
+		SetWindowOrgEx(p_dc, t_origin . x * PATH_SCALE, t_origin . y * PATH_SCALE, NULL);
+		SetWindowExtEx(p_dc, t_extent . cx * PATH_SCALE, t_extent . cy * PATH_SCALE, NULL);
+	}
+
+	MCGDIAddPath(p_dc, t_path -> get_commands(), t_command_count, t_ordinates, 0);
+
+	SetWindowOrgEx(p_dc, t_origin . x, t_origin . y, NULL);
+	SetWindowExtEx(p_dc, t_extent . cx, t_extent . cy, NULL);
+
+	t_path -> release();
+}
+
+// OXT-Beyond: draws the path that the device has begun
+static void MCGDIDrawPath(HDC p_dc, bool p_is_stroke)
+{
+	EndPath(p_dc);
+	if (p_is_stroke)
+		StrokePath(p_dc);
+	else
+		FillPath(p_dc);
+}
+
+// OXT-Beyond: draws a shape that has bounds with GDI's own function for it, if that shows what
+//   the screen does. The pen sees to it that the line is within the bounds (PS_INSIDEFRAME).
+//   False if it doesn't: of a shape without a line, those functions leave out the last row
+//   and the last column of dots. A piece of an oval gets other ends, and is a curve and two
+//   lines that don't join. And a pen with dashes doesn't stay within the bounds by itself.
+static bool MCGDIDrawShape(HDC p_dc, const MCMark *p_mark)
+{
+	if (p_mark -> stroke == NULL || p_mark -> stroke -> dash . length != 0)
+		return false;
+
+	uint2 t_inset;
+	MCRectangle t_bounds;
+	t_bounds = MCGDIGetBounds(p_mark, t_inset);
+
+	int32_t t_right, t_bottom;
+	t_right = t_bounds . x + t_bounds . width;
+	t_bottom = t_bounds . y + t_bounds . height;
+
+	switch(p_mark -> type)
+	{
+	case MARK_TYPE_RECTANGLE:
+		Rectangle(p_dc, t_bounds . x, t_bounds . y, t_right, t_bottom);
+		return true;
+	case MARK_TYPE_ROUND_RECTANGLE:
+		RoundRect(p_dc, t_bounds . x, t_bounds . y, t_right, t_bottom, p_mark -> round_rectangle . radius, p_mark -> round_rectangle . radius);
+		return true;
+	default:
+		if (p_mark -> arc . complete || p_mark -> arc . angle < 360)
+			return false;
+		Ellipse(p_dc, t_bounds . x, t_bounds . y, t_right, t_bottom);
+		return true;
+	}
+}
+
 bool MCGDIMetaContext::candomark(MCMark *mark)
 {
 	// printing transformed images does not seem to work reliably
@@ -191,16 +353,6 @@ bool MCGDIMetaContext::candomark(MCMark *mark)
 	// system context cannot render it.
 	return mark -> type != MARK_TYPE_GROUP;
 }
-
-inline MCRectangle MCGDIInsetRectangle(const MCRectangle &p_rect, uint32_t p_inset)
-{
-	/* TODO - fix half pixels lost when insetting by odd integers */
-	return MCRectangleMake(p_rect.x + p_inset / 2,
-		p_rect.y + p_inset / 2,
-		MCMax(0, (int32_t)p_rect.width - p_inset),
-		MCMax(0, (int32_t)p_rect.height - p_inset));
-}
-
 
 // OXT-Beyond: the text of a mark is printed in units this many times smaller
 // than those of everything else. GDI takes a whole number of them for the width
@@ -341,11 +493,6 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 	t_is_pattern_fill = false;
 	t_is_stroke = false;
 	
-    // MM-2014-04-23: [[ Bug 11884 ]] If possible, we should let GDI handle insetting, using the PS_INSIDEFRAME pen type.
-    //  This only works for stroking solid lines, so for fills and dashed strokes, inset ourselves.
-	bool t_should_inset;
-	t_should_inset = false;
-	
 	if (p_mark -> stroke != NULL)
 	{
 		uint4 t_style;
@@ -393,21 +540,7 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 
             // MM-2014-04-23: [[ Bug 11884 ]] If we want to inset this mark, use the PS_INSIDEFRAME pen type.
 			uint2 t_inset;
-			switch(p_mark -> type)
-			{
-				case MARK_TYPE_RECTANGLE:
-					t_inset = p_mark -> rectangle . inset;
-					break;
-				case MARK_TYPE_ROUND_RECTANGLE:
-					t_inset = p_mark -> round_rectangle . inset;
-					break;
-				case MARK_TYPE_ARC:
-					t_inset = p_mark -> arc . inset;
-					break;
-				default:
-					t_inset = 0;
-					break;
-			}
+			MCGDIGetBounds(p_mark, t_inset);
 			if (t_width < 2 || t_inset > 0)
 				t_style |= PS_INSIDEFRAME;
 		}
@@ -430,9 +563,6 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 			
 			for(uint32_t i = 0; i < t_dash_count; i++)
 				t_dashes[i] = p_mark -> stroke -> dash . data[i % p_mark -> stroke -> dash . length];
-
-            // MM-2014-04-23: [[ Bug 11884 ]] For dashed lines, we can't use the PS_INSIDEFRAME, so we must inset ourselves.
-			t_should_inset = true;
 		}
 
 		t_brush . lbColor = colour_to_pixel(p_mark -> fill -> colour);
@@ -460,25 +590,15 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 
 		SetBrushOrgEx(t_dc, t_origin.x, t_origin.y, NULL);
 		SelectObject(t_dc, GetStockObject(NULL_PEN));
-		
-        // MM-2014-04-23: [[ Bug 11884 ]] For fills, we can't use the PS_INSIDEFRAME, so we must inset ourselves.
-		t_should_inset = true;
 	}
 	else
 	{
 		SelectObject(t_dc, GetStockObject(NULL_PEN));
 		SelectObject(t_dc, GetStockObject(NULL_BRUSH));
-		
-        // MM-2014-04-23: [[ Bug 11884 ]] For fills, we can't use the PS_INSIDEFRAME, so we must inset ourselves.
-		t_should_inset = true;
 	}
 
 	if (t_is_pattern_fill)
 		BeginPath(t_dc);
-
-	// OXT-Beyond: where a shape is drawn. The mark stays as it is, for the picture of
-	//   something above it that this printer can't draw.
-	MCRectangle t_bounds;
 
 	switch(p_mark -> type)
 	{
@@ -511,20 +631,15 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 		break;
 
 		// OXT-Beyond: a shape with a fillRule, which can have holes. It was not printed. (For
-		//   a pattern a path has begun already.)
+		//   a pattern a path has begun already. The points of this one are in the middle of
+		//   a unit. Lines and polygons are drawn at its corner here.)
 		case MARK_TYPE_PATH:
 			SetPolyFillMode(t_dc, p_mark -> path . evenodd ? ALTERNATE : WINDING);
 			if (!t_is_pattern_fill)
 				BeginPath(t_dc);
-			MCGDIAddPath(t_dc, p_mark -> path);
+			MCGDIAddPath(t_dc, p_mark -> path . commands, p_mark -> path . command_count, p_mark -> path . ordinates, PATH_SHIFT);
 			if (!t_is_pattern_fill)
-			{
-				EndPath(t_dc);
-				if (p_mark -> stroke != NULL)
-					StrokePath(t_dc);
-				else
-					FillPath(t_dc);
-			}
+				MCGDIDrawPath(t_dc, p_mark -> stroke != NULL);
 		break;
 
 		case MARK_TYPE_TEXT:
@@ -540,56 +655,19 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 		break;
 
 		case MARK_TYPE_RECTANGLE:
-		{
-			t_bounds = p_mark->rectangle.bounds;
-			if (t_should_inset)
-				t_bounds = MCGDIInsetRectangle(t_bounds, p_mark->rectangle.inset);
-			
-			Rectangle(t_dc, t_bounds . x, t_bounds . y,
-											t_bounds . x + t_bounds . width,
-											t_bounds . y + t_bounds . height);
-		}
-		break;
-
 		case MARK_TYPE_ROUND_RECTANGLE:
-		{
-			t_bounds = p_mark->round_rectangle.bounds;
-			if (t_should_inset)
-				t_bounds = MCGDIInsetRectangle(t_bounds, p_mark->round_rectangle.inset);
-			
-			RoundRect(t_dc, t_bounds . x, t_bounds . y,
-											t_bounds . x + t_bounds . width,
-											t_bounds . y + t_bounds . height, p_mark -> round_rectangle . radius,
-											p_mark -> round_rectangle . radius);
-		}
-		break;
-
 		case MARK_TYPE_ARC:
-			t_bounds = p_mark->arc.bounds;
-			if (t_should_inset)
-				t_bounds = MCGDIInsetRectangle(t_bounds, p_mark->arc.inset);
-			
-			gdi_do_arc(t_dc, NULL, p_mark -> stroke == NULL, t_bounds . x, t_bounds . y, t_bounds . x + t_bounds . width, t_bounds . y + t_bounds . height, p_mark -> arc . start, p_mark -> arc . start + p_mark -> arc . angle);
-			if (p_mark -> stroke != NULL)
+			if (!MCGDIDrawShape(t_dc, p_mark))
 			{
-				if (p_mark -> arc . complete)
+				if (!t_is_pattern_fill)
+					BeginPath(t_dc);
+				MCGDIAddShape(t_dc, p_mark, p_mark -> type == MARK_TYPE_RECTANGLE && p_mark -> stroke == NULL && !t_is_pattern_fill);
+				if (!t_is_pattern_fill)
 				{
-					int2 cx = t_bounds . x + (t_bounds . width >> 1);
-					int2 cy = t_bounds . y + (t_bounds . height >> 1);
-					real8 torad = M_PI * 2.0 / 360.0;
-					real8 tw = (real8)t_bounds . width;
-					real8 th = (real8)t_bounds . height;
-					real8 sa = (real8)p_mark -> arc . start * torad;
-					
-					int2 dx = cx + (int2)(cos(sa) * tw / 2.0);
-					int2 dy = cy - (int2)(sin(sa) * th / 2.0);
-					MoveToEx(t_dc, dx, dy, NULL);
-					LineTo(t_dc, cx, cy);
-
-					sa = (real8)(p_mark -> arc . start + p_mark -> arc . angle) * torad;
-					dx = cx + (int2)(cos(sa) * tw / 2.0);
-					dy = cy - (int2)(sin(sa) * th / 2.0);
-					LineTo(t_dc, dx, dy);
+					// (None of these crosses itself, so either mode fills all of it. This is the
+					// one that GDI's own functions for these shapes give to the printer.)
+					SetPolyFillMode(t_dc, WINDING);
+					MCGDIDrawPath(t_dc, p_mark -> stroke != NULL);
 				}
 			}
 		break;

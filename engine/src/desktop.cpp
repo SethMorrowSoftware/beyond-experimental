@@ -36,6 +36,8 @@
 #include "currentstacks.h"
 #include "lockmessages.h"
 #include "mainloop.h"
+#include "mode.h"
+#include "startup.h"
 #include "engine-settings.h"
 #include "inputstate.h"
 #include "dragdrop.h"
@@ -48,7 +50,6 @@
 #include "field.h"
 #include "graphics_util.h"
 #include "redraw.h"
-#include "player.h"
 #include "aclip.h"
 #include "clipboard.h"
 
@@ -144,6 +145,21 @@ void MCPlatformHandleApplicationResume(void)
 	MCRedrawDirtyScreen();
     if (MCDefaultStackGet() != nil)
         MCDefaultStackGet() -> getcard() -> message(MCM_resume);
+}
+
+// A stack that a person opens in the Finder, say. Those that come before the engine is ready wait
+void MCPlatformHandleApplicationOpenDocument(MCStringRef p_path)
+{
+	if (MCModeShouldQueueOpeningStacks())
+	{
+		MCStartupAddStack(p_path);
+	}
+	else
+	{
+		MCStack *stkptr;  //stack pointer
+		if (MCdispatcher->loadfile(p_path, stkptr) == IO_NORMAL)
+			stkptr->open();
+	}
 }
 
 void MCPlatformHandleApplicationRun(bool& r_continue)
@@ -614,83 +630,5 @@ void MCPlatformHandleDragDrop(MCPlatformWindowRef p_window, bool& r_accepted)
 }
 
 #endif // FEATURE_PLATFORM_WINDOW
-
-////////////////////////////////////////////////////////////////////////////////
-
-#if defined(FEATURE_PLATFORM_PLAYER)
-
-static MCPlayer *find_player(MCPlatformPlayerRef p_player)
-{
-	for(MCPlayerHandle t_player(MCPlayer::getplayers()); t_player.IsValid(); t_player = t_player -> getnextplayer())
-	{
-		if (t_player -> getplatformplayer() == p_player)
-            return t_player;
-    }
-    
-    return nil;
-}
-
-void MCPlatformHandlePlayerFrameChanged(MCPlatformPlayerRef p_player)
-{
-    MCPlayer *t_player;
-    t_player = find_player(p_player);
-    if (t_player == nil)
-        return;
-    
-    t_player -> layer_redrawall();
-    MCPlatformBreakWait();
-}
-
-void MCPlatformHandlePlayerMarkerChanged(MCPlatformPlayerRef p_player, MCPlatformPlayerDuration p_time)
-{
-    MCPlayer *t_player;
-    t_player = find_player(p_player);
-    if (t_player == nil)
-        return;
-    
-    t_player -> markerchanged(p_time);
-}
-
-void MCPlatformHandlePlayerCurrentTimeChanged(MCPlatformPlayerRef p_player)
-{
-    MCPlayer *t_player;
-    t_player = find_player(p_player);
-    if (t_player == nil)
-        return;
-
-    t_player -> currenttimechanged();
-}
-
-void MCPlatformHandlePlayerFinished(MCPlatformPlayerRef p_player)
-{
-    MCPlayer *t_player;
-    t_player = find_player(p_player);
-    if (t_player == nil)
-        return;
-		
-	// PM-2016-01-18: [[ Bug 16737 ]] Make sure controller is updated and playstopped msg is sent immediately
-    MCPlatformBreakWait();
-	
-    t_player -> layer_redrawall();
-    t_player -> moviefinished();
-}
-
-void MCPlatformHandlePlayerBufferUpdated(MCPlatformPlayerRef p_player)
-{
-    MCPlayer *t_player;
-    t_player = find_player(p_player);
-    if (t_player == nil)
-        return;
-    
-    // Make sure download progress is updated 
-    MCPlatformBreakWait();
-    t_player -> redrawcontroller();
-    // PM-2014-11-20: [[ Bug 14035 ]] Make sure movie frames are shown
-    t_player -> layer_redrawall();
-}
-
-#endif // FEATURE_PLATFORM_PLAYER
-
-////////////////////////////////////////////////////////////////////////////////
 
 ////////////////////////////////////////////////////////////////////////////////

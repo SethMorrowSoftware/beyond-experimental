@@ -87,6 +87,39 @@ class RunnerSuite(unittest.TestCase):
         self.assertEqual(run('parser', 0, '')[0], [self.STOPPED])
 
 
+@unittest.skipIf(os.name == 'nt', 'a program there does not end by a signal')
+class WhatTheXLibraryEnded(unittest.TestCase):
+    """libX11 before 1.7 ends a program for a fault of its own: such a run is
+    made again, but not for ever, and no other crash is"""
+
+    WORDS = '[xcb] Unknown sequence number while processing queue\n[xcb] Aborting, sorry about that.\n'
+    ENDED = (-signal.SIGABRT, 'ok - first\n', WORDS)
+    PASSED = (0, 'ok - first\nok - second\n', '')
+
+    def result(self, *runs):
+        """(how the test ended, whether it is said to be flaky, the runs made)"""
+        args = argparse.Namespace(timeout=1, retries=0)
+        with mock.patch.object(run_engine_tests, 'run_process', side_effect=runs) as run_process, \
+                mock.patch.object(run_engine_tests, 'crash_trace', return_value=[]):
+            result = run_engine_tests.run_test('lcs', 'a: TestA', ['engine'], '.', {}, args, {}, 'linux', [], [])
+        return result.outcome, getattr(result, 'flaky', False), run_process.call_count
+
+    def test_it_runs_again(self):
+        self.assertEqual(self.result(self.PASSED), ('pass', False, 1))
+        self.assertEqual(self.result(self.ENDED, self.PASSED), ('pass', False, 2))
+        self.assertEqual(self.result(self.ENDED, self.ENDED, self.PASSED), ('pass', False, 3))
+
+    def test_not_for_ever(self):
+        self.assertEqual(self.result(self.ENDED, self.ENDED, self.ENDED), ('fail', False, 3))
+
+    def test_what_the_engine_does_wrong_stays(self):
+        self.assertEqual(self.result((0, 'not ok - first\n', '')), ('fail', False, 1))
+        self.assertEqual(self.result((-signal.SIGABRT, 'ok - first\n', 'Assertion failed\n')), ('fail', False, 1))
+        self.assertEqual(self.result(self.ENDED, (0, 'not ok - first\n', '')), ('fail', False, 2))
+        # (a test that only prints these words)
+        self.assertEqual(self.result((0, 'not ok - first\n', self.WORDS)), ('fail', False, 1))
+
+
 @unittest.skipUnless(os.name == 'posix', 'a screen of its own is for Linux')
 class Screens(unittest.TestCase):
     """Screen, with a stand-in for Xvfb"""

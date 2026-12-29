@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -159,7 +163,7 @@ static void coreimage_visualeffect_destroy(coreimage_visualeffect_ref_t p_effect
 static NSArray *sg_effects = NULL;
 static coreimage_visualeffect_ref_t sg_effect_infos = NULL;
 
-rei_boolean_t coreimage_visualeffect_initialise(void)
+static rei_boolean_t coreimage_visualeffect_initialise(void)
 {
 	OBJC_ENTER(false)
 		
@@ -175,7 +179,7 @@ rei_boolean_t coreimage_visualeffect_initialise(void)
 	return sg_effects != NULL;
 }
 
-void coreimage_visualeffect_finalise(void)
+static void coreimage_visualeffect_finalise(void)
 {
 	OBJC_ENTER_VOID
 
@@ -195,6 +199,29 @@ void coreimage_visualeffect_finalise(void)
 	NS_ENDHANDLER
 
 	OBJC_LEAVE
+}
+
+// Whether the system has given its effects
+static bool s_coreimage_initialized = false;
+
+bool MCCoreImageIsRegistered(void)
+{
+	return s_coreimage_initialized;
+}
+
+// The system's part of the engine calls these as it starts and ends (dskmac.cpp)
+void MCCoreImageRegister(void)
+{
+	s_coreimage_initialized = coreimage_visualeffect_initialise();
+}
+
+void MCCoreImageUnregister(void)
+{
+	if (s_coreimage_initialized)
+	{
+		coreimage_visualeffect_finalise();
+		s_coreimage_initialized = false;
+	}
 }
 
 rei_boolean_t coreimage_visualeffect_lookup(const char *p_name, rei_visualeffect_info_ref_t *r_info)

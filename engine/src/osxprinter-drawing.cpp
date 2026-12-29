@@ -39,7 +39,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ///////////////////////////////////////////////////////////////////////////////
 
-extern bool MCGImageToCGImage(MCGImageRef p_src, const MCGIntegerRectangle &p_src_rect, CGColorSpaceRef p_colorspace, bool p_invert, CGImageRef &r_image);
 extern bool MCGImageToCGImage(MCGImageRef p_src, const MCGIntegerRectangle &p_src_rect, bool p_invert, CGImageRef &r_image);
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -65,57 +64,6 @@ static void CGImagePatternDrawCallback(void *p_info, CGContextRef p_context)
 	CGImageRef t_image;
 	t_image = (CGImageRef)p_info;
 	CGContextDrawImage(p_context, CGRectMake(0, 0, CGImageGetWidth(t_image), CGImageGetHeight(t_image)), t_image);
-}
-
-static CGColorSpaceRef OSX_CGColorSpaceCreateWithProfile(CFStringRef p_name)
-{
-	ColorSyncProfileRef t_profile =
-		ColorSyncProfileCreateWithName(p_name);
-	if (t_profile != nil)
-	{
-		CGColorSpaceRef t_colorspace;
-		t_colorspace = CGColorSpaceCreateWithPlatformColorSpace(t_profile);
-		
-		CFRelease(t_profile);
-		
-		return t_colorspace;
-	}
-	
-	return NULL;
-}
-
-CGColorSpaceRef OSX_CGColorSpaceCreateGenericRGB(void)
-{
-	static CGColorSpaceRef s_colorspace = NULL;
-	if (s_colorspace == NULL)
-	{
-		s_colorspace = OSX_CGColorSpaceCreateWithProfile(kColorSyncGenericRGBProfile);
-		if (s_colorspace == NULL)
-			s_colorspace = CGColorSpaceCreateDeviceRGB();
-	}
-	
-	CGColorSpaceRetain(s_colorspace);
-	
-	return s_colorspace;
-}
-
-bool MCGImageToCGImage(MCGImageRef p_src, CGImageRef &r_image)
-{
-	bool t_success = true;
-	
-	/* OVERHAUL - REVISIT: for a grayscale image this should be a grayscale colorspace */
-	CGColorSpaceRef t_colorspace = nil;
-	if (t_success)
-		t_success = nil != (t_colorspace = OSX_CGColorSpaceCreateGenericRGB());
-	
-	MCGIntegerRectangle t_src_rect = MCGIntegerRectangleMake(0, 0, MCGImageGetWidth(p_src), MCGImageGetHeight(p_src));
-	if (t_success)
-		t_success = MCGImageToCGImage(p_src, t_src_rect, t_colorspace, true, r_image);
-	
-	if (t_colorspace != nil)
-		CGColorSpaceRelease(t_colorspace);
-	
-	return t_success;
 }
 
 static OSStatus OSX_PMSessionGetCGGraphicsContext(PMPrintSession p_session, CGContextRef* r_context)
@@ -399,8 +347,10 @@ void MCQuartzMetaContext::render(CGContextRef p_context, const MCPrinterRectangl
 bool MCQuartzMetaContext::candomark(MCMark *p_mark)
 {
 	// We can definitely render all non-group marks.
+	// OXT-Beyond: but for a shape with a gradient, of which there would be the plain colour
+	//   only. (Text stays text, in its colour.)
 	if (p_mark -> type != MARK_TYPE_GROUP)
-		return true;
+		return p_mark -> type == MARK_TYPE_TEXT || p_mark -> fill == NULL || p_mark -> fill -> gradient == NULL;
 	
 	// If the group has effects we cannot render them directly.
 	if (p_mark -> group . effects != nil)
@@ -505,8 +455,10 @@ void MCQuartzMetaContext::domark(MCMark *p_mark)
 			// IM-2014-05-14: [[ HiResPatterns ]] Update pattern access to use lock function
 			/* UNCHECKED */ MCPatternLockForContextTransform(p_mark->fill->pattern, MCGAffineTransformFromCGAffineTransform(t_cg_transform), t_image, t_pattern_transform);
 			
+			// OXT-Beyond: in the colour space of all other pictures. (In another one, a pattern had
+			//   other colours than on the screen.)
 			CGImageRef t_tile_image;
-			/* UNCHECKED */ MCGImageToCGImage(t_image, t_tile_image);
+			/* UNCHECKED */ MCGImageToCGImage(t_image, MCGIntegerRectangleMake(0, 0, MCGImageGetWidth(t_image), MCGImageGetHeight(t_image)), true, t_tile_image);
 			
 			// IM-2013-08-14: [[ ResIndependence ]] Append pattern image scale to pattern transform
 			

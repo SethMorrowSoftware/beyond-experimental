@@ -1226,8 +1226,9 @@ class Files(unittest.TestCase):
     IN_A_PDF_OTHERWISE = PRINTED_OTHERWISE + '|pdf-(links|pages|paper|pictures|places)$|styled-html$'
     # and on Windows, the theme's check marks, arrows and knobs
     THEMED_OTHERWISE = '|controls-buttons$'
-    # and on its paper, a closed line, and a see-through object, which is a picture there
-    ON_WINDOWS_PAPER_OTHERWISE = PRINTED_OTHERWISE + THEMED_OTHERWISE + '|shape-(polygon|regular)-|blend-(30|75)$'
+    # and on its paper, a closed line, what is filled, and a see-through object, which is a
+    # picture there
+    ON_WINDOWS_PAPER_OTHERWISE = PRINTED_OTHERWISE + THEMED_OTHERWISE + '|shape-(oval|polygon|rectangle|regular|roundrect)-|blend-(0|30|75)$'
 
     def test_the_entries_of_the_changed_file_stand_for_cases(self):
         cases = self.cases() + self.shapes()

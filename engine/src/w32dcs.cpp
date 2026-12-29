@@ -252,7 +252,7 @@ Boolean MCScreenDC::close(Boolean force)
 	opened = False;
 
 	if (mousetimer != 0)
-		if (MCLegacyUsesLowResolutionTimers())
+		if (MCClockUsesLowResolutionTimers())
 			KillTimer(NULL, mousetimer);
 		else
 			timeKillEvent(mousetimer);

@@ -35,6 +35,21 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #if defined(FEATURE_PLATFORM_URL)
 
+static bool (*s_post_event)(MCCustomEvent *p_event) = nil;
+
+void MCUrlSendEventsTo(bool (*p_post)(MCCustomEvent *p_event))
+{
+	s_post_event = p_post;
+}
+
+static void post_event(MCCustomEvent *p_event)
+{
+	if (s_post_event != nil)
+		s_post_event(p_event);
+	else
+		p_event -> Destroy();
+}
+
 static bool is_whitespace(char p_char)
 {
 	return p_char == ' ' || p_char == '\n';
@@ -206,7 +221,7 @@ static void send_url_progress(MCObjectHandle p_object, MCSystemUrlStatus p_statu
     
     t_event = MCUrlProgressEvent::CreateUrlProgressEvent(p_object, p_url, p_status, p_amount, x_total, t_error);
 	if (t_event)
-		MCEventQueuePostCustom(t_event);
+		post_event(t_event);
 }
 
 /* ================================================================
@@ -304,7 +319,7 @@ static bool MCS_geturl_callback(void *p_context, MCSystemUrlStatus p_status, con
 		return false;
 	}
 
-	MCEventQueuePostCustom(t_event);
+	post_event(t_event);
 	return true;
 
 }
@@ -503,7 +518,7 @@ static bool MCS_loadurl_callback(void *p_context, MCSystemUrlStatus p_status, co
 		MCUrlLoadEvent *t_event;
 		t_event = MCUrlLoadEvent::CreateUrlLoadEvent(context->object, context->message, context -> url, p_status, context->data, (MCStringRef)p_data);
 		if (t_event)
-			MCEventQueuePostCustom(t_event);
+			post_event(t_event);
 	}
 	return true;
 }

@@ -363,9 +363,9 @@ TEST_F(settings_at_start, the_textArrows)
 TEST_F(settings_at_start, the_lowResolutionTimers)
 {
 	begins_again(MCLegacyGetLowResolutionTimers, MCLegacySetLowResolutionTimers, false);
-	EXPECT_FALSE(MCLegacyUsesLowResolutionTimers());
+	EXPECT_FALSE(MCClockUsesLowResolutionTimers());
 	MCLegacySetLowResolutionTimers(*m_ctxt, true);
-	EXPECT_TRUE(MCLegacyUsesLowResolutionTimers());
+	EXPECT_TRUE(MCClockUsesLowResolutionTimers());
 }
 
 TEST_F(settings_at_start, the_privateColors)

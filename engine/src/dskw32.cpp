@@ -45,6 +45,7 @@
 #include "scriptresult.h"
 #include "startup.h"
 #include "alarm.h"
+#include "clock.h"
 #include "system.h"
 #include "osspec.h"
 #include "mcerror.h"
@@ -118,6 +119,12 @@ extern bool MCStringsSplit(MCStringRef p_string, codepoint_t p_separator, MCStri
 
 //////////////////////////////////////////////////////////////////////////////////
 
+#ifdef _WINDOWS_DESKTOP
+// The program itself, as Windows knows it: its windows and their classes are made with it.
+// The main function sets it (dskw32main.cpp)
+HINSTANCE MChInst;
+#endif
+
 // Set when the system starts
 static uint32_t s_os_version;
 
@@ -162,15 +169,18 @@ Boolean wsainit()
 				s_socket_window = CreateWindowA(MC_WIN_CLASS_NAME, "MCsocket", WS_POPUP, 0, 0,
 										   8, 8, NULL, NULL, MChInst, NULL);
 #endif
-			// Without a user interface (-ui, and the server engine) the sockets
-			// signal this event (WSAEventSelect) instead of sending messages
-			// to that window, and Poll waits for it. Creating it was lost when
-			// w32spec.cpp was removed in 2016: since then WSAEventSelect failed
-			// on its NULL handle, so accept connections never listened.
-			if (!MCStartupHasUI() && s_socket_event == NULL)
-				s_socket_event = CreateEvent(NULL, FALSE, FALSE, NULL);
 		}
 	}
+
+	// Without a user interface (-ui, and the server engine) the sockets
+	// signal this event (WSAEventSelect) instead of sending messages
+	// to that window, and Poll waits for it. Creating it was lost when
+	// w32spec.cpp was removed in 2016: since then WSAEventSelect failed
+	// on its NULL handle, so accept connections never listened.
+	// (Not only the first time: the C++ tests run both kinds one after the other.)
+	if (wsainited && !MCStartupHasUI() && s_socket_event == NULL)
+		s_socket_event = CreateEvent(NULL, FALSE, FALSE, NULL);
+
 	MCS_seterrno(0);
 	return wsainited;
 }
@@ -416,7 +426,7 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
 		if (timeBeginPeriod(1) == TIMERR_NOERROR)
 			MCS_reset_time();
 		else
-			MCLegacySetLowResolutionTimers(ctxt, true);
+			MCClockSetUsesLowResolutionTimers(true);
 
 		MCStringRef t_key;
 		t_key = MCSTR("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings\\ProxyEnable");
@@ -528,7 +538,7 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
     
     virtual void ResetTime(void)
     {
-        if (!MCLegacyUsesLowResolutionTimers())
+        if (!MCClockUsesLowResolutionTimers())
         {
             startcount = 0;
             MCS_time();

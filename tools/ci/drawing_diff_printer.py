@@ -191,6 +191,54 @@ def without_idle_limits(drawing):
     return b''.join(out) + drawing[at:]
 
 
+def without_idle_edges(drawing):
+    """A page's drawing in which a rectangle that limits what is filled is only as large as
+    that: where it reaches further it shows nothing. (With a box that lies partly under
+    something Windows gives a printer such a rectangle, and it is a dot higher than the box
+    when that is a path.)"""
+    limits, stack, words, path, clip, start = [], [], [], [], False, 0
+    state = {'in': (1, 0, 0, 1, 0, 0), 'limits': ()}
+    for word, end in pdf_page.values(drawing):
+        if not isinstance(word, pdf_page.Word):
+            if not words:
+                first = start
+            words.append(word)
+            start = end
+            continue
+        if word == 'q':
+            stack.append(dict(state))
+        elif word == 'Q':
+            state = stack.pop()
+        elif word == 'cm':
+            state['in'] = pdf_page.times(words, state['in'])
+        elif word in ('m', 'l', 'c', 'v', 'y', 'h', 're'):
+            place = place[0] if path else first, end
+            path.append((word, list(zip(words[::2], words[1::2]))))
+        elif word in ('W', 'W*'):
+            clip = True
+        elif word in ('n', 'f', 'f*', 'S', 's', 'B', 'B*', 'b', 'b*', 'Do', 'sh', 'BT'):
+            for limit in state['limits'] if word != 'n' else ():
+                # (a curve is within the box of its points)
+                if word in ('f', 'f*') and limit['in'] == state['in'] and 're' not in [x for x, _ in path]:
+                    limit['filled'] += path
+                else:
+                    limit['shows more'] = True
+            if clip:
+                limits.append({'in': state['in'], 'place': place, 'box': pdf_page.rectangle(path), 'filled': []})
+                state['limits'] += limits[-1],
+            path, clip = [], False
+        words, start = [], end
+    out, at = [], 0
+    for limit in limits:
+        box = limit['box'] and limit['filled'] and 'shows more' not in limit and pdf_page.common(
+            limit['box'], pdf_page.path_box(limit['filled']))
+        if box:
+            (left, top, right, bottom), (first, end) = box, limit['place']
+            out += drawing[at:first], b' %f %f m %f %f l %f %f l %f %f l h' % (left, top, right, top, right, bottom, left, bottom)
+            at = end
+    return b''.join(out) + drawing[at:]
+
+
 def filled_rectangle(what):
     """The left, top, right and bottom of what is one, or None."""
     word, path = what
@@ -303,6 +351,26 @@ def run_and_read(engine, out, timeout, printer):
 
 # --------------------------------------------------------------- comparison
 
+def what_else_differs(was, now, most=3):
+    """How many of two lists of painted differ when it is more than one, and one of each
+    kind behind the first: one cause can hide others, and a run on Windows takes hours."""
+    pairs = [x for x in itertools.zip_longest(was, now) if x[0] != x[1]]
+    if len(pairs) < 2:
+        return ''
+
+    def kind(pair):
+        # (what paints it, and with which lines, but not where)
+        return repr([x and (x[0][0], [y[0] for y in x[0][1] if isinstance(y, tuple)]) for x in pair])
+    kinds = {}
+    for pair in pairs:
+        kinds.setdefault(kind(pair), pair)
+    kinds.pop(kind(pairs[0]))
+    text = ', and %d shapes and pictures of the page differ' % len(pairs)
+    for pair in list(kinds.values())[:most]:
+        text += '; `%s` was, `%s` is' % drawing_diff.first_difference(*(repr(x).encode() for x in pair), width=240)
+    return text
+
+
 def compare(old, new, changed=()):
     """The differences between the pages of two engines (as read_printed gives
     them), a list of (kind, page, text). Kind 'page', one that differs; 'cases',
@@ -316,7 +384,7 @@ def compare(old, new, changed=()):
         if page not in old or page not in new:
             found.append(('cases', page, 'is printed by the %s engine only' % ('old' if page in old else 'new')))
         elif old[page] != new[page]:
-            (was_says, was), (now_says, now) = [(says, without_idle_limits(drawing))
+            (was_says, was), (now_says, now) = [(says, without_idle_edges(without_idle_limits(drawing)))
                                                 for says, drawing in (old[page], new[page])]
             if (was_says, was) == (now_says, now):
                 continue
@@ -329,7 +397,7 @@ def compare(old, new, changed=()):
             elif why and drawing_diff.why_changed(drawing_diff.DRAWN + page, changed):
                 found.append(('changed drawing', page, drawing_diff.why_changed(drawing_diff.DRAWN + page, changed)))
             else:
-                width = 60
+                width, more = 60, what_else_differs(painted(was), painted(now))
                 if was_says != now_says:
                     was, now = was_says, now_says
                 elif why:
@@ -337,7 +405,7 @@ def compare(old, new, changed=()):
                     pairs = itertools.zip_longest(painted(was), painted(now))
                     was, now = next([repr(x).encode() for x in pair] for pair in pairs if pair[0] != pair[1])
                     width = 240
-                found.append(('page', page, '`%s` was, `%s` is' % drawing_diff.first_difference(was, now, width)))
+                found.append(('page', page, '`%s` was, `%s` is' % drawing_diff.first_difference(was, now, width) + more))
     return found
 
 

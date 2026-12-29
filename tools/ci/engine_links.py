@@ -14,9 +14,9 @@
 #
 # You should have received a copy of the GNU General Public License
 # along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
-"""Which source files of the engine need which others, from what a Linux build
-made of them: each object's list of the functions and variables that it has and
-of those that it takes from elsewhere.
+"""Which source files of the engine need which others, from what a build made of
+them: each object's list of the functions and variables that it has and of
+those that it takes from elsewhere.
 
   python3 tools/ci/engine_links.py report --build DIR [--out FILE] [--json FILE]
   python3 tools/ci/engine_links.py part NAME --build DIR
@@ -36,14 +36,21 @@ part      what one part (as engine-sources.gypi names it: "System") uses of the
 check     fails when a file that engine-links-baseline.json has on the ground
           needs something of the knot again. A file that has come to the
           ground since is good news: it is named, and does not fail. The
-          Linux builds of .github/workflows run it.
+          Linux, Windows, Mac and web builds of .github/workflows run it.
 update    writes that list again, and names what has come to it and what has
           left it. A file that leaves it is a decision, so say why in the
           pull request.
 
---build is the folder that make ran in (build-linux-x86_64/livecode). The
-objects are the standalone engine's; another product's are named with --targets.
-Code that is written in a header belongs to the files that include it.
+The list has the files that stand on the ground on Linux ("ground"), and by the
+name of the system those that do so there besides, which are mostly its own.
+What stands on the ground on Linux has to do so on Windows, on the Mac and in a
+web page too, as far as it is built there.
+
+--build is the folder that the build ran in: build-linux-x86_64/livecode, or
+build-win-x86_64/livecode; on the Mac it is _cache/mac, and for the web
+build-emscripten/livecode (with --nm, the llvm-nm of its SDK). The objects are the
+standalone engine's; another product's are named with --targets. Code that is
+written in a header belongs to the files that include it.
 """
 
 import argparse
@@ -51,6 +58,8 @@ import collections
 import concurrent.futures
 import json
 import os
+import re
+import struct
 import subprocess
 import sys
 
@@ -67,16 +76,31 @@ class LinksError(Exception):
     pass
 
 
+# Where a build puts the objects of a target: make, msbuild and xcodebuild.
+# make has a folder for each folder of the sources. The others put what is
+# made from the sources that the build writes itself there too
+FOLDERS = (
+    (os.path.join('out', 'Release', 'obj.target', '{}', 'engine', 'src'), '.o', False),
+    (os.path.join('engine', 'Release', 'obj', '{}'), '.obj', True),
+    (os.path.join('Release', '{}.build', 'Objects-normal', 'arm64'), '.o', True),
+    (os.path.join('Release', '{}.build', 'Objects-normal', 'x86_64'), '.o', True),
+)
+
+
 def objects(build, targets=TARGETS):
     """{source file, as src/text.cpp: its object}"""
     found = {}
     for target in targets:
-        folder = os.path.join(build, 'out', 'Release', 'obj.target', target, 'engine', 'src')
-        if not os.path.isdir(folder):
-            raise LinksError('%s is not there: has %s been built?' % (folder, target))
+        folders = [(os.path.join(build, folder.format(target)), ending, mixed) for folder, ending, mixed in FOLDERS]
+        there = [folder for folder in folders if os.path.isdir(folder[0])]
+        if not there:
+            raise LinksError('has %s been built? None of these is there: %s' % (
+                target, ', '.join(folder[0] for folder in folders)))
+        folder, ending, mixed = there[0]
         for name in sorted(os.listdir(folder)):
-            if name.endswith('.o'):
-                found[source_of(name[:-2])] = os.path.join(folder, name)
+            source = source_of(name[:-len(ending)])
+            if name.endswith(ending) and not (mixed and '.' not in source):
+                found[source] = os.path.join(folder, name)
     return found
 
 
@@ -105,10 +129,108 @@ def symbols(text):
     return has, needs
 
 
+def coff_symbols(data):
+    """The same of an object of Windows' compilers. There every function has a
+    section of its own, and the section says what the linker does when another
+    object has it too: one that a header writes out is there to be thrown away."""
+    first, second = struct.unpack_from('<HH', data)
+    if (first, second) == (0, 0xffff):
+        # /bigobj, for more sections than the other kind can count
+        if struct.unpack_from('<H', data, 4)[0] < 2:
+            raise LinksError('it has no code yet (/GL): only the linker makes it')
+        sections, at, count = struct.unpack_from('<III', data, 44)
+        table, size, form = 56, 20, '<8sIiHBB'
+    else:
+        sections, _, at, count, more = struct.unpack_from('<HIIIH', data, 2)
+        table, size, form = 20 + more, 18, '<8sIhHBB'
+    names = at + size * count
+    comdat = [struct.unpack_from('<I', data, table + 40 * n + 36)[0] & 0x1000 for n in range(sections)]
+    has, needs, weak, n = set(), set(), {}, 0
+    while n < count:
+        name, value, section, _, kind, others = struct.unpack_from(form, data, at + size * n)
+        if name[:4] == b'\0\0\0\0':
+            start = names + struct.unpack_from('<I', name, 4)[0]
+            name = data[start:data.index(b'\0', start)]
+        name = name.rstrip(b'\0').decode('utf-8', 'replace')
+        if kind == 3 and section > 0 and others and section not in weak and comdat[section - 1]:
+            # The section itself. 1: there can be only one like it
+            weak[section] = data[at + size * (n + 1) + 14] != 1
+        elif kind == 105 or (kind == 2 and section == 0 and value == 0):
+            needs.add(name)
+        elif kind == 2 and (not weak.get(section) or name.startswith('_ZT')):
+            has.add(name)
+        n += 1 + others
+    return has - COMPILER, needs - has - COMPILER
+
+
+def macho_symbols(data):
+    """The same of an object of the Mac's compiler, whose names begin with a
+    line more than the others' do."""
+    commands, at = struct.unpack_from('<I', data, 16)[0], 32
+    for _ in range(commands):
+        command, size = struct.unpack_from('<II', data, at)
+        if command == 2:  # LC_SYMTAB
+            break
+        at += size
+    else:
+        return set(), set()
+    at, count, names = struct.unpack_from('<III', data, at + 8)
+    has, needs = set(), set()
+    for n in range(count):
+        start, kind, _, more, value = struct.unpack_from('<IBBHQ', data, at + 16 * n)
+        if kind & 0xe0 or not kind & 1:
+            continue  # for the debugger, or this file's own
+        name = data[names + start:data.index(b'\0', names + start)].decode('utf-8', 'replace')
+        name = name[1:] if name.startswith('_') else name
+        if kind & 0x0e == 0 and value == 0:
+            needs.add(name)
+        elif not more & 0x80 or name.startswith('_ZT'):
+            has.add(name)
+    return has - COMPILER, needs - has - COMPILER
+
+
+# How an object begins, the system it is for, and who can read it
+KINDS = (
+    (b'\x7fELF', 'linux', None),
+    (b'\0asm', 'web', None),
+    (b'\xcf\xfa\xed\xfe', 'mac', macho_symbols),
+    (b'\x64\x86', 'windows', coff_symbols),
+    (b'\x4c\x01', 'windows', coff_symbols),
+    (b'\x64\xaa', 'windows', coff_symbols),
+    (b'\0\0\xff\xff', 'windows', coff_symbols),
+)
+
+
+def kind_of(path):
+    """(the system, who reads it) of an object"""
+    with open(path, 'rb') as f:
+        begins = f.read(4)
+    for how, system, reader in KINDS:
+        if begins.startswith(how):
+            return system, reader
+    raise LinksError('%s is no object that can be read' % path)
+
+
+def system_of(paths):
+    """The system that the objects are for"""
+    systems = set(kind_of(path)[0] for path in paths.values())
+    if len(systems) != 1:
+        raise LinksError('there are objects for %s' % (' and '.join(sorted(systems)) or 'no system'))
+    return systems.pop()
+
+
 def read_objects(paths, nm='nm'):
     """{file: (what it has, what it needs)}"""
     def one(item):
         name, path = item
+        reader = kind_of(path)[1]
+        if reader is not None:
+            with open(path, 'rb') as f:
+                data = f.read()
+            try:
+                return name, reader(data)
+            except (struct.error, IndexError, ValueError, LinksError) as e:
+                raise LinksError('%s cannot be read: %s' % (path, e))
         done = subprocess.run([nm, '-P', path], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         if done.returncode:
             raise LinksError('nm failed for %s: %s' % (path, done.stderr.decode('utf-8', 'replace').strip()))
@@ -200,11 +322,25 @@ def make(files):
     return {'uses': uses, 'knot': knot, 'ground': ground, 'waiting': sorted(waiting)}
 
 
-def compare(result, baseline):
+def listed(baseline, system='linux'):
+    """What the list has for a system"""
+    return set(baseline['ground']) | set(baseline.get(system, ()))
+
+
+def updated(baseline, system, result):
+    """The list with what stands on the ground now. Only Linux's build says
+    what does so on every system"""
+    ground = set(result['ground'])
+    if system == 'linux':
+        return dict(baseline, ground=sorted(ground))
+    return dict(baseline, **{system: sorted(ground - set(baseline['ground']))})
+
+
+def compare(result, baseline, system='linux'):
     """(the links that a file which stood on the ground has to what does not,
     the files that have come to the ground)"""
     ground = set(result['ground'])
-    before = set(baseline['ground'])
+    before = listed(baseline, system)
     new = []
     for name in sorted(before - ground):
         if name not in result['uses']:
@@ -227,6 +363,12 @@ def parts(root=REPO):
 
 def readable(names, cxxfilt='c++filt'):
     """{symbol: how the source writes it}"""
+    # What Microsoft's compiler makes of a name: ?close@MCStack@@UEAAXXZ
+    theirs = dict((n, re.match(r'\?([A-Za-z_]\w*)@((?:\w+@)*)@', n)) for n in names)
+    theirs = dict((n, '::'.join((found.group(1) + '@' + found.group(2)).strip('@').split('@')[::-1]))
+                  for n, found in theirs.items() if found)
+    if theirs:
+        return dict(((n, n) for n in names), **theirs)
     names = sorted(names)
     try:
         done = subprocess.run([cxxfilt], input='\n'.join(names).encode(), stdout=subprocess.PIPE, check=True)
@@ -305,7 +447,9 @@ def main(argv=None):
     commands['part'].add_argument('name')
     args = parser.parse_args(argv)
     try:
-        result = make(read_objects(objects(args.build, args.targets), args.nm))
+        paths = objects(args.build, args.targets)
+        system = system_of(paths)
+        result = make(read_objects(paths, args.nm))
         if args.command == 'part':
             sys.stdout.write(part_report(result, parts(), args.name))
             return 0
@@ -327,10 +471,10 @@ def main(argv=None):
         if not updates or os.path.exists(BASELINE):
             with open(BASELINE) as f:
                 baseline = json.load(f)
-        new, come = compare(result, baseline)
+        new, come = compare(result, baseline, system)
         if updates:
             with open(BASELINE, 'w') as f:
-                json.dump({'ground': result['ground']}, f, indent=1)
+                json.dump(updated(baseline, system, result), f, indent=1)
                 f.write('\n')
     except (LinksError, OSError) as e:
         print('error: %s' % e, file=sys.stderr)

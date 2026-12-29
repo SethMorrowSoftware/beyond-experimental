@@ -1,0 +1,3 @@
+- Windows: what is printed of a filled box, round box or oval is as large as on the screen. On a printer that is sent dots, a box was one too small, which left a fine white line between two that touch, and everywhere an oval without a border was a point too large (oxt-beyond/beyond-experimental-dev#45)
+- Windows: the line around a piece of an oval is printed in one piece, with its corners, and a dashed line around a box or an oval where it is on the screen (oxt-beyond/beyond-experimental-dev#45)
+- macOS: a gradient is printed as one, not as a single colour, and a pattern has the colours that it has on the screen (oxt-beyond/beyond-experimental-dev#45)
