@@ -1228,6 +1228,15 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      # Which of the engine's source files need which others, as the Linux
+      # build asks it of its own objects (see there): what stands on its own
+      # on Linux does so here, and so do the files of Windows' own that
+      # tools/ci/engine-links-baseline.json lists. Seconds. After the uploads,
+      # so that a failure leaves the build to look at.
+      - name: What the engine's files need of each other
+        id: engine_links
+        run: python tools/ci/engine_links.py check --build build-win-x86_64/livecode
+
       # The C++ unit tests, as the Linux build runs them: livecode.gyp's
       # "check" target builds every test program on googletest (libcpptest's,
       # libFoundation's and the engine's, linked into each kind of engine)

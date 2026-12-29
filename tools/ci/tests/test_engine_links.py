@@ -24,6 +24,7 @@ import io
 import json
 import os
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -76,6 +77,8 @@ class Objects(unittest.TestCase):
             with self.assertRaises(engine_links.LinksError) as caught:
                 engine_links.objects(build)
         self.assertIn('has kernel been built?', str(caught.exception))
+        for folder in ('obj.target', 'obj', 'kernel.build'):
+            self.assertIn(folder, str(caught.exception))
 
     def test_objects_have_the_names_of_their_sources(self):
         with tempfile.TemporaryDirectory() as build:
@@ -86,6 +89,138 @@ class Objects(unittest.TestCase):
             found = engine_links.objects(build, ['kernel'])
         self.assertEqual(sorted(found), ['src/chunk.cpp', 'src/mac-core.mm', 'src/made-by-the-build'])
         self.assertEqual(found['src/chunk.cpp'], os.path.join(folder, 'chunk.o'))
+
+    def test_the_folders_of_windows_and_the_mac(self):
+        # What the build has written itself has its objects among the engine's
+        for parts, ending in ((('engine', 'Release', 'obj', 'kernel'), '.obj'),
+                              (('Release', 'kernel.build', 'Objects-normal', 'arm64'), '.o'),
+                              (('Release', 'kernel.build', 'Objects-normal', 'x86_64'), '.o')):
+            with tempfile.TemporaryDirectory() as build:
+                folder = os.path.join(build, *parts)
+                os.makedirs(folder)
+                for name in ('chunk' + ending, 'chunk.d', 'mac-core' + ending, 'made-by-the-build' + ending):
+                    open(os.path.join(folder, name), 'w').close()
+                found = engine_links.objects(build, ['kernel'])
+            self.assertEqual(found, {'src/chunk.cpp': os.path.join(folder, 'chunk' + ending),
+                                     'src/mac-core.mm': os.path.join(folder, 'mac-core' + ending)})
+
+
+def coff(sections, symbols, big=False):
+    """An object as Microsoft's compiler writes one. sections: what the linker
+    does when another object has the same (0: it is an ordinary section).
+    symbols: (name, value, section, storage class)"""
+    form, size = ('<8sIiHBB', 20) if big else ('<8sIhHBB', 18)
+    entries = [('.text$mn', 0, n, 3, struct.pack('<IHHIHB', 16, 0, 0, 0, 0, select))
+               for n, select in enumerate(sections, 1)] + [symbol + (b'',) for symbol in symbols]
+    texts, table = b'', b''
+    for name, value, section, kind, more in entries:
+        name = name.encode()
+        if len(name) > 8:
+            name, texts = struct.pack('<II', 0, 4 + len(texts)), texts + name + b'\0'
+        table += struct.pack(form, name, value, section, 0, kind, 1 if more else 0)
+        table += more.ljust(size, b'\0') if more else b''
+    count = len(table) // size
+    heads = b''.join(struct.pack('<8sIIIIIIHHI', b'.text$mn', 0, 0, 0, 0, 0, 0, 0, 0, 0x1000 if select else 0)
+                     for select in sections)
+    if big:
+        start = struct.pack('<HHHHI16sIIIIIII', 0, 0xffff, 2, 0x8664, 0, b'', 0, 0, 0, 0, len(sections),
+                            56 + len(heads), count)
+    else:
+        start = struct.pack('<HHIIIHH', 0x8664, len(sections), 0, 20 + len(heads), count, 0, 0)
+    return start + heads + table + struct.pack('<I', 4 + len(texts)) + texts
+
+
+def macho(symbols):
+    """An object as the Mac's compiler writes one: (name, kind, more, value)"""
+    texts, table = b'\0', b''
+    for name, kind, more, value in symbols:
+        table += struct.pack('<IBBHQ', len(texts), kind, 1, more, value)
+        texts += name.encode() + b'\0'
+    commands = struct.pack('<II8x', 0x32, 16)  # another, before the one with the names
+    at = 32 + len(commands) + 24
+    commands += struct.pack('<IIIIII', 2, 24, at, len(symbols), at + len(table), len(texts))
+    return struct.pack('<IIIIIIII', 0xfeedfacf, 0x100000c, 0, 1, 2, len(commands), 0, 0) + commands + table + texts
+
+
+class ObjectsOfOtherSystems(unittest.TestCase):
+
+    def test_windows(self):
+        for big in (False, True):
+            data = coff([0, 1, 2, 6], [
+                ('one', 0, 1, 2), ('?getrealwindow@MCStack@@SAPEAU1@XZ', 0, 2, 2),
+                ('?twice@@YAHH@Z', 0, 3, 2), ('??_7Other@@6B@', 8, 4, 2), ('_ZTV5Thing', 0, 4, 2),
+                ('own', 0, 1, 3), ('?MCset@@3HA', 4, 0, 2), ('?two@@YAHXZ', 0, 0, 2), ('either', 0, 0, 105)], big)
+            self.assertEqual(engine_links.coff_symbols(data), (
+                {'one', '?getrealwindow@MCStack@@SAPEAU1@XZ', '_ZTV5Thing', '?MCset@@3HA'}, {'?two@@YAHXZ', 'either'}))
+
+    def test_windows_code_that_only_the_linker_makes(self):
+        with self.assertRaises(engine_links.LinksError):
+            engine_links.coff_symbols(struct.pack('<HHHH', 0, 0xffff, 1, 0x8664) + bytes(64))
+
+    def test_the_mac(self):
+        data = macho([('_one', 0x0f, 0, 16), ('__Z3twov', 0x01, 0, 0), ('__Z5twicei', 0x0f, 0x80, 32),
+                      ('__ZTV5Other', 0x0f, 0x80, 48), ('_hidden', 0x1f, 0, 64), ('_own', 0x0e, 0, 80),
+                      ('_common', 0x01, 0, 4), ('chunk.cpp', 0x64, 0, 0), ('__Z5maybev', 0x01, 0x40, 0)])
+        self.assertEqual(engine_links.macho_symbols(data),
+                         ({'one', '_ZTV5Other', 'hidden', 'common'}, {'_Z3twov', '_Z5maybev'}))
+
+    def test_the_system_that_objects_are_for(self):
+        with tempfile.TemporaryDirectory() as folder:
+            paths = {}
+            for name, data in (('windows', coff([0], [])), ('windows big', coff([0], [], True)), ('mac', macho([])),
+                               ('linux', b'\x7fELF\2\1\1'), ('web', b'\0asm\1'), ('none', b'hello')):
+                paths[name] = os.path.join(folder, name)
+                with open(paths[name], 'wb') as f:
+                    f.write(data)
+            for name in ('windows', 'mac', 'linux', 'web'):
+                self.assertEqual(engine_links.system_of({'a': paths[name]}), name)
+            self.assertEqual(engine_links.system_of({'a': paths['windows'], 'b': paths['windows big']}), 'windows')
+            for wrong in ({'a': paths['mac'], 'b': paths['windows']}, {'a': paths['none']}, {}):
+                with self.assertRaises(engine_links.LinksError):
+                    engine_links.system_of(wrong)
+            # and an object that is cut short says so, by its name
+            with open(paths['mac'], 'r+b') as f:
+                f.truncate(40)
+            with self.assertRaises(engine_links.LinksError) as caught:
+                engine_links.read_objects({'a': paths['mac']})
+            self.assertIn(paths['mac'], str(caught.exception))
+
+    def test_the_names_of_microsofts_compiler(self):
+        self.assertEqual(engine_links.readable(
+            ['?getrealwindow@MCStack@@UEAAPEAXXZ', '?two@@YAHXZ', '??_7type_info@@6B@', 'system_thing',
+             '?Wait@EngineHost@inner@@UEAAHN_N@Z']),
+            {'?getrealwindow@MCStack@@UEAAPEAXXZ': 'MCStack::getrealwindow', '?two@@YAHXZ': 'two',
+             '??_7type_info@@6B@': '??_7type_info@@6B@', 'system_thing': 'system_thing',
+             '?Wait@EngineHost@inner@@UEAAHN_N@Z': 'inner::EngineHost::Wait'})
+
+    @unittest.skipUnless(shutil.which('clang++'), 'asks clang for objects of both systems')
+    def test_what_a_compiler_writes(self):
+        thing = 'struct Thing { virtual int one(); virtual int size(); }; '
+        sources = {'a': thing + 'struct Other { virtual int size() { return 1; } }; '
+                                'extern int MCset; int two(); inline int twice(int x) { return x * 2; } '
+                                'namespace { int own() { return 1; } } '
+                                'int one(Other *o) { return two() + MCset + twice(own()) + o->size(); } '
+                                'int Thing::one() { Other o; return ::one(&o); } int Thing::size() { return 2; }',
+                   'b': thing + 'int MCset = 1; Thing mine; int two() { return 3; }'}
+        with tempfile.TemporaryDirectory() as folder:
+            # Microsoft's compiler puts the table of a class's functions into
+            # every file that makes one, so that file needs them all
+            for system, target, of_a, of_b in (
+                    ('windows', 'x86_64-pc-windows-msvc', {'MCset', 'two'}, {'Thing::one', 'Thing::size'}),
+                    ('mac', 'x86_64-apple-macos11', {'MCset', '_Z3twov'}, {'_ZTV5Thing'})):
+                paths = {}
+                for name, text in sources.items():
+                    paths[name] = os.path.join(folder, '%s-%s.o' % (name, system))
+                    done = subprocess.run(['clang++', '--target=' + target, '-std=c++17', '-O1', '-ffunction-sections',
+                                           '-c', '-x', 'c++', '-', '-o', paths[name]], input=text.encode(),
+                                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                    if done.returncode:
+                        self.skipTest('this clang makes none for %s: %s' % (target, done.stdout.decode()[:200]))
+                self.assertEqual(engine_links.system_of(paths), system)
+                uses = engine_links.links(engine_links.read_objects(paths))
+                names = engine_links.readable if system == 'windows' else (lambda found: dict((n, n) for n in found))
+                self.assertEqual(set(names(uses['a']['b']).values()), of_a, system)
+                self.assertEqual(set(names(uses['b']['a']).values()), of_b, system)
 
 
 class TheKnot(unittest.TestCase):
@@ -147,14 +282,45 @@ class TheBaseline(unittest.TestCase):
     def test_a_file_that_has_come_to_the_ground(self):
         self.assertEqual(self.compare([], a='b', b='a', c=''), ([], ['c']))
 
+    def test_every_system_has_what_linux_has(self):
+        # c stands on the ground on Linux, and w does so on Windows
+        baseline = {'ground': ['c'], 'windows': ['w']}
+        result = engine_links.make(files(a='b', b='a', c='a', w='b'))
+        self.assertEqual(engine_links.compare(result, baseline)[0], [('c', 'a', 'a')])
+        self.assertEqual(engine_links.compare(result, baseline, 'mac')[0], [('c', 'a', 'a')])
+        self.assertEqual(engine_links.compare(result, baseline, 'windows')[0], [('c', 'a', 'a'), ('w', 'b', 'b')])
+
+    def test_the_list_is_written_again(self):
+        baseline = {'ground': ['c', 'gone'], 'windows': ['w']}
+        result = engine_links.make(files(a='b', b='a', c='', m=''))
+        self.assertEqual(engine_links.updated(baseline, 'linux', result), {'ground': ['c', 'm'], 'windows': ['w']})
+        self.assertEqual(engine_links.updated(baseline, 'mac', result),
+                         {'ground': ['c', 'gone'], 'windows': ['w'], 'mac': ['m']})
+
     def test_the_baseline_has_files_of_the_engine(self):
         with open(engine_links.BASELINE) as f:
-            ground = json.load(f)['ground']
-        self.assertGreater(len(ground), 40)
-        self.assertEqual(ground, sorted(ground))
-        for name in ground:
-            self.assertTrue(os.path.exists(os.path.join(engine_links.REPO, 'engine', name)),
-                            '%s is gone: take it from engine-links-baseline.json' % name)
+            baseline = json.load(f)
+        self.assertEqual(sorted(baseline), ['ground', 'mac', 'windows'])
+        self.assertGreater(len(baseline['ground']), 250)
+        for system, ground in baseline.items():
+            self.assertEqual(ground, sorted(set(ground)), system)
+            for name in ground:
+                self.assertTrue(os.path.exists(os.path.join(engine_links.REPO, 'engine', name)),
+                                '%s is gone: take it from engine-links-baseline.json' % name)
+            if system != 'ground':
+                self.assertEqual(set(ground) & set(baseline['ground']), set(), system)
+
+    def test_files_programs_and_sockets_on_windows_and_the_mac(self):
+        # What a file, a program or a socket needs of the system there, by
+        # itself (docs/development/engine-modernization-plan.md, Phase 3)
+        with open(engine_links.BASELINE) as f:
+            baseline = json.load(f)
+        for system, names in (
+                ('windows', ('dskw32.cpp', 'dskw32files.cpp', 'dskw32process.cpp', 'dskw32program.cpp',
+                             'dskw32registry.cpp', 'dskw32wait.cpp', 'sysw32network.cpp')),
+                ('mac', ('dskmac.cpp', 'dskmacfiles.cpp', 'dskmacprocess.cpp', 'mac-wait.mm', 'sysosxnetwork.cpp'))):
+            missing = set('src/' + name for name in names) - engine_links.listed(baseline, system)
+            self.assertEqual(sorted(missing), [], system)
 
     def test_whole_parts_stand_on_the_ground(self):
         # When the list is written again, a file of these parts must not
@@ -191,6 +357,21 @@ class TheBaseline(unittest.TestCase):
             checks = [step['name'] for step in steps if 'engine_links.py check --build ' in step.get('run', '')]
             self.assertEqual(len(checks), 1, workflow)
             self.assertGreater(order.index(checks[0]), order.index('Build'), workflow)
+
+    def test_the_windows_and_mac_builds_check_it(self):
+        for workflow, build, before, after in (
+                ('build-windows.yml', 'build-win-x86_64/livecode', 'Build (make.cmd)', 'C++ unit tests'),
+                ('build-macos.yml', '_cache/mac', 'Build', 'C++ unit tests')):
+            with open(os.path.join(engine_links.REPO, '.github', 'workflows', workflow), encoding='utf-8') as f:
+                jobs = yaml.safe_load(f)['jobs']
+            found = [[step.get('name') for step in job['steps']] for job in jobs.values()
+                     if any('engine_links.py check --build %s' % build in step.get('run', '')
+                            for step in job.get('steps', []))]
+            self.assertEqual(len(found), 1, workflow)
+            order = found[0]
+            here = order.index("What the engine's files need of each other")
+            self.assertGreater(here, order.index(before), workflow)
+            self.assertLess(here, order.index(after), workflow)
 
 
 class TheReport(unittest.TestCase):
