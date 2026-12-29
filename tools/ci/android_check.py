@@ -110,7 +110,8 @@ Android's dialog asking for it is in front (dumpsys activity), its Allow
 button is tapped (found in a uiautomator dump), and afterwards the package
 must hold the permission (dumpsys package). Another app's "isn't
 responding" dialog over the probe, or over that dialog, is answered with
-its Wait button (at most ANR_TAPS times). The back key of --back and
+its Wait button, and with its Close app button when it comes back (at most
+ANR_TAPS times). The back key of --back and
 --relaunch is pressed once the probe's window has the focus, and again
 (BACK_TRIES in all) only when the probe's window did not have it, another
 app's dialog was in front of it or the soft keyboard was up, which takes a
@@ -1269,10 +1270,18 @@ def allow_button(xml):
 # the launcher's over the probe's green, which its scrim dimmed, and the
 # probe was failed for a screen that never turned green. Its Wait button
 # lets that app go on and closes the dialog; the probe's own is a failure
-# (CRASH), never answered. At most ANR_TAPS times in a wait
+# (CRASH), never answered. At most ANR_TAPS times in a wait. An app that
+# is asked about again is closed: in run 52438212618 the launcher of the
+# 16 KB image did not respond for the whole wait, and each dialog of its
+# took a tap on Allow with it. Android starts the launcher again when it
+# is wanted. System UI is what the screen is made of, and is waited for
 ANR_WINDOW = re.compile(r'mCurrentFocus=Window\{[^}]*\bApplication Not Responding: ([\w.]+)\}')
 WAIT_BUTTON = 'android:id/aerr_wait'
+CLOSE_BUTTON = 'android:id/aerr_close'
+NEVER_CLOSED = 'com.android.systemui'
 ANR_TAPS = 3
+# The apps that this look at the device has waited for
+waited_for = set()
 # device --allow: a tap on the dialog's Allow that the dialog did not take
 # (it is still in front ALLOW_AGAIN s after the tap) is given again, at
 # most ALLOW_TAPS taps in all. In run 42568140662 (attempt 1) the 16 KB
@@ -1293,16 +1302,22 @@ def other_anr(window):
 
 def answer_other_anr(a):
     """Taps Wait on another app's "isn't responding" dialog when it has the
-    focus: that app's package, or None when there is no such dialog."""
+    focus, and Close app when that app was waited for already: that app's
+    package, or None when there is no such dialog."""
     package = other_anr(a('shell', 'dumpsys', 'window')[1])
     if not package:
         return None
     a('shell', 'uiautomator', 'dump', '/sdcard/oxt-ui.xml')
     _, xml = a('shell', 'cat', '/sdcard/oxt-ui.xml')
-    where = button_centre(xml, WAIT_BUTTON)
+    button, where = 'Close app', None
+    if package in waited_for and package != NEVER_CLOSED:
+        where = button_centre(xml, CLOSE_BUTTON)
+    if not where:
+        button, where = 'Wait', button_centre(xml, WAIT_BUTTON)
     if where:
         a('shell', 'input', 'tap', str(where[0]), str(where[1]))
-        log('  %s isn\'t responding, its dialog in front of the probe: tapped Wait at %d,%d' % ((package,) + where))
+        waited_for.add(package)
+        log('  %s isn\'t responding, its dialog in front of the probe: tapped %s at %d,%d' % ((package, button) + where))
     else:
         log('  %s isn\'t responding, its dialog in front of the probe, which has no Wait button yet' % package)
     return package
@@ -3757,6 +3772,7 @@ def device_once(args):
     adb = adb_path(args.sdk)
     if not adb:
         raise CheckError('no adb')
+    waited_for.clear()
     problems = []
     killed = []
     # the problems a probe that the low memory killer ended before it was
