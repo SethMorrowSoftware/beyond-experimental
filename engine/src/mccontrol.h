@@ -309,6 +309,12 @@ public:
     
 	// MW-2011-09-21: [[ Layers ]] Make sure the layerMode attr's are accurate.
 	MCLayerModeHint layer_computeattrs(bool commit);
+	// OXT-Beyond: What layer_computeattrs asks a control of each kind about how it is drawn as it
+	//   is set now. Is there nothing of what is behind it to be seen, wherever it is? And is
+	//   there only its background with its content on it (the text of a field, the icon of a
+	//   button, the controls in a group), and no border, name, shadow or scrollbar?
+	virtual bool layer_computeopaque(void) { return false; }
+	virtual bool layer_computeunadorned(void) { return false; }
 	// MW-2011-09-21: [[ Layers ]] Reset the attributes to defaults. (OXT-Beyond: also those of
 	//   the controls in a group.)
 	virtual void layer_resetattrs(void);

@@ -42,6 +42,155 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // can be drawn in layers that are kept (tilecache.cpp), and then this is what of these is no
 // longer right. redraw.cpp draws them.
 
+// This method resets the layer-related attribtues to defaults and marks them
+// as needing recomputing.
+void MCControl::layer_resetattrs(void)
+{
+	m_layer_mode = kMCLayerModeHintStatic;
+	m_layer_is_opaque = false;
+	m_layer_is_unadorned = false;
+	m_layer_is_sprite = false;
+	m_layer_is_direct = false;
+	m_layer_attr_changed = true;
+	m_layer_id = 0;
+}
+
+void MCGroup::layer_resetattrs(void)
+{
+	MCControl::layer_resetattrs();
+
+	if (controls == nil)
+		return;
+
+	MCControl *t_control;
+	t_control = controls;
+	do
+	{
+		t_control -> layer_resetattrs();
+		t_control = t_control -> next();
+	}
+	while(t_control != controls);
+}
+
+// This method updates all the layer attributes of the control to make sure they
+// are consistent with the controls current set of flags. If commit is false,
+// then the new layermode is returned without changing anything.
+MCLayerModeHint MCControl::layer_computeattrs(bool p_commit)
+{
+	// If the attrs have not changed, there is nothing to do.
+	if (!m_layer_attr_changed)
+		return m_layer_mode;
+
+	// If the layer id is 0, then it means we should clear current settings.
+	if (m_layer_id == 0)
+	{
+		m_layer_mode = kMCLayerModeHintStatic;
+		m_layer_is_opaque = false;
+		m_layer_is_unadorned = false;
+		m_layer_is_sprite = false;
+		m_layer_is_direct = false;
+	}
+
+	// Can anything be seen through it, and is there anything around its content? A control of
+	// each kind says so itself (layer_computeopaque, layer_computeunadorned), but for what is
+	// the same for all of them.
+	//
+	// If a control has external bitmap effects (drop shadow, outerglow) then it
+	// cannot be opaque.
+	bool t_is_opaque;
+	t_is_opaque = MCBitmapEffectsIsInteriorOnly(getbitmapeffects()) && layer_computeopaque();
+
+	// If a control has bitmap effects, it is always adorned as this requires further
+	// processing of the image.
+	bool t_is_unadorned;
+	t_is_unadorned = getbitmapeffects() == nil && layer_computeunadorned();
+
+	// A container layer must be unadorned, non-opaque and a group. What is not all of that
+	// is a static one. OXT-Beyond: With the rule for the ink of those.
+	MCLayerModeHint t_layer_mode_hint;
+	t_layer_mode_hint = m_layer_mode_hint;
+	if (t_layer_mode_hint == kMCLayerModeHintContainer &&
+		(gettype() != CT_GROUP || t_is_opaque || !t_is_unadorned))
+		t_layer_mode_hint = kMCLayerModeHintStatic;
+
+	// The actual type of layer we will use depends on opacity, adornedness,
+	// type and ink.
+	MCLayerModeHint t_layer_mode;
+	if (t_layer_mode_hint == kMCLayerModeHintStatic)
+	{
+		// To be a static layer, we must have an ink that is GXcopy or
+		// GXblendSrcOver.
+		if (ink == GXcopy || ink == GXblendSrcOver)
+			t_layer_mode = kMCLayerModeHintStatic;
+		else
+			t_layer_mode = kMCLayerModeHintDynamic;
+	}
+	else if (t_layer_mode_hint == kMCLayerModeHintDynamic)
+	{
+		// There is no restriction on what control props can be to be
+		// a dynamic layer.
+		t_layer_mode = kMCLayerModeHintDynamic;
+	}
+	else if (t_layer_mode_hint == kMCLayerModeHintScrolling)
+	{
+		// A scrolling layer must be unadorned and a group.
+		if (gettype() == CT_GROUP && t_is_unadorned)
+			t_layer_mode = kMCLayerModeHintScrolling;
+		else
+			t_layer_mode = kMCLayerModeHintDynamic;
+	}
+	else if (t_layer_mode_hint == kMCLayerModeHintContainer)
+	{
+		// OXT-Beyond: The controls in it are layers of their own, so there is nothing that
+		// could have the opacity and the ink of the group.
+		if (getopacity() != 255 || (ink != GXcopy && ink != GXblendSrcOver))
+			t_layer_mode = kMCLayerModeHintDynamic;
+		else
+			t_layer_mode = kMCLayerModeHintContainer;
+	}
+    else
+    {
+        MCUnreachableReturn(m_layer_mode);
+    }
+
+	// Now compute the sprite attribute.
+	bool t_is_sprite;
+	if (t_layer_mode == kMCLayerModeHintDynamic || t_layer_mode == kMCLayerModeHintScrolling)
+		t_is_sprite = true;
+	else
+		t_is_sprite = false;
+
+	// And now the direct attribute.
+	bool t_is_direct;
+	if (t_is_sprite)
+	{
+		// An unadorned image or button are direct.
+		if (t_is_unadorned && (gettype() == CT_IMAGE || gettype() == CT_BUTTON))
+			t_is_direct = true;
+		else
+			t_is_direct = false;
+	}
+	else
+		t_is_direct = false;
+
+	// Finally, sync the attribtues.
+	if (p_commit)
+	{
+		m_layer_mode = t_layer_mode;
+		m_layer_is_opaque = t_is_opaque;
+		m_layer_is_unadorned = t_is_unadorned;
+		m_layer_is_sprite = t_is_sprite;
+		m_layer_is_direct = t_is_direct;
+
+		// We've updated the layer attrs now - yay!
+		m_layer_attr_changed = false;
+	}
+
+	return m_layer_mode;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
 MCRectangle MCControl::layer_getcontentrect(void)
 {
 	// As getcontentrect is only called if 'isscrolling' is true, this unchecked

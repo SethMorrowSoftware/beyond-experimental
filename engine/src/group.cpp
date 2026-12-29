@@ -2645,3 +2645,20 @@ void MCGroup::scheduledelete(bool p_is_child)
 		while(t_control != controls);
 	}
 }
+
+// Only unadorned groups are opaque
+bool MCGroup::layer_computeopaque(void)
+{
+	return getflag(F_OPAQUE) && !getflag(F_HSCROLLBAR | F_VSCROLLBAR | F_SHOW_NAME | F_SHOW_BORDER);
+}
+
+bool MCGroup::layer_computeunadorned(void)
+{
+	// A group is unadorned if it has no scrollbars, no border and doesn't show a name.
+	if (getflag(F_HSCROLLBAR | F_VSCROLLBAR | F_SHOW_NAME | F_SHOW_BORDER))
+		return false;
+
+	// IM-2014-05-02: [[ Bugfix 12044 ]] An opaque group is unadorned if its background is a color and it disallows overscroll
+	uint2 t_index;
+	return !getflag(F_OPAQUE) || (getcindex(DI_BACK, t_index) && !getflag(F_UNBOUNDED_HSCROLL | F_UNBOUNDED_VSCROLL));
+}

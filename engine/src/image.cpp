@@ -1718,6 +1718,12 @@ uint32_t MCImage::getcompression()
 	return t_compression;
 }
 
+// An image is unadorned if it is not a pict, has no border and no focus border.
+bool MCImage::layer_computeunadorned(void)
+{
+	return getcompression() != F_PICT && !getflag(F_SHOW_BORDER) && (extraflags & EF_NO_FOCUS_BORDER) != 0;
+}
+
 void MCImage::getrawdata(MCDataRef& r_data)
 {
  	if (m_rep == nil || m_rep->GetType() != kMCImageRepResident)

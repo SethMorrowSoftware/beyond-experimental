@@ -504,6 +504,7 @@ public:
 
 	virtual MCControl *clone(Boolean attach, Object_pos p, bool invisible);
 	virtual Boolean maskrect(const MCRectangle &srect);
+	virtual bool layer_computeunadorned(void);
 
 	// MW-2013-09-05: [[ UnicodifyImage ]] Returns true if the image is editable.
 	bool iseditable(void) const { return MCStringIsEmpty(filename); }

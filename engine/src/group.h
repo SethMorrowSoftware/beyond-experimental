@@ -181,6 +181,8 @@ public:
 	virtual void dirtyhandles(void);
     
 	virtual void layer_resetattrs(void);
+	virtual bool layer_computeopaque(void);
+	virtual bool layer_computeunadorned(void);
     
 	MCControl *findchildwithid(Chunk_term type, uint4 p_id);
 

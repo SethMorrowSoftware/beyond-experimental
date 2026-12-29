@@ -3770,3 +3770,12 @@ bool MCButton::hasmenu(MCStack *p_stack)
 {
 	return menu.IsBoundTo(p_stack) || MCObject::hasmenu(p_stack);
 }
+
+// A button is unadorned if it is not a combo-box, is showing an icon, has no border,
+// no name, no shadow, no hilite border, no arm border and no focus border.
+bool MCButton::layer_computeunadorned(void)
+{
+	return getmenumode() != WM_COMBO && getflag(F_SHOW_ICON) &&
+		!getflag(F_SHOW_BORDER | F_SHOW_NAME | F_SHADOW | F_HILITE_BORDER | F_ARM_BORDER) &&
+		(extraflags & EF_NO_FOCUS_BORDER) != 0;
+}

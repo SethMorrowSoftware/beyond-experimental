@@ -234,6 +234,7 @@ public:
 	virtual void installaccels(MCStack *stack);
 	virtual void removeaccels(MCStack *stack);
 	virtual MCCdata *getdata(uint4 cardid, Boolean clone);
+	virtual bool layer_computeunadorned(void);
 	virtual void replacedata(MCCdata *&data, uint4 newid);
 	virtual void compactdata();
 	virtual void resetfontindex(MCStack *oldstack);
