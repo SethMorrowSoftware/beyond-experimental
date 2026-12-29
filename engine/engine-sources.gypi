@@ -1364,6 +1364,7 @@
 			'test/test_object_handles.cpp',
 			'test/test_object_host.cpp',
 			'test/test_control_host.cpp',
+			'test/test_field_host.cpp',
 			'test/test_object_script.cpp',
 			'test/test_area_choice.cpp',
 			'test/test_click_counter.cpp',
