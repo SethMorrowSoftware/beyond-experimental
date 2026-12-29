@@ -42,10 +42,11 @@ script "oxt_linux_gtk_check"
 --   BAR width                    of the scrollbar that a new field gets
 --   LOOKS font|size|colour|...   the theme's (both now and each time they change)
 
--- With $OXT_GTK_CHECK_DIALOGS, a list of "file", "folder" and "color", it opens
--- these dialogs of the desktop's one after another, and writes
+-- With $OXT_GTK_CHECK_DIALOGS, a list of "file", "folder", "color" and "save", it
+-- opens these dialogs of the desktop's one after another, and writes
 --
 --   READY               before the first
+--   SAVE path           what came of the one to save a file
 --   CLOSED name         for each of them, once it was closed
 --
 -- and quits.
@@ -323,6 +324,10 @@ on openDialogs
             break
          case "color"
             answer color with "0,0,255"
+            break
+         case "save"
+            ask file "Save" with "/tmp/start"
+            logLine "SAVE" && it
             break
       end switch
       -- (what was to be drawn in it comes now)
