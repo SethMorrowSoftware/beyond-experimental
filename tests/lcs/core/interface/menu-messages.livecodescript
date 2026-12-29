@@ -26,7 +26,9 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- the keyboard (suspendStack, focusIn) and where the mouse is.
 --
 -- _menu-messages.txt has one line for each case: the menu, what is done, and what
--- comes of it. LiveCode's own menus of macOS and of the phones are not opened here.
+-- comes of it. LiveCode's own menus of macOS and of the phones are not opened here. On a
+-- phone only a stack that a command opens is tried: the first item is chosen as it opens
+-- there, and a click beside it goes to the menu as well.
 
 constant kStack = "Menu messages"
 constant kMenu = "Menu messages menu"
@@ -175,11 +177,20 @@ private function _File
    return tFile
 end _File
 
+-- What comes of a case on a phone, where the file has a line of its own for it, or pDone
+private function _OnAPhone pLines, pMenu, pWhat, pDone
+   filter lines of pLines with pMenu && "on a phone |" && pWhat && "|*"
+   if pLines is empty then return pDone
+   set the itemDelimiter to "|"
+   return word 1 to -1 of item 3 of line 1 of pLines
+end _OnAPhone
+
 -- The cases whose menu is among the lines of pMenus
 private command _TestCases pMenus
-   local tLine, tMenu, tWhat, tOpened, tDone, tOpen, tLogged, tCount
+   local tLines, tLine, tMenu, tWhat, tOpened, tDone, tOpen, tLogged, tCount
    put 0 into tCount
-   repeat for each line tLine in textDecode(url ("binfile:" & _File()), "UTF-8")
+   put textDecode(url ("binfile:" & _File()), "UTF-8") into tLines
+   repeat for each line tLine in tLines
       if tLine is empty or char 1 of tLine is "#" then next repeat
       set the itemDelimiter to "|"
       put word 1 to -1 of item 1 of tLine into tMenu
@@ -187,6 +198,7 @@ private command _TestCases pMenus
       put word 1 to -1 of item 3 of tLine into tDone
       set the itemDelimiter to comma
       if tMenu is not among the lines of pMenus then next repeat
+      if the platform is among the items of "android,iphone" then put _OnAPhone(tLines, tMenu, tWhat, tDone) into tDone
       add 1 to tCount
       if tWhat is "open" then
          put tDone into tOpened
@@ -212,17 +224,20 @@ private command _TestCases pMenus
    TestAssert "the file has cases of" && line 1 of pMenus, tCount > 5
 end _TestCases
 
+-- (A phone has menus of its own for a button: it says nothing of the menuObject then, does not
+-- choose the first item, or shows a list and waits until the user picks)
 on TestMessagesOfATextMenu
+   TestSkipIf "platform", "android,iphone"
    _TestCases "pulldown text" & return & "popup text"
 end TestMessagesOfATextMenu
 
 on TestMessagesOfAnOptionMenu
-   -- (A phone has a list of its own for it, and waits until the user picks)
    TestSkipIf "platform", "android,iphone"
    _TestCases "option text"
 end TestMessagesOfAnOptionMenu
 
 on TestMessagesOfAStackThatIsTheMenu
+   TestSkipIf "platform", "android,iphone"
    _TestCases "pulldown stack" & return & "popup stack"
 end TestMessagesOfAStackThatIsTheMenu
 
