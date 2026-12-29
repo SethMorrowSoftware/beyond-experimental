@@ -1241,12 +1241,24 @@ def check_bare(p, browser, url, shots, expect, wait_for):
     host.wait_for_timeout(300)
     expect('bare-keys-in-a-frame', keys_move(host), 'the arrow keys moved nothing')
     host.close()
+    # The stack follows in 0.1 s. Once in CI it had not after 2 s, and
+    # nothing said whether the window had its new size for the page by then,
+    # so the page's own size and whether it is hidden are asked too, and the
+    # time that it took is in the log
+    state = {}
+
+    def resized():
+        state.update(page.evaluate(
+            "() => { const c = document.getElementById('canvas').getBoundingClientRect();"
+            " return {canvas: [c.left, c.top, c.width, c.height], window: [innerWidth, innerHeight],"
+            " hidden: document.hidden}; }"))
+        return [round(v) for v in state['canvas']] == [0, 0, 1300, 600]
+
+    started = time.time()
     page.set_viewport_size({'width': 1300, 'height': 600})
-    page.wait_for_timeout(2000)
-    canvas = page.evaluate("() => { const c = document.getElementById('canvas').getBoundingClientRect();"
-                           " return [c.left, c.top, c.width, c.height]; }")
-    log('  bare ?play=2048&fill=yes at 1300x600: canvas %s' % canvas)
-    expect('bare-fill-resized', [round(v) for v in canvas] == [0, 0, 1300, 600], str(canvas))
+    wait_for(page, resized, 'the stack in a window of 1300x600', 10)
+    log('  bare ?play=2048&fill=yes at 1300x600: %s after %.1f s' % (state, time.time() - started))
+    expect('bare-fill-resized', resized(), str(state))
     page.close()
     page, lines, st, png = visit(desk, '?stack=../samples/Tour.livecode&align=top-left', 'the bare player opening Tour',
                                  '21-bare-tour.png')
