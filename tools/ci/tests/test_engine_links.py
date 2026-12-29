@@ -300,6 +300,7 @@ class TheBaseline(unittest.TestCase):
     def test_the_baseline_has_files_of_the_engine(self):
         with open(engine_links.BASELINE) as f:
             baseline = json.load(f)
+        baseline.pop('next', None)
         self.assertEqual(sorted(baseline), ['ground', 'mac', 'web', 'windows'])
         self.assertGreater(len(baseline['ground']), 250)
         for system, ground in baseline.items():
@@ -324,6 +325,16 @@ class TheBaseline(unittest.TestCase):
                          'em-system.cpp', 'em-url.cpp'))):
             missing = set('src/' + name for name in names) - engine_links.listed(baseline, system)
             self.assertEqual(sorted(missing), [], system)
+
+    def test_the_files_that_are_next_to_stand(self):
+        with open(engine_links.BASELINE) as f:
+            baseline = json.load(f)
+        coming = baseline.get('next', {'files': [], 'uses': {}})
+        self.assertEqual(coming['files'], sorted(coming['files']))
+        self.assertEqual(sorted(set(coming['files']) & set(baseline['ground'])), [])
+        for name in coming['files'] + sorted(coming['uses']):
+            self.assertTrue(os.path.exists(os.path.join(engine_links.REPO, 'engine', name)),
+                            '%s is gone: write engine-links-baseline.json again' % name)
 
     def test_whole_parts_stand_on_the_ground(self):
         # When the list is written again, a file of these parts must not
@@ -457,6 +468,39 @@ class ABuild(unittest.TestCase):
         status, said = self.run_it('check')
         self.assertEqual(status, 0, said)
         self.assertIn('chunk.cpp', said)
+
+    def test_files_that_are_next_to_stand(self):
+        self.run_it('update')
+        with open(self.baseline) as f:
+            baseline = json.load(f)
+        baseline['next'] = {'files': ['src/chunk.cpp'], 'uses': {'src/field.cpp': ['two']}}
+        with open(self.baseline, 'w') as f:
+            json.dump(baseline, f)
+        status, said = self.run_it('check')
+        self.assertEqual(status, 0, said)
+        self.assertIn('1 files are next to stand, and still use 1 functions and variables of 1 others: '
+                      'src/chunk.cpp', said)
+
+        # They must not come to use more, though the list of what stands is as it was
+        field = 'int one(); int two() { return one(); } int three(int) { return 3; }'
+        self.compile({'field.cpp': field,
+                      'chunk.cpp': 'int two(); int three(int); int one() { return two() + three(3); }'})
+        status, said = self.run_it('check')
+        self.assertEqual(status, 1, said)
+        self.assertIn('NEW they use three of src/field.cpp as well', said)
+
+        # The other way it is written, and with nothing left they stand
+        self.assertEqual(self.run_it('update')[0], 0)
+        with open(self.baseline) as f:
+            self.assertEqual(json.load(f)['next'], {'files': ['src/chunk.cpp'],
+                                                    'uses': {'src/field.cpp': ['three', 'two']}})
+        self.compile({'chunk.cpp': 'int one() { return 1; }'})
+        status, said = self.run_it('check')
+        self.assertEqual(status, 0, said)
+        self.assertIn('still use 0 functions', said)
+        self.assertEqual(self.run_it('update')[0], 0)
+        with open(self.baseline) as f:
+            self.assertNotIn('next', json.load(f))
 
     def test_a_class_with_virtual_functions(self):
         # Who makes an object needs the table of its functions, which is in

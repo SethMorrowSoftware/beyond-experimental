@@ -382,5 +382,104 @@
   "src/w32textlayout.cpp",
   "src/w32theme.cpp",
   "src/windows-theme.cpp"
- ]
+ ],
+ "next": {
+  "files": [
+   "src/exec-interface-dispatch.cpp",
+   "src/exec-interface-object.cpp",
+   "src/imagelist.cpp",
+   "src/object.cpp",
+   "src/stackfile-object.cpp"
+  ],
+  "uses": {
+   "src/button.cpp": [
+    "MCButton::getmenu"
+   ],
+   "src/buttondraw.cpp": [
+    "MCButton::getmacface",
+    "MCButton::getwebthemeface"
+   ],
+   "src/card.cpp": [
+    "MCCard::draw",
+    "MCCard::relayer",
+    "MCCard::resetid"
+   ],
+   "src/cdata.cpp": [
+    "MCCdata::getid",
+    "MCCdata::setid"
+   ],
+   "src/chunk.cpp": [
+    "MCChunk::MCChunk",
+    "MCChunk::getobj"
+   ],
+   "src/control.cpp": [
+    "MCControl::getbitmapeffects",
+    "MCControl::setbitmapeffects"
+   ],
+   "src/controldrag.cpp": [
+    "MCControlDragLetGo"
+   ],
+   "src/dispatch.cpp": [
+    "MCDispatch::addmenu",
+    "MCDispatch::removemenu"
+   ],
+   "src/exec-interface2.cpp": [
+    "MCInterfaceNamedColorFormat",
+    "MCInterfaceNamedColorFree",
+    "MCInterfaceNamedColorInit",
+    "MCInterfaceNamedColorParse",
+    "get_interface_color",
+    "kMCInterfaceNamedColorTypeInfo",
+    "set_interface_color"
+   ],
+   "src/fonttable.cpp": [
+    "MCLogicalFontTableLookup",
+    "MCLogicalFontTableMap"
+   ],
+   "src/graphic.cpp": [
+    "MCGraphic::getfillon"
+   ],
+   "src/group.cpp": [
+    "MCGroup::computeminrect",
+    "MCGroup::getcontrols"
+   ],
+   "src/iutil.cpp": [
+    "MCImage::createpattern"
+   ],
+   "src/mode_standalone.cpp": [
+    "MCObject::kModePropertyTable"
+   ],
+   "src/module-engine.cpp": [
+    "MCEngineExecDescribeScriptOfScriptObject",
+    "MCEngineScriptObjectCreate"
+   ],
+   "src/stack.cpp": [
+    "MCStack::recttoroot"
+   ],
+   "src/stack2.cpp": [
+    "MCStack::findmnemonic",
+    "MCStack::getroottransform"
+   ],
+   "src/stack3.cpp": [
+    "MCStack::findstackname",
+    "MCStack::getcontrolname",
+    "MCStack::getobjid",
+    "MCStack::getobjname",
+    "MCStack::menukdown",
+    "MCStack::menumup",
+    "MCStack::newid",
+    "MCStack::translatecoords"
+   ],
+   "src/stackfile-cards.cpp": [
+    "MCGroupSaveOffset::s_offset"
+   ],
+   "src/stackfile-field.cpp": [
+    "MCBlock::getminimumstackfileversion",
+    "MCParagraph::getminimumstackfileversion"
+   ],
+   "src/undolst.cpp": [
+    "MCUndoForgetObject"
+   ]
+  }
+ }
 }

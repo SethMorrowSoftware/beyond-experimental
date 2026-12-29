@@ -46,6 +46,12 @@ name of the system those that do so there besides, which are mostly its own.
 What stands on the ground on Linux has to do so on Windows, on the Mac and in a
 web page too, as far as it is built there.
 
+Files that need each other come to the ground together or not at all, so on the
+way there the list of what stands does not change. "next" in the baseline has
+such files, and each function and variable that they still use on Linux of what
+neither stands nor is one of them. A check of a Linux build fails when they use
+another one as well.
+
 --build is the folder that the build ran in: build-linux-x86_64/livecode, or
 build-win-x86_64/livecode; on the Mac it is _cache/mac, and for the web
 build-emscripten/livecode (with --nm, the llvm-nm of its SDK). The objects are the
@@ -352,6 +358,27 @@ def compare(result, baseline, system='linux'):
     return new, sorted(ground - before)
 
 
+def still_used(result, files):
+    """{file: what the given files use of it}, for the files that neither stand
+    on the ground nor are among the given ones. A function goes by its name
+    alone: what it is given is written another way on another processor."""
+    known = set(result['ground']) | set(files)
+    found = collections.defaultdict(set)
+    for name in files:
+        for other, names in result['uses'].get(name, {}).items():
+            if other not in known:
+                found[other] |= names
+    names = readable(set(symbol for used in found.values() for symbol in used))
+    return dict((other, sorted(set(names[symbol].split('(')[0] for symbol in used)))
+                for other, used in sorted(found.items()))
+
+
+def compare_next(uses, before):
+    """The (file, name) that the files which are next to stand use, and did not"""
+    return sorted((other, name) for other, names in uses.items()
+                  for name in names if name not in before.get(other, []))
+
+
 def parts(root=REPO):
     sys.path.insert(0, os.path.join(root, 'tools', 'ci', 'tests'))
     try:
@@ -472,9 +499,20 @@ def main(argv=None):
             with open(BASELINE) as f:
                 baseline = json.load(f)
         new, come = compare(result, baseline, system)
+        coming = {'files': [], 'uses': {}}
+        if system == 'linux':
+            coming = baseline.get('next', coming)
+        uses = still_used(result, coming['files'])
+        more = compare_next(uses, coming['uses'])
         if updates:
+            written = updated(baseline, system, result)
+            waiting = [name for name in coming['files'] if name not in result['ground']]
+            if waiting:
+                written['next'] = {'files': waiting, 'uses': uses}
+            elif system == 'linux':
+                written.pop('next', None)
             with open(BASELINE, 'w') as f:
-                json.dump(updated(baseline, system, result), f, indent=1)
+                json.dump(written, f, indent=1)
                 f.write('\n')
     except (LinksError, OSError) as e:
         print('error: %s' % e, file=sys.stderr)
@@ -486,7 +524,12 @@ def main(argv=None):
     names = readable(set(symbol for _, _, symbol in new))
     for name, other, symbol in new:
         print('NEW %s stood on the ground, and uses %s of %s' % (name, names[symbol], other))
-    return 1 if new and not updates else 0
+    if coming['files']:
+        print('%d files are next to stand, and still use %d functions and variables of %d others: %s' % (
+            len(coming['files']), sum(len(names) for names in uses.values()), len(uses), ', '.join(coming['files'])))
+    for other, name in more:
+        print('NEW they use %s of %s as well' % (name, other))
+    return 1 if (new or more) and not updates else 0
 
 
 if __name__ == '__main__':
