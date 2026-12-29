@@ -1288,6 +1288,7 @@
 			
 			'src/module-canvas.cpp',
 			'src/module-engine.cpp',
+			'src/module-engine-scriptobject.cpp',
 			'src/module-resources.cpp',
 			
 			'src/module-browser.cpp',

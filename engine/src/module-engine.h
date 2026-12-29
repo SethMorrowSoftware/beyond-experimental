@@ -35,7 +35,13 @@ extern "C"
     extern MC_DLLEXPORT void MCEngineRunloopBreakWait(void);
 }
 
+bool MCEngineScriptObjectInitialize(void);
+void MCEngineScriptObjectFinalize(void);
+
 bool MCEngineScriptObjectCreate(MCObject *p_object, uint32_t p_part_id, MCScriptObjectRef& r_object);
+
+// The object that it is, and which part of that. False, with an error, when that has been deleted
+bool MCEngineEvalObjectOfScriptObject(MCScriptObjectRef p_object, MCObject *&r_object, uint32_t &r_part_id);
 
 void MCEngineScriptObjectPreventAccess(void);
 
