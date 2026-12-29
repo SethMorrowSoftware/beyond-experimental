@@ -1645,6 +1645,24 @@ class DeviceSound(unittest.TestCase):
             self.assertTrue(found[0].startswith('Android keeps the app silent: ') and 'level: full' in found[0], found)
         self.assertEqual(ac.sound_problems(37, on, plays + self.HARDENING % ('com.example', 'full'), '', '3475')[0], [])
 
+    def test_the_app_that_had_the_name_before(self):
+        # Android 17's own words on 2026-12-29: the check's other package (uid
+        # 10242) was taken off the device while it sounded, this one (10243)
+        # was put on it, and goes on
+        on = self.SERVICES % 'true'
+        plays = ('  AudioPlaybackConfiguration piid:207 deviceIds:[2] type:android.media.MediaPlayer '
+                 'u/pid:10243/7810 state:started attr:AudioAttributes: usage=USAGE_UNKNOWN\n')
+        line = ('12-29 15:36:08:756 AudioHardening background playback would be muted for '
+                'org.openxtalk.check.androidprobe (%s), level: partial, reason: 6, usage: USAGE_MEDIA\n')
+        self.assertEqual(ac.sound_problems(37, on, plays + line % '10242', '', '7810')[0], [])
+        # its own is told, also after the other's, and any where it is not
+        # known which is its own
+        own = ['Android keeps the app silent: ' + (line % '10243').strip()]
+        self.assertEqual(ac.sound_problems(37, on, plays + line % '10242' + line % '10243', '', '7810')[0], own)
+        self.assertEqual(ac.sound_problems(37, on, plays + line % '10243' + line % '10242', '', '7810')[0], own)
+        self.assertEqual(ac.sound_problems(37, on, line % '10242', '', '7810')[0][1:], [
+            'Android keeps the app silent: ' + (line % '10242').strip()])
+
     def sound(self, services, audio, pidof='echo 3475'):
         d = self.tmp.name
         for name, text in (('services', services), ('audio', audio), ('logcat', Device.LOG.split('I/lowmemorykiller')[0])):

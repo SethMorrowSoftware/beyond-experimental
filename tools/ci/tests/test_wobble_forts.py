@@ -554,6 +554,124 @@ class Check(unittest.TestCase):
         # and the page's crash is one of the things heard
         self.assertEqual(sorted(browser.page.handlers), ['close', 'console', 'crash', 'pageerror'])
 
+    def played(self, stalls, stops=False):
+        """(what the check found wrong, what it said) of a stand-in for the
+        game, which plays as far as the check looks at it. It has no frame
+        for a while during the pictures that stalls names, and pauses itself
+        then, as the game does; with stops, it does so again after each
+        Resume."""
+        names = ['Play', 'Howto Go', 'Tile 1', 'Pause', 'Resume', 'Clear Next', 'Clear Replay', 'Aim 2', 'Post',
+                 'Loaded', 'Score']
+
+        class Game:
+            now = 0.0
+            handlers = {}
+            left = list(stalls)
+            state = {'mode': 'title', 'level': '1', 'shots': '0', 'loaded': 'yellow', 'physics': 'true',
+                     'font': 'true', 'audio': 'web', 'library': 'true', 'fps': '60', 'view': '1', 'levelstars': '3'}
+            before = None
+            lands = 0.0
+
+            # the page, its context and its browser
+            def on(self, event, handler):
+                pass
+
+            goto = close = wait_for_function = lambda self, *args, **named: None
+            new_context = new_page = launch = lambda self, *args, **named: self
+
+            def set_viewport_size(self, size):
+                self.state['view'] = '0.5'
+
+            def screenshot(self, path):
+                name = os.path.basename(path).rsplit('-', 1)[1][:-4]
+                if name in self.left:
+                    self.left.remove(name)
+                    self.pause()
+
+            def evaluate(self, script, args):
+                if args[0] == 'wcRect':
+                    if args[1] == 'Aim 2' and not self.pulled:
+                        return 'hidden'
+                    at = names.index(args[1]) * 10
+                    return '%d,0,%d,8' % (at, at + 8)
+                if args[0] == 'wcPopGrumps':
+                    self.state['mode'] = 'clear'
+                if args[0] == 'wcErrors':
+                    return ''
+                if self.state['mode'] == 'fly' and self.now >= self.lands:
+                    self.state.update(mode='aim', loaded='yellow')
+                return '\n'.join('%s:%s' % x for x in self.state.items())
+
+            # the game
+            pulled = False
+
+            def pause(self):
+                if self.state['mode'] in ('aim', 'fly'):
+                    self.before, self.state['mode'], self.pulled = self.state['mode'], 'pause', False
+
+            # the finger
+            touches = True
+
+            def tap(self, x, y):
+                name = names[int(x) // 10]
+                mode = self.state['mode']
+                if name == 'Pause':
+                    self.pause()
+                elif name == 'Resume' and mode == 'pause':
+                    self.state['mode'] = self.before
+                    if stops:
+                        self.pause()
+                elif name == 'Clear Next':
+                    self.state.update(mode='aim', level='2')
+                else:
+                    self.state['mode'] = {'Play': 'howto', 'Howto Go': 'map', 'Tile 1': 'aim'}.get(name, mode)
+
+            def _send(self, kind, points):
+                if kind == 'touchStart' and self.state['mode'] == 'aim':
+                    self.pulled = True
+                elif kind == 'touchEnd' and self.pulled:
+                    self.pulled = False
+                    self.state.update(mode='fly', shots='1', loaded='')
+                    self.lands = self.now + 3
+
+            # the time
+            def time(self):
+                return self.now
+
+            def sleep(self, seconds):
+                self.now += seconds
+
+        game = Game()
+        playwright = type('Playwright', (), {'chromium': game, 'devices': {
+            'A Phone': {'viewport': {'width': 800, 'height': 400}}}})
+        saved = wobble_forts_check.mobile_web_check.Fingers, wobble_forts_check.time
+        wobble_forts_check.mobile_web_check.Fingers = lambda page, context, name: game
+        wobble_forts_check.time = game
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                problems = wobble_forts_check.check_device(playwright, 'chromium', 'A Phone', 'http://127.0.0.1:1/', 5,
+                                                           'shots', 20)
+        finally:
+            wobble_forts_check.mobile_web_check.Fingers, wobble_forts_check.time = saved
+        return problems, out.getvalue()
+
+    def test_a_game_that_paused_itself_is_resumed(self):
+        # run 52552293199: the game had no frame for half a second while the
+        # Bloop flew, and paused itself, as it does for a phone that was
+        # locked; the check waited 20 seconds for the shot to end
+        said = '(the game had no frame for half a second, and paused itself: Resume)'
+        for stalls, times in (((), 0), (('fly',), 1), (('aim',), 1), (('aim', 'fly'), 2), (('after',), 0)):
+            problems, out = self.played(stalls)
+            self.assertEqual(problems, [], (stalls, out))
+            self.assertEqual(out.count(said), times, (stalls, out))
+            self.assertIn("  ok: pulled back, the aim's dots show\n", out)
+            self.assertIn('  ok: the shot ends: the next Bloop comes, or the fort is down\n', out)
+
+    def test_a_game_that_stops_again_and_again_fails(self):
+        problems, out = self.played(('fly',), stops=True)
+        self.assertIn('chromium, A Phone: the shot ends: the next Bloop comes, or the fort is down', problems)
+
     def test_parse_state(self):
         s = wobble_forts_check.parse_state('mode:aim\nscore:1250\nflyer:310,560\n\nnonsense')
         self.assertEqual(s, {'mode': 'aim', 'score': '1250', 'flyer': '310,560'})
