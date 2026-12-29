@@ -87,7 +87,8 @@ SYSTEM_PACKAGES = ('fontconfig', 'freetype2', 'libpng', 'libjpeg', 'expat', 'zli
 SYSTEM_LIBRARIES = ['-lfontconfig', '-lfreetype', '-lpng', '-ljpeg', '-lexpat', '-lz', '-lpthread', '-ldl']
 # The Skia files with OXT-Beyond's changes, each marked "OXT-Beyond"
 # where it was changed and named in ORIGIN
-SKIA_CHANGED = ('include/private/SkFixed.h', 'src/core/SkAAClip.cpp')
+SKIA_CHANGED = ('include/core/SkPath.h', 'include/private/SkFixed.h', 'src/core/SkAAClip.cpp', 'src/core/SkPath.cpp',
+                'src/core/SkStroke.cpp')
 
 WANTED = bool(os.environ.get('OXT_GRAPHICS_TESTS'))
 ORDINARY_CASES = 240
@@ -151,6 +152,10 @@ FAULTS = {
     'a layer under a clip at the far corner': (
         call('set clip to rect', -2147483648.0, -2147483648.0, 100, 100) + call('begin', 1) + call('end'),
         'negated the least int'),
+    'a line of six hundred thousand dots': (
+        call('stroke color', 1, 0, 0, 1) + call('stroke width', 5) + call('cap', 1) + fuzz_graphics.dashes([0, 0.1])
+        + call('line', 2, 20, 60000, 30) + call('stroke'),
+        'went through all of the dots again for each of them, which took minutes'),
 }
 
 # An arc below the size at which the old loop stopped ending is what it
@@ -433,6 +438,7 @@ class Sources(unittest.TestCase):
         # (a review of the pull request found them cut to whole numbers)
         self.assertIn('t_clip . x(), t_clip . y(), t_clip . width(), t_clip . height()', source('context.cpp'))
         self.assertIn('kFarthest = 1 << 29', libraries.read_bytes_as_text(os.path.join(SKIA, 'src/core/SkAAClip.cpp')))
+        self.assertIn('copy.next(pts, true, false, true)', libraries.read_bytes_as_text(os.path.join(SKIA, 'src/core/SkStroke.cpp')))
 
 
 @unittest.skipUnless(WANTED, 'builds Skia, which takes minutes: set OXT_GRAPHICS_TESTS (the "graphics" job of '
