@@ -196,9 +196,23 @@ static MCRectangle MCGDIGetBounds(const MCMark *p_mark, uint2& r_inset)
 	}
 }
 
+// OXT-Beyond: the first dot of the printer at or behind an ordinate of a path
+static int4 MCGDIDotOfOrdinate(int4 p_ordinate, int32_t p_window_origin, int32_t p_window_extent, int32_t p_viewport_origin, int32_t p_viewport_extent)
+{
+	int64_t t_dots, t_scale;
+	t_dots = ((int64_t)p_ordinate - (int64_t)p_window_origin * PATH_SCALE) * p_viewport_extent;
+	t_scale = (int64_t)p_window_extent * PATH_SCALE;
+	if (t_scale < 0)
+		t_dots = -t_dots, t_scale = -t_scale;
+	return (int4)(t_dots / t_scale + (t_dots % t_scale > 0 ? 1 : 0)) + p_viewport_origin;
+}
+
 // OXT-Beyond: adds a shape that has bounds to the path that the device has begun, where the
-//   screen has it.
-static void MCGDIAddShape(HDC p_dc, const MCMark *p_mark)
+//   screen has it. If p_on_dots, its points are moved to the dots of the printer: a box has
+//   the dots from its left and top edges up to those before its right and bottom ones, and
+//   this is what GDI's own function for it tells a printer that draws no dots, as one that
+//   makes a PDF.
+static void MCGDIAddShape(HDC p_dc, const MCMark *p_mark, bool p_on_dots)
 {
 	uint2 t_inset;
 	MCRectangle t_bounds;
@@ -237,12 +251,38 @@ static void MCGDIAddShape(HDC p_dc, const MCMark *p_mark)
 	SIZE t_extent;
 	GetWindowOrgEx(p_dc, &t_origin);
 	GetWindowExtEx(p_dc, &t_extent);
-	SetWindowOrgEx(p_dc, t_origin . x * PATH_SCALE, t_origin . y * PATH_SCALE, NULL);
-	SetWindowExtEx(p_dc, t_extent . cx * PATH_SCALE, t_extent . cy * PATH_SCALE, NULL);
 
 	uint32_t t_command_count, t_point_count;
 	t_path -> get_lengths(t_command_count, t_point_count);
-	MCGDIAddPath(p_dc, t_path -> get_commands(), t_command_count, t_path -> get_ordinates(), 0);
+
+	const int4 *t_ordinates;
+	t_ordinates = t_path -> get_ordinates();
+
+	MCAutoArray<int4> t_dots;
+	if (p_on_dots && t_extent . cx != 0 && t_extent . cy != 0 && t_dots . New(t_point_count * 2))
+	{
+		POINT t_view_origin;
+		SIZE t_view_extent;
+		GetViewportOrgEx(p_dc, &t_view_origin);
+		GetViewportExtEx(p_dc, &t_view_extent);
+		for(uint32_t i = 0; i < t_point_count; i++)
+		{
+			t_dots[2 * i] = MCGDIDotOfOrdinate(t_ordinates[2 * i], t_origin . x, t_extent . cx, t_view_origin . x, t_view_extent . cx);
+			t_dots[2 * i + 1] = MCGDIDotOfOrdinate(t_ordinates[2 * i + 1], t_origin . y, t_extent . cy, t_view_origin . y, t_view_extent . cy);
+		}
+		t_ordinates = t_dots . Ptr();
+
+		// (now a unit is a dot)
+		SetWindowOrgEx(p_dc, t_view_origin . x, t_view_origin . y, NULL);
+		SetWindowExtEx(p_dc, t_view_extent . cx, t_view_extent . cy, NULL);
+	}
+	else
+	{
+		SetWindowOrgEx(p_dc, t_origin . x * PATH_SCALE, t_origin . y * PATH_SCALE, NULL);
+		SetWindowExtEx(p_dc, t_extent . cx * PATH_SCALE, t_extent . cy * PATH_SCALE, NULL);
+	}
+
+	MCGDIAddPath(p_dc, t_path -> get_commands(), t_command_count, t_ordinates, 0);
 
 	SetWindowOrgEx(p_dc, t_origin . x, t_origin . y, NULL);
 	SetWindowExtEx(p_dc, t_extent . cx, t_extent . cy, NULL);
@@ -621,7 +661,7 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 			{
 				if (!t_is_pattern_fill)
 					BeginPath(t_dc);
-				MCGDIAddShape(t_dc, p_mark);
+				MCGDIAddShape(t_dc, p_mark, p_mark -> type == MARK_TYPE_RECTANGLE && p_mark -> stroke == NULL && !t_is_pattern_fill);
 				if (!t_is_pattern_fill)
 				{
 					// (None of these crosses itself, so either mode fills all of it. This is the

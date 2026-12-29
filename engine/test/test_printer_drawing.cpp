@@ -336,39 +336,66 @@ TEST_F(printer_drawing, one_page_after_another)
 }
 
 #if defined(_WINDOWS_DESKTOP)
-// How the shapes that are filled are given to the printer: 'w' for one that is filled in the
-// winding mode, as GDI's own functions for them do, and 'a' for one in the alternate mode
-std::string fill_modes(const Drawing& p_draw)
+// How the shapes that are filled are given to a printer that has so many dots for a point of the
+// card: 'w' for one that is filled in the winding mode, as GDI's own functions for them do, and
+// 'a' for one in the alternate mode; and where the points of its lines are
+struct Filled
+{
+	std::string modes, points;
+	DWORD mode = ALTERNATE;
+};
+
+Filled filled(const Drawing& p_draw, double p_dots)
 {
 	HDC t_dc = CreateEnhMetaFileW(NULL, NULL, NULL, NULL);
 	EXPECT_NE(t_dc, (HDC)NULL);
 	{
 		MCGDIMetaContext t_card(MCRectangleMake(0, 0, k_width, k_height));
 		draw_with_defaults(t_card, p_draw);
-		t_card . render(t_dc, MCPrinterRectangle{0, 0, k_width, k_height}, MCPrinterRectangle{0, 0, k_width, k_height});
+		MCPrinterRectangle t_paper = {0, 0,
+			k_width * p_dots * 72.0 / GetDeviceCaps(t_dc, LOGPIXELSX) + 0.01, k_height * p_dots * 72.0 / GetDeviceCaps(t_dc, LOGPIXELSY) + 0.01};
+		t_card . render(t_dc, MCPrinterRectangle{0, 0, k_width, k_height}, t_paper);
 	}
 	HENHMETAFILE t_file = CloseEnhMetaFile(t_dc);
 
-	struct Filled { std::string shapes; DWORD mode; } t_filled = {"", ALTERNATE};
+	Filled t_filled;
 	EnumEnhMetaFile(NULL, t_file, [](HDC, HANDLETABLE *, const ENHMETARECORD *p_record, int, LPARAM p_filled) -> int
 	{
 		Filled& x_filled = *(Filled *)p_filled;
 		if (p_record -> iType == EMR_SETPOLYFILLMODE)
 			x_filled . mode = p_record -> dParm[0];
+		else if (p_record -> iType == EMR_MOVETOEX || p_record -> iType == EMR_LINETO)
+			x_filled . points += std::to_string((LONG)p_record -> dParm[0]) + "," + std::to_string((LONG)p_record -> dParm[1]) + " ";
 		else if (p_record -> iType == EMR_FILLPATH)
-			x_filled . shapes += x_filled . mode == WINDING ? 'w' : 'a';
+			x_filled . modes += x_filled . mode == WINDING ? 'w' : 'a';
 		return 1;
 	}, &t_filled, NULL);
 	DeleteEnhMetaFile(t_file);
-	return t_filled . shapes;
+	return t_filled;
 }
 
 TEST_F(printer_drawing, shapes_are_filled_as_gdi_does)
 {
-	EXPECT_EQ(fill_modes([](MCContext& c) { c . fillrect(MCRectangleMake(4, 3, 32, 24), false); }), "w");
-	EXPECT_EQ(fill_modes([](MCContext& c) { c . fillroundrect(MCRectangleMake(4, 3, 32, 24), 9, false); }), "w");
-	EXPECT_EQ(fill_modes([](MCContext& c) { c . fillarc(MCRectangleMake(4, 3, 32, 24), 0, 360, false); }), "w");
-	EXPECT_EQ(fill_modes([](MCContext& c) { c . fillarc(MCRectangleMake(4, 3, 32, 24), 30, 200, false); }), "w");
+	EXPECT_EQ(filled([](MCContext& c) { c . fillrect(MCRectangleMake(4, 3, 32, 24), false); }, 1) . modes, "w");
+	EXPECT_EQ(filled([](MCContext& c) { c . fillroundrect(MCRectangleMake(4, 3, 32, 24), 9, false); }, 1) . modes, "w");
+	EXPECT_EQ(filled([](MCContext& c) { c . fillarc(MCRectangleMake(4, 3, 32, 24), 0, 360, false); }, 1) . modes, "w");
+	EXPECT_EQ(filled([](MCContext& c) { c . fillarc(MCRectangleMake(4, 3, 32, 24), 30, 200, false); }, 1) . modes, "w");
+}
+
+// A box has the dots from its left and top edges up to those before its right and bottom ones,
+// so that two of them that lie side by side have no dot between them and none in common
+TEST_F(printer_drawing, a_box_begins_and_ends_with_a_dot)
+{
+	Drawing t_box = [](MCContext& c) { c . fillrect(MCRectangleMake(5, 3, 10, 7), false); };
+	EXPECT_EQ(filled(t_box, 1) . points, "5,3 15,3 15,10 5,10 ");
+	EXPECT_EQ(filled(t_box, 1.5) . points, "8,5 23,5 23,15 8,15 ");
+	EXPECT_EQ(filled(t_box, 2.25) . points, "12,7 34,7 34,23 12,23 ");
+	// (within a line that is one wide, half of which it has)
+	EXPECT_EQ(filled([](MCContext& c)
+	{
+		c . setlineatts(1, LineSolid, CapButt, JoinMiter);
+		c . fillrect(MCRectangleMake(5, 3, 10, 7), true);
+	}, 3) . points, "17,11 44,11 44,29 17,29 ");
 }
 
 // What this printer can't draw is a picture of that part of the card, which is copied onto the

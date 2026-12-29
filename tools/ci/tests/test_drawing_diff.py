@@ -1228,15 +1228,14 @@ class Files(unittest.TestCase):
     THEMED_OTHERWISE = '|controls-buttons$'
     # and on its paper, a closed line, what is filled, and a see-through object, which is a
     # picture there
-    ON_WINDOWS_PAPER_OTHERWISE = PRINTED_OTHERWISE + THEMED_OTHERWISE + '|shape-(oval|polygon|rectangle|regular|roundrect)-|blend-(30|75)$'
+    ON_WINDOWS_PAPER_OTHERWISE = PRINTED_OTHERWISE + THEMED_OTHERWISE + '|shape-(oval|polygon|rectangle|regular|roundrect)-|blend-(0|30|75)$'
 
     def test_the_entries_of_the_changed_file_stand_for_cases(self):
         cases = self.cases() + self.shapes()
         changed = drawing_diff.read_changed(os.path.join(CI, 'drawing-changed-windows.txt'))
         every = cases + [before + case for before in (drawing_diff.ON_SCREEN,) + drawing_diff.ON_PAPER for case in cases]
         every += [drawing_diff.BEHIND_TEXT + 'printed/' + case for case in cases]
-        every += [before + paper + case for before in (drawing_diff.FILLED, drawing_diff.DRAWN)
-                  for paper in drawing_diff.ON_PAPER for case in cases]
+        every += [drawing_diff.DRAWN + paper + case for paper in drawing_diff.ON_PAPER for case in cases]
         every += self.measurements()
         for entry in changed:
             self.assertTrue([x for x in every if drawing_diff.why_changed(x, [entry])], entry)
