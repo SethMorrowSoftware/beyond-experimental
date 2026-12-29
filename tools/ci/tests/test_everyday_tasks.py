@@ -641,6 +641,45 @@ class TheTaskGoesOnWhenTheEngineHasLetGo(unittest.TestCase):
         self.assertIn('[NSEvent mouseLocation]', m.group(0))
 
 
+class AClickEndsBeforeTheNext(unittest.TestCase):
+    """group, ungroup and align failed on the Intel Mac (run 52574618989,
+    dark): the stack's window was 1463 by 129, and the drag round the two
+    copies of the button selected what else was there. The window had its
+    new size since message-box-shortcut. That task's check of the keyboard
+    clicks a field of a stack of its own and then, that stack gone, the
+    corner of the stack in front, 6 points in from its right and bottom.
+    The window's new corner was 6 points right of and below the field: the
+    helper of the first click, slow to start, was still at work after the
+    1600 ms it was given, and its moves came while the second click held
+    the corner. A click of the system's mouse now ends as a drag does,
+    when its helper has let go."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = read(SCRIPT)
+        cls.handlers = handlers(cls.text)
+
+    def code(self, body):
+        return '\n'.join(line for line in body.split('\n') if not line.lstrip().startswith('--'))
+
+    def test_a_click_waits_for_its_release(self):
+        m = re.search(r'^command edRealClickAt [^\n]*\n(.*?)^end edRealClickAt', self.text, re.M | re.S)
+        self.assertIsNotNone(m)
+        code = self.code(m.group(1))
+        button1 = code[code.index('if pButton is 1 then\n      edSystemDrag'):code.index('switch the platform')]
+        self.assertRegex(button1, r'edSystemDrag tScreen, tScreen\n\s*put edDragDone\(20000\) into tDone\n')
+        # (no time of its own instead: how long the helper takes is the
+        # computer's)
+        self.assertNotIn('edPause', button1)
+
+    def test_the_two_clicks_of_the_keyboard_check_are_such_clicks(self):
+        m = re.search(r'^function edKeysWork\n(.*?)^end edKeysWork', self.text, re.M | re.S)
+        self.assertIsNotNone(m)
+        code = self.code(m.group(1))
+        self.assertEqual(code.count('edRealClickAt '), 2)
+        self.assertNotIn('edSystemDrag', code)
+
+
 class TheIdeIsIdleBeforeADrag(unittest.TestCase):
     """The lesson's drag made no button on Windows (#532, run 43906149713),
     in the light and the dark run. Measured there (#537, run 43934646350):

@@ -2616,10 +2616,25 @@ on xtaTestLook
    send "xtaTestLook" to me in 50 milliseconds
 end xtaTestLook
 
--- Stop, as the user presses it, pMilliseconds from now
-private command TestPressStopIn pMilliseconds
-   send "xtaTestPressStop" to me in pMilliseconds milliseconds
-end TestPressStopIn
+-- Stop, as the user presses it, once a request has come and the row in the
+-- window begins with pActivity (any row, when that is empty). Not after a
+-- fixed time: a busy computer had not come as far by then, and the test
+-- found the Stop of another moment. A row that never comes has Stop pressed
+-- after 10 seconds, and the test fails on what it finds.
+private command TestPressStopOnce pActivity
+   send "xtaTestPressStopOnce pActivity, the milliseconds" to me in 20 milliseconds
+end TestPressStopOnce
+
+on xtaTestPressStopOnce pActivity, pSince
+   if there is a stack kWindow and the milliseconds - pSince < 10000 then
+      if sServed is 0 or (pActivity is not empty and not (the visible of field "Activity" of stack kWindow \
+            and field "Activity" of stack kWindow begins with pActivity)) then
+         send "xtaTestPressStopOnce pActivity, pSince" to me in 20 milliseconds
+         exit xtaTestPressStopOnce
+      end if
+   end if
+   xtaTestPressStop
+end xtaTestPressStopOnce
 
 on xtaTestPressStop
    if there is a stack kWindow then
@@ -2699,7 +2714,7 @@ on TestStopEndsTheWaitToAskAgain
    put TestStartServer("200 OK", TestAnswer("Hello.")) into tPort
    TestQueueError 1, "429 Too Many Requests", "rate_limit_error", "retry-after: 30"
    TestOpenTheWindow "http://127.0.0.1:" & tPort
-   TestPressStopIn 400
+   TestPressStopOnce "Too many requests: trying again in"
    put the milliseconds into tStart
    put "Hi" into field "Prompt" of stack kWindow
    dispatch "xtaSendPrompt" to stack kMain
@@ -4472,7 +4487,7 @@ on TestStopInTheLastToolSaysWhy
    TestOpenTheWindow "http://127.0.0.1:" & tPort
    create stack "xtaTestWork"
    go stack "xtaTestWork"
-   TestPressStopIn 400
+   TestPressStopOnce "Waiting for your answer"
    put "Add a button" into field "Prompt" of stack kWindow
    dispatch "xtaSendPrompt" to stack kMain
    put field "Conversation" of stack kWindow into tConversation
@@ -6120,7 +6135,7 @@ on TestStopWhileTheModelsAreFetchedEndsQuietly
    set the label of button "Model" of stack kWindow to empty
    TestCatchDialogs "OK"
    put "Hi there" into field "Prompt" of stack kWindow
-   TestPressStopIn 300
+   TestPressStopOnce
    dispatch "xtaSendPrompt" to stack kMain
    put TestDialogs() into tShown
    TestDiagnostic sDuring[1]["stopped"]["status"] && "/" && field "Status" of stack kWindow && "/" && tShown
@@ -8634,7 +8649,7 @@ on TestStopWhileOpenStackAsks
    TestQueueAnswer "200 OK", TestAnswer("Never asked for.")
    put sServed + 1 into tServed
    put "Open it" into field "Prompt" of stack kWindow
-   TestPressStopIn 500
+   TestPressStopOnce "Waiting for your answer"
    dispatch "xtaSendPrompt" to stack kMain
    TestDiagnostic field "Conversation" of stack kWindow
    TestAssert "Stop came while the bar asked", sDuring[tServed]["before stop"]["activity"] begins with "Waiting for your answer"

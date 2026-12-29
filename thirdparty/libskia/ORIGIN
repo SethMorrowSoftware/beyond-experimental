@@ -25,3 +25,14 @@ Local changes, each marked "OXT-Beyond" in the source:
   rectangle as empty (SkIRect::isEmpty64).
   tools/ci/tests/test_graphics_ops.py has the calls that did it, and
   tools/ci/fuzz_graphics.py fuzzes libgraphics and this Skia together.
+
+- In src/core/SkStroke.cpp, has_valid_tangent looks only as far as the
+  contour goes. It is asked for a line of no length, such as each dot of
+  a dotted line, whether the contour goes on after it, and the answer is
+  no at the next move command; but the iterator first went over all the
+  dots that follow, so a line of n dots took n * n / 2 steps: minutes
+  for some hundred thousand, which a dash of a drawing can ask for (Skia
+  stops at a million). SkPath::Iter::next (include/core/SkPath.h,
+  src/core/SkPath.cpp) has one more argument for that, which leaves all
+  other callers as they were. Later Skia no longer goes over them.
+  tools/ci/tests/test_graphics_ops.py has a line of so many dots.

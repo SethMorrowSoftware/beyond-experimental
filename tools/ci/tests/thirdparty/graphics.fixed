@@ -6,6 +6,7 @@
  "a gradient whose first stop is far below nought": "valid 4759c1c5",
  "a gradient with no stops": "valid 76efddc5",
  "a layer under a clip at the far corner": "valid 76efddc5",
+ "a line of six hundred thousand dots": "valid 7e5b56c5",
  "a pattern from a picture narrower than its rows": "valid 76efddc5",
  "a picture narrower than its rows": "valid 76efddc5",
  "a smoothed gradient whose first stop is far below nought": "valid 4759c1c5",
