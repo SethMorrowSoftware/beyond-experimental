@@ -23,7 +23,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "prefix.h"
 
-#if defined(__linux__)
+#if defined(__linux__) || defined(_MACOSX) || defined(_WIN32)
 
 #include "globdefs.h"
 #include "filedefs.h"
@@ -31,26 +31,113 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 
 #include "command-host.h"
-#include "dskunxwait.h"
 #include "engine-stop.h"
 #include "files-settings.h"
 #include "mcerror.h"
 #include "mcstring.h"
 #include "osspec.h"
+#include "notify.h"
 #include "processtable.h"
+#include "startup.h"
 #include "system.h"
 
 #include <stdlib.h>
+#if defined(_WIN32)
+#include "dskw32wait.h"
+#include <windows.h>
+#else
+#include "dskunxwait.h"
 #include <unistd.h>
+#endif
 
+#include <chrono>
 #include <functional>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace
 {
 
 typedef std::vector<std::string> Log;
+
+// What these commands do is the same on every system. p_marker is a file that is made
+// when "one" has been written
+#if defined(_WIN32)
+
+const char kShell[] = "cmd.exe";
+const char kOneAndTwo[] = "echo one&ping -n 2 127.0.0.1 >nul&echo two&exit 3";
+
+std::string OneAndThenNothing(const std::string& p_marker)
+{
+	return "echo one&type nul>\"" + p_marker + "\"&ping -n 11 127.0.0.1 >nul";
+}
+
+bool IsThere(const std::string& p_path)
+{
+	return GetFileAttributesA(p_path.c_str()) != INVALID_FILE_ATTRIBUTES;
+}
+
+std::string MakeFolder(void)
+{
+	char t_folder[MAX_PATH];
+	GetTempPathA(sizeof(t_folder), t_folder);
+	std::string t_path = std::string(t_folder) + "shell-test-" + std::to_string(GetCurrentProcessId());
+	return CreateDirectoryA(t_path.c_str(), nullptr) ? t_path : "";
+}
+
+void RemoveFolder(const std::string& p_path, const std::string& p_file)
+{
+	DeleteFileA(p_file.c_str());
+	RemoveDirectoryA(p_path.c_str());
+}
+
+#else
+
+const char kShell[] = "/bin/sh";
+const char kOneAndTwo[] = "echo one; sleep 0.2; echo two; exit 3";
+
+#if !defined(MODE_SERVER)
+std::string OneAndThenNothing(const std::string& p_marker)
+{
+	return "echo one; touch " + p_marker + "; exec sleep 30";
+}
+#endif
+
+bool IsThere(const std::string& p_path)
+{
+	return access(p_path.c_str(), F_OK) == 0;
+}
+
+std::string MakeFolder(void)
+{
+	char t_folder[] = "/tmp/shell-test-XXXXXX";
+	return mkdtemp(t_folder) != nullptr ? t_folder : "";
+}
+
+void RemoveFolder(const std::string& p_path, const std::string& p_file)
+{
+	unlink(p_file.c_str());
+	rmdir(p_path.c_str());
+}
+
+#endif
+
+// What it asks of the engine while there is nothing to read: Linux goes on with the
+// sound before each wait. Without windows the engine is not asked on Linux and macOS, so
+// nobody can stop the command there
+const Log kWhileItReads =
+#if defined(_WIN32)
+	{"wait for something"};
+#elif defined(_MACOSX) && defined(MODE_SERVER)
+	{};
+#elif defined(_MACOSX)
+	{"wait for something"};
+#elif defined(MODE_SERVER)
+	{"play"};
+#else
+	{"play", "wait for something"};
+#endif
 
 class Host : public MCCommandHost
 {
@@ -64,7 +151,12 @@ public:
 		log.push_back(p_until_something ? "wait for something" : "wait");
 		if (stop != nullptr && stop())
 			return true;
+#if defined(_WIN32)
+		MCWindowsWait(p_seconds);
+#else
 		MCUnixWait(p_seconds, nullptr, 0);
+#endif
+		MCNotifyDispatch(false);
 		// (the engine does this when a program tells it that it has ended)
 		MCS_checkprocesses();
 		return false;
@@ -83,9 +175,16 @@ protected:
 		ASSERT_TRUE(MCInitialize());
 		if (MCsystem == nil)
 			MCS_preinit();
+		ASSERT_TRUE(MCNotifyInitialize());
+		m_had_ui = MCStartupHasUI();
+#if defined(MODE_SERVER)
+		MCStartupSetHasUI(false);
+#else
+		MCStartupSetHasUI(true);
+#endif
 		MCEngineInitializeStop();
 		MCFilesInitializeSettings();
-		MCFilesChangeShellCommand(MCSTR("/bin/sh"));
+		MCFilesChangeShellCommand(MCSTR(kShell));
 		m_old_name = MCM_shell;
 		MCM_shell = MCNAME("shell");
 		m_old_errors = MCeerror;
@@ -93,15 +192,13 @@ protected:
 		m_old_host = MCprocesses.GetHost();
 		MCprocesses.SetHost(&m_host);
 
-		char t_folder[] = "/tmp/shell-test-XXXXXX";
-		ASSERT_NE(nullptr, mkdtemp(t_folder));
-		m_folder = t_folder;
+		m_folder = MakeFolder();
+		ASSERT_FALSE(m_folder.empty());
 	}
 
 	void TearDown() override
 	{
-		unlink(Marker().c_str());
-		rmdir(m_folder.c_str());
+		RemoveFolder(m_folder, Marker());
 		MCprocesses.Clear();
 		MCprocesses.SetHost(m_old_host);
 		delete MCeerror;
@@ -109,6 +206,8 @@ protected:
 		MCM_shell = m_old_name;
 		MCFilesFinalizeSettings();
 		MCEngineInitializeStop();
+		MCStartupSetHasUI(m_had_ui);
+		MCNotifyFinalize();
 		MCFinalize();
 	}
 
@@ -125,35 +224,53 @@ protected:
 
 	// Whether the only program there is ends now. (One that was not ended runs for half
 	// a minute.)
-	static bool Ends(void)
+	bool Ends(void)
 	{
+#if defined(_WIN32)
+		// The engine has forgotten it already
+		HANDLE t_process = OpenProcess(SYNCHRONIZE, FALSE, m_process);
+		bool t_ended = m_process != 0 && (t_process == nullptr || WaitForSingleObject(t_process, 5000) == WAIT_OBJECT_0);
+		if (t_process != nullptr)
+			CloseHandle(t_process);
+		return t_ended && MCprocesses.GetCount() == 0;
+#else
 		if (MCprocesses.GetCount() != 1)
 			return false;
 		for (int i = 0; i < 1000 && MCprocesses[0].pid != 0; i++)
 		{
-			usleep(10000);
+			std::this_thread::sleep_for(std::chrono::milliseconds(10));
 			MCS_checkprocesses();
 		}
 		return MCprocesses[0].pid == 0;
+#endif
 	}
 
 	// A command makes this file when it has written what it has to write
-	std::string Marker(void) const { return m_folder + "/written"; }
+	std::string Marker(void) const
+	{
+#if defined(_WIN32)
+		return m_folder + "\\written";
+#else
+		return m_folder + "/written";
+#endif
+	}
 
 	// Has a command stop that has made that file, when what it wrote has been read too:
 	// the engine reads between two waits
 	void StopWhenWritten(void)
 	{
-		std::string t_marker = Marker();
-		m_host.stop = [t_marker, t_times = 0]() mutable
+		m_host.stop = [this, t_times = 0]() mutable
 		{
-			return access(t_marker.c_str(), F_OK) == 0 && ++t_times == 2;
+			m_process = MCprocesses[0].pid;
+			return IsThere(Marker()) && ++t_times == 2;
 		};
 	}
 
 	Host m_host;
 
 private:
+	bool m_had_ui = false;
+	int4 m_process = 0;
 	MCNameRef m_old_name = nullptr;
 	MCError *m_old_errors = nullptr;
 	MCCommandHost *m_old_host = nullptr;
@@ -164,48 +281,52 @@ private:
 
 TEST_F(shell, gives_what_the_command_writes)
 {
-	EXPECT_EQ("one\ntwo\n(3)", Run("echo one; sleep 0.2; echo two; exit 3"));
+	EXPECT_EQ("one\ntwo\n(3)", Run(kOneAndTwo));
 	EXPECT_TRUE(MCeerror->isempty());
 
-	// While there is nothing to read it goes on with the sound, and waits
+	size_t t_line = 0;
 	size_t t_reads = 0;
-#if defined(MODE_SERVER)
-	// (without the engine: nobody can stop it)
-	while (t_reads < m_host.log.size() && m_host.log[t_reads] == "play")
-		t_reads++;
-	EXPECT_EQ(t_reads, m_host.log.size());
-#else
-	while (t_reads + 1 < m_host.log.size() && m_host.log[t_reads] == "play")
+	while (!kWhileItReads.empty() && t_line < m_host.log.size() && m_host.log[t_line] == kWhileItReads[0])
 	{
-		EXPECT_EQ("wait for something", m_host.log[t_reads + 1]);
-		t_reads += 2;
+		for (size_t i = 0; i < kWhileItReads.size() && t_line < m_host.log.size(); i++)
+			EXPECT_EQ(kWhileItReads[i], m_host.log[t_line++]);
+		t_reads++;
 	}
+	if (!kWhileItReads.empty())
+		EXPECT_GE(t_reads, 1u);
 	// Then it waits for the end, for a while
-	for (size_t i = t_reads; i < m_host.log.size(); i++)
-		EXPECT_EQ("wait", m_host.log[i]);
-#endif
-	EXPECT_GE(t_reads, 1u);
+	for (; t_line < m_host.log.size(); t_line++)
+		EXPECT_EQ("wait", m_host.log[t_line]);
 }
 
-#if !defined(MODE_SERVER)
+#if !defined(MODE_SERVER) || defined(_WIN32)
 
 TEST_F(shell, is_stopped_by_the_user)
 {
 	StopWhenWritten();
-	EXPECT_EQ("(stopped)", Run("echo one; touch " + Marker() + "; exec sleep 30"));
+	EXPECT_EQ("(stopped)", Run(OneAndThenNothing(Marker())));
 	EXPECT_FALSE(MCeerror->isempty());
 	EXPECT_TRUE(Ends());
 }
 
-// The script goes on, with what there is
+// On Linux the script goes on, with what there is
 TEST_F(shell, is_stopped_by_an_engine_that_quits)
 {
 	MCEngineQuit();
 	StopWhenWritten();
-	EXPECT_EQ("one\n(0)", Run("echo one; touch " + Marker() + "; exec sleep 30"));
+#if defined(__linux__)
+	EXPECT_EQ("one\n(0)", Run(OneAndThenNothing(Marker())));
+#else
+	EXPECT_EQ("(stopped)", Run(OneAndThenNothing(Marker())));
+#endif
 	EXPECT_FALSE(MCeerror->isempty());
 	EXPECT_TRUE(Ends());
 }
+
+#endif
+
+// (A command of Windows' shell cannot close its output)
+#if !defined(MODE_SERVER) && !defined(_WIN32)
 
 // A command that says no more has a second to end
 TEST_F(shell, ends_a_command_that_has_closed_its_output)
@@ -223,6 +344,6 @@ TEST_F(shell, is_stopped_while_the_command_ends)
 	EXPECT_TRUE(Ends());
 }
 
-#endif  // !MODE_SERVER
+#endif
 
-#endif  // __linux__
+#endif  // __linux__ || _MACOSX || _WIN32
