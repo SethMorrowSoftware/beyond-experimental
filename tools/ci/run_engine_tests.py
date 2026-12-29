@@ -424,6 +424,21 @@ def run_process(cmd, cwd, env, timeout):
                 err_file.read().decode('utf-8', 'replace'))
 
 
+# libX11 before 1.7 ends a program now and then with these words, for a fault
+# of its own: when an event and the answer to a request come in between its
+# look for the one and its look for the other, it takes the event for one from
+# a request that is still to be made (https://bugs.launchpad.net/bugs/1782984).
+# Ubuntu 20.04, in whose container CI builds, has 1.6.9 without the repair, and
+# a slow program meets it more often. In December 2026 it ended the first run
+# of the GTK 3 build's TestAHandlerWhileAStackOpensAsTheMenu in 4 of 18 builds.
+# With that moment made longer by 0.3 ms it did so in 24 of 24 runs, and in none
+# with the library's own repair added to 1.6.9, or with 1.7.5 or 1.8.7. So such
+# a run counts for nothing, and is made again: a fault of the engine's own is
+# there each time.
+X_LIBRARY_ENDED_IT = 'Unknown sequence number while processing queue'
+MOST_RUNS_FOR_THE_X_LIBRARY = 3
+
+
 # What a LiveCode Script test prints when it skips itself because the engine
 # has no windows (TestSkipIfNot "ui")
 NEEDS_WINDOWS = re.compile(r'(?m)^ok\b.*# SKIP test requires ui\s*$')
@@ -813,10 +828,14 @@ def hang_trace(cmd, cwd, symbol_dirs, timeout):
 
 
 def run_test_process(cmd, tests_dir, env, timeout):
-    """Run one test command; returns (status, TAP text, details, seconds)."""
-    started = time.monotonic()
-    status, out, err = run_process(cmd, tests_dir, env, timeout)
-    took = time.monotonic() - started
+    """Run one test command; returns (status, TAP text, details, seconds). It
+    runs again when the X library ended it (X_LIBRARY_ENDED_IT)."""
+    for _ in range(MOST_RUNS_FOR_THE_X_LIBRARY):
+        started = time.monotonic()
+        status, out, err = run_process(cmd, tests_dir, env, timeout)
+        took = time.monotonic() - started
+        if not crashed(status) or X_LIBRARY_ENDED_IT not in err:
+            break
     text = out
     details = []
     if status != 0:
