@@ -62,6 +62,7 @@ NOT_HERE = {
         'Save prebuilt libraries to the cache': WRITES,
         'Diagnose a crash during the build': 'the tools of the build that could crash are the same in both',
         'IDE stack patch check': 'it is about the stacks in the repository, not about the engine that reads them',
+        'IDE stack patch tool check': 'it is about the tool that patches the stacks, not about the engine that runs it',
         'Binary stack scripts': 'it is about the stacks in the repository, not about the engine that reads them',
         'Engine tests, the newest release and this build':
             'the GTK 2 build of the same commit is compared so, and "Engine tests" holds both to the same results',
