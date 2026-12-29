@@ -544,20 +544,6 @@ MCStack *MCStack::findsubstackid(uint4 fid)
 	return NULL;
 }
 
-void MCStack::translatecoords(MCStack *dest, int2 &x, int2 &y)
-{
-	// WEBREV
-	// IM-2013-10-09: [[ FullscreenMode ]] Reimplement using MCStack::stacktogloballoc
-	MCPoint t_loc;
-	t_loc = MCPointMake(x, y);
-
-	t_loc = stacktogloballoc(t_loc);
-	t_loc = dest->globaltostackloc(t_loc);
-
-	x = t_loc.x;
-	y = t_loc.y;
-}
-
 void MCStack::appendaclip(MCAudioClip *aptr)
 {
 	aptr->appendto(aclips);

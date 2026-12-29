@@ -224,11 +224,6 @@ MCStackFullscreenMode MCStack::view_getfullscreenmode(void) const
 	return m_view_fullscreenmode;
 }
 
-MCGAffineTransform MCStack::view_getroottransform(void) const
-{
-	return MCGAffineTransformMakeTranslation(m_view_rect.x, m_view_rect.y);
-}
-
 MCRectangle MCStack::view_getrect(void) const
 {
 	return m_view_rect;
