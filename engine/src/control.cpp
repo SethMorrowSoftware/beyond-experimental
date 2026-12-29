@@ -29,31 +29,22 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "sellst.h"
 #include "stack.h"
-#include "tooltip.h"
 #include "card.h"
 #include "mccontrol.h"
-#include "group.h"
-#include "field.h"
+#include "control-host.h"
 #include "scrolbar.h"
-#include "mcerror.h"
-#include "hndlrlst.h"
-#include "stacklst.h"
 #include "undolst.h"
 #include "mctheme.h"
-#include "parentscript.h"
 
 #include "globals.h"
 #include "currentstacks.h"
 #include "inputstate.h"
-#include "clipboard.h"
-#include "templateobjects.h"
 #include "dragdrop.h"
 #include "interface-settings.h"
 #include "context.h"
 #include "bitmapeffect.h"
 #include "graphicscontext.h"
 #include "graphics_util.h"
-#include "widget.h"
 
 #include "exec.h"
 #include "uncaughterror.h"
@@ -66,6 +57,21 @@ int2 MCControl::defaultmargin = 4;
 int2 MCControl::xoffset;
 int2 MCControl::yoffset;
 double MCControl::aspect;
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The rest of the engine, as all controls know it (control-host.h)
+static MCControlHost *s_control_host = nil;
+
+void MCControlSetHost(MCControlHost *p_host)
+{
+	s_control_host = p_host;
+}
+
+MCControlHost *MCControlGetHost(void)
+{
+	return s_control_host;
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -628,15 +634,13 @@ void MCControl::undo(Ustruct *us)
 	case UT_DELETE:
 		{
 			MCCard *card = (MCCard *)parent->getcard();
-			getstack()->appendcontrol(this);
             
             /* Visit the control and its children, creating weak_proxys and
              * reparenting as we go. */
             MCRereferenceChildrenVisitor::Visit(this);
             
 			MCObjectKeeper t_keeper(this);
-			card->newcontrol(this, False);
-			card->restorecontrol(this, us->ud.place.layer, us->ud.place.group);
+			s_control_host->PutBack(card, this, us->ud.place.layer, us->ud.place.group);
 			// (Those that come back together are selected then)
 			us->type = UT_REPLACE;
 		}
@@ -817,7 +821,7 @@ void MCControl::drawsnapshot(MCDC *dc, const MCRectangle& p_rect)
 
 bool MCControl::setlayer(MCCard *p_card, uint2 p_layer)
 {
-	return p_card -> relayer(this, p_layer) == ES_NORMAL;
+	return s_control_host -> Relayer(p_card, this, p_layer);
 }
 
 void MCControl::redraw(MCDC *dc, const MCRectangle &dirty)
@@ -1207,7 +1211,7 @@ void MCControl::enter()
     if (handlesmessage(MCM_mouse_within) && !hasownhandler(HH_IDLE))
 		MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
 	if (getstack()->gettool(this) == T_BROWSE)
-		MCTooltipSetText(tooltip);
+		s_control_host->SetToolTip(tooltip);
 	focused = this;
 }
 
@@ -1415,7 +1419,7 @@ Exec_stat MCControl::setsbprop(Properties which, bool p_enable,
 		{
 			if (flags & F_HSCROLLBAR)
 			{
-				hsb = new (nothrow) MCScrollbar(*MCTemplatesGetScrollbar());
+				hsb = s_control_host->CreateScrollbar();
 				hsb->setparent(this);
 				hsb->setflag(False, F_TRAVERSAL_ON);
 				hsb->setflag(flags & F_3D, F_3D);
@@ -1460,7 +1464,7 @@ Exec_stat MCControl::setsbprop(Properties which, bool p_enable,
 		{
 			if (flags & F_VSCROLLBAR)
 			{
-				vsb = new (nothrow) MCScrollbar(*MCTemplatesGetScrollbar());
+				vsb = s_control_host->CreateScrollbar();
 				vsb->setparent(this);
 				vsb->setflag(False, F_TRAVERSAL_ON);
 				vsb->setflag(flags & F_3D, F_3D);
