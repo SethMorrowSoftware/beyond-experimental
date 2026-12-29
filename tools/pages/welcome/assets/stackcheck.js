@@ -56,7 +56,7 @@
 
   var CURRENT = 8100;            // the 8.1 format, the newest it reads and the one it saves
   var STABLE = '0.2.10';                  // the stable release (both as the front page's downloads)
-  var PREVIEW = '0.2.10-experimental.1';  // the pre-release, OXT-Beyond Experimental, 2026-12-27
+  var PREVIEW = '0.2.10-experimental.2';  // the pre-release, OXT-Beyond Experimental, 2026-12-29
   var REPO = 'https://github.com/SethMorrowSoftware/OpenXTalk-Beyond';
   var TSNET_DIFF = 'https://github.com/SethMorrowSoftware/xtalk-suite/blob/main/curlxt/docs/tsnet-compat.md';
 

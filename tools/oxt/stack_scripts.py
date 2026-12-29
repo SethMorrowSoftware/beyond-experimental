@@ -40,7 +40,10 @@ DUMPDIR holds one dump per stack, named after the stack's path with "/" and
 " " made "_", plus ".txt". Without --check the files in stack-scripts/ are
 written to match the stacks (and files of objects that are gone removed);
 with --check nothing is written, and the exit status is 1 if any file would
-change. tools/codebase-map uses the same functions for the map's site.
+change. When a stack that has files in stack-scripts/ is still there but has
+no dump, nothing is written either and the exit status is 1: its files would
+be taken for files of objects that are gone. tools/codebase-map uses the same
+functions for the map's site.
 """
 
 import argparse
@@ -59,6 +62,13 @@ ESC_RE = re.compile(r'\\(.)')
 ESCAPES = {'\\': '\\', 'r': '\r', 'n': '\n', 't': '\t'}
 SEG_RE = re.compile(r'^(\w+)(?: "(.*)")?(?: \(id (\d+)\))?$')
 SAFE_RE = re.compile(r'[^A-Za-z0-9._-]+')
+
+# Windows' curly quotes and dashes, bytes 0x80 to 0x9F, in the script of an
+# old stack: the Linux engine gives them as control characters with those
+# numbers and the Mac engine as the characters they are. The files hold the
+# characters, whichever engine read the stack
+WINDOWS_CHARS = {code: char for code, char in
+                 ((code, bytes([code]).decode('cp1252', 'ignore')) for code in range(0x80, 0xA0)) if char}
 
 
 def unescape(value):
@@ -126,7 +136,7 @@ def render(rel, name, label, lines):
                       '-- Object: %s' % label,
                       '-- Made from the stack by tools/oxt/stack-scripts.sh; the stack holds',
                       '-- the script that runs, so change it there, not here.',
-                      ''] + lines) + '\n'
+                      ''] + lines).translate(WINDOWS_CHARS) + '\n'
 
 
 def exports(dumps, stacks):
@@ -156,6 +166,14 @@ def binary_stacks(dumps):
     return stacks
 
 
+def not_dumped(dumps, have):
+    """The stacks with files in stack-scripts/ (have, as on_disk gives them)
+    that are still in the repository but have no dump."""
+    stacks = {p.split('.bst/')[0] for p in have}
+    return sorted(rel for rel in stacks if os.path.exists(os.path.join(REPO, *rel.split('/')))
+                  and not os.path.exists(os.path.join(dumps, dump_name(rel))))
+
+
 def on_disk(folder):
     found = {}
     for root, dirs, names in os.walk(folder):
@@ -175,6 +193,13 @@ def main():
     folder = os.path.join(REPO, FOLDER)
     want = exports(a.dumps, binary_stacks(a.dumps))
     have = on_disk(folder)
+    missing = not_dumped(a.dumps, have)
+    if missing:
+        for rel in missing:
+            print('no dump of %s' % rel)
+        print('%s/ is left as it is: %d stack(s) that have scripts in it have no dump in %s'
+              % (FOLDER, len(missing), a.dumps))
+        return 1
     added = sorted(set(want) - set(have))
     gone = sorted(set(have) - set(want))
     changed = sorted(p for p in set(want) & set(have) if want[p] != have[p])

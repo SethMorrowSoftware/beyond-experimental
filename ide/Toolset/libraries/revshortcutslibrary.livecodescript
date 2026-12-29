@@ -149,6 +149,14 @@ on commandKeyDown pWhich
       pass commandKeyDown
    end if
    
+   -- OXT-Beyond: in the web IDE, the keys of the debugger while a script is
+   -- paused (revDebuggerLibrary, which this script can be in front of).
+   -- Before the keys below: Ctrl+; would take the selected objects' text
+   -- style away.
+   if revDebuggerKeyDone(pWhich) then
+      exit commandKeyDown
+   end if
+   
    --keyboard shortcut in Script Editor
    if the short name of the focusedObject is "Script" \
          and char 1 to -2 of revTargetStack(the focusedObject) is "revPropertyPalette" \

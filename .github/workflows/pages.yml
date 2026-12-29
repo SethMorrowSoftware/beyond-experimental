@@ -378,7 +378,8 @@ jobs:
           if gh release download "$etag" --repo "$REPO" --pattern '*-linux-x86_64-binaries.tar.xz' --dir "$work/engine"; then
             tar -xJf "$work"/engine/*-linux-x86_64-binaries.tar.xz -C "$work/engine"
             engine=$(find "$work/engine" -type f -name LiveCode-Community | head -n 1)
-            bash tools/codebase-map/make_dumps.sh . "$engine" "$work/dumps"
+            bash tools/codebase-map/make_dumps.sh . "$engine" "$work/dumps" ||
+              echo "::warning::$etag's engine did not read every binary stack; the map leaves out the scripts of the others"
             dumps=(--dumps "$work/dumps" --engine-label "$etag")
             echo "MAP_ENGINE=$etag" >> "$GITHUB_ENV"
           else

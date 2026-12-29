@@ -1,0 +1,4 @@
+- Web IDE: while a script is paused, Ctrl+' steps over, Ctrl+; into and Ctrl+Shift+: out, as in Chrome's own debugger: keys that neither Chrome nor a Chromebook uses, as they use Ctrl+O. The Script Editor's Debug menu shows them, and the keys of 0.2.10 work as before (jacque) (#856)
+- Web IDE: the debugger's keys work in a browser that used the web IDE before 0.2.10. It had kept the function keys alone as the Script Editor's shortcuts, so Ctrl+O did not step there (jacque) (#856)
+- Web IDE: while a script is paused, the debugger's keys work whichever window has the keyboard. After a click on the stack being debugged, Ctrl+O opened the browser's file chooser instead of stepping (jacque) (#856)
+- Tests: the web IDE's debugger tour (tools/ci/web-ide-debugger.livecodescript) starts with the shortcuts an older version saved, and steps with every key, in the Script Editor and after a click on the stack being debugged (#856)

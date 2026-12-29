@@ -37,6 +37,7 @@ checks the same in Chromium and Firefox.
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import unittest
@@ -316,19 +317,59 @@ class ThePieces(unittest.TestCase):
         editor = ('ide', 'Toolset', 'palettes', 'script editor', 'behaviors')
         prefs = read(*editor, 'revseutilities.livecodescript')
         web = prefs.split('if seGetPlatform() is "HTML5" then', 1)[1].split('end if', 1)[0]
-        for action, key in (('StepInto', 'command i'), ('StepOver', 'command o'),
-                            ('StepOut', 'command shift o'), ('Run', 'command shift >'),
-                            ('Stop', 'command y')):
-            # (after the function key, which stays)
-            self.assertIn('put return & "%s" after tPrefs["shortcuts,Debug%s"]' % (key, action), web)
+        # (after the function key, which stays; the first of two is Chrome's
+        # own debugger's, which no browser and no Chromebook has for itself,
+        # as they have Ctrl+O, and the second 0.2.10's)
+        for action, keys in (('StepInto', ('command ;', 'command i')),
+                             ('StepOver', ("command '", 'command o')),
+                             ('StepOut', ('command shift :', 'command shift o')),
+                             ('Run', ('command shift >',)), ('Stop', ('command y',))):
+            put = 'put return & ' + ' & return & '.join('"%s"' % key for key in keys)
+            self.assertIn('%s after tPrefs["shortcuts,Debug%s"]' % (put, action), web)
+        # The Debug menu shows them, in a browser only
+        menu = read(*editor, 'revsemenubarbehavior.livecodescript').split(
+            'private command buildDebugMenu', 1)[1].split('end buildDebugMenu', 1)[0]
+        shown = menu.split('if seGetPlatform() is "HTML5" then', 1)[1].split('end if', 1)[0]
+        for item, key in (('Step Into', 'Ctrl+;'), ('Step Over', "Ctrl+'"),
+                          ('Step Out', 'Ctrl+Shift+:'), ('Run', 'Ctrl+Shift+>'),
+                          ('Stop', 'Ctrl+Y'), ('Toggle Breakpoint', 'Ctrl+\\\\')):
+            self.assertRegex(shown, r'put " \(%s\)/(F\d+)?\|%s" into' % (re.escape(key), item))
         # Ctrl+O opens a stack while no script is paused
         find = read(*editor, 'revsestackbehavior.livecodescript').split(
             'private function shortcutFindAction', 1)[1].split('end shortcutFindAction', 1)[0]
         self.assertIn('if seGetPlatform() is "HTML5" and pCommandKey then', find)
         self.assertIn('if not tPaused and item 2 of tAction begins with "Debug" then', find)
+        # and while one is, Ctrl+' is the debugger's, not Send Window to Back's
+        self.assertIn('if seGetPlatform() is "HTML5" and tFoundAction begins with "Debug" then', find)
         # and the editor has the keyboard while one is, only in a browser
         library = read('ide', 'Toolset', 'libraries', 'revdebuggerlibrary.livecodescript')
         self.assertIn('if pState is "debug" and revEnvironmentIsWeb() then', library)
+
+    def test_the_debugger_s_keys_after_an_older_version(self):
+        # A browser that had the web IDE before 0.2.10 keeps the function
+        # keys alone as the Script Editor's shortcuts, as every setting is
+        # saved: Ctrl+O still opened a file (jacque, on a Chromebook)
+        prefs = read('ide', 'Toolset', 'palettes', 'script editor', 'behaviors',
+                     'revseutilities.livecodescript')
+        init = prefs.split('command sePrefInit', 1)[1].split('end sePrefInit', 1)[0]
+        self.assertIn('if seGetPlatform() is "HTML5" and tKey begins with "shortcuts," and \\\n'
+                      '            sePrefKeysAreAmong(tValue, tPrefs[tKey]) then', init)
+        tour = read('tools', 'ci', 'web-ide-debugger.livecodescript')
+        self.assertIn('revIDESetPreference "cScriptEditor,shortcuts,DebugStepOver", "f10"', tour)
+
+    def test_the_debugger_s_keys_on_any_window(self):
+        # While a script is paused, the engine gives a key pressed on the
+        # stack being debugged to the frontscripts alone: the debugger's
+        # library is always one. The shortcuts library can be in front of it.
+        library = read('ide', 'Toolset', 'libraries', 'revdebuggerlibrary.livecodescript')
+        done = library.split('function revDebuggerKeyDone pKey', 1)[1].split('end revDebuggerKeyDone', 1)[0]
+        self.assertLess(done.index('if not revEnvironmentIsWeb() then'), done.index('dispatch "revSEDebuggerKey"'))
+        self.assertIn('on commandKeyDown pKey\n   if revDebuggerKeyDone(pKey) then\n', library)
+        shortcuts = read('ide', 'Toolset', 'libraries', 'revshortcutslibrary.livecodescript')
+        key = shortcuts.split('on commandKeyDown pWhich', 1)[1].split('end commandKeyDown', 1)[0]
+        self.assertLess(key.index('if revDebuggerKeyDone(pWhich) then'), key.index('case ";"'))
+        tour = read('tools', 'ci', 'web-ide-debugger.livecodescript')
+        self.assertIn(',away,key Control+Quote,at 4,away,key Control+o,at 5,', tour)
 
     def test_a_file_in_the_browser_s_storage_can_be_downloaded(self):
         lib = read('ide', 'Toolset', 'libraries', 'revwebidelibrary.livecodescript')

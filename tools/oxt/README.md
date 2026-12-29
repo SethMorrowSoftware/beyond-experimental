@@ -1211,6 +1211,16 @@ between bars (`|...|`) so that blanks survive editors. The text must occur
 exactly once; a patch whose replacement is already there is skipped, so the
 tool can run again at any time.
 
+The patches are applied in the order of their file names. A patch may
+change what an earlier one wrote: a line of a script, or a property (its
+`from:` is then the earlier patch's `to:`). The earlier patch stays as it
+is, and counts as applied ("already applied, and changed again by ..."). The
+new file's name must come after the earlier one's; when it does not, the
+tool stops with the name of the file to rename. `x-2.txt` comes before
+`x.txt`, because `-` comes before `.`; `x_2.txt` comes after it. Images and
+clones are different: to change an image again, or a property that a clone
+patch sets, change that patch itself.
+
 A property patch file names a stack file and, for one or more objects, a
 property with the value the file has and the new one, for example a colour
 saved into a dialog by mistake:
@@ -1289,7 +1299,10 @@ every script and image patch is applied, from the stack files' bytes,
 without an engine, and that each clone's name and unique id are in its
 stack file. Property patches cannot be seen in the bytes that way, so
 the Linux build checks every patch with the engine it built
-(`tools/oxt/ide-stack-patch.sh <engine> --check`).
+(`tools/oxt/ide-stack-patch.sh <engine> --check`). It also runs the tool
+on a small stack with patches of its own (`tools/ci/ide_stack_patch_check.py
+<engine>`): two that change the same line one after the other, in the right
+order and in the wrong one.
 
 ### The stacks' scripts as text: stack-scripts/
 
@@ -1311,7 +1324,9 @@ tools/oxt/stack-scripts.sh <development engine> --check  # compare only
 `ide-stack-patch.sh` runs it after applying patches. After any other change
 to a binary stack, run it and commit `stack-scripts/` with the stack; the
 Linux build runs it with `--check` with the engine it built and fails if a
-file is missing, out of date or left over. (Until 0.2.8-dp.2 the two Color
+file is missing, out of date or left over. When the engine cannot read a
+stack, the tool names it with the reason and leaves `stack-scripts/` as it
+is. (Until 0.2.8-dp.2 the two Color
 Chooser stacks, `colchooser.livecode` and `revcolorchooser.rev` in
 `ide/Toolset/palettes`, had no files: reading "the properties" of their
 color palette ended the engine, issue 518.) `tools/oxt/stack_scripts.py`

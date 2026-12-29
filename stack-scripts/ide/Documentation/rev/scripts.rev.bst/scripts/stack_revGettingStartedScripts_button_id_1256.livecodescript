@@ -35,7 +35,7 @@ function RGBFromColorName theColor
   -- transform the color using the backgroundPixel trick:
   set the backgroundPixel of last button to \
       the backgroundPixel of last button
-  -- the buttons backgroundColor is now RGB:
+  -- the button’s backgroundColor is now RGB:
   get the backgroundColor of last button
   delete last button -- don't need the temp object any more
   -- the create command automatically chose the pointer

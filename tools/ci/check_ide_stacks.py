@@ -32,6 +32,10 @@ a patch changes the script of a copy that a clone patch makes, the copy's
 source keeps the replaced text, once for each such patch). A script patch
 file with several replace:/with: pairs (the strict-compilation fixes of a
 stack, strict-*.txt) is checked pair by pair, each as a patch of its own.
+A later patch (by file name, or further down in the file) may change the
+text that an earlier one wrote: the later patches of the stack file are
+then taken back, the last first, in a copy of its bytes, and the earlier
+patch is applied when it finds itself so there.
 
 Property patches (a colour or another property of an object) cannot be
 seen this way: a stack file stores properties in a binary form that no
@@ -244,6 +248,27 @@ def handler_span(data, start, end):
     return data[first:last + len(end)]
 
 
+def changed_again_by(data, name, patches, applied):
+    """The name of the later script patch that changed the text which the
+    script patch `name` wrote, or None. `data` is the stack file's bytes,
+    `patches` every patch in the order they are applied in, and
+    applied(bytes, patch) says whether a patch shows in the bytes. The
+    patch tool's scriptChangedAgainBy does the same with the script of the
+    patch's object; the bytes do not say whose script a text is in, so here
+    the later patches of the whole stack file are taken back."""
+    patch = patches[name]
+    names = list(patches)
+    for later in reversed(names[names.index(name) + 1:]):
+        other = patches[later]
+        if isinstance(other, Exception) or other[0] != 'script' or other[1] != patch[1]:
+            continue
+        # once for each patch: the same change to two objects is two patches
+        data = data.replace(other[4], other[3], 1)
+        if applied(data, patch):
+            return later
+    return None
+
+
 def check_patches(repo, failures):
     folder = os.path.join(repo, PATCH_DIR)
     names = sorted(n for n in os.listdir(folder) if n.endswith('.txt'))
@@ -261,11 +286,14 @@ def check_patches(repo, failures):
         for pair_name, patch in script_patches(name, read):
             patches[pair_name] = patch
             files[pair_name] = name
-    # How many script patches write each text into each stack file
+    # The objects whose script each text is written into, for each stack
+    # file. Objects, not patches: a later patch may write the text of an
+    # earlier one of the same object again, and the script has it once (the
+    # bytes do not say what an object is, so both must name it the same way)
     writers = {}
     for patch in patches.values():
         if not isinstance(patch, Exception) and patch[0] == 'script':
-            writers[(patch[1], patch[4])] = writers.get((patch[1], patch[4]), 0) + 1
+            writers.setdefault((patch[1], patch[4]), set()).add(patch[2])
     # A script patch of a clone (the object it names is a copy that a clone
     # patch of the same stack file makes) leaves the replaced text in the
     # copy's source: the Card Navigator's "Clone Card" is "New Card" with
@@ -278,6 +306,11 @@ def check_patches(repo, failures):
             first = re.match(r'^\w+ "([^"]*)"', patch[2])
             if first and (patch[1], first.group(1)) in clones:
                 kept[(patch[1], patch[3])] = kept.get((patch[1], patch[3]), 0) + 1
+
+    def applied(data, patch):
+        stack, old, new = patch[1], patch[3], patch[4]
+        return data.count(new) == len(writers[(stack, new)]) and data.count(old) <= kept.get((stack, old), 0)
+
     for name in patches:
         rel_patch = PATCH_DIR.replace(os.sep, '/') + '/' + files[name]
         patch = patches[name]
@@ -324,15 +357,16 @@ def check_patches(repo, failures):
                                      'run tools/oxt/ide-stack-patch.sh' % (name, png, obj)))
             continue
         obj, old, new = patch[2], patch[3], patch[4]
-        new_count = data.count(new)
-        old_count = data.count(old)
-        expected = writers[(stack, new)]
-        if new_count == expected and old_count <= kept.get((stack, old), 0):
+        if applied(data, patch):
             print('ok      %s: applied to %s, %s' % (name, rel_stack, obj))
+            continue
+        later = changed_again_by(data, name, patches, applied)
+        if later:
+            print('ok      %s: applied to %s, %s, and changed again by %s' % (name, rel_stack, obj, later))
         else:
-            failures.append((rel_stack, '%s is not applied to %s (replacement found %d time(s) for %d patch(es), '
+            failures.append((rel_stack, '%s is not applied to %s (replacement found %d time(s) for %d object(s), '
                              'replaced text %d time(s)); run tools/oxt/ide-stack-patch.sh'
-                             % (name, obj, new_count, expected, old_count)))
+                             % (name, obj, data.count(new), len(writers[(stack, new)]), data.count(old))))
 
 
 def check_dataview(repo, failures):

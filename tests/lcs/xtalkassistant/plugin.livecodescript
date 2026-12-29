@@ -48,8 +48,9 @@ local sAnswers, sAsked, sAnswerer, sAskedAt
 -- What the window showed while a request was on its way (by request, then
 -- "asked", "escaped" and "answered": TestNoteTheWindow); how long the
 -- server waits before it answers, the answers it holds meanwhile, and
--- whether it presses Escape in the window when a request comes
-local sDuring, sDelay, sPending, sHeldFor, sLengths, sPressEscape
+-- whether it presses Escape in the window when a request comes, or Stop
+-- so many milliseconds later (TestPressStopIn)
+local sDuring, sDelay, sPending, sHeldFor, sLengths, sPressEscape, sPressStop
 -- The angles the spinner was seen at (xtaTestSample)
 local sAngles
 -- The request at which the server turns the pictures switch off, as the
@@ -1854,6 +1855,7 @@ private function TestStartServer pStatus, pBody
    put empty into sDuring
    put 0 into sDelay
    put false into sPressEscape
+   put empty into sPressStop
    put 0 into sPicturesOffAt
    TestSkipIfNot "sockets"
    accept connections on port 0 with message "xtaTestServerAccept"
@@ -1924,6 +1926,11 @@ on xtaTestServerBody pSocket, pData
       put false into sPressEscape
       send "escapeKey" to field "Prompt" of stack kWindow
       TestNoteTheWindow "escaped"
+   end if
+   -- Stop, a moment later (TestPressStopIn)
+   if sPressStop is not empty then
+      send "xtaTestPressStop" to me in sPressStop milliseconds
+      put empty into sPressStop
    end if
    -- The pictures switch, as the user turns it off in the Settings
    if sServed is sPicturesOffAt then
@@ -2616,9 +2623,11 @@ on xtaTestLook
    send "xtaTestLook" to me in 50 milliseconds
 end xtaTestLook
 
--- Stop, as the user presses it, pMilliseconds from now
+-- Stop, as the user presses it, pMilliseconds after the server has the
+-- next request. (From now, it came before there was a request on a slow
+-- computer, which takes longer to send its first.)
 private command TestPressStopIn pMilliseconds
-   send "xtaTestPressStop" to me in pMilliseconds milliseconds
+   put pMilliseconds into sPressStop
 end TestPressStopIn
 
 on xtaTestPressStop

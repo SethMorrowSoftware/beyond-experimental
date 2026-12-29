@@ -25,7 +25,7 @@ function relativePath absolutePath,startingFolder
   set the itemDelimiter to "/"
   repeat
     if item 1 of startingFolder is item 1 of absolutePath
-    then -- theyre in the same disk or folder
+    then -- they’re in the same disk or folder
       delete item 1 of absolutePath
       delete item 1 of startingFolder
     else exit repeat
