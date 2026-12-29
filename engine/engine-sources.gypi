@@ -387,6 +387,7 @@
 			'src/block.cpp',
 			'src/button.cpp',
 			'src/buttondraw.cpp',
+			'src/facecolors.cpp',
 			'src/card.cpp',
 			'src/cardcontrols.cpp',
 			'src/cardlst.cpp',
