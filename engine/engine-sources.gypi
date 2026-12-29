@@ -1356,6 +1356,7 @@
 			'test/test_notification_queue.cpp',
 			'test/test_notify.cpp',
 			'test/test_object_handles.cpp',
+			'test/test_object_host.cpp',
 			'test/test_object_script.cpp',
 			'test/test_area_choice.cpp',
 			'test/test_click_counter.cpp',
