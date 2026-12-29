@@ -1590,9 +1590,10 @@ used 46 functions and variables of 21 files of the knot. Most only had to move: 
 nothing of the knot themselves, but stood in a file that does. For the rest an object
 asks. The stack that is open as its menu is an `MCAttachedMenu` (`attachedmenu.h`), which
 gets the mouse and the keys. An `MCObjectHost` (`object-host.h`) finds the object that a
-text names, a stack and an image, makes a pattern of an image, and lets the players draw
-before a snapshot. A card and a control answer for themselves how they are drawn into it
-and whether they go to another layer.
+text names, a stack and an image, makes a pattern of an image, lets the players draw
+before a snapshot, and makes the layer that keeps a view of the system's own, such as a
+browser, where the object is. A card and a control answer for themselves how they are drawn
+into a snapshot and whether they go to another layer.
 
 What the free files need of the engine is given to them: `MCCommandHost`
 (`command-host.h`) waits, goes on with the sound and holds the result of a command,

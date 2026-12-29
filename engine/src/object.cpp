@@ -3686,7 +3686,7 @@ bool MCObject::SetNativeView(void *p_view)
 	
 	if (t_success && p_view != nil)
 	{
-		t_layer = MCNativeLayer::CreateNativeLayer(this, p_view);
+		t_layer = MCObjectGetHost() -> CreateNativeLayer(this, p_view);
 		t_success = t_layer != nil;
 	}
 	

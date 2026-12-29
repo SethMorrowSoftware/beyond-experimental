@@ -17,6 +17,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef __MC_OBJECT_HOST__
 #define __MC_OBJECT_HOST__
 
+class MCNativeLayer;
+
 // What the base of all objects asks of the rest of the engine, for which knowing the classes of the
 // objects is not enough. The engine's own is in object-host.cpp, and a test can have another.
 class MCObjectHost
@@ -40,6 +42,10 @@ public:
 	// Players that were told to show where they are now (MCPlayer::SyncPlayers) have done so after
 	// this. Where the system plays, on the Mac and Windows, that takes a turn of its loop of events
 	virtual void WaitForPlayers(void) = 0;
+
+	// The layer that keeps a view of the system's own (a browser, a field to type in) where the
+	// object is. Nil if there cannot be one
+	virtual MCNativeLayer *CreateNativeLayer(MCObject *p_object, void *p_view) = 0;
 
 protected:
 	// (nobody deletes one)

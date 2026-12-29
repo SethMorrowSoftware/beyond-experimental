@@ -24,6 +24,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "chunk.h"
 #include "image.h"
 #include "mcerror.h"
+#include "native-layer.h"
 #include "object-host.h"
 #include "scriptpt.h"
 #include "stack.h"
@@ -89,6 +90,11 @@ public:
 #ifdef FEATURE_PLATFORM_PLAYER
 		MCPlatformWaitForEvent(0.0, true);
 #endif
+	}
+
+	MCNativeLayer *CreateNativeLayer(MCObject *p_object, void *p_view) override
+	{
+		return MCNativeLayer::CreateNativeLayer(p_object, p_view);
 	}
 };
 
