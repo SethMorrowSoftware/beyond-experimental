@@ -399,9 +399,6 @@
    "src/stackfile-object.cpp"
   ],
   "uses": {
-   "src/button.cpp": [
-    "MCButton::getmenu"
-   ],
    "src/card.cpp": [
     "MCCard::draw",
     "MCCard::relayer"
@@ -410,24 +407,12 @@
     "MCChunk::MCChunk",
     "MCChunk::getobj"
    ],
-   "src/controldrag.cpp": [
-    "MCControlDragLetGo"
-   ],
-   "src/dispatch.cpp": [
-    "MCDispatch::addmenu",
-    "MCDispatch::removemenu"
-   ],
    "src/iutil.cpp": [
     "MCImage::createpattern"
    ],
-   "src/stack2.cpp": [
-    "MCStack::findmnemonic"
-   ],
    "src/stack3.cpp": [
     "MCStack::findstackname",
-    "MCStack::getobjname",
-    "MCStack::menukdown",
-    "MCStack::menumup"
+    "MCStack::getobjname"
    ]
   }
  }

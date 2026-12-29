@@ -20,6 +20,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "engine_with_objects.h"
 
+#include "attachedmenu.h"
 #include "button.h"
 #include "currentstacks.h"
 #include "eventqueue.h"
@@ -239,7 +240,7 @@ TEST_F(menu_events, a_stack_that_is_deleted_while_a_menu_is_open)
 
 	// (This one is the menu, as after "popup stack")
 	MCdispatcher -> removemenu();
-	ASSERT_TRUE(t_button -> attachmenu(t_stacks[3]));
+	ASSERT_TRUE(MCAttachedMenuOpen(t_button, t_stacks[3]));
 	EXPECT_EQ(t_button, MCdispatcher -> getmenu());
 	EXPECT_EQ(t_button, MCMenusGetMenuObject());
 	ASSERT_TRUE(t_stacks[3] -> del(false));
