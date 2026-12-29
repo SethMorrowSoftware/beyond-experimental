@@ -2732,6 +2732,11 @@ void MCCard::draw(MCDC *dc, const MCRectangle& dirty, bool p_isolated)
     drawselection(dc, dirty);
 }
 
+void MCCard::drawsnapshot(MCDC *dc, const MCRectangle& p_rect)
+{
+	draw(dc, p_rect, true);
+}
+
 MCObject *MCCard::hittest(int32_t x, int32_t y)
 {
 	if (objptrs != nil)

@@ -41,6 +41,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "context.h"
 #include "stacksecurity.h"
+#include "object-host.h"
 #include "stackfileformat.h"
 #include "exec.h"
 
@@ -1046,7 +1047,7 @@ bool MCObject::resolveparentscript(void)
 	// We have a parent script, so use MCdispatcher to try and find the
 	// stack.
 	MCStack *t_stack;
-	t_stack = getstack() -> findstackname(t_script -> GetObjectStack());
+	t_stack = MCObjectGetHost() -> FindStack(getstack(), t_script -> GetObjectStack());
 
 	// Next search for the control we need.
 	MCObject *t_object;

@@ -870,6 +870,17 @@ inline MCRectangle MCGRectangleGetPixelRect(const MCGRectangle &p_rect)
 	return MCRectangleMake(t_left, t_top, t_right - t_left, t_bottom - t_top);
 }
 
+void MCControl::drawsnapshot(MCDC *dc, const MCRectangle& p_rect)
+{
+	// MW-2011-09-06: [[ Redraw ]] Render the control isolated, but not as a sprite.
+	draw(dc, p_rect, true, false);
+}
+
+bool MCControl::setlayer(MCCard *p_card, uint2 p_layer)
+{
+	return p_card -> relayer(this, p_layer) == ES_NORMAL;
+}
+
 void MCControl::redraw(MCDC *dc, const MCRectangle &dirty)
 {
     // SN-2014-11-14: [[ Bug 14028 ]] Use the current control visibility state
