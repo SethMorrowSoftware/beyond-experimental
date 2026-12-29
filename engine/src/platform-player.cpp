@@ -27,6 +27,74 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// Whom the players of the system tell what happens. One that speaks while nobody is there to
+// listen is not heard
+static MCPlatformPlayerHost *s_player_host = nullptr;
+
+void MCPlatformPlayerSetHost(MCPlatformPlayerHost *p_host)
+{
+	s_player_host = p_host;
+}
+
+#if defined(FEATURE_PLATFORM_PLAYER)
+
+#ifdef TARGET_PLATFORM_WINDOWS
+
+#define MCPlatformAssertOnMainThread()
+
+#else
+
+#ifndef _PTHREAD_H
+#include <pthread.h>
+#endif
+
+#define MCPlatformAssertOnMainThread() do { MCAssert(pthread_main_np() != 0); } while(0)
+
+#endif
+
+void MCPlatformCallbackSendPlayerFrameChanged(MCPlatformPlayerRef p_player)
+{
+	MCPlatformAssertOnMainThread();
+	if (s_player_host != nullptr)
+		s_player_host->FrameChanged(p_player);
+}
+
+void MCPlatformCallbackSendPlayerMarkerChanged(MCPlatformPlayerRef p_player, MCPlatformPlayerDuration p_time)
+{
+	MCPlatformAssertOnMainThread();
+	//MCLog("Player(%p) -> MarkerChanged(%d)", p_player, p_time);
+	if (s_player_host != nullptr)
+		s_player_host->MarkerChanged(p_player, p_time);
+}
+
+void MCPlatformCallbackSendPlayerCurrentTimeChanged(MCPlatformPlayerRef p_player)
+{
+	MCPlatformAssertOnMainThread();
+	//MCLog("Player(%p) -> CurrentTimeChanged()", p_player);
+	if (s_player_host != nullptr)
+		s_player_host->CurrentTimeChanged(p_player);
+}
+
+void MCPlatformCallbackSendPlayerFinished(MCPlatformPlayerRef p_player)
+{
+	MCPlatformAssertOnMainThread();
+	//MCLog("Player(%p) -> Finished()", p_player);
+	if (s_player_host != nullptr)
+		s_player_host->Finished(p_player);
+}
+
+void MCPlatformCallbackSendPlayerBufferUpdated(MCPlatformPlayerRef p_player)
+{
+	MCPlatformAssertOnMainThread();
+	// MCLog("Player(%p) -> BufferUpdated()", p_player);
+	if (s_player_host != nullptr)
+		s_player_host->BufferUpdated(p_player);
+}
+
+#endif // FEATURE_PLATFORM_PLAYER
+
+////////////////////////////////////////////////////////////////////////////////
+
 MCPlatformPlayer::MCPlatformPlayer(void)
 {
 	m_references = 1;

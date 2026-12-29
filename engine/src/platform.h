@@ -1088,6 +1088,24 @@ typedef array_t<MCPlatformPlayerDuration> MCPlatformPlayerDurationArray;
 #define kMCPlatformPropertyTypePlayerDurationArray kMCPlatformPropertyTypeUInt64Array
 #define MCPlatformPlayerDurationMax UINT64_MAX
 
+// The engine, as the players of the system know it: whom they tell what happens. They tell it
+// on the main thread
+class MCPlatformPlayerHost
+{
+public:
+	virtual void FrameChanged(MCPlatformPlayerRef p_player) = 0;
+	virtual void MarkerChanged(MCPlatformPlayerRef p_player, MCPlatformPlayerDuration p_time) = 0;
+	virtual void CurrentTimeChanged(MCPlatformPlayerRef p_player) = 0;
+	virtual void Finished(MCPlatformPlayerRef p_player) = 0;
+	virtual void BufferUpdated(MCPlatformPlayerRef p_player) = 0;
+
+protected:
+	~MCPlatformPlayerHost(void) = default;
+};
+
+// The host is the caller's, and is there before the first player
+void MCPlatformPlayerSetHost(MCPlatformPlayerHost *p_host);
+
 void MCPlatformCreatePlayer(bool dontuseqt, MCPlatformPlayerRef& r_player);
 
 void MCPlatformPlayerRetain(MCPlatformPlayerRef player);

@@ -97,30 +97,6 @@ void MCPlayer::SyncPlayers(MCStack* p_stack, MCContext *p_context)
     }
 }
 
-#ifdef FEATURE_PLATFORM_PLAYER
-void MCPlayer::DetachPlayers(MCStack* p_stack)
-{
-    for(MCPlayerHandle t_player = players;
-        t_player.IsValid();
-        t_player = t_player -> getnextplayer())
-    {
-        if (t_player -> getstack() == p_stack)
-            t_player -> detachplayer();
-    }
-}
-
-void MCPlayer::AttachPlayers(MCStack* p_stack)
-{
-    for(MCPlayerHandle t_player = players;
-        t_player.IsValid();
-        t_player = t_player -> getnextplayer())
-    {
-        if (t_player -> getstack() == p_stack)
-            t_player -> attachplayer();
-    }
-}
-#endif
-
 void MCPlayer::StopPlayers(MCStack* p_stack)
 {
     MCPlayerHandle t_player = players;

@@ -287,6 +287,7 @@ void MCPlatformCallbackSendApplicationShutdownRequest(bool& r_terminate);
 void MCPlatformCallbackSendApplicationRun(bool& r_continue);
 void MCPlatformCallbackSendApplicationSuspend(void);
 void MCPlatformCallbackSendApplicationResume(void);
+void MCPlatformCallbackSendApplicationOpenDocument(MCStringRef path);
 
 void MCPlatformCallbackSendScreenParametersChanged(void);
 void MCPlatformCallbackSendSystemAppearanceChanged(void);

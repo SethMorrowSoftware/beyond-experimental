@@ -41,8 +41,6 @@ bool MCMacPlatformSystemStyleIsDark(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static NSLock *s_callback_lock = nil;
-
 // MW-2014-08-14: [[ Bug 13016 ]] This holds the window that is currently being
 //   moved by the windowserver.
 static MCPlatformWindowRef s_moving_window = nil;
@@ -262,7 +260,7 @@ static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_repl
 {
     extern OSErr MCAppleEventHandlerDoAEAnswer(const AppleEvent *event, AppleEvent *reply, long refcon);
     extern OSErr MCAppleEventHandlerDoSpecial(const AppleEvent *event, AppleEvent *reply, long refcon);
-    extern OSErr MCAppleEventHandlerDoOpenDoc(const AppleEvent *event, AppleEvent *reply, long refcon);
+    extern OSErr MCAppleEventHandlerDoOpenDoc(const AppleEvent *event, AppleEvent *reply, void (*p_open)(MCStringRef p_path));
     
     if (!m_running)
     {
@@ -299,7 +297,7 @@ static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_repl
     if (t_err == errAEEventNotHandled)
     {
         if (aeclass == kCoreEventClass && aeid == kAEOpenDocuments)
-            t_err = MCAppleEventHandlerDoOpenDoc(p_event, p_reply, 0);
+            t_err = MCAppleEventHandlerDoOpenDoc(p_event, p_reply, MCPlatformCallbackSendApplicationOpenDocument);
     }
     
     if (t_err != errAEEventNotHandled)
@@ -837,7 +835,6 @@ bool MCMacPlatformSystemStyleIsDark(void)
 
 static CFRunLoopObserverRef s_observer = nil;
 static bool s_in_blocking_wait = false;
-static bool s_wait_broken = false;
 
 struct MCModalSession
 {
@@ -848,15 +845,6 @@ struct MCModalSession
 
 static MCAutoArray<MCModalSession> s_modal_sessions;
 static MCAutoArray<NSModalSession> s_running_modal_sessions;
-
-struct MCCallback
-{
-	void (*method)(void *);
-	void *context;
-};
-
-static MCCallback *s_callbacks = nil;
-static uindex_t s_callback_count;
 
 static MCPlatformPreWaitForEventCallback s_pre_waitforevent_callback = nullptr;
 static MCPlatformPostWaitForEventCallback s_post_waitforevent_callback = nullptr;
@@ -871,37 +859,6 @@ void MCPlatformBringProgramToFront(void)
 {
 	ProcessSerialNumber t_psn = { 0, kCurrentProcess };
 	SetFrontProcess(&t_psn);
-}
-
-void MCPlatformBreakWait(void)
-{
-    [s_callback_lock lock];
-	if (s_wait_broken)
-    {
-        [s_callback_lock unlock];
-        return;
-    }
-    s_wait_broken = true;
-	[s_callback_lock unlock];
-    
-	NSAutoreleasePool *t_pool;
-	t_pool = [[NSAutoreleasePool alloc] init];
-	
-	NSEvent *t_event;
-	t_event = [NSEvent otherEventWithType:NSApplicationDefined
-								 location:NSMakePoint(0, 0)
-							modifierFlags:0
-								timestamp:0
-							 windowNumber:0
-								  context:NULL
-								  subtype:kMCMacPlatformBreakEvent
-									data1:0
-									data2:0];
-	
-	[NSApp postEvent: t_event
-			 atStart: YES];
-	
-	[t_pool release];
 }
 
 void MCMacPlatformWaitEventObserverCallback(CFRunLoopObserverRef observer, CFRunLoopActivity activity, void *info)
@@ -952,21 +909,7 @@ bool MCPlatformWaitForEvent(double p_duration, bool p_blocking)
     }
     
 	// Handle all the pending callbacks.
-    MCCallback *t_callbacks;
-    uindex_t t_callback_count;
-    [s_callback_lock lock];
-	s_wait_broken = false;
-    t_callbacks = s_callbacks;
-    t_callback_count = s_callback_count;
-    s_callbacks = nil;
-    s_callback_count = 0;
-    [s_callback_lock unlock];
-    
-	for(uindex_t i = 0; i < t_callback_count; i++)
-		t_callbacks[i] . method(t_callbacks[i] . context);
-	MCMemoryDeleteArray(t_callbacks);
-	t_callbacks = nil;
-	t_callback_count = 0;
+	MCMacPlatformRunScheduledCallbacks();
 	
 	s_in_blocking_wait = true;
 	
@@ -1051,9 +994,7 @@ bool MCPlatformWaitForEvent(double p_duration, bool p_blocking)
 	// began MCPlatformBreakWait did nothing, as this one was broken already: a
 	// notification of another thread that came meanwhile, while the engine drew
 	// the screen, say, did not wake it then.
-	[s_callback_lock lock];
-	s_wait_broken = false;
-	[s_callback_lock unlock];
+	MCMacPlatformWaitHasEnded();
 
 	if (t_event != nil)
 		[NSApp sendEvent: t_event];
@@ -1113,17 +1054,6 @@ void MCMacPlatformEndModalSession(MCMacPlatformWindow *p_window)
 		
 		[NSApp endModalSession: t_session.session];
 	}
-}
-
-void MCMacPlatformScheduleCallback(void (*p_callback)(void *), void *p_context)
-{
-    [s_callback_lock lock];
-	/* UNCHECKED */ MCMemoryResizeArray(s_callback_count + 1, s_callbacks, s_callback_count);
-	s_callbacks[s_callback_count - 1] . method = p_callback;
-	s_callbacks[s_callback_count - 1] . context = p_context;
-    [s_callback_lock unlock];
-    
-    MCPlatformBreakWait();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1331,7 +1261,7 @@ int platform_main(int argc, char *argv[], char *envp[])
 	NSAutoreleasePool *t_pool;
 	t_pool = [[NSAutoreleasePool alloc] init];
 	
-    s_callback_lock = [[NSLock alloc] init];
+	MCMacPlatformInitializeBreakWait();
     
 	// Create the normal NSApplication object.
 	NSApplication *t_application;
