@@ -43,7 +43,7 @@ describes the steps; it does not start them.
 | C++17 | The engine, its externals and the libraries in them are compiled as C++17 on every platform, as libFoundation was; scripts get the same: section 2.6 | Done ([#20](https://github.com/oxt-beyond/beyond-experimental-dev/pull/20) of the development repository) |
 | Printing | 39 C++ tests of what a printer is told, and one that has Windows and macOS draw it and compares that with the screen; what a card draws on a page in files of its own for each system, and 18 old faults fixed, so that a page looks as the screen does: section 2.5 | Done (oxt-beyond/beyond-experimental-dev#38) |
 | What no test runs | A tool that says which lines and functions of the engine the tests run, and about 240 more script tests of what they did not: 73% of 156,000 lines after 69%. The IDE's own tests run in an engine that checks its memory. 20 old faults that this showed are fixed: section 6, Phase 1 | Done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository) |
-| What needs what | A map of what each source file of the engine uses of the others, and a check that it gets no worse. 282 of the 425 source files of the Linux engine need nothing of the knot that the objects are, the whole script language among them; it was 64 of 367: section 7 | Done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository, oxt-beyond/beyond-experimental-dev#39, oxt-beyond/beyond-experimental-dev#42) |
+| What needs what | A map of what each source file of the engine uses of the others, and a check that it gets no worse. 297 of the 433 source files of the Linux engine need nothing of the knot that the objects are, the whole script language and what all objects derive from among them; it was 64 of 367: section 7 | Done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository, oxt-beyond/beyond-experimental-dev#39, oxt-beyond/beyond-experimental-dev#42) |
 | Android 17 | A stack can be made for it, with API 37 in the Target menu; the default stays API 36: section 2.10 | Done (oxt-beyond/beyond-experimental-dev#42) |
 | Linux on GNOME's Wayland desktop | Both builds tried in real sessions of GNOME 46 and 50, a check that starts GNOME without a screen, and twelve faults fixed: section 2.4 | Done (oxt-beyond/beyond-experimental-dev#42) |
 | OXT-Beyond's changes | What OXT-Beyond's main got after #844, up to 21549c0bcc: #842 and #846 to #852. Half of it was in Experimental already, under other numbers | Done (oxt-beyond/beyond-experimental-dev#39) |
@@ -1189,10 +1189,11 @@ What has a date comes first, then the inside of the engine:
    name the permission for the local network.
 3. **The ends of 2027** (section 2.9): what `do ... as "VBScript"` gives where Windows has
    turned VBScript off, and where the Intel half of the Mac app is built and tested.
-4. **The class that all objects derive from** (`MCObject`). It asks a button for its menu,
-   a card for its layers and a stack for its mnemonics: 45 functions and variables of 19
-   files of the knot. Without these it needs nothing of what derives from it, and all
-   objects have a ground to stand on. That is another design, and not only code that moves.
+4. **The objects themselves.** The class that all of them derive from (`MCObject`) needs
+   nothing any more of what derives from it (section 7), so all objects have a ground to
+   stand on. What is left of the knot is stacks, cards, fields, buttons and the other
+   controls, with their text and pictures. Whether one of these is taken out next, and
+   which, is not decided.
 5. **The window of a stack**, which is written into `MCStack` itself on every system.
 6. **All along:** a part gets its tests before it is changed; functions that nothing
    calls go; and the compilers' warnings get fewer.
@@ -1573,16 +1574,25 @@ platform adapters (Windows, macOS, Linux, Android, web)
 * Generated files are build outputs, and are not edited.
 
 **How far it is from there.** `engine_links.py` reads the object files of a build and
-says which file uses which function or variable of which other. Of the 425 source files
-of the Linux engine, 100 are one knot: each needs all the others, by way of others. 282
+says which file uses which function or variable of which other. Of the 433 source files
+of the Linux engine, 93 are one knot: each needs all the others, by way of others. 297
 need nothing of it: the script language, files, programs, sockets, sound, the clock,
 X11's screen, clipboard and event queue, fonts, colors, the pixels and files of pictures,
-and what an object is called, sent or drawn again by. 43 stand above the knot: the
+and what all objects derive from. 43 stand above the knot: the
 statements and functions of the script language, the interfaces for externals, the start
 of the engine and printing. The knot is the objects with their properties, their text and
-pictures, the chunks, and the window of a stack. They call each other in both directions
-by design, so each single link that is taken away from here on frees one file or none;
-section 2.10, step 4, is what would change more.
+pictures, the chunks, and the window of a stack. A single link that is taken away from
+here on frees one file or none: files that need each other come free together.
+
+**What all objects derive from** (`object.cpp`, its properties, its messages, how it is
+saved) came free that way: six files at once, and three more that needed nothing else. They
+used 46 functions and variables of 21 files of the knot. Most only had to move: they need
+nothing of the knot themselves, but stood in a file that does. For the rest an object
+asks. The stack that is open as its menu is an `MCAttachedMenu` (`attachedmenu.h`), which
+gets the mouse and the keys. An `MCObjectHost` (`object-host.h`) finds the object that a
+text names, a stack and an image, makes a pattern of an image, and lets the players draw
+before a snapshot. A card and a control answer for themselves how they are drawn into it
+and whether they go to another layer.
 
 What the free files need of the engine is given to them: `MCCommandHost`
 (`command-host.h`) waits, goes on with the sound and holds the result of a command,
