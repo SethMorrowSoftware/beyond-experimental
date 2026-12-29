@@ -1171,6 +1171,9 @@ but for its step about GTK 3, which waits for releases:
   goes on in the background on Android 17, with a notice, whichever API the app is made
   for. The workflow "Android 17" tries all of it on a tablet.
 * **The knot**: what can be free of it without another design is (section 7).
+* **Windows, macOS and the web as Linux is**: what stands on its own on Linux (files,
+  programs and sockets among it) does so there too, and each of those builds checks it
+  (section 6, Phase 3; oxt-beyond/beyond-experimental-dev#45).
 
 What has a date comes first, then the inside of the engine:
 
@@ -1185,9 +1188,7 @@ What has a date comes first, then the inside of the engine:
    a card for its layers and a stack for its mnemonics: 45 functions and variables of 19
    files of the knot. Without these it needs nothing of what derives from it, and all
    objects have a ground to stand on. That is another design, and not only code that moves.
-5. **Windows, macOS and the web as Linux is**: files, programs and sockets still set the
-   result or wait with the screen by themselves in a few places there (section 6, Phase 3),
-   and the window of a stack is written into `MCStack` itself on every system.
+5. **The window of a stack**, which is written into `MCStack` itself on every system.
 6. **All along:** a part gets its tests before it is changed; functions that nothing
    calls go; and the compilers' warnings get fewer.
 
@@ -1345,11 +1346,13 @@ events, input and clipboard; windows, scaling, theme, graphics and printing.
   Carbon on macOS (its file calls are done), GTK 2 on Linux (section 2.4).
 
 *Finished when* files, processes and sockets can be built and tested without the
-user interface, and the old entry points only forward. On Linux they can: what they
-needed of the engine is given to them through `command-host.h`. On Windows, macOS and the
-web a few places are left that set the result or wait with the screen by themselves
-(`dskw32files.cpp`, `dskw32registry.cpp`, `dskw32process.cpp`, `dskmac.cpp`,
-`em-osspec-network.cpp`).
+user interface, and the old entry points only forward. They can, on Linux, Windows, macOS
+and in a web page: what they needed of the engine is given to them through
+`command-host.h`, and what Apple events, players and the dialogs of a web page needed of it
+is in files of its own or given to them as well. The C++ tests of `shell()` and of the
+sockets run on Linux, Windows and macOS. In a few places a file still sets the result
+itself (`dskw32files.cpp`, `dskw32registry.cpp`, `dskmac.cpp`), which needs no user
+interface.
 
 ### Phase 4: partition runtime state
 
@@ -1580,8 +1583,10 @@ What the free files need of the engine is given to them: `MCCommandHost`
 (`command-host.h`) waits, goes on with the sound and holds the result of a command,
 `MCScriptHost` also sends messages to scripts, the language has interfaces of its own
 (section 6, Phase 5), and a test gives them one of its own. `engine-links-baseline.json`
-holds the files that need nothing of the knot. Both Linux builds run the check, so a file
-that is free stays free, or its pull request says why not.
+holds the files that need nothing of the knot. What is free of it on Linux is so on
+Windows, on the Mac and in a web page too, as far as it is built there, and each has a list
+of its own files besides. The builds of all four run the check, so a file that is free stays
+free, or its pull request says why not.
 
 **Code that is there twice.** Eighteen files have a function once for macOS and once
 for the other systems, in `#if defined(_MACOSX) ... #else`, though both do the same but

@@ -238,6 +238,9 @@ bool MCEventQueueInitialize(void)
 {
 	s_first_event = nil;
 	s_last_event = nil;
+#ifdef FEATURE_PLATFORM_URL
+	MCUrlSendEventsTo(MCEventQueuePostCustom);
+#endif
 	return true;
 }
 

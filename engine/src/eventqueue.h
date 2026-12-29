@@ -115,6 +115,12 @@ public:
 bool MCEventQueuePostCustom(MCCustomEvent *event);
 bool MCEventQueuePostCustomAtFront(MCCustomEvent *event);
 
+#ifdef FEATURE_PLATFORM_URL
+// Where the news of a URL that is loading goes (sysspec-url.cpp): to this queue, from
+// when it is there (MCEventQueueInitialize)
+void MCUrlSendEventsTo(bool (*p_post)(MCCustomEvent *event));
+#endif
+
 #endif /* __cplusplus */
 
 

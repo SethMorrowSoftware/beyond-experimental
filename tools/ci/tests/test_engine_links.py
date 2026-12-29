@@ -300,7 +300,7 @@ class TheBaseline(unittest.TestCase):
     def test_the_baseline_has_files_of_the_engine(self):
         with open(engine_links.BASELINE) as f:
             baseline = json.load(f)
-        self.assertEqual(sorted(baseline), ['ground', 'mac', 'windows'])
+        self.assertEqual(sorted(baseline), ['ground', 'mac', 'web', 'windows'])
         self.assertGreater(len(baseline['ground']), 250)
         for system, ground in baseline.items():
             self.assertEqual(ground, sorted(set(ground)), system)
@@ -310,7 +310,7 @@ class TheBaseline(unittest.TestCase):
             if system != 'ground':
                 self.assertEqual(set(ground) & set(baseline['ground']), set(), system)
 
-    def test_files_programs_and_sockets_on_windows_and_the_mac(self):
+    def test_files_programs_and_sockets_on_each_system(self):
         # What a file, a program or a socket needs of the system there, by
         # itself (docs/development/engine-modernization-plan.md, Phase 3)
         with open(engine_links.BASELINE) as f:
@@ -318,7 +318,9 @@ class TheBaseline(unittest.TestCase):
         for system, names in (
                 ('windows', ('dskw32.cpp', 'dskw32files.cpp', 'dskw32process.cpp', 'dskw32program.cpp',
                              'dskw32registry.cpp', 'dskw32wait.cpp', 'sysw32network.cpp')),
-                ('mac', ('dskmac.cpp', 'dskmacfiles.cpp', 'dskmacprocess.cpp', 'mac-wait.mm', 'sysosxnetwork.cpp'))):
+                ('mac', ('dskmac.cpp', 'dskmacfiles.cpp', 'dskmacprocess.cpp', 'mac-wait.mm', 'sysosxnetwork.cpp')),
+                ('web', ('em-dialog.cpp', 'em-filehandle.cpp', 'em-osspec-misc.cpp', 'em-osspec-network.cpp',
+                         'em-system.cpp', 'em-url.cpp'))):
             missing = set('src/' + name for name in names) - engine_links.listed(baseline, system)
             self.assertEqual(sorted(missing), [], system)
 
@@ -358,10 +360,11 @@ class TheBaseline(unittest.TestCase):
             self.assertEqual(len(checks), 1, workflow)
             self.assertGreater(order.index(checks[0]), order.index('Build'), workflow)
 
-    def test_the_windows_and_mac_builds_check_it(self):
+    def test_the_windows_mac_and_web_builds_check_it(self):
         for workflow, build, before, after in (
                 ('build-windows.yml', 'build-win-x86_64/livecode', 'Build (make.cmd)', 'C++ unit tests'),
-                ('build-macos.yml', '_cache/mac', 'Build', 'C++ unit tests')):
+                ('build-macos.yml', '_cache/mac', 'Build', 'C++ unit tests'),
+                ('web.yml', 'build-emscripten/livecode', 'Build the web runtime', 'Save the runtime to the cache')):
             with open(os.path.join(engine_links.REPO, '.github', 'workflows', workflow), encoding='utf-8') as f:
                 jobs = yaml.safe_load(f)['jobs']
             found = [[step.get('name') for step in job['steps']] for job in jobs.values()

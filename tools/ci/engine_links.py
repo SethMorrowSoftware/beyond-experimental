@@ -36,18 +36,19 @@ part      what one part (as engine-sources.gypi names it: "System") uses of the
 check     fails when a file that engine-links-baseline.json has on the ground
           needs something of the knot again. A file that has come to the
           ground since is good news: it is named, and does not fail. The
-          Linux, Windows and Mac builds of .github/workflows run it.
+          Linux, Windows, Mac and web builds of .github/workflows run it.
 update    writes that list again, and names what has come to it and what has
           left it. A file that leaves it is a decision, so say why in the
           pull request.
 
 The list has the files that stand on the ground on Linux ("ground"), and by the
 name of the system those that do so there besides, which are mostly its own.
-What stands on the ground on Linux has to do so on Windows and on the Mac too,
-as far as it is built there.
+What stands on the ground on Linux has to do so on Windows, on the Mac and in a
+web page too, as far as it is built there.
 
 --build is the folder that the build ran in: build-linux-x86_64/livecode, or
-build-win-x86_64/livecode; on the Mac it is _cache/mac. The objects are the
+build-win-x86_64/livecode; on the Mac it is _cache/mac, and for the web
+build-emscripten/livecode (with --nm, the llvm-nm of its SDK). The objects are the
 standalone engine's; another product's are named with --targets. Code that is
 written in a header belongs to the files that include it.
 """
