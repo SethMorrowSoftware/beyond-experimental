@@ -21,13 +21,28 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 
+#include "aclip.h"
+#include "button.h"
+#include "card.h"
 #include "chunk.h"
+#include "cpalette.h"
+#include "eps.h"
+#include "field.h"
+#include "graphic.h"
+#include "group.h"
 #include "image.h"
+#include "magnify.h"
 #include "mcerror.h"
 #include "native-layer.h"
 #include "object-host.h"
+#include "player.h"
 #include "scriptpt.h"
+#include "scrolbar.h"
 #include "stack.h"
+#include "stacksecurity.h"
+#include "styledtext.h"
+#include "vclip.h"
+#include "widget.h"
 
 #ifdef FEATURE_PLATFORM_PLAYER
 #include "platform.h"
@@ -78,6 +93,52 @@ public:
 	MCObject *FindImage(MCStack *p_from, MCNameRef p_name) override
 	{
 		return p_from -> getobjname(CT_IMAGE, p_name);
+	}
+
+	MCObject *CreateObject(uint1 p_type) override
+	{
+		switch (p_type)
+		{
+		case OT_STACK:
+		case OT_ENCRYPT_STACK:
+			{
+				MCStack *t_stack = nil;
+				/* UNCHECKED */ MCStackSecurityCreateStack(t_stack);
+				return t_stack;
+			}
+		case OT_CARD:
+			return new (nothrow) MCCard;
+		case OT_GROUP:
+			return new (nothrow) MCGroup;
+		case OT_BUTTON:
+			return new (nothrow) MCButton;
+		case OT_FIELD:
+			return new (nothrow) MCField;
+		case OT_IMAGE:
+			return new (nothrow) MCImage;
+		case OT_SCROLLBAR:
+			return new (nothrow) MCScrollbar;
+		case OT_GRAPHIC:
+			return new (nothrow) MCGraphic;
+		case OT_PLAYER:
+			return new (nothrow) MCPlayer;
+		case OT_MCEPS:
+			return new (nothrow) MCEPS;
+		case OT_WIDGET:
+			return new (nothrow) MCWidget;
+		case OT_MAGNIFY:
+			return new (nothrow) MCMagnify;
+		case OT_COLORS:
+			return new (nothrow) MCColors;
+		case OT_AUDIO_CLIP:
+			return new (nothrow) MCAudioClip;
+		case OT_VIDEO_CLIP:
+			return new (nothrow) MCVideoClip;
+		case OT_STYLED_TEXT:
+			return new (nothrow) MCStyledText;
+		default:
+			return nil;
+		}
 	}
 
 	bool CreatePattern(MCImage *p_image, MCPatternRef& r_pattern) override
