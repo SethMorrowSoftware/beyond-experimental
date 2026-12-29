@@ -253,8 +253,15 @@ on TestRemoteClientBadAnswerIsKept
    put "403 Forbidden" into sStatusWith
    get remoteCall("quoteFor", 1)
    put remoteErrorInfo() into tInfo
-   TestAssert "a page of a 403 is a bad answer", tInfo["code"] is "bad_answer"
-   TestAssert "whose text is kept as it came", tInfo["answer"] is tPage
+   TestDiagnostic "a page of a 403:" && tInfo["code"] && tInfo["status"] && tInfo["message"]
+   if the platform is "android" then
+      -- (the engine gives a script no page that comes with an HTTP error)
+      TestAssert "a page of a 403 is an error of the network", tInfo["code"] is "network"
+      TestAssert "with no answer kept", "answer" is not among the keys of tInfo
+   else
+      TestAssert "a page of a 403 is a bad answer", tInfo["code"] is "bad_answer"
+      TestAssert "whose text is kept as it came", tInfo["answer"] is tPage
+   end if
    TestAssert "with its status", tInfo["status"] is 403
    TestAssert "and is not in the words for the user", not (remoteErrorMessage() contains "blocked")
    put empty into sStatusWith

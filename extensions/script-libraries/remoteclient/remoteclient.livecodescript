@@ -1128,7 +1128,9 @@ error. Empty when the last call worked.
 Description:
 Use the "answer" while you set a server up: put
 remoteErrorInfo()["answer"] shows what the server sent. It is not for the
-user, whose words are in remoteErrorMessage.
+user, whose words are in remoteErrorMessage. On Android and in a web page
+the engine gives a script no page that comes with an HTTP error: that
+error is "network" there, and its "status" says which it was, such as 403.
 
 Related: remoteError (function), remoteErrorMessage (function)
 */
@@ -1524,7 +1526,7 @@ end brcSend
 -- true) the request is the call's length in bytes, a line's end, the
 -- call, and the bytes of pFile.
 private function brcPost pBody, pConn, pUpload, pFile
-   local tBody, tHeaders, tOldHeaders, tAnswer, tResult, tData, tShape, tName, tCookie, tError, tStatus
+   local tBody, tHeaders, tOldHeaders, tAnswer, tResult, tData, tShape, tName, tCookie, tError, tStatus, tHTTPStatus
    local tUrl, tMode, tToken, tSignIn, tCookies, tKeep, tTimeout, tOldTimeout, tFollowed
 
    -- a call made while another waits for its answer (a button pressed
@@ -1613,6 +1615,14 @@ private function brcPost pBody, pConn, pUpload, pFile
       put empty into tData
    end try
    if tData is not an array or tData["v"] is not kProtocol then
+      -- the HTTP status, 0 when none came: a result that is not empty names
+      -- it ("error 403 Forbidden"; on Android and in a web page, whose
+      -- engines give a script none of that page, "403 Forbidden")
+      if tResult is empty then
+         put 200 into tHTTPStatus
+      else if not matchText(line 1 of tResult, "^(?:error )?([1-5][0-9][0-9])\b", tHTTPStatus) then
+         put 0 into tHTTPStatus
+      end if
       if matchText(line 1 of tResult, "^error (30[12378])\b", tStatus) then
          -- (not sent again as a call that got no answer is: the same
          -- address answers the same)
@@ -1629,17 +1639,12 @@ private function brcPost pBody, pConn, pUpload, pFile
          put word 1 to -1 of line 1 of tResult into tResult
          if tResult is among the items of "error,error select error,error socket is not open" \
                or matchText(tResult, "^error Error [0-9]+ on socket\z") then put "no answer from" && brcServerName(tUrl) into tResult
-         brcSetError "network", "The server could not be reached (" & tResult & ").", 0
+         brcSetError "network", "The server could not be reached (" & tResult & ").", tHTTPStatus
       else
          -- (what came instead says why: the web server's own page, or that
          -- of a service in front of it. It is kept for whoever sets the
          -- server up, beside the words for the user)
-         if tResult is empty then
-            put 200 into tStatus
-         else if not matchText(line 1 of tResult, "^error ([1-5][0-9][0-9])\b", tStatus) then
-            put 0 into tStatus
-         end if
-         brcSetError "bad_answer", "The server did not answer as a Beyond Remote server.", tStatus
+         brcSetError "bad_answer", "The server did not answer as a Beyond Remote server.", tHTTPStatus
          put char 1 to kAnswerKept of textDecode(byte 1 to 4 * kAnswerKept of tAnswer, "UTF-8") into sError["answer"]
       end if
       return empty
