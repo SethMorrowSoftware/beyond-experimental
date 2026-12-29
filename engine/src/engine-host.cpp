@@ -22,10 +22,12 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 
 #include "engine-host.h"
+#include "currentstacks.h"
 #include "globals.h"
 #include "osspec.h"
 #include "param.h"
 #include "scriptresult.h"
+#include "stack.h"
 #include "uidc.h"
 #include "util.h"
 
@@ -46,6 +48,15 @@ public:
 	{
 		MCU_play();
 	}
+
+#if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
+	// That of the default stack
+	void *GetWindow(void) override
+	{
+		MCStack *t_stack = MCDefaultStackGet();
+		return t_stack != nil ? t_stack->getrealwindow() : nullptr;
+	}
+#endif
 
 	void SetResult(const char *p_text) override
 	{

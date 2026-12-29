@@ -26,6 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 #include "mcio.h"
 
+#include "clock.h"
 #include "mcerror.h"
 #include "scriptcontexts.h"
 #include "scriptflow.h"
@@ -60,9 +61,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // the only one that uses them.
 struct MCLegacySettings
 {
-	// Two that the engine reads (MCLegacyUses..., below)
+	// One that the engine reads (MCLegacyUsesTextArrows, below). The other that it
+	// reads is with the clock (clock.h)
 	bool text_arrows = true;
-	bool low_resolution_timers = false;
 
 	// The revRuntimeBehaviour, whose bits asked for accurate conversions of
 	// Unicode (1), accurate input of it (2) and windows without it (4),
@@ -95,6 +96,7 @@ static MCLegacySettings s_settings;
 void MCLegacyInitialize(void)
 {
 	s_settings = MCLegacySettings();
+	MCClockSetUsesLowResolutionTimers(false);
 	s_settings . script_text_font = MCValueRetain(kMCEmptyString);
 #ifdef _LINUX_DESKTOP
 	s_settings . vc_player = MCValueRetain(MCSTR("xanim"));
@@ -108,16 +110,12 @@ void MCLegacyFinalize(void)
 	MCValueRelease(s_settings . script_text_font);
 	MCValueRelease(s_settings . vc_player);
 	s_settings = MCLegacySettings();
+	MCClockSetUsesLowResolutionTimers(false);
 }
 
 bool MCLegacyUsesTextArrows(void)
 {
 	return s_settings . text_arrows;
-}
-
-bool MCLegacyUsesLowResolutionTimers(void)
-{
-	return s_settings . low_resolution_timers;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -846,12 +844,12 @@ void MCLegacySetNoPixmaps(MCExecContext& ctxt, bool p_value)
 
 void MCLegacyGetLowResolutionTimers(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = s_settings . low_resolution_timers;
+	r_value = MCClockUsesLowResolutionTimers();
 }
 
 void MCLegacySetLowResolutionTimers(MCExecContext& ctxt, bool p_value)
 {
-	s_settings . low_resolution_timers = p_value;
+	MCClockSetUsesLowResolutionTimers(p_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

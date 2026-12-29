@@ -39,6 +39,11 @@ public:
 	// this before it waits.)
 	virtual void KeepPlaying(void) = 0;
 
+	// The window that a question of the system comes in front of, as the system knows
+	// it: Windows asks whether a program may have the rights of an administrator. Or
+	// none
+	virtual void *GetWindow(void) { return nullptr; }
+
 	// What the command has to say to the script: the result
 	virtual void SetResult(const char *p_text) = 0;
 	virtual void ClearResult(void) = 0;

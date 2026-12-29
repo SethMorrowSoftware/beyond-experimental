@@ -211,12 +211,6 @@ void MCStack::view_setfullscreen(bool p_fullscreen)
 	}
 }
 
-bool MCStack::view_getfullscreen(void) const
-{
-	// IM-2013-09-30: [[ FullscreenMode ]] return true if windows are always fullscreen on this display
-	return m_view_fullscreen || (MCscreen != nil && MCscreen->fullscreenwindows());
-}
-
 void MCStack::view_setfullscreenmode(MCStackFullscreenMode p_mode)
 {
 	m_view_fullscreenmode = p_mode;

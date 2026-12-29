@@ -54,6 +54,15 @@ public:
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// The lowResolutionTimers: whether Windows' time of day is used as it is, which moves on
+// about every 16 milliseconds, and no finer timer (dskw32.cpp, w32dcs.cpp). A script can set
+// it, and the engine does so itself when Windows has no finer one. It is false when an
+// engine starts. The other systems only keep it.
+bool MCClockUsesLowResolutionTimers(void);
+void MCClockSetUsesLowResolutionTimers(bool p_value);
+
+////////////////////////////////////////////////////////////////////////////////
+
 // How many seconds the engine waits at a time for whatever comes next
 // (MCUIDC::wait). In a page nothing has to be done in between.
 #if defined(__EMSCRIPTEN__)

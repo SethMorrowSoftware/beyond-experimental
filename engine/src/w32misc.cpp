@@ -389,13 +389,3 @@ bool MCGImageSplitHBITMAPWithMask(HDC p_dc, MCGImageRef p_image, HBITMAP &r_bitm
 
 	return MCImageBitmapSplitHBITMAPWithMask(p_dc, &t_bitmap, r_bitmap, r_mask);
 }
-
-////////////////////////////////////////////////////////////////////////////////
-//
-//  REFACTORED FROM GLOBALS.CPP
-//
-
-MCUIDC *MCCreateScreenDC(void)
-{
-	return new MCScreenDC;
-}

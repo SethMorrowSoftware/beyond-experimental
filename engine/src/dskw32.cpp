@@ -45,6 +45,7 @@
 #include "scriptresult.h"
 #include "startup.h"
 #include "alarm.h"
+#include "clock.h"
 #include "system.h"
 #include "osspec.h"
 #include "mcerror.h"
@@ -117,6 +118,12 @@ typedef LONG (NTAPI* RtlGetVersionPtr)(OSVERSIONINFOEXW*);
 extern bool MCStringsSplit(MCStringRef p_string, codepoint_t p_separator, MCStringRef*&r_strings, uindex_t& r_count);
 
 //////////////////////////////////////////////////////////////////////////////////
+
+#ifdef _WINDOWS_DESKTOP
+// The program itself, as Windows knows it: its windows and their classes are made with it.
+// The main function sets it (dskw32main.cpp)
+HINSTANCE MChInst;
+#endif
 
 // Set when the system starts
 static uint32_t s_os_version;
@@ -416,7 +423,7 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
 		if (timeBeginPeriod(1) == TIMERR_NOERROR)
 			MCS_reset_time();
 		else
-			MCLegacySetLowResolutionTimers(ctxt, true);
+			MCClockSetUsesLowResolutionTimers(true);
 
 		MCStringRef t_key;
 		t_key = MCSTR("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings\\ProxyEnable");
@@ -528,7 +535,7 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
     
     virtual void ResetTime(void)
     {
-        if (!MCLegacyUsesLowResolutionTimers())
+        if (!MCClockUsesLowResolutionTimers())
         {
             startcount = 0;
             MCS_time();

@@ -35,3 +35,17 @@ bool MCSystemClock::Wait(double p_duration, int p_descriptor)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+
+static bool s_low_resolution_timers = false;
+
+bool MCClockUsesLowResolutionTimers(void)
+{
+	return s_low_resolution_timers;
+}
+
+void MCClockSetUsesLowResolutionTimers(bool p_value)
+{
+	s_low_resolution_timers = p_value;
+}
+
+////////////////////////////////////////////////////////////////////////////////

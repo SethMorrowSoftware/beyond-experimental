@@ -45,7 +45,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-HINSTANCE MChInst;
 // (the name of the program is left out)
 static MCStringRef s_command_line;
 

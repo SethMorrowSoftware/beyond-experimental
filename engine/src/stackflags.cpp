@@ -28,7 +28,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "currentstacks.h"
 #include "engine-settings.h"
+#include "globals.h"
 #include "stack.h"
+#include "uidc.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -101,6 +103,25 @@ Window MCStack::getwindow()
 		return NULL;
 	else
 		return window;
+}
+
+#if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
+// The window as Windows knows it. (There is one while the stack is minimized, too.)
+// A stack that has never been opened has no window, and without a user
+// interface (-ui) no stack has one; callers (players, native layers, launch)
+// get nil instead of a crash.
+MCSysWindowHandle MCStack::getrealwindow(void)
+{
+	if (window == nil)
+		return nil;
+	return window->handle.window;
+}
+#endif
+
+bool MCStack::view_getfullscreen(void) const
+{
+	// IM-2013-09-30: [[ FullscreenMode ]] return true if windows are always fullscreen on this display
+	return m_view_fullscreen || (MCscreen != nil && MCscreen->fullscreenwindows());
 }
 
 // The window that an object is in, which is that of its stack

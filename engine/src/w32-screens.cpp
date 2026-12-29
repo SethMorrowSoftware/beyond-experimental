@@ -271,6 +271,33 @@ uint2 MCScreenDC::platform_getheight()
 
 ////////////////////////////////////////////////////////////////////////////////
 
+void MCScreenDC::updatemetrics(void)
+{
+	/* Get the DC representing the whole 'screen' so we can get default dpi
+	 * metrics from it. */
+	HDC t_dc;
+	t_dc = GetDC(NULL);
+	if (t_dc != NULL)
+	{
+		m_metrics_x_dpi = GetDeviceCaps(t_dc, LOGPIXELSX);
+		m_metrics_y_dpi = GetDeviceCaps(t_dc, LOGPIXELSY);
+		ReleaseDC(NULL, t_dc);
+	}
+	else
+	{
+		m_metrics_x_dpi = 96;
+		m_metrics_y_dpi = 96;
+	}
+
+	/* Fetch the 'non-client-metrics' which contains the names of fonts to use
+	 * which match the current system settings. */
+	m_metrics_non_client.cbSize = sizeof(m_metrics_non_client);
+	if (!SystemParametersInfoW(SPI_GETNONCLIENTMETRICS, sizeof(m_metrics_non_client), &m_metrics_non_client, 0))
+	{
+		memset(&m_metrics_non_client, 0, sizeof(m_metrics_non_client));
+	}
+}
+
 void MCScreenDC::processdesktopchanged(bool p_notify, bool p_update_fonts)
 {
 	// IM-2014-01-28: [[ HiDPI ]] Use updatedisplayinfo() method to update & compare display details

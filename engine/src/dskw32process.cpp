@@ -35,18 +35,15 @@
 #include "exec.h"
 #include "files-settings.h"
 #include "globals.h"
-#include "currentstacks.h"
 #include "startup.h"
 #include "processtable.h"
 #include "osspec.h"
 #include "mcerror.h"
 #include "util.h"
-#include "stack.h"
 #include "text.h"
 #include "notify.h"
 #include "variable.h"
 
-#include "w32dc.h"
 #include "w32dsk-legacy.h"
 #include "dskw32process.h"
 #include "dskw32program.h"
@@ -346,7 +343,7 @@ bool MCWindowsProcesses::StartElevatedProcess(MCStringRef p_cmd_line, MCWindowsP
     memset(&t_info, 0, sizeof(SHELLEXECUTEINFOW));
     t_info . cbSize = sizeof(SHELLEXECUTEINFOW);
     t_info . fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_FLAG_NO_UI | SEE_MASK_NO_CONSOLE ;
-    t_info . hwnd = (HWND)MCDefaultStackGet() -> getrealwindow();
+    t_info . hwnd = (HWND)MCprocesses.GetHost()->GetWindow();
     t_info . lpVerb = L"runas";
     t_info . lpFile = *t_slave_wstr;
     t_info . lpParameters = t_parameters;
