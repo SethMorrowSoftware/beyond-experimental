@@ -2796,6 +2796,91 @@ void MCStringsExecSort(MCExecContext& ctxt, Sort_type p_dir, Sort_type p_form, M
     }
 }
 
+bool MCStringsExecSortContainer(MCExecContext &ctxt, MCStringRef p_data, int p_type, Sort_type p_direction, int p_form, MCExpression *p_by, MCStringRef &r_output)
+{
+	if (MCStringIsEmpty(p_data))
+	{
+		MCStringCopy(kMCEmptyString, r_output);
+		return true;
+	}
+
+	// If sorting items of the container, then we use the current itemDelimiter to split each item,
+	// all other forms of search default to the lineDelimiter for now. Note that this is a slight
+	// change of behavior as previously sorting containers by line ignored the lineDelimiter and
+	// always delimited by ascii 10.
+	MCStringRef t_delimiter;
+	if (p_type == CT_ITEM)
+		t_delimiter = ctxt . GetItemDelimiter();
+	else
+		t_delimiter = ctxt . GetLineDelimiter();
+
+	if (MCStringIsEqualToCString(t_delimiter, "\0",
+	                             kMCStringOptionCompareExact))
+		return false;
+
+    MCAutoStringRefArray t_chunks;
+    if (!MCStringsSplit(p_data, t_delimiter, t_chunks . PtrRef(), t_chunks . CountRef()))
+        return false;
+    
+    uindex_t t_item_count;
+    t_item_count = t_chunks . Count();
+    
+	bool t_trailing_delim = false;
+	if (p_type != CT_ITEM && MCStringIsEmpty(t_chunks[t_item_count - 1]))
+    {
+        t_trailing_delim = true;
+        t_item_count--;
+	}
+	
+	// MCStringsExecSort allocates memory for the sorted string array,
+	// but does not retain the string pointers passed to it. Hence we
+	// use an MCAutoArray of MCStringRefs so that only the array is
+	// deallocated in the destructor of t_sorted. The strings themselves
+	// need to be released in the destructor of t_chunks, hence its use
+ 	// of an MCAutoStringRefArray.
+	MCAutoArray<MCStringRef> t_sorted;
+	MCStringsExecSort(ctxt, p_direction, (Sort_type)p_form,
+	                  *t_chunks, t_item_count, p_by,
+	                  t_sorted . PtrRef(), t_sorted . SizeRef());
+	
+	// Build the output string
+	MCAutoListRef t_list;
+	if (!MCListCreateMutable(t_delimiter, &t_list))
+		return false;
+
+    uindex_t i;
+    for (i = 0; i < t_sorted . Size(); i++)
+	{
+        if (!MCListAppend(*t_list, t_sorted[i]))
+			return false;
+	}
+
+    MCAutoStringRef t_list_string;
+	if (!MCListCopyAsString(*t_list, &t_list_string))
+		return false;
+	
+    if (t_trailing_delim)
+    {
+        return MCStringCreateWithStrings(r_output, *t_list_string, t_delimiter);
+    }
+    
+    r_output = MCValueRetain(*t_list_string);
+    return true;
+}
+
+void MCStringsExecSortContainer(MCExecContext &ctxt, MCStringRef& x_target, int p_chunk_type, bool p_ascending, int p_format, MCExpression *p_by)
+{
+	MCAutoStringRef t_sorted_string;
+
+	if (MCStringsExecSortContainer(ctxt, x_target, p_chunk_type, p_ascending ? ST_ASCENDING : ST_DESCENDING, p_format, p_by, &t_sorted_string))
+	{
+        MCValueAssign(x_target, *t_sorted_string);
+		return;
+	}
+	
+	ctxt . LegacyThrow(EE_SORT_CANTSORT);
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 // AL-2014-10-17: [[ BiDi ]] Returns the result of applying the bi-directional algorithm to text

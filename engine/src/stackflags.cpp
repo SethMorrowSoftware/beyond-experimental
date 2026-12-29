@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "currentstacks.h"
 #include "engine-settings.h"
 #include "globals.h"
+#include "interface-settings.h"
 #include "stack.h"
 #include "uidc.h"
 
@@ -158,6 +159,11 @@ Window MCStack::getparentwindow()
 		return nil;
 	
 	return t_parent->getwindow();
+}
+
+const Linkatts *MCStack::getlinkatts()
+{
+	return linkatts != NULL ? linkatts : &MCInterfaceLinkSettings();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

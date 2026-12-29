@@ -358,6 +358,24 @@ MCCard *MCStack::getchild(Chunk_term etype, MCStringRef p_expression, Chunk_term
 	return NULL;
 }
 
+Boolean MCStack::checkid(uint4 cardid, uint4 controlid)
+{
+	if (cards != NULL)
+	{
+		MCCard *cptr = cards;
+		do
+		{
+			if (cptr->getid() == cardid)
+				return cptr->checkid(controlid);
+			cptr = cptr->next();
+		}
+		while (cptr != cards);
+	}
+	if (curcard != NULL && curcard->getid() == cardid)
+		return curcard->checkid(controlid);
+	return False;
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 MCCard *MCObject::getcard(uint4 cid)

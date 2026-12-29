@@ -354,10 +354,10 @@ TEST_F(settings_at_start, many_shapes_with_one_drag)
 // (the engine goes by these three)
 TEST_F(settings_at_start, the_textArrows)
 {
-	begins_again(MCLegacyGetTextArrows, MCLegacySetTextArrows, true);
-	EXPECT_TRUE(MCLegacyUsesTextArrows());
-	MCLegacySetTextArrows(*m_ctxt, false);
-	EXPECT_FALSE(MCLegacyUsesTextArrows());
+	begins_again(MCInterfaceGetTextArrows, MCInterfaceSetTextArrows, true);
+	EXPECT_TRUE(MCInterfaceControlSettings() . text_arrows);
+	MCInterfaceSetTextArrows(*m_ctxt, false);
+	EXPECT_FALSE(MCInterfaceControlSettings() . text_arrows);
 }
 
 TEST_F(settings_at_start, the_lowResolutionTimers)

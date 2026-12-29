@@ -2320,22 +2320,6 @@ MCObjptr *MCCard::newcontrol(MCControl *cptr, Boolean needredraw)
 	return newptr;
 }
 
-Boolean MCCard::checkid(uint4 controlid)
-{
-	if (objptrs != NULL)
-	{
-		MCObjptr *optr = objptrs;
-		do
-		{
-			if (optr->getid() == controlid)
-				return True;
-			optr = optr->next();
-		}
-		while (optr != objptrs);
-	}
-	return False;
-}
-
 void MCCard::removeid(uint4 controlid)
 {
 	if (objptrs == NULL)

@@ -55,6 +55,22 @@ MCObjptr *MCCard::getobjptrforcontrol(MCControl *p_control)
 	return nil;
 }
 
+Boolean MCCard::checkid(uint4 controlid)
+{
+	if (objptrs != NULL)
+	{
+		MCObjptr *optr = objptrs;
+		do
+		{
+			if (optr->getid() == controlid)
+				return True;
+			optr = optr->next();
+		}
+		while (optr != objptrs);
+	}
+	return False;
+}
+
 MCObjptr *MCCard::getrefs()
 {
 	if (objptrs != NULL)

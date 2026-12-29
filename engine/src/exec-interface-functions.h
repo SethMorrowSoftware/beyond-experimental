@@ -319,7 +319,6 @@ void MCInterfaceExecExportObjectToArray(MCExecContext& ctxt, MCObject *p_contain
 
 void MCInterfaceExecSortCardsOfStack(MCExecContext &ctxt, MCStack *p_target, bool p_ascending, int p_format, MCExpression *p_by, bool p_only_marked);
 void MCInterfaceExecSortField(MCExecContext &ctxt, MCObjectPtr p_target, int p_chunk_type, bool p_ascending, int p_format, MCExpression *p_by);
-void MCInterfaceExecSortContainer(MCExecContext &ctxt, MCStringRef& x_target, int p_chunk_type, bool p_ascending, int p_format, MCExpression *p_by);
 void MCInterfaceExecReplaceInField(MCExecContext& ctxt, MCStringRef p_pattern, MCStringRef p_replacement, MCObjectChunkPtr& p_container, bool p_preserve_styles);
 
 void MCInterfaceExecChooseTool(MCExecContext& ctxt, MCStringRef p_input, int p_tool);
@@ -492,6 +491,8 @@ void MCInterfaceSetTooltipDelay(MCExecContext& ctxt, uinteger_t p_value);
 
 void MCInterfaceGetNavigationArrows(MCExecContext& ctxt, bool& r_value);
 void MCInterfaceSetNavigationArrows(MCExecContext& ctxt, bool p_value);
+void MCInterfaceGetTextArrows(MCExecContext& ctxt, bool& r_value);
+void MCInterfaceSetTextArrows(MCExecContext& ctxt, bool p_value);
 void MCInterfaceGetExtendKey(MCExecContext& ctxt, uinteger_t& r_value);
 void MCInterfaceSetExtendKey(MCExecContext& ctxt, uinteger_t p_value);
 void MCInterfaceGetPointerFocus(MCExecContext& ctxt, bool& r_value);

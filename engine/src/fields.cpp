@@ -90,12 +90,10 @@ Exec_stat MCField::sort(MCExecContext &ctxt, uint4 parid, Chunk_term type,
 	
 	if (type != CT_PARAGRAPH && type != CT_LINE)
 	{
-        
-        extern bool MCInterfaceExecSortContainer(MCExecContext &ctxt, MCStringRef p_data, int p_type, Sort_type p_direction, int p_form, MCExpression *p_by, MCStringRef &r_output);
 		// MW-2012-02-21: [[ FieldExport ]] Use the new text export method.
         MCAutoStringRef t_text_string, t_sorted;
 		exportastext(parid, 0, INT32_MAX, &t_text_string);
-        if (!MCInterfaceExecSortContainer(ctxt, *t_text_string, type, dir, form, by, &t_sorted) ||
+        if (!MCStringsExecSortContainer(ctxt, *t_text_string, type, dir, form, by, &t_sorted) ||
             !t_there.IsValid())
             return ES_ERROR;
         

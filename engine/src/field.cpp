@@ -615,7 +615,7 @@ Boolean MCField::kdown(MCStringRef p_string, KeySym key)
 	case XK_Down:
 	case XK_Left:
 	case XK_Right:
-		if (!MCLegacyUsesTextArrows())
+		if (!MCInterfaceControlSettings() . text_arrows)
 			return MCObject::kdown(p_string, key);
 		// Fall through...
 	default:
