@@ -428,7 +428,7 @@ void MCField::dragtext()
 
 	// Compute the appropriate drag action depending the state of the keyboard
 	// MW-2007-12-11: [[ Bug 5542 ]] Wrong keyboard modifier for copying/moving text on OS X
-	if (MCdispatcher -> isdragsource())
+	if (MCDragDropIsSource())
 	{
 #ifdef _MACOSX
 		if ((MCInputGetModifiers() & MS_MOD1) != 0)

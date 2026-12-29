@@ -40,7 +40,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stacklst.h"
 #include "undolst.h"
 #include "mctheme.h"
-#include "dispatch.h"
 #include "parentscript.h"
 
 #include "globals.h"
@@ -263,7 +262,7 @@ Boolean MCControl::mfocus(int2 x, int2 y)
 	{
 		if (focused.IsBoundTo(this) || getstack() -> gettool(this) == T_POINTER)
 		{
-			if (MCdispatcher -> isdragtarget())
+			if (MCDragDropIsTarget())
 				message_with_args(MCM_drag_move, x, y);
 			else
 				message_with_args(MCM_mouse_move, x, y);
@@ -1248,7 +1247,7 @@ void MCControl::enter()
         return;
     }
     
-	if (MCdispatcher -> isdragtarget())
+	if (MCDragDropIsTarget())
 	{
 		MCDragDropSetAction(DRAG_ACTION_NONE);
 		MCDragDropSetDestination(this);
@@ -1285,7 +1284,7 @@ void MCControl::enter()
 void MCControl::leave()
 {
 	MCControlHandle oldfocused = focused;
-	if (MCdispatcher -> isdragtarget())
+	if (MCDragDropIsTarget())
 	{
 		// MW-2013-08-08: [[ Bug 10655 ]] If oldfocused is a field and has dragText set,
 		//   then make sure we unset it (otherwise the caret will continue moving around
@@ -1347,7 +1346,7 @@ Boolean MCControl::sbfocus(int2 x, int2 y, MCScrollbar *hsb, MCScrollbar *vsb)
 			my = y;
 			
 			bool t_drag_move;
-			t_drag_move = MCdispatcher -> isdragtarget();
+			t_drag_move = MCDragDropIsTarget();
 			
 			MCObject *t_target;
 			if (gettype() == CT_GROUP)

@@ -31,6 +31,9 @@ struct MCDragDropState
 	MCDragDropOptions options;
 	MCDragAction action = DRAG_ACTION_NONE;
 
+	bool is_source = false;
+	bool is_target = false;
+
 	MCObjectHandle candidate;
 	MCObjectHandle source;
 	MCObjectHandle destination;
@@ -76,6 +79,26 @@ MCDragAction MCDragDropGetAction(void)
 void MCDragDropSetAction(MCDragAction p_action)
 {
 	s_drag . action = p_action;
+}
+
+bool MCDragDropIsSource(void)
+{
+	return s_drag . is_source;
+}
+
+void MCDragDropSetIsSource(bool p_is_source)
+{
+	s_drag . is_source = p_is_source;
+}
+
+bool MCDragDropIsTarget(void)
+{
+	return s_drag . is_target;
+}
+
+void MCDragDropSetIsTarget(bool p_is_target)
+{
+	s_drag . is_target = p_is_target;
 }
 
 void MCDragDropPrepare(void)

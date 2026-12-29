@@ -33,6 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "font.h"
 #include "date.h"
 #include "dispatch.h"
+#include "dragdrop.h"
 #include "stack.h"
 #include "card.h"
 #include "group.h"
@@ -1089,7 +1090,7 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 					layer_redrawall();
 				}
 			}
-			else if (!MCdispatcher -> isdragtarget() &&
+			else if (!MCDragDropIsTarget() &&
 				     ((getflag(F_HAS_ICONS) && icons -> iconids[CI_HOVER] != 0) ||
 							 (MCThemeGetCurrent() != NULL && (!ishovering || menumode == WM_TOP_LEVEL) && MCThemeGetCurrent()->getthemepropbool(WTHEME_PROP_SUPPORTHOVERING)))
 			         && MCU_point_in_rect(rect, x, y))

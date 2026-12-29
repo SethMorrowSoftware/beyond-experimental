@@ -34,6 +34,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "eventqueue.h"
 #include "redraw.h"
 #include "dispatch.h"
+#include "dragdrop.h"
 #include "globals.h"
 #include "currentstacks.h"
 #include "engine-settings.h"
@@ -927,7 +928,7 @@ void
 MCScreenDC::setcursor(Window w, MCCursorRef c)
 {
 	// Disable cursor setting when we are a drag-target
-	if (MCdispatcher -> isdragtarget())
+	if (MCDragDropIsTarget())
 		return;
 
 	if (c == nil)
@@ -1475,7 +1476,7 @@ public:
 		 * and no drag is going on */
 		MCStack *t_stack = MCdispatcher->findstackd(m_window);
 		if (MCEngineIsQuitting() || t_stack == nil || !MCEmscriptenStackTakesEvents(t_stack) ||
-		    MCdispatcher->isdragsource() || MCdispatcher->isdragtarget())
+		    MCDragDropIsSource() || MCDragDropIsTarget())
 			return;
 
 		/* The dragboard has what was dropped, as a drag from another
@@ -1594,7 +1595,7 @@ public:
 		/* Not after the stack's window went, nor while a drag is going
 		 * on: the stack might be its source or its target */
 		if (MCEngineIsQuitting() || MCdispatcher->findstackd(m_window) == nil ||
-		    MCdispatcher->isdragsource() || MCdispatcher->isdragtarget())
+		    MCDragDropIsSource() || MCDragDropIsTarget())
 			return;
 
 		MCdispatcher->wclose(m_window);

@@ -48,6 +48,7 @@
 #include "redraw.h"
 #include "notify.h"
 #include "dispatch.h"
+#include "dragdrop.h"
 #include "image.h"
 #include "field.h"
 #include "styledtext.h"
@@ -322,7 +323,7 @@ void MCScreenDC::resetcursors()
 void MCScreenDC::setcursor(Window w, MCCursorRef c)
 {
 	// Disable cursor setting when we are a drag-target
-	if (MCdispatcher -> isdragtarget())
+	if (MCDragDropIsTarget())
 		return;
 	
 	MCPlatformSetWindowProperty(w, kMCPlatformWindowPropertyCursor, kMCPlatformPropertyTypeCursorRef, &c);

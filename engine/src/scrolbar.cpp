@@ -40,7 +40,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "inputstate.h"
 #include "interface-settings.h"
-#include "dispatch.h"
+#include "dragdrop.h"
 #include "mctheme.h"
 #include "theme-geometry.h"
 
@@ -266,7 +266,7 @@ Boolean MCScrollbar::mfocus(int2 x, int2 y)
 		update(newpos, MCM_scrollbar_drag);
 		return True;
 	}
-	else if (!MCdispatcher -> isdragtarget() && MCThemeGetCurrent() && MCThemeGetCurrent()->getthemepropbool(WTHEME_PROP_SUPPORTHOVERING)
+	else if (!MCDragDropIsTarget() && MCThemeGetCurrent() && MCThemeGetCurrent()->getthemepropbool(WTHEME_PROP_SUPPORTHOVERING)
 	         && MCU_point_in_rect(rect, x, y) )
 	{
 		if (!(state & CS_MFOCUSED) && !getstate(CS_SELECTED))

@@ -42,7 +42,6 @@
 #include "font.h"
 #include "chunk.h"
 #include "graphicscontext.h"
-#include "dispatch.h"
 #include "tooltip.h"
 
 #include "globals.h"
@@ -880,7 +879,7 @@ void MCWidgetEventManager::mouseMove(MCWidgetRef p_widget)
     m_mouse_x = p_x;
     m_mouse_y = p_y;
     
-    if (MCdispatcher->isdragtarget())
+    if (MCDragDropIsTarget())
         p_widget->OnDragMove(p_x, p_y);
     else
         p_widget->OnMouseMove(p_x, p_y);
@@ -894,7 +893,7 @@ void MCWidgetEventManager::mouseEnter(MCWidgetRef p_widget)
 {
     // WIDGET-TODO: Reinstate DragEnter
 #if WIDGET_DRAG_MESSAGES
-    if (MCdispatcher->isdragtarget())
+    if (MCDragDropIsTarget())
     {
         // Set this widget as the drag target if it would accept the drop
         bool t_accepted;
@@ -924,7 +923,7 @@ void MCWidgetEventManager::mouseLeave(MCWidgetRef p_widget)
 {
     // WIDGET-TODO: Reinstate DragLeave
 #if WIDGET_DRAG_MESSAGES
-    if (MCdispatcher->isdragtarget())
+    if (MCDragDropIsTarget())
     {
         p_widget->OnDragLeave();
         MCDragDropSetDestination(nil);

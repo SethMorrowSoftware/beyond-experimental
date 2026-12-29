@@ -58,7 +58,7 @@
 
 #include "module-engine.h"
 
-#include "dispatch.h"
+#include "dragdrop.h"
 #include "graphics_util.h"
 
 #include "native-layer.h"
@@ -252,7 +252,7 @@ Boolean MCWidget::mfocus(int2 p_x, int2 p_y)
 #ifdef WIDGETS_HANDLE_DND
         false)
 #else
-        MCdispatcher -> isdragtarget())
+        MCDragDropIsTarget())
 #endif
 		return MCControl::mfocus(p_x, p_y);
 	
@@ -272,7 +272,7 @@ void MCWidget::munfocus(void)
 #ifdef WIDGETS_HANDLE_DND
         false)
 #else
-        MCdispatcher -> isdragtarget())
+        MCDragDropIsTarget())
 #endif
 	{
 		MCControl::munfocus();
