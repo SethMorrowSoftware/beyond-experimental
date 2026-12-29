@@ -33,6 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "scrolbar.h"
 #include "scrollmessages.h"
 #include "field.h"
+#include "field-host.h"
 #include "paragraf.h"
 #include "line.h"
 #include "segment.h"
@@ -1753,7 +1754,7 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
 		// increasing the size of the atts structure...)
 		atts->x = x;
 		atts->y = y;
-		atts->image->drawcentered(dc, x + (atts->image->getrect().width >> 1), y - (atts->image->getrect().height >> 1), False);
+		MCFieldGetHost() -> DrawImage(atts->image, dc, x + (atts->image->getrect().width >> 1), y - (atts->image->getrect().height >> 1));
 		return;
 	}
 

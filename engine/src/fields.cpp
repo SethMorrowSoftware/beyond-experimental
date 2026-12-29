@@ -36,6 +36,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "MCBlock.h"
 #include "paragraf.h"
 #include "scrolbar.h"
+#include "control-host.h"
 #include "mcerror.h"
 #include "util.h"
 #include "date.h"
@@ -1118,7 +1119,7 @@ Exec_stat MCField::seltext(findex_t si, findex_t ei, Boolean focus, Boolean upda
 	}
 	if (focus && !(state & CS_KFOCUSED))
 	{
-		getstack()->kfocusset(this);
+		MCControlGetHost() -> SetKeyFocus(getstack(), this);
 		if (!(state & CS_KFOCUSED) || isdeleted())
 			return ES_NORMAL;
 

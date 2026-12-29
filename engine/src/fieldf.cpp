@@ -39,8 +39,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "font.h"
 
-#include "dispatch.h"
-#include "mode.h"
+#include "field-host.h"
 #include "globals.h"
 #include "inputstate.h"
 #include "clipboard.h"
@@ -420,7 +419,7 @@ void MCField::dragleft(MCStack *p_stack)
 		return;
 
 	removecursor();
-	p_stack->clearibeam();
+	MCFieldGetHost() -> SetIBeam(p_stack, false);
 	state &= ~(CS_DRAG_TEXT | CS_IBEAM);
 }
 
@@ -486,7 +485,7 @@ void MCField::computedrag()
 	selectedmark(False, si, ei, False);
 	uint2 c = ti >= si && ti < ei ? PI_ARROW : PI_IBEAM;
 
-	getstack()->setcursor(MCCursorsGetStandard(c), False);
+	MCFieldGetHost() -> SetCursor(getstack(), MCCursorsGetStandard(c));
 	//XCURSORS
 	getstack()->cursoroverride = ( c==PI_ARROW) ;
 }
@@ -939,7 +938,7 @@ void MCField::endselection()
 			locmark(False, False, False, False, True, ti, ei);
 			selectedmark(False, si, ei, False);
 			uint2 c = ti >= si && ti <= ei ? PI_ARROW : PI_IBEAM;
-			getstack()->setcursor(MCCursorsGetStandard(c), False);
+			MCFieldGetHost() -> SetCursor(getstack(), MCCursorsGetStandard(c));
 		}
 	}
 }
@@ -1399,8 +1398,7 @@ void MCField::fcopy(Field_translations function, MCStringRef p_string, KeySym ke
 
 void MCField::fpaste(Field_translations function, MCStringRef p_string, KeySym key)
 {
-	MCObject *optr;
-	MCdispatcher -> dopaste(optr);
+	MCFieldGetHost() -> Paste();
 }
 
 void MCField::ftab(Field_translations function, MCStringRef p_string, KeySym key)
@@ -2002,7 +2000,7 @@ void MCField::stopcomposition(Boolean del,Boolean force)
 		return;
 	if (force)
 	{
-		MCModeConfigureIme(getstack(), false, 0, 0);
+		MCFieldGetHost() -> ClearInputMethod(getstack());
 	}
 	if (!composing)
 		return;

@@ -35,6 +35,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "cdata.h"
 #include "objptr.h"
 #include "field.h"
+#include "field-host.h"
 #include "object.h"
 #include "button.h"
 #include "card.h"
@@ -45,7 +46,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "menuparse.h"
 #include "stacklst.h"
 #include "font.h"
-#include "mode.h"
 #include "scrolbar.h"
 #include "scrollmessages.h"
 #include "paragraf.h"
@@ -604,18 +604,18 @@ void MCField::DoSetInputControl(MCExecContext& ctxt, Properties which, bool sett
 		if (state & CS_IBEAM)
 		{
 			state &= ~CS_IBEAM;
-			getstack()->clearibeam();
+			MCFieldGetHost() -> SetIBeam(getstack(), false);
 		}
 		if (state & CS_KFOCUSED && !(flags & F_TRAVERSAL_ON))
 		{
 			unselect(True, True);
-			getcard()->kfocusset(NULL);
+			MCFieldGetHost() -> ClearKeyFocus(getcard());
 		}
 		
 		// MW-2011-09-28: [[ Bug 9610 ]] If the lockText has changed then make sure
 		//   keyboard state is in sync.
 		if (t_was_locked != (getflag(F_LOCK_TEXT) == True) && getstate(CS_KFOCUSED))
-			MCModeActivateIme(getstack(), !getflag(F_LOCK_TEXT));
+			MCFieldGetHost() -> SetInputMethod(getstack(), !getflag(F_LOCK_TEXT));
 		
 		if (vscrollbar != NULL)
 			vscrollbar->setflag(False, F_TRAVERSAL_ON);
