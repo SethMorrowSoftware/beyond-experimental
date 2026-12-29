@@ -3057,11 +3057,6 @@ void MCStack::updatewindow(MCRegionRef p_region)
 	view_updatestack(p_region);
 }
 
-MCGAffineTransform MCStack::getroottransform(void) const
-{
-	return MCGAffineTransformConcat(view_getroottransform(), getviewtransform());
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 MCGFloat MCStack::getdevicescale(void) const
@@ -3088,20 +3083,6 @@ MCRectangle MCStack::constrainstackrect(const MCRectangle &p_rect) const
 	t_height = MCMin(p_rect.height, maxheight);
 	
 	return MCRectangleMake(p_rect.x, p_rect.y, t_width, t_height);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-MCPoint MCStack::globaltostackloc(const MCPoint &p_windowloc) const
-{
-	// IM-2014-01-07: [[ StackScale ]] Use root->stack transform to convert coords
-	return MCGPointToMCPoint(MCGPointApplyAffineTransform(MCPointToMCGPoint(p_windowloc), MCGAffineTransformInvert(getroottransform())));
-}
-
-MCPoint MCStack::stacktogloballoc(const MCPoint &p_stackloc) const
-{
-	// IM-2014-01-07: [[ StackScale ]] Use stack->root transform to convert coords
-	return MCGPointToMCPoint(MCGPointApplyAffineTransform(MCPointToMCGPoint(p_stackloc), getroottransform()));
 }
 
 ////////////////////////////////////////////////////////////////////////////////

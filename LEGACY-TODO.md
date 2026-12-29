@@ -351,7 +351,7 @@ Work left for later. 404 notes, by part of the repository:
 - [engine/src/mixin-refcounted.h:54](engine/src/mixin-refcounted.h#L54) `TODO: atomic ops`
 - [engine/src/mixin-refcounted.h:62](engine/src/mixin-refcounted.h#L62) `TODO: atomic ops`
 - [engine/src/mixin-refcounted.h:70](engine/src/mixin-refcounted.h#L70) `TODO: atomic ops`
-- [engine/src/mode_development.cpp:422](engine/src/mode_development.cpp#L422) `TODO: Script Wiping`
+- [engine/src/mode_development.cpp:409](engine/src/mode_development.cpp#L409) `TODO: Script Wiping`
 - [engine/src/module-canvas.cpp:155](engine/src/module-canvas.cpp#L155) `TODO - throw error on failure`
 - [engine/src/module-canvas.cpp:1280](engine/src/module-canvas.cpp#L1280) `TODO - implement describe`
 - [engine/src/module-canvas.cpp:2005](engine/src/module-canvas.cpp#L2005) `TODO - handle case of missing normal density image`
@@ -381,16 +381,16 @@ Work left for later. 404 notes, by part of the repository:
 - [engine/src/module-canvas.h:78](engine/src/module-canvas.h#L78) `TODO - move to foundation library ?`
 - [engine/src/module-canvas.h:320](engine/src/module-canvas.h#L320) `TODO - Implement image operations`
 - [engine/src/module-canvas.h:363](engine/src/module-canvas.h#L363) `TODO - add skew?"`
-- [engine/src/module-engine.cpp:542](engine/src/module-engine.cpp#L542) `TODO[C++11] This should be "static" but MSVC2010 doesn't support`
+- [engine/src/module-engine.cpp:468](engine/src/module-engine.cpp#L468) `TODO[C++11] This should be "static" but MSVC2010 doesn't support`
 - [engine/src/object.cpp:629](engine/src/object.cpp#L629) `TODO: filter out the C1 control codes too`
 - [engine/src/object.cpp:1045](engine/src/object.cpp#L1045) `TODO[19681]: This can be removed when all engine messages are sent with`
-- [engine/src/object.h:1550](engine/src/object.h#L1550) `TODO[C++11] uint32_t m_part_id = 0;`
-- [engine/src/object.h:1553](engine/src/object.h#L1553) `TODO[2017-04-27] These constructors should be constexpr`
-- [engine/src/object.h:1554](engine/src/object.h#L1554) `TODO[C++11] constexpr MCObjectPartHandle() = default;`
-- [engine/src/object.h:1559](engine/src/object.h#L1559) `TODO[C++11] MCObjectPartHandle(const MCObjectPartHandle&) = default;`
-- [engine/src/object.h:1562](engine/src/object.h#L1562) `TODO[C++11] MCObjectPartHandle(MCObjectPartHandle&& other) = deafult;`
-- [engine/src/object.h:1575](engine/src/object.h#L1575) `TODO[C++11] MCObjectPartHandle& operator=(const MCObjectPartHandle&) = default;`
-- [engine/src/object.h:1582](engine/src/object.h#L1582) `TODO[C++11] MCObjectPartHandle& operator=(MCObjectPartHandle&&) = default;`
+- [engine/src/object.h:1549](engine/src/object.h#L1549) `TODO[C++11] uint32_t m_part_id = 0;`
+- [engine/src/object.h:1552](engine/src/object.h#L1552) `TODO[2017-04-27] These constructors should be constexpr`
+- [engine/src/object.h:1553](engine/src/object.h#L1553) `TODO[C++11] constexpr MCObjectPartHandle() = default;`
+- [engine/src/object.h:1558](engine/src/object.h#L1558) `TODO[C++11] MCObjectPartHandle(const MCObjectPartHandle&) = default;`
+- [engine/src/object.h:1561](engine/src/object.h#L1561) `TODO[C++11] MCObjectPartHandle(MCObjectPartHandle&& other) = deafult;`
+- [engine/src/object.h:1574](engine/src/object.h#L1574) `TODO[C++11] MCObjectPartHandle& operator=(const MCObjectPartHandle&) = default;`
+- [engine/src/object.h:1581](engine/src/object.h#L1581) `TODO[C++11] MCObjectPartHandle& operator=(MCObjectPartHandle&&) = default;`
 - [engine/src/paragraf.cpp:174](engine/src/paragraf.cpp#L174) `TODO: trunctation`
 - [engine/src/paragraf.cpp:1130](engine/src/paragraf.cpp#L1130) `TODO: truncation if the paragraph would be too long`
 - [engine/src/paragraf.cpp:1296](engine/src/paragraf.cpp#L1296) `TODO: find out if ICU break iterator makes this redundant`

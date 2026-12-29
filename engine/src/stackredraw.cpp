@@ -97,6 +97,48 @@ MCGAffineTransform MCStack::getdevicetransform(void) const
 	return MCGAffineTransformConcat(MCGAffineTransformMakeScale(t_scale, t_scale), getviewtransform());
 }
 
+MCGAffineTransform MCStack::view_getroottransform(void) const
+{
+	return MCGAffineTransformMakeTranslation(m_view_rect.x, m_view_rect.y);
+}
+
+MCGAffineTransform MCStack::getroottransform(void) const
+{
+	return MCGAffineTransformConcat(view_getroottransform(), getviewtransform());
+}
+
+MCPoint MCStack::globaltostackloc(const MCPoint &p_windowloc) const
+{
+	// IM-2014-01-07: [[ StackScale ]] Use root->stack transform to convert coords
+	return MCGPointToMCPoint(MCGPointApplyAffineTransform(MCPointToMCGPoint(p_windowloc), MCGAffineTransformInvert(getroottransform())));
+}
+
+MCPoint MCStack::stacktogloballoc(const MCPoint &p_stackloc) const
+{
+	// IM-2014-01-07: [[ StackScale ]] Use stack->root transform to convert coords
+	return MCGPointToMCPoint(MCGPointApplyAffineTransform(MCPointToMCGPoint(p_stackloc), getroottransform()));
+}
+
+MCRectangle MCStack::recttoroot(const MCRectangle& p_rect)
+{
+	// IM-2014-01-07: [[ StackScale ]] Use stack->root transform to convert coords
+	return MCRectangleGetTransformedBounds(p_rect, getroottransform());
+}
+
+void MCStack::translatecoords(MCStack *dest, int2 &x, int2 &y)
+{
+	// WEBREV
+	// IM-2013-10-09: [[ FullscreenMode ]] Reimplement using MCStack::stacktogloballoc
+	MCPoint t_loc;
+	t_loc = MCPointMake(x, y);
+
+	t_loc = stacktogloballoc(t_loc);
+	t_loc = dest->globaltostackloc(t_loc);
+
+	x = t_loc.x;
+	y = t_loc.y;
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 // What of a stack, and of its card, must be drawn again

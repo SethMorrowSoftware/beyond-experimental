@@ -104,87 +104,6 @@ static uint32_t MCLogicalFontTableLookupEntry(MCNameRef p_textfont, uint2 p_text
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCLogicalFontTableBuildVisitor: public MCObjectVisitor
-{
-public:
-	MCLogicalFontTableBuildVisitor(uint32_t p_version)
-	{
-		m_version = p_version;
-		m_current_textfont = nil;
-		m_current_textsize = 0;
-		m_current_textstyle = 0;
-	}
-
-	~MCLogicalFontTableBuildVisitor(void)
-	{
-	}
-
-	bool OnObject(MCObject *p_object)
-	{
-		// MW-2012-02-19: [[ SplitTextAttrs ]] If the object needs to save a
-		//   font record, then register an entry in the font table.
-		if (p_object -> needtosavefontrecord(m_version))
-		{
-			MCNameRef t_textfont;
-			uint2 t_textsize;
-			uint2 t_textstyle;
-			p_object -> getfontattsnew(t_textfont, t_textsize, t_textstyle);
-			MCLogicalFontTableLookupEntry(t_textfont, t_textstyle, t_textsize, p_object -> savesasunicode(m_version), true);
-		}
-
-		return true;
-	}
-
-	bool OnField(MCField *p_field)
-	{
-		// Record the current font atts for the field, in case blocks need to
-		// inherit them.
-		p_field -> getfontattsnew(m_current_textfont, m_current_textsize, m_current_textstyle);
-
-		// MW-2012-02-19: [[ Bug ]] Make sure we call the object method so that
-		//   the field's font details (if any) can be recorded.
-		return OnObject(p_field);
-	}
-
-	bool OnStyledText(MCStyledText *p_styled_text)
-	{
-		// Record the current font atts for the field, in case blocks need to
-		// inherit them.
-		p_styled_text -> getfontattsnew(m_current_textfont, m_current_textsize, m_current_textstyle);
-
-		return true;
-	}
-
-	bool OnBlock(MCBlock *p_block)
-	{
-		// MW-2012-02-17: [[ SplitTextAttrs ]] Fetch each of the font attrs from the block in
-		//   turn. Falling back on the parent attrs we have if necessary.
-		MCNameRef t_textfont;
-		uint2 t_textsize;
-		uint2 t_textstyle;
-		if (!p_block -> gettextfont(t_textfont))
-			t_textfont = m_current_textfont;
-		if (!p_block -> gettextsize(t_textsize))
-			t_textsize = m_current_textsize;
-		if (!p_block -> gettextstyle(t_textstyle))
-			t_textstyle = m_current_textstyle;
-
-		MCLogicalFontTableLookupEntry(t_textfont, t_textstyle, t_textsize, true, true);
-		
-		return true;
-	}
-
-private:
-	// The version of the stack file that the table is for.
-	uint32_t m_version;
-
-	MCNameRef m_current_textfont;
-	uint2 m_current_textsize;
-	uint2 m_current_textstyle;
-};
-
-////////////////////////////////////////////////////////////////////////////////
-
 bool MCLogicalFontTableInitialize(void)
 {
 	s_logical_font_table_size = 0;
@@ -196,17 +115,6 @@ bool MCLogicalFontTableInitialize(void)
 void MCLogicalFontTableFinalize(void)
 {
 	MCLogicalFontTableFinish();
-}
-
-void MCLogicalFontTableBuild(MCObject *p_object, uint32_t p_part, uint32_t p_version)
-{
-	// Clear any existing font table.
-	MCLogicalFontTableFinish();
-
-	// Visit the object in depth last order - this ensures fields are found
-	// before their blocks.
-	MCLogicalFontTableBuildVisitor t_visitor(p_version);
-	p_object -> visit(VISIT_STYLE_DEPTH_LAST, p_part, &t_visitor);
 }
 
 void MCLogicalFontTableFinish(void)
@@ -345,6 +253,11 @@ IO_stat MCLogicalFontTableSave(IO_handle p_stream, uint32_t p_version)
 		}
 
 	return t_stat;
+}
+
+void MCLogicalFontTableAdd(MCNameRef p_font, uint16_t p_style, uint16_t p_size, bool p_is_unicode)
+{
+	MCLogicalFontTableLookupEntry(p_font, p_style, p_size, p_is_unicode, true);
 }
 
 uint16_t MCLogicalFontTableMap(MCNameRef p_font, uint16_t p_style, uint16_t p_size, bool p_is_unicode)

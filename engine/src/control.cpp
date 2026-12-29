@@ -1642,16 +1642,6 @@ MCRectangle MCControl::geteffectiverect(void) const
 	return t_rect;
 }
 
-MCBitmapEffectsRef MCControl::getbitmapeffects(void)
-{
-	return m_bitmap_effects;
-}
-
-void MCControl::setbitmapeffects(MCBitmapEffectsRef p_effects)
-{
-	m_bitmap_effects = p_effects;
-}
-
 MCObject *MCControl::hittest(int32_t x, int32_t y)
 {
 	if (!(flags & F_VISIBLE || showinvisible()) ||

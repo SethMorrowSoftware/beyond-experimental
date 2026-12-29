@@ -35,6 +35,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osxtheme.h"
 
 #include "graphics_util.h"
+#include "imagelist.h"
+#include "uidc.h"
 
 #import <AppKit/NSAppearance.h>
 #import <AppKit/NSGraphicsContext.h>
@@ -763,6 +765,120 @@ bool MCThemeDraw(MCGContextRef p_context, MCThemeDrawType p_type, MCThemeDrawInf
 
 	MCImageFreeBitmap(t_bitmap);
 	return true;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+// What a Mac has behind the controls of a window, as a pattern: the back of a stack without a color
+// of its own (MCObject::getforecolor)
+bool MCMacThemeGetBackgroundPattern(Window_mode p_mode, bool p_active, MCPatternRef &r_pattern)
+{
+	bool t_success = true;
+	
+	static MCPatternRef s_patterns[8] = {nil, nil, nil, nil, nil, nil, nil, nil};
+	
+	ThemeBrush t_themebrush = 0;
+	uint32_t t_index = 0;
+	
+	switch (p_mode)
+	{
+		case WM_TOP_LEVEL:
+		case WM_TOP_LEVEL_LOCKED:
+			t_themebrush = kThemeBrushDocumentWindowBackground;
+			t_index = 0;
+			break;
+			
+		case WM_MODELESS:
+			if (p_active)
+			{
+				t_themebrush = kThemeBrushModelessDialogBackgroundActive;
+				t_index = 1;
+			}
+			else
+			{
+				t_themebrush = kThemeBrushModelessDialogBackgroundInactive;
+				t_index = 2;
+			}
+			break;
+			
+		case WM_PALETTE:
+			if (p_active)
+			{
+				t_themebrush = kThemeBrushUtilityWindowBackgroundActive;
+				t_index = 3;
+			}
+			else
+			{
+				t_themebrush = kThemeBrushUtilityWindowBackgroundInactive;
+				t_index = 4;
+			}
+			break;
+			
+		case WM_DRAWER:
+			t_themebrush = kThemeBrushDrawerBackground;
+			t_index = 5;
+			break;
+			
+		case WM_MODAL:
+		case WM_SHEET:
+		default:
+			if (p_active)
+			{
+				t_themebrush = kThemeBrushDialogBackgroundActive;
+				t_index = 6;
+			}
+			else
+			{
+				t_themebrush = kThemeBrushDialogBackgroundInactive;
+				t_index = 7;
+			}
+			break;
+	}
+	
+    if (s_patterns[t_index] != nil)
+	{
+		r_pattern = s_patterns[t_index];
+		return true;
+	}
+    
+    
+	if (s_patterns[t_index] != nil)
+	{
+		r_pattern = s_patterns[t_index];
+		return true;
+	}
+    
+    CGColorSpaceRef t_colorspace;
+	/* UNCHECKED */ MCMacPlatformGetImageColorSpace(t_colorspace);
+    
+    CGContextRef t_context;
+    t_context = CGBitmapContextCreate(NULL, 64, 64, 8, 64 * 4, t_colorspace, MCGPixelFormatToCGBitmapInfo(kMCGPixelFormatNative, true));
+    
+    HIThemeSetFill(t_themebrush, NULL, t_context, kHIThemeOrientationInverted);
+	
+    CGContextFillRect(t_context, CGRectMake(0, 0, 64, 64));
+    
+    CGContextFlush(t_context);
+    
+	MCGRaster t_raster;
+	t_raster.width = CGBitmapContextGetWidth(t_context);
+	t_raster.height = CGBitmapContextGetHeight(t_context);
+	t_raster.pixels = CGBitmapContextGetData(t_context);
+	t_raster.stride = CGBitmapContextGetBytesPerRow(t_context);
+	t_raster.format = kMCGRasterFormat_ARGB;
+	
+	// IM-2014-05-14: [[ HiResPatterns ]] MCPatternCreate refactored to work with MCGRaster
+	// IM-2013-08-14: [[ ResIndependence ]] create MCPattern wrapper
+	if (t_success)
+		t_success = MCPatternCreate(t_raster, 1.0, kMCGImageFilterNone, r_pattern);
+
+	if (t_success)
+		s_patterns[t_index] = r_pattern;
+	
+    CGContextRelease(t_context);
+    CGColorSpaceRelease(t_colorspace);
+    
+	return t_success;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

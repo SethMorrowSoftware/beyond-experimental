@@ -951,23 +951,6 @@ bool MCDispatch::foreachchildstack(MCStack *p_stack, MCStackForEachCallback p_ca
 	return t_continue;
 }
 
-MCObject *MCDispatch::getobjid(Chunk_term type, uint4 inid)
-{
-	if (stacks != NULL)
-	{
-		MCStack *tstk = stacks;
-		do
-		{
-			MCObject *optr;
-			if ((optr = tstk->getsubstackobjid(type, inid)) != NULL)
-				return optr;
-			tstk = (MCStack *)tstk->next();
-		}
-		while (tstk != stacks);
-	}
-	return NULL;
-}
-
 MCObject *MCDispatch::getobjname(Chunk_term type, MCNameRef p_name)
 {
 	if (stacks != NULL)

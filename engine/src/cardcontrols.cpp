@@ -70,6 +70,24 @@ MCObjptr *MCCard::getrefs()
 	return objptrs;
 }
 
+void MCCard::resetid(uint4 oldid, uint4 newid)
+{
+	if (objptrs != NULL)
+	{
+		MCObjptr *tptr = objptrs;
+		do
+		{
+			if (tptr->getid() == oldid)
+			{
+				tptr->setid(newid);
+				return;
+			}
+			tptr = tptr->next();
+		}
+		while (tptr != objptrs);
+	}
+}
+
 void MCCard::clean()
 {
 	if (objptrs == NULL)

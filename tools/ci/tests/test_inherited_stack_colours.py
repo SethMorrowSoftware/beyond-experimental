@@ -112,7 +112,7 @@ class TheWordsOnAMac(unittest.TestCase):
     def setUp(self):
         self.source = read('engine', 'src', 'object.cpp')
         self.readable = function(self.source, 'bool MCObject::getreadablewords')
-        self.face = function(read('engine', 'src', 'buttondraw.cpp'), 'bool MCButton::getmacface')
+        self.face = function(read('engine', 'src', 'facecolors.cpp'), 'bool MCButton::getmacface')
 
     def test_only_on_a_mac(self):
         for body in (self.readable, self.face):
@@ -275,7 +275,7 @@ class WhatIsUnderTheWords(unittest.TestCase):
     def test_who_asks(self):
         # the words that could not be read and the clear faces, both a Mac's
         for body in (function(self.source, 'bool MCObject::getreadablewords'),
-                     function(read('engine', 'src', 'buttondraw.cpp'), 'bool MCButton::getmacface')):
+                     function(read('engine', 'src', 'facecolors.cpp'), 'bool MCButton::getmacface')):
             self.assertRegex(body, r'get(?:wordsback|behind)color\(p_type, t_\w+, &\w+, true\)')
 
     def test_what_is_not_known_cannot_be_told(self):
@@ -328,7 +328,7 @@ class WhatIsUnderTheWords(unittest.TestCase):
                       '\t\t\tt_underlay = MCObjectGetInside(p_control, p_type, r_color, r_from_owner);\n', self.one)
 
     def test_a_graphics_fill_and_line(self):
-        fill = function(read('engine', 'src', 'graphic.cpp'), 'bool MCGraphic::getfillon')
+        fill = function(read('engine', 'src', 'facecolors.cpp'), 'bool MCGraphic::getfillon')
         self.assertIn('return !r_filled || (t_rectangle && m_fill_gradient == NULL);', fill)
         self.assertIn('if (t_edge > 2 && (!t_rectangle || !MCU_rect_in_rect(p_part, MCU_reduce_rect(rect, t_edge))))\n'
                       '\t\treturn false;\n', fill)
@@ -342,7 +342,7 @@ class WhatIsUnderTheWords(unittest.TestCase):
     def test_a_round_corner_is_not_the_fill(self):
         # a rectangle with round corners is asked where the words are, and
         # with a wide line what is inside that too
-        source = read('engine', 'src', 'graphic.cpp')
+        source = read('engine', 'src', 'facecolors.cpp')
         fill = function(source, 'bool MCGraphic::getfillon')
         self.assertIn('if (r_filled && t_style == F_ROUNDRECT)\n\t{\n'
                       '\t\tuint4 t_where = MCGraphicGetRoundedPart(rect, roundradius, p_part);\n'
