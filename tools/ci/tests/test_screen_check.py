@@ -267,6 +267,21 @@ class Files(unittest.TestCase):
         for name, lines in known.items():
             plain = [wc.bare(line) for line in lines]
             self.assertEqual(sc.told_once(plain), plain, name)
+            # (the message comes a moment after the change, and a script asks for the screens
+            # then: they may be the last ones already)
+            for part in '\n'.join(lines).split('\n--\n'):
+                screens = [line for line in part.split('\n') if wc.bare(line).startswith(sc.SCREENS)]
+                for line in screens[:-1]:
+                    self.assertTrue(wc.may_be(line), '%s: %s' % (name, line))
+        # one goes while the backdrop is up, and it is told of only once they are the last ones
+        wanted = known['the backdrop, and one is taken away']
+        plain = [wc.bare(line) for line in wanted]
+        at = plain.index(sc.SCREENS + '0,0,1024,768')
+        self.assertEqual(plain[at + 1:at + 5], [sc.TOLD + 'Main', 'moveStack(200,150) of Main',
+                                                sc.SCREENS + '0,0,1280,960', sc.TOLD + 'Main'])
+        self.assertTrue(wc.is_as(wanted, plain))
+        self.assertTrue(wc.is_as(wanted, plain[:at] + plain[at + 2:]))
+        self.assertFalse(wc.is_as(wanted, plain[:at + 3] + plain[at + 5:]))
         wanted = known['a stack opens where a screen was']
         others = [wc.bare(line) for line in wanted if not wc.bare(line).startswith((sc.SCREENS, sc.TOLD))]
         smaller, one = ([sc.SCREENS + screens, sc.TOLD + 'another stack'] for screens in ('0,0,1024,768', '0,0,1280,960'))
