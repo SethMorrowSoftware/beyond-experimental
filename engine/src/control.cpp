@@ -532,34 +532,9 @@ Boolean MCControl::del(bool p_check_flag)
     // object, leading to an infinite loop if the target was a field
     MCDragDropForgetObject(this, true);
     
-	switch (parent->gettype())
-	{
-        case CT_STACK:
-            removereferences();
-            parent.GetAs<MCStack>()->removecontrol(this);
-            break;
-        
-        case CT_CARD:
-            if (!parent.GetAs<MCCard>()->removecontrol(this, False, True))
-				return False;
-            // (A handler of selectedObjectChanged may have deleted it)
-            if (isdeleted())
-				return False;
-            removereferences();
-			getstack()->removecontrol(this);
-			break;
-        
-        case CT_GROUP:
-			parent.GetAs<MCGroup>()->removecontrol(this, True);
-            if (isdeleted())
-				return False;
-            removereferences();
-			break;
+	if (!parent->dropcontrol(this))
+		return False;
 
-        default:
-            MCUnreachable();
-	}
-    
     // MCObject now does things on del(), so we must make sure we finish by
     // calling its implementation.
     return MCObject::del(p_check_flag);
@@ -807,8 +782,6 @@ void MCControl::attach(Object_pos p, bool invisible)
 			newrect.y += MCcloneoffset;
 			setrect(newrect);
 		}
-	uint4 cid = parent->gettype() == CT_CARD ? parent->getid() : 0;
-
 	if (obj_id == 0)
 	{
 		obj_id = getstack()->newid();
@@ -821,18 +794,7 @@ void MCControl::attach(Object_pos p, bool invisible)
 	if (invisible)
 		setflag(False, F_VISIBLE);
 
-	if (!parent || parent->gettype() == CT_CARD
-	        || parent->gettype() == CT_STACK)
-	{
-		MCCard *card = getcard(cid);
-		getstack()->appendcontrol(this);
-		card->newcontrol(this, True);
-	}
-	else
-	{
-		MCGroup *gptr = parent.GetAs<MCGroup>();
-		gptr->appendcontrol(this);
-	}
+	parent->takecontrol(this);
 	newmessage();
 }
 

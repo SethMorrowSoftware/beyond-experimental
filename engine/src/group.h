@@ -230,6 +230,8 @@ public:
 	void setcontrols(MCControl *newcontrols);
 	void appendcontrol(MCControl *cptr);
 	void removecontrol(MCControl *cptr, Boolean cf);
+	virtual void takecontrol(MCControl *p_control);
+	virtual bool dropcontrol(MCControl *p_control);
 	MCControl *getkfocused();
 	// The control that has the keyboard in a group, or is to get it with the group. Any
 	// other control is the one itself

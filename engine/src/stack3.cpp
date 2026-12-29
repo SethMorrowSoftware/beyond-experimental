@@ -615,6 +615,21 @@ void MCStack::removecontrol(MCControl *optr)
 		optr->remove(controls);
 }
 
+// (It goes to the card that is open)
+void MCStack::takecontrol(MCControl *p_control)
+{
+	MCCard *t_card = p_control->getcard();
+	p_control->getstack()->appendcontrol(p_control);
+	t_card->newcontrol(p_control, True);
+}
+
+bool MCStack::dropcontrol(MCControl *p_control)
+{
+	p_control->removereferences();
+	removecontrol(p_control);
+	return true;
+}
+
 static MCGroup *findgroupwith(MCControl *p_control, MCControl *p_list)
 {
 	if (p_list == NULL)

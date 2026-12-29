@@ -866,6 +866,8 @@ public:
 	void removevclip(MCVideoClip *vptr);
 	void appendcontrol(MCControl *cptr);
 	void removecontrol(MCControl *cptr);
+	virtual void takecontrol(MCControl *p_control);
+	virtual bool dropcontrol(MCControl *p_control);
 	// The group that a control is in, if it is in one. The parent of a shared group
 	// does not tell: it is the card that shows it, also when relayer has put it into
 	// another group

@@ -552,6 +552,12 @@ public:
 	// go there, as nothing but a control can.
 	virtual bool setlayer(MCCard *p_card, uint2 p_layer);
 
+	// What the parent of a control does when the control comes to it (MCControl::attach) and when
+	// it is deleted (MCControl::del): a card, a group, or a stack, which has what is on no card.
+	// dropcontrol is false if a handler of what this sends has deleted the control already
+	virtual void takecontrol(MCControl *p_control);
+	virtual bool dropcontrol(MCControl *p_control);
+
 	// Draw a card or a control into a picture of its own (snapshot()).
 	virtual void drawsnapshot(MCDC *dc, const MCRectangle& p_rect);
 

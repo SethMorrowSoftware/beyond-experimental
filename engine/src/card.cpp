@@ -2254,6 +2254,25 @@ Boolean MCCard::removecontrol(MCControl *cptr, Boolean needredraw, Boolean cf)
 	return False;
 }
 
+void MCCard::takecontrol(MCControl *p_control)
+{
+	MCCard *t_card = p_control->getcard(obj_id);
+	p_control->getstack()->appendcontrol(p_control);
+	t_card->newcontrol(p_control, True);
+}
+
+bool MCCard::dropcontrol(MCControl *p_control)
+{
+	if (!removecontrol(p_control, False, True))
+		return false;
+	// (A handler of selectedObjectChanged may have deleted it)
+	if (p_control->isdeleted())
+		return false;
+	p_control->removereferences();
+	p_control->getstack()->removecontrol(p_control);
+	return true;
+}
+
 void MCCard::erasefocus(MCObject *p_object)
 {
 	MCObjptr *optr = objptrs;

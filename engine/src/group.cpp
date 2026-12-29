@@ -2063,6 +2063,20 @@ void MCGroup::removecontrol(MCControl *cptr, Boolean cf)
 		layer_redrawrect(cptr -> geteffectiverect());
 }
 
+void MCGroup::takecontrol(MCControl *p_control)
+{
+	appendcontrol(p_control);
+}
+
+bool MCGroup::dropcontrol(MCControl *p_control)
+{
+	removecontrol(p_control, True);
+	if (p_control->isdeleted())
+		return false;
+	p_control->removereferences();
+	return true;
+}
+
 void MCGroup::clearfocus(MCControl *cptr)
 {
 	if (cptr == mfocused)
