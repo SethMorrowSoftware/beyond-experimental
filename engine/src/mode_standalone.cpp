@@ -115,14 +115,6 @@ const char *MCexecutionerrors = "";
 //  Property tables specific to STANDALONE mode
 //
 
-MCObjectPropertyTable MCObject::kModePropertyTable =
-{
-	nil,
-	0,
-	nil,
-	nil,
-};
-
 MCObjectPropertyTable MCStack::kModePropertyTable =
 {
 	nil,

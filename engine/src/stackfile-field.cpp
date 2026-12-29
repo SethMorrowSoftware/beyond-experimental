@@ -567,11 +567,6 @@ IO_stat MCStyledText::load(IO_handle p_stream, uint32_t p_version)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-uint32_t MCParagraph::getminimumstackfileversion(void)
-{
-	return kMCStackFileFormatMinimumExportVersion;
-}
-
 // **** mutate blocks
 IO_stat MCParagraph::load(IO_handle stream, uint32_t version, bool is_ext)
 {
@@ -1215,22 +1210,6 @@ uint32_t MCParagraph::measureattrs(uint32_t p_version)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-// IM-2016-07-06: [[ Bug 17690 ]] Test if block sizes or offsets require 32bit
-//   values to store (stack file format v8.1).
-uint32_t MCBlock::getminimumstackfileversion(void)
-{
-	// paragraph text is always unicode when saving as version 7.0 or greater.
-	//    since we can't know which version will be used at this point, the
-	//    best we can do is assume unicode text.
-	uint32_t t_index_size;
-	t_index_size = sizeof(unichar_t);
-	
-	if (m_index * t_index_size > UINT16_MAX || m_size * t_index_size > UINT16_MAX)
-		return kMCStackFileFormatVersion_8_1;
-	else
-		return kMCStackFileFormatMinimumExportVersion;
-}
 
 // MW-2012-03-04: [[ StackFile5500 ]] If 'is_ext' is true then the record is an extended
 //   record.

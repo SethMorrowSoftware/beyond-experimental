@@ -66,19 +66,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //  Property tables specific to SERVER mode
 //
 
-MCPropertyInfo MCObject::kModeProperties[] =
-{
-	{ P_UNDEFINED, false, kMCPropertyTypeAny, nil, nil, nil, false, false, kMCPropertyInfoChunkTypeNone}
-};
-
-MCObjectPropertyTable MCObject::kModePropertyTable =
-{
-	nil,
-	0,
-	nil,
-	nil,
-};
-
 MCPropertyInfo MCStack::kModeProperties[] =
 {
 	{ P_UNDEFINED, false, kMCPropertyTypeAny, nil, nil, nil, false, false, kMCPropertyInfoChunkTypeNone}

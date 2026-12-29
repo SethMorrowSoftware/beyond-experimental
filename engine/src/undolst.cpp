@@ -77,6 +77,12 @@ static MCUndoing *s_undoing;
 
 ////////////////////////////////////////////////////////////////////////////////
 
+void MCFieldFreeParagraphs(MCParagraph *&x_paragraphs)
+{
+	while (x_paragraphs != NULL)
+		delete x_paragraphs->remove(x_paragraphs);
+}
+
 static void freerecord(const MCUndoRecord& p_record)
 {
 	Ustruct *t_state = p_record . state;

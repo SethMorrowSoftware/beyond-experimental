@@ -46,6 +46,29 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
+MCPoint MCGroupSaveOffset::s_offset = {0, 0};
+
+MCGroupSaveOffset::MCGroupSaveOffset(void)
+	: m_before(s_offset)
+{
+	s_offset . x = 0;
+	s_offset . y = 0;
+}
+
+MCGroupSaveOffset::MCGroupSaveOffset(int2 p_scroll_x, int2 p_scroll_y)
+	: m_before(s_offset)
+{
+	s_offset . x += p_scroll_x;
+	s_offset . y += p_scroll_y;
+}
+
+MCGroupSaveOffset::~MCGroupSaveOffset(void)
+{
+	s_offset = m_before;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
 uint2 MCObject::s_last_font_index = 0;
 
 bool MCObject::s_loaded_parent_script_reference = false;
@@ -1187,6 +1210,27 @@ uint32_t MCObject::getminimumstackfileversion(void)
 {
 	// Default minimum stack file version
 	return kMCStackFileFormatMinimumExportVersion;
+}
+
+uint32_t MCParagraph::getminimumstackfileversion(void)
+{
+	return kMCStackFileFormatMinimumExportVersion;
+}
+
+// IM-2016-07-06: [[ Bug 17690 ]] Test if block sizes or offsets require 32bit
+//   values to store (stack file format v8.1).
+uint32_t MCBlock::getminimumstackfileversion(void)
+{
+	// paragraph text is always unicode when saving as version 7.0 or greater.
+	//    since we can't know which version will be used at this point, the
+	//    best we can do is assume unicode text.
+	uint32_t t_index_size;
+	t_index_size = sizeof(unichar_t);
+	
+	if (m_index * t_index_size > UINT16_MAX || m_size * t_index_size > UINT16_MAX)
+		return kMCStackFileFormatVersion_8_1;
+	else
+		return kMCStackFileFormatMinimumExportVersion;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

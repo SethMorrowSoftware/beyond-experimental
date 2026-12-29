@@ -345,6 +345,16 @@ MCPropertyInfo *MCObjectLookupProperty(const MCObjectPropertyTable *p_table, Pro
 	return nil;
 }
 
+// A stack can have properties in one product of the engine that it does not have in another (the
+// mode_*.cpp files). No other object has any
+MCObjectPropertyTable MCObject::kModePropertyTable =
+{
+	nil,
+	0,
+	nil,
+	nil,
+};
+
 static MCPropertyInfo *lookup_object_property(const MCObjectPropertyTable *p_table, Properties p_which, bool p_effective, bool p_array_prop, MCPropertyInfoChunkType p_chunk_type)
 {
 	return MCObjectLookupProperty(p_table, p_which, p_effective, p_array_prop, p_chunk_type);

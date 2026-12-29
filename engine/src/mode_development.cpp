@@ -108,19 +108,6 @@ MCStringRef MCcrashreportfilename = nil;
 //  Property tables specific to DEVELOPMENT mode
 //
 
-MCPropertyInfo MCObject::kModeProperties[] =
-{
-	{ P_UNDEFINED, false, kMCPropertyTypeAny, nil, nil, nil, false, false, kMCPropertyInfoChunkTypeNone}
-};
-
-MCObjectPropertyTable MCObject::kModePropertyTable =
-{
-	nil,
-	sizeof(kModeProperties) / sizeof(kModeProperties[0]),
-	&kModeProperties[0],
-	nil,
-};
-
 MCPropertyInfo MCStack::kModeProperties[] =
 {
     DEFINE_RW_OBJ_PROPERTY(P_IDE_OVERRIDE, Bool, MCStack, IdeOverride)

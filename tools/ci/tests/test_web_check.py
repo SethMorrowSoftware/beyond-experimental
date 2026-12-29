@@ -654,7 +654,8 @@ class TheCardColours(unittest.TestCase):
 
     def test_the_engine_fills_them_with_the_face_on_the_web_only(self):
         draw = read('engine', 'src', 'buttondraw.cpp')
-        helper = draw.split('bool MCButton::getwebthemeface(MCContextType p_type, MCColor &r_face)\n{', 1)[1]
+        helper = read('engine', 'src', 'facecolors.cpp').split(
+            'bool MCButton::getwebthemeface(MCContextType p_type, MCColor &r_face)\n{', 1)[1]
         helper = helper.split('\n}\n', 1)[0]
         web, other = helper.split('#else', 1)
         self.assertIn('#ifdef __EMSCRIPTEN__', web)

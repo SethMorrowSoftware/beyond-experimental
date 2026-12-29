@@ -1505,12 +1505,6 @@ void MCField::setcaret(findex_t p_index)
 	focusedy = paragraphtoy(focusedparagraph);
 }
 
-void MCFieldFreeParagraphs(MCParagraph *&x_paragraphs)
-{
-	while (x_paragraphs != NULL)
-		delete x_paragraphs->remove(x_paragraphs);
-}
-
 // The text that is there now is taken out and the text that was there before is put back,
 // and the record is turned round: the next time that is done again. Whatever is selected
 // has to be left alone, for what comes in would take its place.

@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef _MODULE_ENGINE_H_
 #define _MODULE_ENGINE_H_
 
@@ -35,7 +39,13 @@ extern "C"
     extern MC_DLLEXPORT void MCEngineRunloopBreakWait(void);
 }
 
+bool MCEngineScriptObjectInitialize(void);
+void MCEngineScriptObjectFinalize(void);
+
 bool MCEngineScriptObjectCreate(MCObject *p_object, uint32_t p_part_id, MCScriptObjectRef& r_object);
+
+// The object that it is, and which part of that. False, with an error, when that has been deleted
+bool MCEngineEvalObjectOfScriptObject(MCScriptObjectRef p_object, MCObject *&r_object, uint32_t &r_part_id);
 
 void MCEngineScriptObjectPreventAccess(void);
 

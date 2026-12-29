@@ -112,16 +112,6 @@ MCCdata::~MCCdata()
 	}
 }
 
-uint4 MCCdata::getid()
-{
-	return (id & ~COMPACT_PARAGRAPHS);
-}
-
-void MCCdata::setid(uint4 newid)
-{
-	id = newid | (id & COMPACT_PARAGRAPHS);
-}
-
 MCParagraph *MCCdata::getparagraphs()
 {
 	MCParagraph *paragraphs;

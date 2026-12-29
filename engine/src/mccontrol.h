@@ -226,8 +226,8 @@ public:
 	virtual MCRectangle geteffectiverect(void) const;
 
 	// MW-2009-08-24: Accessor for bitmap effects to allow saving in MCObject.
-	MCBitmapEffectsRef getbitmapeffects(void);
-	void setbitmapeffects(MCBitmapEffectsRef bitmap_effects);
+	MCBitmapEffectsRef getbitmapeffects(void) { return m_bitmap_effects; }
+	void setbitmapeffects(MCBitmapEffectsRef p_effects) { m_bitmap_effects = p_effects; }
 
 	// This method computes the area of effect of a stack for the current bitmap
 	// effects applied to this control (and its parents) when using the given rect.

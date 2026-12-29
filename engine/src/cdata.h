@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef	FDATA_H
 #define	FDATA_H
 
@@ -36,8 +40,14 @@ public:
 	~MCCdata();
 	IO_stat load(IO_handle stream, MCObject *parent, uint32_t version);
 	IO_stat save(IO_handle stream, Object_type type, uint4 p_part, MCObject *parent, uint32_t p_version);
-	uint4 getid();
-	void setid(uint4 newid);
+	uint4 getid()
+	{
+		return (id & ~COMPACT_PARAGRAPHS);
+	}
+	void setid(uint4 newid)
+	{
+		id = newid | (id & COMPACT_PARAGRAPHS);
+	}
 	MCParagraph *getparagraphs();
 	void setparagraphs(MCParagraph *&newpar);
 	Boolean getset();
