@@ -375,7 +375,6 @@ protected:
 
 	static MCPropertyInfo kProperties[];
 	static MCObjectPropertyTable kPropertyTable;
-    static MCPropertyInfo kModeProperties[];
 	static MCObjectPropertyTable kModePropertyTable;
 
 	// The native layer associated with this object
