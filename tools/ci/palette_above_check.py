@@ -15,7 +15,7 @@
 # You should have received a copy of the GNU General Public License
 # along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
 
-"""Check on Linux that palettes stay above the stack in use under labwc.
+"""Check on Linux that palettes stay with the stack in use under labwc and KDE.
 
   python tools/ci/palette_above_check.py --engine FILE [--log FILE]
 
@@ -26,14 +26,24 @@ engine makes each palette transient for the stack in use, and asks for the
 palette to be raised with it and the keyboard given back to the stack
 (engine/src/lnxmisc.cpp, MCLinuxSetPalettesOwner).
 
+KDE's window manager (KWin) hides a palette that is not transient for the
+window in use. The palettes were the newest stack's: they went away as an
+older one was clicked, and all the time once a script had made a hidden
+stack. So there, too, they are made the stack's in use, and with that KWin
+raises them itself.
+
+And under every window manager a stack that opens while the backdrop is
+shown is transient for that, also when its window was there before. It
+was not, and could end up behind the backdrop.
+
 The standalone engine runs tools/ci/palette-above-check.livecodescript on
-an Xvfb screen of its own, three times. This script stands in for the window
+an Xvfb screen of its own, four times. This script stands in for the window
 manager: it gives the screen a window manager's name, puts the keyboard in
 one stack and then the other, and reads the palette's WM_TRANSIENT_FOR and
 the requests to raise a window (_NET_ACTIVE_WINDOW). With labwc's name
 ("wlroots wm") the palette must follow the stack, also when the name comes
-after the windows have opened; with another name everything must be as it
-was before.
+after the windows have opened; with KDE's too, but nothing is asked to be
+raised; with another name everything must be as it was before.
 
 Needs Xvfb and libX11. Exit status 0 when every check passed, 1 otherwise.
 Only the Python 3 standard library is used.
@@ -217,6 +227,8 @@ def run(engine, wm_name, late=False):
         note('B changed, A in use')
         screen.focus(b)
         note('B clicked')
+        do('hidden stack')
+        note('a hidden stack made')
         do('backdrop')
         note('a backdrop shown and taken away')
         screen.focus(a)
@@ -224,6 +236,8 @@ def run(engine, wm_name, late=False):
         do('raise off')
         screen.focus(b)
         note('B clicked, raisePalettes false')
+        do('open A again')
+        seen['A opened again on a backdrop'] = names.get(screen.owner(a), 'the backdrop')
         with open(do_file, 'w') as f:
             f.write('quit')
         return seen
@@ -244,7 +258,9 @@ def run(engine, wm_name, late=False):
         shutil.rmtree(work, ignore_errors=True)
 
 
-# What the palette belongs to after each step, and the windows asked for
+# What the palette belongs to after each step, and the windows asked for; for the
+# last one what the stack belongs to
+AGAIN = 'A opened again on a backdrop'
 LABWC = {
     'opened': ('B', ['A', 'B']),  # each asks as it opens, as it always did
     'A clicked': ('A', ['P', 'A']),
@@ -253,12 +269,27 @@ LABWC = {
     # as the IDE changes its menu bar just after a stack is clicked
     'B changed, A in use': ('A', []),
     'B clicked': ('B', ['P', 'B']),
+    'a hidden stack made': ('B', []),
     'a backdrop shown and taken away': ('none', []),  # until the next click
     'A clicked after the backdrop': ('A', ['P', 'A']),
     'B clicked, raisePalettes false': ('A', []),
+    AGAIN: 'the backdrop',
 }
 # (as they open there is no window manager to go by yet)
 LATE = {step: want for step, want in LABWC.items() if step != 'opened'}
+KWIN = {
+    'opened': ('B', ['A', 'B']),
+    'A clicked': ('A', []),
+    'palette clicked': ('A', []),
+    'A clicked again': ('A', []),
+    'B changed, A in use': ('A', []),
+    'B clicked': ('B', []),
+    'a hidden stack made': ('B', []),
+    'a backdrop shown and taken away': ('B', []),
+    'A clicked after the backdrop': ('A', []),
+    'B clicked, raisePalettes false': ('A', []),
+    AGAIN: 'the backdrop',
+}
 # Elsewhere the palette is a stack's only once that stack's window has changed
 OTHER = {
     'opened': ('none', ['A', 'B']),
@@ -267,9 +298,11 @@ OTHER = {
     'A clicked again': ('none', []),
     'B changed, A in use': ('B', []),
     'B clicked': ('B', []),
+    'a hidden stack made': ('other', []),
     'a backdrop shown and taken away': ('none', []),  # until the next click
     'A clicked after the backdrop': ('none', []),
     'B clicked, raisePalettes false': ('none', []),
+    AGAIN: 'the backdrop',
 }
 
 
@@ -278,6 +311,7 @@ def judge(name, seen, expected):
     if 'error' in seen:
         return [(False, '%s: the script opened its windows' % name, seen['error'])]
     return [(seen.get(step) == want,
+             '%s, %s: it belongs to %s' % (name, step, want) if step == AGAIN else
              '%s, %s: the palette belongs to %s, asked for: %s' %
              (name, step, want[0], ', '.join(want[1]) or 'nothing'),
              'it was %r' % (seen.get(step),))
@@ -300,6 +334,7 @@ def main(argv=None):
     engine = os.path.abspath(args.engine)
     results = (judge('labwc', run(engine, 'wlroots wm'), LABWC) +
                judge('labwc, started late', run(engine, 'wlroots wm', late=True), LATE) +
+               judge("KDE's", run(engine, 'KWin'), KWIN) +
                judge('another window manager', run(engine, 'Openbox'), OTHER))
     out = ['%s %s%s' % ('PASS' if ok else 'FAIL', what, '' if ok else ': ' + detail)
            for ok, what, detail in results]

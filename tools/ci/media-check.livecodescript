@@ -545,6 +545,15 @@ command checkPlayer pFile
    put the timeScale of player "Player" of stack "MediaCheck" into tScale
    check tName & ": duration and timeScale", tDuration > 0 and tScale > 0, "duration=" & tDuration && "timeScale=" & tScale
    put the currentTime of player "Player" of stack "MediaCheck" into tTime
+   -- (each movie in tools/ci/media is of this size, and a sound has none)
+   if the platform is "Linux" then
+      put the formattedWidth of player "Player" of stack "MediaCheck" & comma & the formattedHeight of player "Player" of stack "MediaCheck" into tSize
+      if pFile ends with ".wav" then
+         check tName & ": a sound has no size", tSize is "0,0", tSize
+      else
+         check tName & ": the size of the movie (formattedWidth, formattedHeight)", tSize is "160,120", tSize
+      end if
+   end if
    check tName & ": it plays (currentTime moves on)", tTime > 0 and tTime < tDuration and not the paused of player "Player" of stack "MediaCheck", "currentTime=" & tTime && "paused=" & the paused of player "Player" of stack "MediaCheck"
    -- Paused, the currentTime must stop: at once with a sound device, or
    -- once the sound already sent has drained without one (mplayer with

@@ -357,6 +357,12 @@ bool MCLinuxWindowManagerIsWlroots(void)
 	return strcmp(MCLinuxWindowManagerName(), "wlroots wm") == 0;
 }
 
+// OXT-Beyond: is the window manager KDE's?
+static bool MCLinuxWindowManagerIsKWin(void)
+{
+	return strcmp(MCLinuxWindowManagerName(), "KWin") == 0;
+}
+
 // OXT-Beyond: would dragging a modal dialog of the window p_owner take that
 // window along, when it should stay where it is?
 //
@@ -405,6 +411,23 @@ static x11::Window MCLinuxWindowGetTransientFor(GdkWindow *p_window)
 	return t_owner;
 }
 
+// The stack p_window belongs to, nil for none
+static MCStack *MCLinuxWindowGetOwner(GdkWindow *p_window)
+{
+	x11::Window t_owner = MCLinuxWindowGetTransientFor(p_window);
+	GdkWindow *t_window = t_owner == 0 ? nil : x11::gdk_x11_window_lookup_for_display(MCLinuxGetDisplay(), t_owner);
+	return t_window == nil ? nil : MCdispatcher->findstackd(t_window);
+}
+
+// OXT-Beyond: a stack that opens while the backdrop is shown belongs to that, or it can
+// end up behind it. A new window does (MCStack::realize), but one that was made before the
+// backdrop, for a stack that was closed since, belonged to none.
+void MCLinuxWindowPutOnBackdrop(Window_mode p_mode, GdkWindow *p_window)
+{
+	if (((MCScreenDC*)MCscreen)->isbackdropshown() && MCLinuxWindowGetTransientFor(p_window) == 0)
+		MCscreen->assignbackdrop(p_mode, p_window);
+}
+
 // OXT-Beyond: keep the palettes above the stack in use under labwc.
 //
 // A window manager keeps a utility window (a palette) above the other windows
@@ -414,6 +437,13 @@ static x11::Window MCLinuxWindowGetTransientFor(GdkWindow *p_window)
 // were in front of everything (LittleNemo, forum p27887). So under labwc each
 // palette is made transient for the stack in use. As MCOpenStacksRaisePalettes
 // does, this leaves the palettes alone where the raisePalettes is false.
+//
+// KDE's window manager hides the palettes that are not transient for the window in
+// use, unless the user has turned that off ("Hide utility windows for inactive
+// applications"). They were the newest stack's, so with an older one in use the
+// IDE's Tools palette was gone; and for good when the newest was one that a script
+// had made and never shown. So there, too, they are made the stack's in use, with a
+// backdrop as well: the stack is transient for that, and they are with it.
 //
 // Other window managers are left as they were, and so is the backdrop, which
 // every window is transient for while it is shown.
@@ -427,25 +457,36 @@ static bool MCLinuxPalettesNeedOwner(MCStack *p_owner)
 	if (t_mode < WM_TOP_LEVEL || t_mode > WM_MODELESS)
 		return false;
 
+	if (MCLinuxWindowManagerIsKWin())
+		return p_owner->isvisible();
+
 	return !((MCScreenDC*)MCscreen)->isbackdropshown() && MCLinuxWindowManagerIsWlroots();
 }
 
 // labwc minimizes a stack's palettes with it, and brings them back with it: a
-// minimized palette stays with its stack, as long as that is open
+// minimized palette stays with its stack, as long as that is open.
+// (KDE's does too. But it says the same of a palette that it hides for another
+// program's window, and there a palette was not taken away with a stack before
+// unless that was the newest: see MCLinuxGivePalettes.)
 static bool MCLinuxPaletteIsAwayWithOwner(MCStack *p_palette)
 {
 	if (p_palette->getmode() != WM_ICONIC)
 		return false;
-	x11::Window t_owner = MCLinuxWindowGetTransientFor(p_palette->getwindow());
-	GdkWindow *t_window = t_owner == 0 ? nil : x11::gdk_x11_window_lookup_for_display(MCLinuxGetDisplay(), t_owner);
-	return t_window != nil && MCdispatcher->findstackd(t_window) != NULL;
+	return MCLinuxWindowGetOwner(p_palette->getwindow()) != nil;
 }
 
 // MCOpenStacksRaisePalettes makes the palettes a stack's when that stack's window
 // has been changed. Under labwc that must not take them from the stack in use:
 // the IDE changes its menu bar's window just after a stack is clicked.
+//
+// KDE's is given them for a stack that opens, before it hides them. They are not for
+// one that is hidden, or that is on the screen already and not in use.
 bool MCLinuxPaletteIsKeptFrom(MCStack *p_palette, MCStack *p_stack)
 {
+	if (MCLinuxWindowManagerIsKWin())
+		return !MCLinuxPalettesNeedOwner(p_stack) ||
+			(MCFocusedStackGet() != p_stack && gdk_window_is_viewable(p_stack->getwindow()));
+
 	return MCLinuxPalettesNeedOwner(p_stack) &&
 		(MCFocusedStackGet() != p_stack || MCLinuxPaletteIsAwayWithOwner(p_palette));
 }
@@ -455,9 +496,41 @@ bool MCLinuxPaletteIsKeptFrom(MCStack *p_palette, MCStack *p_stack)
 // window is only being changed)
 void MCLinuxSetPaletteOwner(MCStack *p_palette, MCStack *p_owner)
 {
-	if (p_palette->getwindow() != nil && MCLinuxPalettesNeedOwner(p_owner) &&
+	if (p_palette->getwindow() == nil || !MCLinuxPalettesNeedOwner(p_owner))
+		return;
+
+	// (KDE's also one that is the backdrop's, as every new window is while that is shown)
+	if (MCLinuxWindowManagerIsKWin() ? MCLinuxWindowGetOwner(p_palette->getwindow()) == nil :
 		MCLinuxWindowGetTransientFor(p_palette->getwindow()) == 0)
 		MCLinuxWindowSetTransientFor(p_palette->getwindow(), p_owner->getwindow());
+}
+
+// Does the palette with the window p_window stay with its stack when the backdrop is
+// shown or hidden? KDE's window manager keeps it in front of that stack only.
+bool MCLinuxPaletteStaysWithOwner(GdkWindow *p_window)
+{
+	return MCLinuxWindowManagerIsKWin() && MCLinuxWindowGetOwner(p_window) != nil;
+}
+
+// The same for all palettes, for KDE's window manager, which puts them in front of
+// the stack then. It has minimized them with the stack that they were with, if that
+// was: they come back with this one.
+static void MCLinuxGivePalettes(MCStack *p_owner)
+{
+	for (uindex_t i = 0; i < MCOpenStacksGetCount(); i++)
+	{
+		MCStack *t_palette = MCOpenStacksGet(i);
+		if (t_palette->getrealmode() != WM_PALETTE || !t_palette->getopened() || t_palette->getwindow() == nil)
+			continue;
+
+		MCStack *t_before = MCLinuxWindowGetOwner(t_palette->getwindow());
+		if (t_before == p_owner)
+			continue;
+
+		MCLinuxWindowSetTransientFor(t_palette->getwindow(), p_owner->getwindow());
+		if (t_before != nil && t_before->getmode() == WM_ICONIC && t_palette->isvisible())
+			gdk_window_deiconify(t_palette->getwindow());
+	}
 }
 
 // The X window that has the keyboard, 0 or 1 for none
@@ -600,6 +673,12 @@ void MCLinuxSetPalettesOwner(MCStack *p_owner)
 {
 	if (!MCLinuxPalettesNeedOwner(p_owner))
 		return;
+
+	if (MCLinuxWindowManagerIsKWin())
+	{
+		MCLinuxGivePalettes(p_owner);
+		return;
+	}
 
 	// The keyboard can be elsewhere by the time the engine hears of it: labwc
 	// 0.9.3 passes by the IDE's menu bar on the way to the stack clicked

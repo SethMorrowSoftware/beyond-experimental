@@ -79,6 +79,10 @@ public:
 	void SetLoudness(uint32_t p_loudness);
 	uint32_t GetLoudness(void) const { return m_loudness; }
 
+	// The movie's own size, as it is to be seen: a movie can have pixels that
+	// are not square. False when it has no picture.
+	bool GetVideoSize(uint32_t& r_width, uint32_t& r_height);
+
 	// The window has been moved or resized: draw the frame again
 	void Redraw(void);
 

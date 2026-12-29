@@ -110,6 +110,16 @@ RECTS = {
 WHITE, GREY, BLACK = (255, 255, 255), (180, 180, 180), (20, 20, 20)
 
 
+class TypingTest(unittest.TestCase):
+    def test_letters_that_are_not_there(self):
+        self.assertEqual(lgc.letters_lost('thequickbrown', 'thequickbrown'), 0)
+        self.assertEqual(lgc.letters_lost('thequickbrown', 'thquickbrow'), 2)
+        self.assertEqual(lgc.letters_lost('thequickbrown', ''), 13)
+
+    def test_another_name(self):
+        self.assertEqual(lgc.letters_lost('thequickbrown', 'start'), 13)
+
+
 class Painter:
     """Makes a picture of the card, control by control."""
 

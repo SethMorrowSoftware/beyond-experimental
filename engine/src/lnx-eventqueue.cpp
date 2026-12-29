@@ -41,6 +41,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include <gdk/gdkkeysyms.h>
 
+extern "C"
+{
+void gtk_main_do_event(GdkEvent*);
+}
+
 void MCScreenDC::EnqueueGdkEvents(bool p_block)
 {
     MCLinuxTermHold t_hold;
@@ -58,8 +63,10 @@ void MCScreenDC::EnqueueGdkEvents(bool p_block)
         if (t_event == NULL)
             break;
         
-        // GTK hasn't had a chance at this event yet
-        //gtk_main_do_event(t_event);
+        // OXT-Beyond: this one came just after GLib had looked. GTK gets it too, as
+        // it gets those that GLib hands out (gdk_event_fn). Without that a letter
+        // that was typed into one of GTK's file dialogs was lost now and then.
+        gtk_main_do_event(t_event);
         
         EnqueueEvent(t_event);
     }

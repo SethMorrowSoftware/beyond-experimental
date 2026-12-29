@@ -255,7 +255,7 @@ public:
 	void x11_showbadge(Boolean show) {}
 	void x11_editmovie(Boolean edit) {}
 	void x11_playselection(Boolean play) {}
-    MCRectangle x11_getpreferredrect(void) { MCRectangle t_rect; t_rect.x = 0;t_rect.y = 0;t_rect.width=0;t_rect.height=0; return t_rect;}
+	MCRectangle x11_getpreferredrect(void);
     void x11_gettracks(MCStringRef &r_tracks) { r_tracks = MCValueRetain(kMCEmptyString); }
     void x11_getenabledtracks(uindex_t &r_count, uint32_t *&r_tracks_id) { r_count = 0; }
     void x11_setenabledtracks(uindex_t p_count, uint32_t *p_tracks_id) {}

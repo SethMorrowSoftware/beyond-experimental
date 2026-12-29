@@ -56,7 +56,17 @@ And once more with memory in which nothing is left of what was freed (FREED):
   * the program goes on after a dialog of the desktop's own was closed with the
     Return key. The engine then still had what was to be drawn in the windows of
     that, which were gone, and asked one that was no longer there which stack it
-    was. With GTK 2 a program ended at that now and then.
+    was. With GTK 2 a program ended at that now and then;
+  * the parts of the dialogs are drawings in one window, as in every program that
+    uses GTK. The engine asked which of its stacks a part was the window of, and
+    GDK made a window of the display's of each part it was asked about: with GTK 3
+    the names in the file dialogs' list of places were drawn over themselves.
+
+And once more for a name that is typed into the dialog to save a file, fast:
+
+  * the dialog has every letter of it. The engine takes what the display has for
+    its windows ten times a second while a dialog is open. It took key presses
+    that were the dialog's too, one in some 400, and dropped them.
 
 The GTK 3 build puts a field, a slider and an option menu together from the
 parts of GTK 3's themes, which are not cut as GTK 2's were. So its engine is
@@ -126,6 +136,12 @@ GIVEN = {'GDK_BACKEND': 'wayland', 'GDK_SCALE': '1'}
 FREED = {'MALLOC_PERTURB_': '165', 'G_SLICE': 'always-malloc'}
 # The dialogs that are opened then, one after another
 DIALOGS = ('file', 'folder', 'color')
+# How many windows of the display's are inside one: GTK's own, which the keyboard
+# goes to
+WINDOWS_INSIDE = 1
+# How many letters are typed into one, in names of this length (a file's name has
+# 255 at the most)
+TYPED, TYPED_AT_ONCE = 3000, 250
 # The variables that the shell sets which runs a command
 SHELLS_OWN = ('_', 'PWD', 'OLDPWD', 'SHLVL')
 # The themes that are in GTK 3 itself: every machine that has it has them
@@ -594,6 +610,7 @@ def run_dialogs(engine):
         if wait_for(lines_file, 'READY', proc):
             screen = Dialogs(env['DISPLAY'])
             closed = set()
+            inside = []
             for _ in DIALOGS:
                 def new():
                     # (nothing else here belongs to another window)
@@ -603,7 +620,10 @@ def run_dialogs(engine):
                 time.sleep(0.5)
                 for window in new():
                     closed.add(window)
+                    inside.append(len(screen.windows(window)))
                     x(['xdotool', 'windowfocus', str(window), 'key', 'Return'], env)
+            results.append((inside == [WINDOWS_INSIDE] * len(DIALOGS), 'they are drawn in one window each',
+                            'inside those for %s are %s windows' % (', '.join(DIALOGS), inside)))
         wait_until(lambda: proc.poll() is not None, 15)
         closed = [line.split()[1] for line in read_lines(lines_file) if line.startswith('CLOSED ')]
         results.append((closed == list(DIALOGS) and proc.poll() == 0, 'the program goes on after each is closed',
@@ -618,6 +638,59 @@ def run_dialogs(engine):
             screen.close()
         end(procs, work)
     return [(ok, "the desktop's dialogs: %s" % what, detail) for ok, what, detail in results]
+
+
+def letters_lost(wanted, got):
+    """How many of the letters are not there. (A letter that is lost moves the
+    others to the left, so the names are not compared letter by letter.)"""
+    at = 0
+    for letter in got:
+        at = wanted.find(letter, at) + 1
+        if at == 0:
+            return len(wanted)
+    return len(wanted) - len(got)
+
+
+def run_typing(engine):
+    """The checks of the dialog to save a file, with a user who types fast."""
+    work = tempfile.mkdtemp(prefix='oxt-linux-gtk-typing-')
+    procs = []
+    results = []
+    screen = None
+    # (letters in an order of their own: two alike in a row tell nothing)
+    letters = 'thequickbrownfxjmpsvlazydg'
+    names = [''.join(letters[(at * 7 + n) % len(letters)] for at in range(TYPED_AT_ONCE))
+             for n in range(TYPED // TYPED_AT_ONCE)]
+    try:
+        env, lines_file = start_engine(engine, work, procs, {'OXT_GTK_CHECK_DIALOGS': ','.join(['save'] * len(names))},
+                                       lambda display: os.makedirs(os.path.join(work, 'home', '.local', 'share')))
+        proc = procs[0]
+        if wait_for(lines_file, 'READY', proc):
+            screen = Dialogs(env['DISPLAY'])
+            closed = set()
+            for name in names:
+                def new():
+                    return [w for w in screen.windows() if w not in closed and screen.owner(w)]
+                wait_until(lambda: new() or proc.poll() is not None)
+                time.sleep(0.5)
+                for window in new():
+                    closed.add(window)
+                    x(['xdotool', 'windowfocus', str(window), 'key', 'ctrl+a', 'type', '--delay', '4', name], env)
+                    time.sleep(0.3)
+                    x(['xdotool', 'key', 'Return'], env)
+        wait_until(lambda: proc.poll() is not None, 15)
+        got = [os.path.basename(line) for line in read_lines(lines_file) if line.startswith('SAVE ')]
+        lost = [letters_lost(name, one) for name, one in zip(names, got)]
+        results.append((len(got) == len(names) and not any(lost), 'it has every letter that is typed',
+                        '%d of %d names came, and of the %d letters of each were lost: %s' %
+                        (len(got), len(names), TYPED_AT_ONCE, lost)))
+    except RuntimeError as e:
+        results.append((False, 'the run', str(e)))
+    finally:
+        if screen is not None:
+            screen.close()
+        end(procs, work)
+    return [(ok, 'the dialog to save a file: %s' % what, detail) for ok, what, detail in results]
 
 
 def run(engine, gtk):
@@ -677,7 +750,7 @@ def main(argv=None):
     gtk = args.gtk or package.linux_engine_gtk(engine)
     if args.log:
         os.makedirs(os.path.dirname(os.path.abspath(args.log)), exist_ok=True)
-    results = run(engine, gtk) + run_dialogs(engine)
+    results = run(engine, gtk) + run_dialogs(engine) + run_typing(engine)
     for theme in THEMES + (OTHERS,) if gtk == 3 else ():
         keep = '%s-%s.png' % (os.path.splitext(args.log)[0], theme.replace(':', '-')) if args.log else None
         results += run_look(engine, theme, keep)

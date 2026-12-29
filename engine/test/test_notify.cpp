@@ -39,6 +39,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <thread>
 
 #if defined(__linux__)
+#include <dlfcn.h>
 #include <fcntl.h>
 #include <malloc.h>
 #include <unistd.h>
@@ -266,6 +267,52 @@ TEST_F(wake_up, an_engine_that_waits_sleeps_until_its_time_is_over)
 {
 	EXPECT_LT(sleeps_in_a_wait(0.3), 30);
 }
+
+#if defined(_LINUX_DESKTOP)
+// A source of GLib that has nothing to do, and wants to be looked at again at once,
+// every time. That of Chromium's message loop is like that, from the first browser of
+// a stack on until the engine quits: the engine did not sleep any more, and was busy
+// all the time.
+TEST_F(wake_up, an_engine_sleeps_beside_a_source_that_is_never_ready)
+{
+	// (GLib's GSource and GSourceFuncs. The engine does not make sources itself)
+	struct SourceFuncs
+	{
+		int (*prepare)(void *, int *);
+		int (*check)(void *);
+		int (*dispatch)(void *, void *, void *);
+		void *finalize, *closure_callback, *closure_marshal;
+	};
+	static SourceFuncs s_funcs = {
+		[](void *, int *r_timeout) { *r_timeout = 0; return 0; },
+		[](void *) { return 0; },
+		[](void *, void *, void *) { return 1; },
+		nullptr, nullptr, nullptr};
+	void *t_glib = dlopen("libglib-2.0.so.0", RTLD_LAZY);
+	ASSERT_TRUE(t_glib != nullptr);
+	auto t_new = reinterpret_cast<void *(*)(SourceFuncs *, unsigned int)>(dlsym(t_glib, "g_source_new"));
+	auto t_attach = reinterpret_cast<unsigned int (*)(void *, void *)>(dlsym(t_glib, "g_source_attach"));
+	auto t_destroy = reinterpret_cast<void (*)(void *)>(dlsym(t_glib, "g_source_destroy"));
+	auto t_unref = reinterpret_cast<void (*)(void *)>(dlsym(t_glib, "g_source_unref"));
+	ASSERT_TRUE(t_new != nullptr && t_attach != nullptr && t_destroy != nullptr && t_unref != nullptr);
+
+	// (as large as GLib's own on every system)
+	void *t_source = t_new(&s_funcs, 256);
+	t_attach(t_source, nullptr);
+	turn(0);
+
+	// It looks at the source as often as it runs Chromium's loop, which is every 10
+	// milliseconds, and something else still wakes it
+	EXPECT_LT(sleeps_in_a_wait(0.3), 60);
+	EXPECT_GE(sleeps_in_a_wait(0.3), 5);
+	for (int i = 0; i < 3; i++)
+		EXPECT_LT(wait_for_a_push(), 0.5);
+
+	t_destroy(t_source);
+	t_unref(t_source);
+	dlclose(t_glib);
+}
+#endif
 
 #if defined(_LINUX) && defined(__GLIBC__)
 // What the main thread has from malloc()

@@ -80,6 +80,12 @@ to true on <Mac OS> and <Windows|Windows systems>, and always on
 > displays the dialog box and retrieves the path to the file the user
 > specifies.
 
+>*Cross-platform note:* On <Mac OS|Mac OS systems> and
+> <Windows|Windows systems>, the dialog box itself asks whether to
+> replace a file that exists already. On Linux it does not: a handler
+> that is about to write to the file can find out with `there is a file
+> it`, and ask.
+
 >*Note:* On Windows, it is imperative not to name a file with one of the
 > reserved device names: CON, PRN, AUX, NUL, COM1, COM2, COM3, COM4,
 > COM5, COM6, COM7, COM8, COM9, LPT1, LPT2, LPT3, LPT4, LPT5, LPT6,

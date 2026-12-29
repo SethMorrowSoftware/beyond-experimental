@@ -234,6 +234,24 @@ command maximizeAndRestore
    dropStack tName
 end maximizeAndRestore
 
+-- A script puts a stack where the window manager may not leave it, most of it off
+-- the screen, and then there again, twice. The script goes on waiting, and nothing
+-- happens meanwhile: the stack knows where its window is all the same. (Asking for
+-- the window's rect starts a program, and what comes of that is something that
+-- happens: that is done at the end.)
+command moveOffTheScreen pName
+   local tRect, tWindow
+   repeat 3 times
+      set the loc of stack pName to item 3 of the screenRect - 6, item 4 of the screenRect - 8
+      wait 1500 milliseconds with messages
+      put the rect of stack pName & return after tRect
+   end repeat
+   put windowRect(pName) into tWindow
+   repeat for each line tLine in tRect
+      logLine "RECT off-the-screen" && tWindow && tLine && tWindow
+   end repeat
+end moveOffTheScreen
+
 command runCheck
    local tName, tRect
    logLine "INFO platform=" & the platform & " version=" & the version
@@ -262,5 +280,6 @@ command runCheck
    get isThere("moved", tName, tRect)
    change "hidden-shown", tName
    change "wider-narrower", tName
+   moveOffTheScreen tName
    dropStack tName
 end runCheck

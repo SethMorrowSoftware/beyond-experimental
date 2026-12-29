@@ -52,7 +52,8 @@ That engine then runs tools/ci/media-check.livecodescript, which
     oxt-check.mp4 (H.264 and AAC), oxt-check-silent.mp4 (H.264 only),
     oxt-check.avi (Motion JPEG and PCM) and oxt-check-silent.avi (Motion
     JPEG only), 3 seconds each: duration and
-    timeScale, currentTime moving on while it plays, pausing, and
+    timeScale, on Linux the formattedWidth and formattedHeight,
+    currentTime moving on while it plays, pausing, and
     playStopped at the end. The files without sound tell a player that
     cannot open a format from one that cannot play sound (a machine with
     no sound device). What a platform is known not to play (KNOWN) is

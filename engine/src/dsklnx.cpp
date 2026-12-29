@@ -760,9 +760,18 @@ static bool wait_with_glib(double p_seconds, int p_descriptor)
     // fired only when an unrelated X event happened to end the wait, as
     // p_seconds can be the whole of a wait with no engine message due.
     // From HyperXTalk (Emily-Elizabeth Howard).
+    //
+    // A source that is not ready and has a deadline of 0 all the same is to be
+    // looked at again soon. That of Chromium's message loop is like that from the
+    // first browser on until the engine quits, as the engine runs that loop in
+    // pieces (MCScreenDC::DoRunloopActions). The engine did not sleep at all
+    // then, and took most of a processor's time. It looks as often now as it runs
+    // the loop.
     if (t_ready)
         p_seconds = 0.0;
-    else if (t_glib_deadline >= 0)
+    else if (t_glib_deadline == 0)
+        p_seconds = MCMin(p_seconds, 0.01);
+    else if (t_glib_deadline > 0)
         p_seconds = MCMin(p_seconds, t_glib_deadline / 1000.0);
 
     if (MCUnixWait(p_seconds, t_descriptors.Ptr(), size_t(t_count) + 1))

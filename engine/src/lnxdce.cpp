@@ -192,6 +192,13 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 				abort = True;
 		}
 
+		// OXT-Beyond: among the events can have been a window manager's answer that a
+		// window stays where it was, which is believed some time later. The wait below
+		// must not go on longer than that. (A stack that KDE's window manager did not
+		// let go off the screen had the rect it was given, and no moveStack, until
+		// something else happened.)
+		LookAtWindows(curtime, eventtime);
+
 		if (((t_dispatched || donepending) && anyevent) || abort)
 			break;
 

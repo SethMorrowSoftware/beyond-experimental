@@ -1506,7 +1506,7 @@ a stack is opened over the backdrop
   openCard of Main
   a script sees Main: 300x200 at 200,150, frame 0,37,0,0, mode 1
   open are Main; the topStack is Main, the defaultStack Main
-  the window of Main: 300x200 at 200,150, frame 0,37,0,0, normal, focused, border, handles, title, menu, minimize box, maximize box, can be sized, can be moved, can be minimized, can be maximized, can be closed, placed by the user, active, from 32x32 to 65535x65535
+  the window of Main: 300x200 at 200,150, frame 0,37,0,0, normal, focused, border, handles, title, menu, minimize box, maximize box, can be sized, can be moved, can be minimized, can be maximized, can be closed, placed by the user, active, from 32x32 to 65535x65535, belongs to standalone-community
   the window of standalone-community: 1024x768 at 0,0, skip pager, skip taskbar, no decorations, its middle is 0,0,255
   on the screen, from the front: Main, standalone-community
   --
@@ -1516,9 +1516,8 @@ a stack is opened over the backdrop
   openCard of Palette
   a script sees Palette: 120x100 at 420,120, frame 0,37,0,0, mode 4
   open are Palette,Main; the topStack is Main, the defaultStack Main
-  the window of Main: 300x200 at 200,150, frame 0,37,0,0, normal, focused, border, handles, title, menu, minimize box, maximize box, can be sized, can be moved, can be minimized, can be maximized, can be closed, placed by the user, active, from 32x32 to 65535x65535, its middle is 0,0,255
   the window of Palette: 120x100 at 420,120, frame 0,37,0,0, utility, demands attention, skip pager, skip taskbar, border, handles, title, menu, minimize box, maximize box, can be sized, can be moved, can be minimized, can be maximized, can be closed, placed by the user, from 32x32 to 65535x65535, belongs to standalone-community
-  on the screen, from the front: Palette, standalone-community, Main
+  on the screen, from the front: Palette, Main, standalone-community
 
 the backdrop gets another color
   preOpenStack of Main

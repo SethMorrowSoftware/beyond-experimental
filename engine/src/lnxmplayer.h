@@ -74,6 +74,7 @@ class MPlayer
 		MCRectangle getrect (void) { return m_player_rect; };
 		pid_t getpid(void) { return m_cpid; } ;
 		uint4 getduration(void);
+		bool getvideosize(uint4& r_width, uint4& r_height);
 		uint4 gettimescale(void);
 		uint4 getcurrenttime(void);
 		void setcurrenttime(uint4 p_time);
@@ -97,6 +98,8 @@ class MPlayer
 		uint32_t m_duration ;
 		uint32_t m_timescale ;
 		uint32_t m_loudness ;
+		// The size of the movie; 0 as long as it is not known
+		uint32_t m_video_width, m_video_height;
 
 	
 		// OXT-Beyond: the movie through GStreamer, when it plays it
