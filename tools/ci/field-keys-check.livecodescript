@@ -46,6 +46,9 @@ on startup
 
       checkCaret
       checkScrollbar
+      checkPasteKeys
+      checkTextArrows
+      checkLocked
       checkHilitedLine
       checkHiddenLine
       repeat with tField = 1 to kFields
@@ -115,6 +118,48 @@ command checkScrollbar
       delete tBar
    end repeat
 end checkScrollbar
+
+-- the keys that paste do it in the field that has the keyboard, where the caret is
+command checkPasteKeys
+   local tKey
+   repeat for each item tKey in "ctrl+v,shift+Insert"
+      makeField
+      set the clipboardData["text"] to "pasted"
+      doStep "select after char 4 of field" && quote & "Text" & quote
+      pressKey tKey
+      reportCheck tKey && "pastes where the caret is", char 1 to 15 of field "Text" is "The pastedquick" and \
+            the selectedChunk is "char 11 to 10 of field 1" and isDrawn()
+   end repeat
+end checkPasteKeys
+
+-- with textArrows false the arrow keys are only told
+command checkTextArrows
+   makeField
+   doStep "select after char 4 of field" && quote & "Text" & quote
+   doStep "set the textArrows to false"
+   pressKey "Right"
+   put the selectedChunk & return after sDone
+   reportCheck "an arrow key leaves the caret where it is while the textArrows are false", the selectedChunk is "char 5 to 4 of field 1"
+   doStep "set the textArrows to true"
+   pressKey "Right"
+   put the selectedChunk & return after sDone
+   reportCheck "and takes it on when they are true again", the selectedChunk is "char 6 to 5 of field 1"
+end checkTextArrows
+
+-- a field that is locked while it has the keyboard keeps it, and its text
+command checkLocked
+   local tText
+   makeField
+   put field "Text" into tText
+   doStep "select after char 4 of field" && quote & "Text" & quote
+   reportCheck "a field that is selected in has the keyboard", word 1 of the focusedObject is "field"
+   doStep "set the lockText of field" && quote & "Text" & quote && "to true"
+   pressKey "x"
+   reportCheck "one that is locked meanwhile keeps it, and its text", word 1 of the focusedObject is "field" and field "Text" is tText
+   doStep "set the lockText of field" && quote & "Text" & quote && "to false"
+   pressKey "x"
+   reportCheck "and is typed in again when it is not", field "Text" is not tText
+end checkLocked
 
 -- a line of a list that still has its hilite when an edit took the selection from the
 -- list (one that has the keyboard, but would not get it again)
