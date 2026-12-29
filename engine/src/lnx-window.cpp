@@ -724,10 +724,13 @@ void MCStack::sethints()
 		gdk_window_set_keep_above(window, TRUE);
 	}
 	
+	extern void MCLinuxWindowPutOnBackdrop(Window_mode p_mode, GdkWindow *p_window);
+	MCLinuxWindowPutOnBackdrop(mode, window);
+
 	MCOpenStacksRaisePalettes(this);
 
 	// OXT-Beyond: a palette that opens belongs to the stack in front, where
-	// the window manager needs telling (labwc; see MCLinuxSetPaletteOwner)
+	// the window manager needs telling (labwc, KDE's; see MCLinuxSetPaletteOwner)
 	if (mode == WM_PALETTE && MCTopStackGet() != nil)
 	{
 		extern void MCLinuxSetPaletteOwner(MCStack *p_palette, MCStack *p_owner);

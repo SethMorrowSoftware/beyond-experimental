@@ -22,8 +22,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 --
 -- on Linux under Xvfb. It opens two stacks and a palette, writes their
 -- windows to $OXT_PAC_DIR/log.txt ("WINDOWS <A> <B> <palette>"), then does
--- what the file $OXT_PAC_DIR/do says ("change B", "backdrop",
--- "raise off", "quit") and
+-- what the file $OXT_PAC_DIR/do says ("change B", "hidden stack", "backdrop",
+-- "open A again", "raise off", "quit") and
 -- removes that file when it is done.
 
 local sDir
@@ -64,6 +64,15 @@ on pacPoll
          set the backdrop to "gray"
          wait 200 milliseconds with messages
          set the backdrop to none
+         wait 200 milliseconds with messages
+      end if
+      if tDo is "hidden stack" then create invisible stack "OXTPaletteAboveHidden"
+      if tDo is "open A again" then
+         -- (its window is there still, from before the backdrop)
+         close stack "OXTPaletteAboveA"
+         set the backdrop to "gray"
+         wait 200 milliseconds with messages
+         go stack "OXTPaletteAboveA"
          wait 200 milliseconds with messages
       end if
       if tDo is "change B" then set the minWidth of stack "OXTPaletteAboveB" to 90

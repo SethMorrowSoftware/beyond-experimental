@@ -35,7 +35,7 @@ import palette_above_check as pac  # noqa: E402
 
 class JudgeTest(unittest.TestCase):
     def test_as_expected_passes(self):
-        for expected in (pac.LABWC, pac.LATE, pac.OTHER):
+        for expected in (pac.LABWC, pac.LATE, pac.KWIN, pac.OTHER):
             self.assertTrue(all(ok for ok, _, _ in pac.judge('x', dict(expected), expected)))
 
     def test_0_2_9_fails_under_labwc_only(self):
@@ -44,6 +44,17 @@ class JudgeTest(unittest.TestCase):
         self.assertTrue(any('A clicked' in what for what in failed))
         self.assertTrue(any('B clicked' in what for what in failed))
         self.assertTrue(all(ok for ok, _, _ in pac.judge('x', dict(pac.OTHER), pac.OTHER)))
+
+    def test_the_newest_stacks_palettes_fail_under_kde(self):
+        # They were not the stack's in use there either, and went to a hidden stack
+        failed = [what for ok, what, _ in pac.judge('x', dict(pac.OTHER), pac.KWIN) if not ok]
+        self.assertTrue(any('A clicked' in what for what in failed))
+        self.assertTrue(any('a hidden stack made' in what for what in failed))
+
+    def test_a_stack_without_the_backdrop_fails(self):
+        seen = dict(pac.OTHER, **{pac.AGAIN: 'none'})
+        failed = [what for ok, what, _ in pac.judge('x', seen, pac.OTHER) if not ok]
+        self.assertEqual(failed, ['x, %s: it belongs to the backdrop' % pac.AGAIN])
 
     def test_not_raised_again_fails(self):
         seen = dict(pac.LABWC, **{'B clicked': ('B', [])})

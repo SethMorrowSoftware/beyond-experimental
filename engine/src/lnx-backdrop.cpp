@@ -251,6 +251,10 @@ void MCScreenDC::configurebackdrop(const MCColor& p_colour, MCPatternRef p_patte
 
 void MCScreenDC::assignbackdrop(Window_mode p_mode, Window p_window)
 {
+	extern bool MCLinuxPaletteStaysWithOwner(Window p_window);
+	if (p_mode == WM_PALETTE && MCLinuxPaletteStaysWithOwner(p_window))
+		return;
+
 	if (p_mode <= WM_PALETTE && backdrop != DNULL)
     {
         if (isbackdropshown())
