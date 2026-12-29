@@ -39,6 +39,11 @@ moment for what it would have:
 - a stack hidden and shown in one go went up by its title bar under mutter
   and metacity, each time.
 
+- a stack that a script moved to where the window manager does not leave a
+  window, off the screen, kept the place it had asked for while the script
+  waited: KDE's window manager put it back to where it was, and the engine
+  believed that only when some other event came.
+
 A person may have a say as well while a stack opens: one that is maximized,
 gets another width from a script and is restored has its size of before again.
 
@@ -82,6 +87,7 @@ CASES = {
     'larger': 1,
     'smaller': 1,
     'moved': 1,
+    'off-the-screen': 3,
 }
 # The stacks that say their rect in their openStack handler (one that is made is
 # open already, so that going to it sends no openStack)

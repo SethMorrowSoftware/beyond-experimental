@@ -112,6 +112,9 @@ class ScriptAgrees(unittest.TestCase):
             done[case] = done.get(case, 0) + 1
         for case in re.findall(r'^\s*get isThere\("([\w-]+)", tName, \w+\)$', text, re.M):
             done[case] = done.get(case, 0) + 1
+        moves = re.search(r'^command moveOffTheScreen pName$.*?^\s*repeat (\d+) times$.*?"RECT off-the-screen"', text, re.M | re.S)
+        self.assertRegex(text, r'(?m)^\s*moveOffTheScreen tName$')
+        done['off-the-screen'] = int(moves.group(1))
         self.assertEqual(done, src.CASES)
         # each change is one that the script knows
         known = re.findall(r'^\s*case "([\w-]+)"$', text, re.M)
