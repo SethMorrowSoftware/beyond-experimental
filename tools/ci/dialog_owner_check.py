@@ -95,12 +95,12 @@ class Dialogs(Screen):
         x.XSetErrorHandler(self.on_error)
         self.modal, self.state = self.atom('_NET_WM_STATE_MODAL'), self.atom('_NET_WM_STATE')
 
-    def windows(self):
-        """The windows on the screen, those not shown too."""
+    def windows(self, inside=None):
+        """The windows on the screen, or inside another window, those not shown too."""
         root, parent, count = ctypes.c_ulong(), ctypes.c_ulong(), ctypes.c_uint()
         found = ctypes.POINTER(ctypes.c_ulong)()
         self.x.XSync(self.d, 0)
-        if not self.x.XQueryTree(self.d, self.root, ctypes.byref(root), ctypes.byref(parent),
+        if not self.x.XQueryTree(self.d, inside or self.root, ctypes.byref(root), ctypes.byref(parent),
                                  ctypes.byref(found), ctypes.byref(count)):
             return []
         windows = [found[i] for i in range(count.value)]

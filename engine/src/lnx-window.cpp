@@ -1033,8 +1033,19 @@ bool MCScreenDC::device_getwindowgeometry(Window w, MCRectangle &drect)
 
 uintptr_t MCScreenDC::dtouint(Drawable d)
 {
+    if (d == DNULL)
+        return 0;
+    
+    // OXT-Beyond: A window inside another one has no XID until somebody asks for it: GDK
+    // makes an X window of it then. The windows of the desktop's dialogs come here with
+    // their events (MCDispatch::findstackd), and with GTK 3 the rows in the list of places
+    // of its file dialogs were drawn on top of themselves from then on. No stack has such
+    // a window.
+    if (gdk_window_get_window_type(d) == GDK_WINDOW_CHILD)
+        return 0;
+    
 	// Return the XID
-    return d != DNULL ? x11::gdk_x11_drawable_get_xid(d) : 0;
+    return x11::gdk_x11_drawable_get_xid(d);
 }
 
 Boolean MCScreenDC::uinttowindow(uintptr_t id, Window &w)
