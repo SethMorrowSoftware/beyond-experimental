@@ -36,8 +36,14 @@ public:
 	~MCCdata();
 	IO_stat load(IO_handle stream, MCObject *parent, uint32_t version);
 	IO_stat save(IO_handle stream, Object_type type, uint4 p_part, MCObject *parent, uint32_t p_version);
-	uint4 getid();
-	void setid(uint4 newid);
+	uint4 getid()
+	{
+		return (id & ~COMPACT_PARAGRAPHS);
+	}
+	void setid(uint4 newid)
+	{
+		id = newid | (id & COMPACT_PARAGRAPHS);
+	}
 	MCParagraph *getparagraphs();
 	void setparagraphs(MCParagraph *&newpar);
 	Boolean getset();
