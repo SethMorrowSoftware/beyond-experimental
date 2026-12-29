@@ -1099,6 +1099,10 @@ public:
 	virtual void Finished(MCPlatformPlayerRef p_player) = 0;
 	virtual void BufferUpdated(MCPlatformPlayerRef p_player) = 0;
 
+	// Waits until something has happened, or for a minute. A player that has to wait for its
+	// film does so again and again
+	virtual void WaitForEvent(void) = 0;
+
 protected:
 	~MCPlatformPlayerHost(void) = default;
 };

@@ -37,6 +37,13 @@ extern CGBitmapInfo MCGPixelFormatToCGBitmapInfo(uint32_t p_pixel_format, bool p
 
 ////////////////////////////////////////////////////////////////////////////////
 
+bool MCMacPlatformGetImageColorSpace(CGColorSpaceRef &r_colorspace)
+{
+	return MCImageGetCGColorSpace(r_colorspace);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
 struct MCPlatformColorTransform
 {
 	uint32_t references;

@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <Cocoa/Cocoa.h>
 
 #include "globdefs.h"
@@ -499,14 +503,6 @@ static void MCMacClipCGContextToRegion(CGContextRef p_context, MCGRegionRef p_re
 	
 	CGContextClipToRects(p_context, t_rects, t_count);
 	MCMemoryDeleteArray(t_rects);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-extern bool MCImageGetCGColorSpace(CGColorSpaceRef &r_colorspace);
-bool MCMacPlatformGetImageColorSpace(CGColorSpaceRef &r_colorspace)
-{
-	return MCImageGetCGColorSpace(r_colorspace);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -342,6 +342,7 @@ void MCPlatformCallbackSendPlayerMarkerChanged(MCPlatformPlayerRef player, MCPla
 void MCPlatformCallbackSendPlayerCurrentTimeChanged(MCPlatformPlayerRef player);
 void MCPlatformCallbackSendPlayerFinished(MCPlatformPlayerRef player);
 void MCPlatformCallbackSendPlayerBufferUpdated(MCPlatformPlayerRef player);
+void MCPlatformPlayerWaitForEvent(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 

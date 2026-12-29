@@ -1483,6 +1483,11 @@ public:
 		// PM-2014-11-20: [[ Bug 14035 ]] Make sure movie frames are shown
 		t_player -> layer_redrawall();
 	}
+
+	void WaitForEvent(void) override
+	{
+		MCPlatformWaitForEvent(60.0, true);
+	}
 };
 
 EnginePlayerHost s_player_host;

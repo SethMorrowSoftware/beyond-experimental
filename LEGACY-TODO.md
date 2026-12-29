@@ -316,10 +316,10 @@ Work left for later. 404 notes, by part of the repository:
 - [engine/src/mac-keyboard.mm:235](engine/src/mac-keyboard.mm#L235) `PLATFORM-TODO: Shifted keysym handling should be in the engine rather than`
 - [engine/src/mac-keyboard.mm:265](engine/src/mac-keyboard.mm#L265) `COCOA-TODO: Abstract Command/Control switching.`
 - [engine/src/mac-menu.mm:1921](engine/src/mac-menu.mm#L1921) `COCOA-TODO: Abstract Command/Control switching.`
-- [engine/src/mac-surface.mm:34](engine/src/mac-surface.mm#L34) `COCOA-TODO: Clean up external linkage for surface.`
-- [engine/src/mac-surface.mm:219](engine/src/mac-surface.mm#L219) `COCOA-TODO: Getting the height to flip round is dependent on a friend.`
-- [engine/src/mac-surface.mm:261](engine/src/mac-surface.mm#L261) `COCOA-TODO: Getting the height to flip round is dependent on a friend.`
-- [engine/src/mac-surface.mm:294](engine/src/mac-surface.mm#L294) `COCOA-TODO: Getting the height to flip round is dependent on a friend.`
+- [engine/src/mac-surface.mm:38](engine/src/mac-surface.mm#L38) `COCOA-TODO: Clean up external linkage for surface.`
+- [engine/src/mac-surface.mm:223](engine/src/mac-surface.mm#L223) `COCOA-TODO: Getting the height to flip round is dependent on a friend.`
+- [engine/src/mac-surface.mm:265](engine/src/mac-surface.mm#L265) `COCOA-TODO: Getting the height to flip round is dependent on a friend.`
+- [engine/src/mac-surface.mm:298](engine/src/mac-surface.mm#L298) `COCOA-TODO: Getting the height to flip round is dependent on a friend.`
 - [engine/src/mac-window.mm:605](engine/src/mac-window.mm#L605) `COCOA-TODO: Make sure this is necessary, apparantly things should`
 - [engine/src/mac-window.mm:1421](engine/src/mac-window.mm#L1421) `COCOA-TODO: Sort out changes that affect window type (not needed at the moment`
 - [engine/src/mac-window.mm:1458](engine/src/mac-window.mm#L1458) `COCOA-TODO: At the moment force a re-display here to stop redraw artifacts.`
@@ -406,10 +406,10 @@ Work left for later. 404 notes, by part of the repository:
 - [engine/src/player-platform.cpp:222](engine/src/player-platform.cpp#L222) `TODO: Update this ugly way of adding the inner shadow 'manually'`
 - [engine/src/player-platform.cpp:501](engine/src/player-platform.cpp#L501) `TODO: This popup_closed is for the volume, not the rate`
 - [engine/src/player-platform.cpp:563](engine/src/player-platform.cpp#L563) `TODO: Update this ugly way of adding the inner shadow 'manually'`
-- [engine/src/player-platform.cpp:1993](engine/src/player-platform.cpp#L1993) `COCOA-TODO`
-- [engine/src/player-platform.cpp:2118](engine/src/player-platform.cpp#L2118) `COCOA-TODO: MCPlayer::getnodes();`
-- [engine/src/player-platform.cpp:2124](engine/src/player-platform.cpp#L2124) `COCOA-TODO: MCPlayer::gethotspots();`
-- [engine/src/player-platform.cpp:2658](engine/src/player-platform.cpp#L2658) `TODO: Update this ugly way of adding the inner shadow 'manually'`
+- [engine/src/player-platform.cpp:1998](engine/src/player-platform.cpp#L1998) `COCOA-TODO`
+- [engine/src/player-platform.cpp:2123](engine/src/player-platform.cpp#L2123) `COCOA-TODO: MCPlayer::getnodes();`
+- [engine/src/player-platform.cpp:2129](engine/src/player-platform.cpp#L2129) `COCOA-TODO: MCPlayer::gethotspots();`
+- [engine/src/player-platform.cpp:2663](engine/src/player-platform.cpp#L2663) `TODO: Update this ugly way of adding the inner shadow 'manually'`
 - [engine/src/processtable.cpp:115](engine/src/processtable.cpp#L115) `TODO - update processes to use MCNameRef`
 - [engine/src/segment.cpp:112](engine/src/segment.cpp#L112) `TODO: implement`
 - [engine/src/segment.cpp:431](engine/src/segment.cpp#L431) `TODO: toggle the "reversed" flag on the block or is the encoding enough?`

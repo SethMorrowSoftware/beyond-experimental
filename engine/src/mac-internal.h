@@ -647,6 +647,9 @@ void MCMacPlatformInitializeBreakWait(void);
 void MCMacPlatformRunScheduledCallbacks(void);
 void MCMacPlatformWaitHasEnded(void);
 
+// What is to be done when MCMacPlatformShowMessageDialog has shown its dialog (mac-system.mm)
+void MCMacPlatformAfterMessageDialog(void (*p_callback)(void));
+
 void MCMacPlatformBeginModalSession(MCMacPlatformWindow *window);
 void MCMacPlatformEndModalSession(MCMacPlatformWindow *window);
 

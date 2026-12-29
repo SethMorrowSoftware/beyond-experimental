@@ -318,7 +318,8 @@ class TheBaseline(unittest.TestCase):
         for system, names in (
                 ('windows', ('dskw32.cpp', 'dskw32files.cpp', 'dskw32process.cpp', 'dskw32program.cpp',
                              'dskw32registry.cpp', 'dskw32wait.cpp', 'sysw32network.cpp')),
-                ('mac', ('dskmac.cpp', 'dskmacfiles.cpp', 'dskmacprocess.cpp', 'mac-wait.mm', 'sysosxnetwork.cpp')),
+                ('mac', ('dskmac.cpp', 'dskmacfiles.cpp', 'dskmacprocess.cpp', 'mac-system.mm', 'mac-wait.mm',
+                         'sysosxnetwork.cpp')),
                 ('web', ('em-dialog.cpp', 'em-filehandle.cpp', 'em-osspec-misc.cpp', 'em-osspec-network.cpp',
                          'em-system.cpp', 'em-url.cpp'))):
             missing = set('src/' + name for name in names) - engine_links.listed(baseline, system)

@@ -89,7 +89,7 @@ class TheTheme(unittest.TestCase):
 
     def test_the_server_engine_links(self):
         # mac-theme.mm is one of the engine's common files, so the server
-        # engine compiles it too, without mac-core.mm, which defines the
+        # engine compiles it too, without mac-system.mm, which defines the
         # desktop's MCPlatformGetSystemAppearanceIsDark: its link failed
         # ("Undefined symbols ... MCPlatformGetSystemAppearanceIsDark()")
         guard = between(self.theme, '#ifdef _SERVER\nstatic bool MCPlatformGetSystemAppearanceIsDark(void)\n',

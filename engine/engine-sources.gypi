@@ -953,6 +953,7 @@
 			'src/mac-snapshot.mm',
 			'src/mac-sound.mm',
 			'src/mac-surface.mm',
+			'src/mac-system.mm',
 			'src/mac-theme-draw.mm',
 			'src/mac-wait.mm',
 			'src/mac-window.mm',

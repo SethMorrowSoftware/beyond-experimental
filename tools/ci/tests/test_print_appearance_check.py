@@ -781,7 +781,7 @@ class EngineSource(unittest.TestCase):
 
     def test_it_is_put_back_and_nothing_is_told(self):
         for name, start in (('w32-appearance.cpp', 'bool MCScreenDC::forcelightappearance(bool p_force)'),
-                            ('mac-core.mm', 'bool MCPlatformForceLightAppearance(bool p_force)'),
+                            ('mac-system.mm', 'bool MCPlatformForceLightAppearance(bool p_force)'),
                             ('em-dc.cpp', 'MCScreenDC::forcelightappearance(bool p_force)')):
             force = body(source(name), start)
             self.assertIn('t_was_forced = s_light_appearance_forced;', force, name)
@@ -807,10 +807,10 @@ class EngineSource(unittest.TestCase):
                       body(appearance, 'bool MCWin32LightAppearanceIsForced(void)'))
 
     def test_a_mac_draws_every_part_light(self):
-        core = source('mac-core.mm')
+        system = source('mac-system.mm')
         self.assertIn('return !s_light_appearance_forced && MCMacPlatformAppAppearanceIsDark();',
-                      body(core, 'bool MCPlatformGetSystemAppearanceIsDark(void)'))
-        self.assertIn('if (MCPlatformLightAppearanceIsForced() || !MCMacPlatformSystemStyleIsDark())', core)
+                      body(system, 'bool MCPlatformGetSystemAppearanceIsDark(void)'))
+        self.assertIn('if (MCPlatformLightAppearanceIsForced() || !MCMacPlatformSystemStyleIsDark())', system)
         theme = body(source('mac-theme.mm'), 'bool MCPlatformGetControlThemePropColor(')
         self.assertRegex(theme, r'if \(MCPlatformLightAppearanceIsForced\(\)\)\s*'
                                 r'p_state \|= kMCPlatformControlStateLightAppearance;')

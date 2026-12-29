@@ -91,6 +91,12 @@ void MCPlatformCallbackSendPlayerBufferUpdated(MCPlatformPlayerRef p_player)
 		s_player_host->BufferUpdated(p_player);
 }
 
+void MCPlatformPlayerWaitForEvent(void)
+{
+	if (s_player_host != nullptr)
+		s_player_host->WaitForEvent();
+}
+
 #endif // FEATURE_PLATFORM_PLAYER
 
 ////////////////////////////////////////////////////////////////////////////////

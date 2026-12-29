@@ -601,7 +601,7 @@ void MCAVFoundationPlayer::SeekToTimeAndWait(uint32_t p_time)
         MCPlatformBreakWait();
     }];
     while(!t_is_finished)
-        MCPlatformWaitForEvent(60.0, true);
+        MCPlatformPlayerWaitForEvent();
 }
 
 CVReturn MCAVFoundationPlayer::MyDisplayLinkCallback (CVDisplayLinkRef displayLink,
@@ -797,7 +797,7 @@ void MCAVFoundationPlayer::Load(MCStringRef p_filename_or_url, bool p_is_url)
     [m_player addObserver: m_observer forKeyPath: @"status" options: 0 context: nil];
     
     while([m_player status] == AVPlayerStatusUnknown)
-        MCPlatformWaitForEvent(60.0, true);
+        MCPlatformPlayerWaitForEvent();
 
     [m_player removeObserver: m_observer forKeyPath: @"status" context: nil];
     
