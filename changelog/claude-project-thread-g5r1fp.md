@@ -1,0 +1,4 @@
+- Tools: `tools/oxt/stack-scripts.sh`, and `tools/oxt/ide-stack-patch.sh`, which runs it, work on a Mac. The script that reads the binary stacks, `tools/codebase-map/make_dumps.sh`, called `timeout`, which macOS does not have, so it said "not dumped" for every stack and hid the reason. It does without where there is none, and says why a stack was not dumped (bwmilby, openxtalk.org p=28008) (#858)
+- Tools: a stack that could not be read keeps its files in `stack-scripts/`. They were taken for scripts that are gone, so on a Mac all 2142 were deleted (`git restore stack-scripts` brings them back) (#858)
+- Tools: `stack-scripts/` comes out the same on Linux and on a Mac. Curly quotes in five scripts of an old documentation stack were control characters in the files that Linux made, so a Mac wrote those five anew (#858)
+- Tests: tools/ci/tests/test_stack_dumps.py runs both with a stand-in for the engine, with no `timeout` command, on Linux and on a Mac (#858)

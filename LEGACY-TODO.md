@@ -382,15 +382,15 @@ Work left for later. 404 notes, by part of the repository:
 - [engine/src/module-canvas.h:320](engine/src/module-canvas.h#L320) `TODO - Implement image operations`
 - [engine/src/module-canvas.h:363](engine/src/module-canvas.h#L363) `TODO - add skew?"`
 - [engine/src/module-engine.cpp:468](engine/src/module-engine.cpp#L468) `TODO[C++11] This should be "static" but MSVC2010 doesn't support`
-- [engine/src/object.cpp:629](engine/src/object.cpp#L629) `TODO: filter out the C1 control codes too`
-- [engine/src/object.cpp:1045](engine/src/object.cpp#L1045) `TODO[19681]: This can be removed when all engine messages are sent with`
-- [engine/src/object.h:1549](engine/src/object.h#L1549) `TODO[C++11] uint32_t m_part_id = 0;`
-- [engine/src/object.h:1552](engine/src/object.h#L1552) `TODO[2017-04-27] These constructors should be constexpr`
-- [engine/src/object.h:1553](engine/src/object.h#L1553) `TODO[C++11] constexpr MCObjectPartHandle() = default;`
-- [engine/src/object.h:1558](engine/src/object.h#L1558) `TODO[C++11] MCObjectPartHandle(const MCObjectPartHandle&) = default;`
-- [engine/src/object.h:1561](engine/src/object.h#L1561) `TODO[C++11] MCObjectPartHandle(MCObjectPartHandle&& other) = deafult;`
-- [engine/src/object.h:1574](engine/src/object.h#L1574) `TODO[C++11] MCObjectPartHandle& operator=(const MCObjectPartHandle&) = default;`
-- [engine/src/object.h:1581](engine/src/object.h#L1581) `TODO[C++11] MCObjectPartHandle& operator=(MCObjectPartHandle&&) = default;`
+- [engine/src/object.cpp:594](engine/src/object.cpp#L594) `TODO: filter out the C1 control codes too`
+- [engine/src/object.cpp:928](engine/src/object.cpp#L928) `TODO[19681]: This can be removed when all engine messages are sent with`
+- [engine/src/object.h:1551](engine/src/object.h#L1551) `TODO[C++11] uint32_t m_part_id = 0;`
+- [engine/src/object.h:1554](engine/src/object.h#L1554) `TODO[2017-04-27] These constructors should be constexpr`
+- [engine/src/object.h:1555](engine/src/object.h#L1555) `TODO[C++11] constexpr MCObjectPartHandle() = default;`
+- [engine/src/object.h:1560](engine/src/object.h#L1560) `TODO[C++11] MCObjectPartHandle(const MCObjectPartHandle&) = default;`
+- [engine/src/object.h:1563](engine/src/object.h#L1563) `TODO[C++11] MCObjectPartHandle(MCObjectPartHandle&& other) = deafult;`
+- [engine/src/object.h:1576](engine/src/object.h#L1576) `TODO[C++11] MCObjectPartHandle& operator=(const MCObjectPartHandle&) = default;`
+- [engine/src/object.h:1583](engine/src/object.h#L1583) `TODO[C++11] MCObjectPartHandle& operator=(MCObjectPartHandle&&) = default;`
 - [engine/src/paragraf.cpp:174](engine/src/paragraf.cpp#L174) `TODO: trunctation`
 - [engine/src/paragraf.cpp:1130](engine/src/paragraf.cpp#L1130) `TODO: truncation if the paragraph would be too long`
 - [engine/src/paragraf.cpp:1296](engine/src/paragraf.cpp#L1296) `TODO: find out if ICU break iterator makes this redundant`
@@ -417,9 +417,9 @@ Work left for later. 404 notes, by part of the repository:
 - [engine/src/socket_events.cpp:268](engine/src/socket_events.cpp#L268) `TODO - look in to this further:`
 - [engine/src/srvcgi.cpp:1111](engine/src/srvcgi.cpp#L1111) `TODO: currently we assume that urlencoded form data is small enough to fit into memory,`
 - [engine/src/srvscript.cpp:131](engine/src/srvscript.cpp#L131) `TODO[2017-02-06] This is fragile; FindFile() should be`
-- [engine/src/stack.cpp:510](engine/src/stack.cpp#L510) `COCOA-TODO: Remove dependence on ifdef`
-- [engine/src/stack.cpp:1488](engine/src/stack.cpp#L1488) `COCOA-TODO: Remove dependence on ifdef`
-- [engine/src/stack.cpp:1626](engine/src/stack.cpp#L1626) `TODO[19681]: This can be removed when all engine messages are sent with`
+- [engine/src/stack.cpp:511](engine/src/stack.cpp#L511) `COCOA-TODO: Remove dependence on ifdef`
+- [engine/src/stack.cpp:1489](engine/src/stack.cpp#L1489) `COCOA-TODO: Remove dependence on ifdef`
+- [engine/src/stack.cpp:1627](engine/src/stack.cpp#L1627) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/stackcache.cpp:219](engine/src/stackcache.cpp#L219) `if defined(__ARM__) && 0 // TODO`
 - [engine/src/stackcache.cpp:281](engine/src/stackcache.cpp#L281) `if defined(__ARM__) && 0 // TODO`
 - [engine/src/stackfileformat.cpp:25](engine/src/stackfileformat.cpp#L25) `TODO: change this, and comparisons for version >= 7000 / 5500, etc`

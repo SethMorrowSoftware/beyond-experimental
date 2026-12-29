@@ -11,13 +11,20 @@ script "oxtwebidedebugger"
 -- sent in time, and nothing waits.
 --
 -- A button's handler stops at a breakpoint and is stepped with the keys a
--- Chromebook has (Ctrl+O, Ctrl+I) and with F10, with no click in the
--- Script Editor first: the editor must have the keyboard while a script
+-- Chromebook has (Ctrl+' over, Ctrl+; into) and with F10, with no click in
+-- the Script Editor first: the editor must have the keyboard while a script
 -- is paused. Stepping off the handler's end must put the editor back in
 -- its editing mode: the web engine never said that debugging had ended, so
 -- its step buttons stayed, and did nothing (a tester on a Chromebook,
 -- 2026-12-23). Then the script runs again and stops at the breakpoint
--- again, and is run on (Ctrl+Shift+.) and stopped (Ctrl+Y) by key.
+-- again, and is stepped with 0.2.10's keys (Ctrl+O, Ctrl+I), out of
+-- (Ctrl+Shift+;), run on (Ctrl+Shift+.) and stopped (Ctrl+Y) by key.
+--
+-- Two things made Ctrl+O open a file in 0.2.10 (jacque, on a Chromebook,
+-- 2026-12-28), and both are here: the browser kept the function keys
+-- alone as the Script Editor's shortcuts, saved by a version that had no
+-- others (dbgSetUp saves them so before the editor opens), and the
+-- keyboard was on the stack being debugged, after a click on it ("away").
 
 /**
 Title: Web IDE debugger (CI)
@@ -29,10 +36,11 @@ The debugger in the web IDE, for its CI job (tools/ci/web_ide_tour.py
 
 constant kStack = "Web Debugger"
 -- What is done, one after the other: "click" the button, press a "key",
--- take a "shot"; then "at" a line paused in the debugger, or "ended": the
+-- take a "shot", click "away" from the editor, on the button's stack;
+-- then "at" a line paused in the debugger, or "ended": the
 -- editor back in its editing mode, and what the script put into
 -- gWebDebugger; "clear" empties that
-constant kPlan = "clear,click,at 3,shot paused,key F10,at 4,key Control+o,at 5,key Control+i,at 6,key F10,ended 3,shot ended,clear,click,at 3,key Control+Shift+Period,ended 3,clear,click,at 3,key Control+y,ended"
+constant kPlan = "clear,click,at 3,shot paused,key F10,at 4,key Control+Quote,at 5,key Control+Semicolon,at 6,key F10,ended 3,shot ended,clear,click,at 3,key Control+o,at 4,key Control+i,at 5,key Control+Shift+Period,ended 3,clear,click,at 3,key Control+Shift+Semicolon,ended 3,clear,click,at 3,away,key Control+Quote,at 4,away,key Control+o,at 5,away,shot away,key Control+y,ended"
 
 global gWebDebugger
 local sStarted, sAct, sItem, sDeadline
@@ -73,6 +81,12 @@ on dbgSetUp
    set the script of button "Run" of stack kStack to "on mouseUp" & return & "global gWebDebugger" & return & \
          "put 1 into tNumber" & return & "add 2 to tNumber" & return & "put tNumber into gWebDebugger" & return & "end mouseUp"
    choose browse tool
+   -- (what a browser kept from a web IDE before 0.2.10)
+   revIDESetPreference "cScriptEditor,shortcuts,DebugStepOver", "f10"
+   revIDESetPreference "cScriptEditor,shortcuts,DebugStepInto", "f11"
+   revIDESetPreference "cScriptEditor,shortcuts,DebugStepOut", "shift f11"
+   revIDESetPreference "cScriptEditor,shortcuts,DebugRun", "f5"
+   revIDESetPreference "cScriptEditor,shortcuts,DebugStop", "shift f5"
    revIDEEditScriptOfObject the long id of button "Run" of stack kStack
    send "dbgBreakpoint" to me in 2 seconds
 end dbgSetUp
@@ -104,6 +118,9 @@ on dbgNext
          set the defaultStack to kStack
          dbgAct "click" && item 1 of the globalLoc of the loc of button "Run" of stack kStack && \
                item 2 of the globalLoc of the loc of button "Run" of stack kStack
+         break
+      case "away"
+         dbgAct "click" && (the left of stack kStack + 200) && (the top of stack kStack + 100)
          break
       case "key"
       case "shot"

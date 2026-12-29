@@ -500,6 +500,15 @@ command sePrefInit
       
       local tValue
       put revIDEGetPreference(tPropname) into tValue
+      -- OXT-Beyond: sePrefSave saves every setting, so a browser that had
+      -- the web IDE before its debugger got keys beside the function keys
+      -- kept the function keys alone, and the new keys did nothing there
+      -- (jacque, on a Chromebook). Saved keys that are all among today's
+      -- are an earlier version's own, not the user's.
+      if seGetPlatform() is "HTML5" and tKey begins with "shortcuts," and \
+            sePrefKeysAreAmong(tValue, tPrefs[tKey]) then
+         put empty into tValue
+      end if
       if tValue is not empty then
          put tValue into tPrefs[tKey]
       end if
@@ -557,6 +566,21 @@ command sePrefInit
    put tPrefs into sPrefs
    seColorizationInit
 end sePrefInit
+
+# Parameters
+#   pKeys : key combinations, one a line, as a "shortcuts,*" preference has them
+#   pAllKeys : the same
+# Returns
+#   Whether every one of pKeys is among pAllKeys
+private function sePrefKeysAreAmong pKeys, pAllKeys
+   local tKeys
+   repeat for each line tKeys in pKeys
+      if tKeys is not among the lines of pAllKeys then
+         return false
+      end if
+   end repeat
+   return true
+end sePrefKeysAreAmong
 
 # Description
 #   Saves the current script editor preferences in the Revolution preferences stack.
@@ -761,10 +785,14 @@ command sePrefGetDefaults
       -- browser's), and which are the Mac's where a browser leaves them
       -- (it keeps Ctrl+T, so Step Out is another). Those that step are the
       -- debugger's only while a script is paused (shortcutFindAction).
+      -- The first of those that step are what Chrome's own debugger has on
+      -- a Chromebook, Ctrl+' over, Ctrl+; into and Ctrl+Shift+; out: no
+      -- browser's and no Chromebook's own. Ctrl+O is also the browser's
+      -- Open File and the IDE's Open Stack, and Ctrl+I its Italic (jacque).
       if seGetPlatform() is "HTML5" then
-         put return & "command i" after tPrefs["shortcuts,DebugStepInto"]
-         put return & "command shift o" after tPrefs["shortcuts,DebugStepOut"]
-         put return & "command o" after tPrefs["shortcuts,DebugStepOver"]
+         put return & "command ;" & return & "command i" after tPrefs["shortcuts,DebugStepInto"]
+         put return & "command shift :" & return & "command shift o" after tPrefs["shortcuts,DebugStepOut"]
+         put return & "command '" & return & "command o" after tPrefs["shortcuts,DebugStepOver"]
          put return & "command shift >" after tPrefs["shortcuts,DebugRun"]
          put return & "command y" after tPrefs["shortcuts,DebugStop"]
          put return & "command \" after tPrefs["shortcuts,ToggleBreakpoint"]

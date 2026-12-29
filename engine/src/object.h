@@ -251,6 +251,7 @@ struct MCInterfaceTriState;
 struct MCExecValue;
 
 struct MCDeletedObjectPool;
+class MCAttachedMenu;
 void MCDeletedObjectsSetup(void);
 void MCDeletedObjectsDrainAll(void);
 void MCDeletedObjectsTeardown(void);
@@ -361,6 +362,11 @@ protected:
 	static int2 startx;
 	static int2 starty;
 	static uint1 menudepth;
+
+	// The menu that an object has while CS_MENU_ATTACHED is set in its state (attachedmenu.h)
+	static MCAttachedMenu *s_attached_menu;
+	friend class MCAttachedMenuStack;
+
 	static MCColor maccolors[MAC_NCOLORS];
 
 	// MW-2012-02-17: [[ LogFonts ]] We store the last loaded font index for
@@ -833,10 +839,6 @@ public:
 	// MERG 2013-9-13: [[ EditScriptChunk ]] Added at expression that's passed through as a second parameter to editScript
     void editscript(MCStringRef p_at = nil);
 
-	Boolean attachmenu(MCStack *sptr);
-	// When a stack that is open as the menu of an object is deleted: the object has no menu then.
-	// (nil is for one that has gone already)
-	static void attachedmenuisdeleted(MCStack *p_menu);
 	// Whether the stack is the menu of this object, open or not
 	virtual bool hasmenu(MCStack *p_stack);
 	void alloccolors();

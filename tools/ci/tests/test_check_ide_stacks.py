@@ -342,6 +342,99 @@ class ScriptPatchPairs(unittest.TestCase):
         self.assertEqual(failures[0][0], 'ide/Toolset/x.rev')
 
 
+class LaterPatchOfTheSameText(unittest.TestCase):
+    """A later patch may change the text that an earlier one wrote (forum,
+    bwmilby, December 2026: a call that the strict-compilation patch had
+    put in quotes got a new name). The earlier patch is applied then,
+    though neither of its texts is in the stack file"""
+
+    PATCH = ('file: Toolset/x.rev\nobject: %s\n'
+             'replace:\n%s|   send %s to stack "home"|\nwith:\n%s|   send %s to stack "home"|\n')
+    ONE = 'button id 1461 of card id 1402'
+    LINE = '|   set the cMem of me to 1|\n'
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        os.makedirs(os.path.join(self.tmp.name, *cis.PATCH_DIR.split(os.sep)))
+        os.makedirs(os.path.join(self.tmp.name, 'ide', 'Toolset'))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def patch(self, name, old, new, obj=ONE, line=''):
+        with open(os.path.join(self.tmp.name, cis.PATCH_DIR, name), 'w', encoding='utf-8') as f:
+            f.write(self.PATCH % (obj, line, old, line, new))
+
+    def check(self, *calls):
+        with open(os.path.join(self.tmp.name, 'ide', 'Toolset', 'x.rev'), 'wb') as f:
+            f.write(b'REVO7000')
+            for call in calls:
+                f.write(b'\x00on mouseUp\n   set the cMem of me to 1\n   send %s to stack "home"\nend mouseUp\n'
+                        % call.encode())
+        failures = []
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            cis.check_patches(self.tmp.name, failures)
+        return [text for _, text in failures], out.getvalue()
+
+    def test_a_later_file(self):
+        # the later patch finds less of the script than the first one wrote
+        self.patch('strict-x.txt', 'hToggle', '"hToggle"', line=self.LINE)
+        self.patch('x-names.txt', '"hToggle"', '"revToggle"')
+        failures, out = self.check('"revToggle"')
+        self.assertEqual(failures, [])
+        self.assertIn('ok      strict-x.txt: applied to ide/Toolset/x.rev, %s, and changed again by x-names.txt'
+                      % self.ONE, out)
+        self.assertIn('ok      x-names.txt: applied to ide/Toolset/x.rev, %s\n' % self.ONE, out)
+
+    def test_two_later_files(self):
+        self.patch('a.txt', 'one', 'two')
+        self.patch('b.txt', 'two', 'three')
+        self.patch('c.txt', 'three', 'four')
+        self.assertEqual(self.check('four')[0], [])
+
+    def test_a_later_file_that_puts_it_back(self):
+        self.patch('a.txt', 'one', 'two')
+        self.patch('b.txt', 'two', 'one')
+        self.assertEqual(self.check('one')[0], [])
+
+    def test_a_later_file_that_writes_the_first_ones_text_again(self):
+        # two patches write "two", and the script has it once
+        self.patch('a.txt', 'one', 'two')
+        self.patch('b.txt', 'two', 'three')
+        self.patch('c.txt', 'three', 'two')
+        self.assertEqual(self.check('two')[0], [])
+        failures, _ = self.check('three')
+        self.assertEqual([f.split(' ')[0] for f in failures], ['c.txt'])
+
+    def test_only_a_later_one(self):
+        # x-2.txt comes before x.txt: "-" is before "."
+        self.patch('x.txt', 'hToggle', '"hToggle"')
+        self.patch('x-2.txt', '"hToggle"', '"revToggle"')
+        failures, _ = self.check('"revToggle"')
+        self.assertEqual(len(failures), 1)
+        self.assertIn('x.txt is not applied', failures[0])
+
+    def test_the_later_one_must_be_applied(self):
+        self.patch('a.txt', 'one', 'two')
+        self.patch('b.txt', 'two', 'three')
+        for call, missing in (('one', ['a.txt', 'b.txt']), ('two', ['b.txt']), ('five', ['a.txt', 'b.txt'])):
+            with self.subTest(call=call):
+                failures, _ = self.check(call)
+                self.assertEqual([f.split(' ')[0] for f in failures], missing)
+
+    def test_two_objects_with_the_same_script(self):
+        # as the two copies of a script editor pane: each change is made twice
+        two = 'button id 1462 of card id 1402'
+        self.patch('a-1.txt', 'one', 'two')
+        self.patch('a-2.txt', 'one', 'two', obj=two)
+        self.patch('b-1.txt', 'two', 'three')
+        self.patch('b-2.txt', 'two', 'three', obj=two)
+        self.assertEqual(self.check('three', 'three')[0], [])
+        failures, _ = self.check('one', 'three')
+        self.assertEqual([f.split(' ')[0] for f in failures], ['a-1.txt', 'a-2.txt', 'b-1.txt', 'b-2.txt'])
+
+
 class AndroidCardBox(unittest.TestCase):
     """The Android card's "Post Notifications" box: the patch makes it in
     the group that stores each box under its name, the builder declares

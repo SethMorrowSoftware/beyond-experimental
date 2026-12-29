@@ -49,6 +49,18 @@ script "oxt_ide_stack_patch"
 -- scripts of one stack file, such as the strict-compilation fixes, are one
 -- patch file that way.
 --
+-- A later patch (by the name of its file, or further down in the same file)
+-- may change the text that an earlier one wrote. The earlier patch then
+-- finds neither of its texts in the script, but it was applied: the tool
+-- takes the later patches of the object back, the last first, in a copy of
+-- the script, and an earlier patch that finds its replacement there is
+-- already applied. The same holds for a property patch, whose to: value may
+-- be the from: value of a later patch of the same property. A patch that
+-- comes before the one whose text it changes fails, and the message says
+-- so: name its file to come after the other's ("x-2.txt" comes before
+-- "x.txt", as "-" comes before "."). An image or a clone patch must be
+-- changed itself.
+--
 -- A property patch sets properties of one or more objects of one stack
 -- file, each from a known value to a new one:
 --
@@ -586,11 +598,72 @@ private function propertyValue pObject, pProperty
    return tValue
 end propertyValue
 
+-- The name of the patch that changed the text which the script patch pIndex
+-- wrote, or empty. pScript is the script of the patch's object pObject now.
+-- The script patches pFirst to pLast of the same object that are applied
+-- are taken back in a copy of it, the last first, until the patch pIndex
+-- finds itself applied: its replacement once, the text to replace not.
+private function scriptChangedAgainBy pScript, pPatches, pIndex, pFirst, pLast, pObject, pMain
+   repeat with j = pLast down to pFirst
+      if not sameObject(pPatches[j], pPatches[pIndex], pObject, pMain) then next repeat
+      if occurrences(pPatches[j]["new"], pScript) is not 1 or occurrences(pPatches[j]["old"], pScript) is not 0 then next repeat
+      set the caseSensitive to true
+      replace pPatches[j]["new"] with pPatches[j]["old"] in pScript
+      set the caseSensitive to false
+      if occurrences(pPatches[pIndex]["new"], pScript) is 1 and occurrences(pPatches[pIndex]["old"], pScript) is 0 then
+         return pPatches[j]["name"]
+      end if
+   end repeat
+   return empty
+end scriptChangedAgainBy
+
+-- The same for the property patch pIndex, whose property has the value
+-- pValue now
+private function propertyChangedAgainBy pValue, pPatches, pIndex, pFirst, pLast, pObject, pMain
+   local tName
+   put empty into tName
+   repeat with j = pLast down to pFirst
+      if not sameObject(pPatches[j], pPatches[pIndex], pObject, pMain) then next repeat
+      if propertyKey(pPatches[j]["property"]) is not propertyKey(pPatches[pIndex]["property"]) then next repeat
+      set the caseSensitive to true
+      if pValue is pPatches[j]["to"] then
+         put pPatches[j]["from"] into pValue
+         if pValue is pPatches[pIndex]["to"] then put pPatches[j]["name"] into tName
+      end if
+      set the caseSensitive to false
+      if tName is not empty then return tName
+   end repeat
+   return empty
+end propertyChangedAgainBy
+
+-- Whether pOther is a patch of the kind and the stack file of pPatch and of
+-- its object, pObject (an object can be named in more than one way, and a
+-- clone's patches name one that may not be there yet)
+private function sameObject pOther, pPatch, pObject, pMain
+   if pOther["file"] is not pPatch["file"] or pOther["kind"] is not pPatch["kind"] then return false
+   try
+      return objectRef(pOther["object"], pMain) is pObject
+   catch tError
+   end try
+   return false
+end sameObject
+
+-- What to do about a patch that failed because the patch named pOther,
+-- which comes first, changed the text or the value it writes
+private function orderAdvice pOther, pPatch
+   if pOther is empty then return empty
+   if word 1 of pOther is word 1 of pPatch["name"] then
+      return ": " & pOther & " changes what this patch writes, and comes before it; move it below this one"
+   end if
+   return ": " & pOther & " changes what this patch writes, and comes before it; rename " & word 1 of pOther & " to come after " & word 1 of pPatch["name"]
+end orderAdvice
+
 private command patchFile pRel, pPatches, pCheck
    local tPath, tOriginal, tMain, tBefore, tExpected, tAfter, tChanged
    local tObject, tScript, tOld, tNew, tOldCount, tNewCount, tPatched
    local tAppliedHere, tFailedHere, tSame, tScriptObjects, tLabels, tPropertyA, tAppliedA
    local tCompileError, tSaveError, tCurrent, tLabel, tCreatedA, tClone, tCloneProblem, tLocked
+   local tCount, tLater, tEarlier
    put sRoot & "/" & pRel into tPath
    if there is not a file tPath then throw "not found: " & tPath
    put URL ("binfile:" & tPath) into tOriginal
@@ -598,8 +671,9 @@ private command patchFile pRel, pPatches, pCheck
    put ideStackDump(tMain) into tBefore
    put 0 into tAppliedHere
    put false into tFailedHere
+   put the number of elements of pPatches into tCount
 
-   repeat with i = 1 to the number of elements of pPatches
+   repeat with i = 1 to tCount
       if pPatches[i]["file"] is not pRel then next repeat
       put pPatches[i]["name"] & " | " & pRel & " | " & pPatches[i]["object"] into tPatched
       if pPatches[i]["kind"] is "property" then put " | " & pPatches[i]["property"] after tPatched
@@ -734,6 +808,15 @@ private command patchFile pRel, pPatches, pCheck
             -- label and menuHistory): a property the file patches may have
             -- its new value because of another patch of this run
             put pPatches[i]["to"] into tPropertyA[tObject][pPatches[i]["property"]]
+            next repeat
+         end if
+         set the caseSensitive to false
+         put propertyChangedAgainBy(tCurrent, pPatches, i, i + 1, tCount, tObject, tMain) into tLater
+         set the caseSensitive to true
+         if tLater is not empty then
+            set the caseSensitive to false
+            write "PATCH " & tPatched & " | already applied, and changed again by " & tLater & return to stdout
+            add 1 to sAlready
          else if tCurrent is pPatches[i]["from"] then
             set the caseSensitive to false
             if pCheck then
@@ -764,7 +847,8 @@ private command patchFile pRel, pPatches, pCheck
             end if
          else
             set the caseSensitive to false
-            write "PATCH " & tPatched & " | FAILED the property is neither the from: nor the to: value but: " & oneLine(tCurrent) & return to stdout
+            put propertyChangedAgainBy(tCurrent, pPatches, i, 1, i - 1, tObject, tMain) into tEarlier
+            write "PATCH " & tPatched & " | FAILED the property is neither the from: nor the to: value but: " & oneLine(tCurrent) & orderAdvice(tEarlier, pPatches[i]) & return to stdout
             add 1 to sFailures
             put true into tFailedHere
          end if
@@ -776,7 +860,14 @@ private command patchFile pRel, pPatches, pCheck
       put pPatches[i]["new"] into tNew
       put occurrences(tOld, tScript) into tOldCount
       put occurrences(tNew, tScript) into tNewCount
-      if tOldCount is 0 and tNewCount is 1 then
+      put empty into tLater
+      if tOldCount is not 0 or tNewCount is not 1 then
+         put scriptChangedAgainBy(tScript, pPatches, i, i + 1, tCount, tObject, tMain) into tLater
+      end if
+      if tLater is not empty then
+         write "PATCH " & tPatched & " | already applied, and changed again by " & tLater & return to stdout
+         add 1 to sAlready
+      else if tOldCount is 0 and tNewCount is 1 then
          write "PATCH " & tPatched & " | already applied" & return to stdout
          add 1 to sAlready
       else if tOldCount is 1 and tNewCount is 0 and pCheck then
@@ -800,7 +891,8 @@ private command patchFile pRel, pPatches, pCheck
             put tObject & return after tScriptObjects
          end if
       else
-         write "PATCH " & tPatched & " | FAILED the text to replace occurs " & tOldCount & " time(s) and the replacement " & tNewCount & " time(s)" & return to stdout
+         put scriptChangedAgainBy(tScript, pPatches, i, 1, i - 1, tObject, tMain) into tEarlier
+         write "PATCH " & tPatched & " | FAILED the text to replace occurs " & tOldCount & " time(s) and the replacement " & tNewCount & " time(s)" & orderAdvice(tEarlier, pPatches[i]) & return to stdout
          add 1 to sFailures
          put true into tFailedHere
       end if

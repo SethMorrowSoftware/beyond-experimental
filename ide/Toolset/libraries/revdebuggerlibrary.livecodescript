@@ -2135,6 +2135,38 @@ command revDebuggerKeyboardToEditor pEditor
    end if
 end revDebuggerKeyboardToEditor
 
+# Parameters
+#   pKey : the key that was pressed with the command / ctrl key
+# Returns
+#   Whether it was one of the debugger's, which is then done
+# Description
+#   OXT-Beyond: in the web IDE, sends a key to the script editor of a paused
+#   script, whichever window has the keyboard. Always false elsewhere.
+function revDebuggerKeyDone pKey
+   local tEditor
+   if not revEnvironmentIsWeb() then
+      return false
+   end if
+   put revTopMostScriptEditor("debug") into tEditor
+   if tEditor is empty then
+      return false
+   end if
+   dispatch "revSEDebuggerKey" to tEditor with pKey
+   return (the result is true)
+end revDebuggerKeyDone
+
+-- OXT-Beyond: after a click on the stack being debugged the keyboard is on
+-- it, and Ctrl+O, which steps over, opened a stack (jacque, on a
+-- Chromebook). While a script is paused, the engine gives a key pressed
+-- there to the frontscripts alone, which this library is one of, and then
+-- to the menus.
+on commandKeyDown pKey
+   if revDebuggerKeyDone(pKey) then
+      exit commandKeyDown
+   end if
+   pass commandKeyDown
+end commandKeyDown
+
 private function __ErrorsSuppressed
    global gREVSuppressErrors
    return (gREVSuppressErrors is true)

@@ -61,6 +61,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mctheme.h"
 #include "inputstate.h"
 #include "menustate.h"
+#include "attachedmenu.h"
 #include "templateobjects.h"
 #include "messagepath.h"
 #include "interface-settings.h"
@@ -1318,7 +1319,7 @@ Boolean MCStack::dodel()
         close();
     }
     
-    attachedmenuisdeleted(this);
+    MCAttachedMenuIsDeleted(this);
     
     MCObjectDeletion t_deletion(this);
     if (MCObjectDeletion::sends(this, MCM_delete_stack))

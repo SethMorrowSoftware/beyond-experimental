@@ -1051,8 +1051,16 @@ def sound_problems(sdk, services, audio, logcat, pid):
     if not playing:
         problems.append('nothing of the app\'s sounds any more (dumpsys audio%s)' % (
             ': ' + players[-1][:200] if players else ' has no player of it'))
-    # what Android writes when it keeps an app silent
-    silenced = [x.strip() for x in audio.splitlines() + logcat.splitlines() if 'AudioHardening' in x and IDENTIFIER in x]
+    # what Android writes when it keeps an app silent. One that had this name
+    # before, with another uid, may have been told so when it was taken off the
+    # device while it sounded, and dumpsys audio still has that line
+    uids = set(re.findall(r'u/pid:(\d+)/%s\b' % re.escape(pid), audio))
+    silenced = []
+    for x in audio.splitlines() + logcat.splitlines():
+        if 'AudioHardening' in x and IDENTIFIER in x:
+            uid = re.search(re.escape(IDENTIFIER) + r' \((\d+)\)', x)
+            if not uids or not uid or uid.group(1) in uids:
+                silenced.append(x.strip())
     if silenced:
         problems.append('Android keeps the app silent: %s' % silenced[-1][:300])
     return problems, said + playing

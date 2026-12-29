@@ -4,7 +4,7 @@ script "stack_revGettingStartedScripts_button_id_1054"
 -- Made from the stack by tools/oxt/stack-scripts.sh; the stack holds
 -- the script that runs, so change it there, not here.
 
-on mouseDown -- goes in the menu buttons script
+on mouseDown -- goes in the menu button’s script
   -- remove old checkmarks:
   replace "!c" with empty in button "Text"
   set the wholeMatches to true

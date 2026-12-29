@@ -75,9 +75,13 @@ standalone's page does not have). The page asks before it is closed once
 the IDE has started, and a load that stops says so with a Reload button.
 
 A Chromebook's top row has the browser's keys, not F1 to F12, so while a
-script is paused the debugger has others too: Ctrl+O steps over a line,
-Ctrl+I into it, Ctrl+Shift+O out of the handler, Ctrl+Shift+. runs on and
-Ctrl+Y stops. Ctrl+\ sets or clears a breakpoint.
+script is paused the debugger has others too: Ctrl+' steps over a line,
+Ctrl+; into it, Ctrl+Shift+: out of the handler (as in Chrome's own
+debugger), Ctrl+Shift+> (the period key) runs on and Ctrl+Y stops. Ctrl+\
+sets or clears a breakpoint. The Script Editor's Debug menu shows them.
+They are no shortcuts of Chrome's or of the Chromebook's, and work
+whichever window of the IDE has the keyboard. 0.2.10's Ctrl+O, Ctrl+I and
+Ctrl+Shift+O step over, into and out too.
 
 A file that a script writes in `specialFolderPath("desktop")` or
 `"documents"` is kept in the browser's storage, not on the computer. File >

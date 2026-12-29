@@ -32,7 +32,12 @@ engine=$(cd "$(dirname "$engine")" && pwd)/$(basename "$engine")
 
 dumps=$(mktemp -d)
 trap 'rm -rf "$dumps"' EXIT
-bash "$repo/tools/codebase-map/make_dumps.sh" "$repo" "$engine" "$dumps"
+# Without a dump of every stack there is nothing to compare or write: the
+# scripts of a stack that has none would look like scripts that are gone
+if ! bash "$repo/tools/codebase-map/make_dumps.sh" "$repo" "$engine" "$dumps"; then
+    echo "stack-scripts/ is left as it is, because not every stack could be read" >&2
+    exit 1
+fi
 status=0
 python3 "$here/stack_scripts.py" --dumps "$dumps" ${2:+"$2"} || status=$?
 # The same dumps say whether a control's words can be read in the dark and
