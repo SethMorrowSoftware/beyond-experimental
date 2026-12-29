@@ -56,7 +56,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 - [engine/src/funcs.h:1197](engine/src/funcs.h#L1197) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
 - [engine/src/funcs.h:1206](engine/src/funcs.h#L1206) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
 - [engine/src/funcs.h:1654](engine/src/funcs.h#L1654) `EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM> // FIXME`
-- [engine/src/globals.cpp:336](engine/src/globals.cpp#L336) `FIXME use MCProperListRef`
+- [engine/src/globals.cpp:338](engine/src/globals.cpp#L338) `FIXME use MCProperListRef`
 - [engine/src/mcsemaphore.h:61](engine/src/mcsemaphore.h#L61) `FIXME mark as explicit`
 - [engine/src/sysspec-url.cpp:362](engine/src/sysspec-url.cpp#L362) `FIXME if wait() returns non-zero, cancel the URL`
 - [engine/src/widget.lcb:922](engine/src/widget.lcb#L922) `FIXME not actually implemented`
@@ -278,9 +278,9 @@ Work left for later. 404 notes, by part of the repository:
 - [engine/src/fieldh.cpp:455](engine/src/fieldh.cpp#L455) `TODO: TextIsExplicitLineBreak`
 - [engine/src/fieldh.cpp:522](engine/src/fieldh.cpp#L522) `TODO: the kMCFieldExportEvent{Unicode,Native}Run constants should be merged`
 - [engine/src/fieldrtf.cpp:570](engine/src/fieldrtf.cpp#L570) `TODO: paragraph metadata roundtrip - this clause breaks things at the moment :(`
-- [engine/src/fields.cpp:332](engine/src/fields.cpp#L332) `TODO: this will become useful again for surrogate pairs`
-- [engine/src/fieldtext-painting.cpp:1447](engine/src/fieldtext-painting.cpp#L1447) `TODO: vertical alignment`
-- [engine/src/fieldtext-painting.cpp:2082](engine/src/fieldtext-painting.cpp#L2082) `else if (!IsMacLF()) // TODO: if platform reverses selected text`
+- [engine/src/fields.cpp:331](engine/src/fields.cpp#L331) `TODO: this will become useful again for surrogate pairs`
+- [engine/src/fieldtext-painting.cpp:1448](engine/src/fieldtext-painting.cpp#L1448) `TODO: vertical alignment`
+- [engine/src/fieldtext-painting.cpp:2083](engine/src/fieldtext-painting.cpp#L2083) `else if (!IsMacLF()) // TODO: if platform reverses selected text`
 - [engine/src/fieldtext-places.cpp:878](engine/src/fieldtext-places.cpp#L878) `into its middle (inherited from LiveCode, whose TODO this was).`
 - [engine/src/graphicscontext.cpp:565](engine/src/graphicscontext.cpp#L565) `TODO`
 - [engine/src/ibmp.cpp:2298](engine/src/ibmp.cpp#L2298) `TODO - color parsing code is incomplete - ignores the key type`
@@ -384,13 +384,13 @@ Work left for later. 404 notes, by part of the repository:
 - [engine/src/module-engine.cpp:468](engine/src/module-engine.cpp#L468) `TODO[C++11] This should be "static" but MSVC2010 doesn't support`
 - [engine/src/object.cpp:602](engine/src/object.cpp#L602) `TODO: filter out the C1 control codes too`
 - [engine/src/object.cpp:936](engine/src/object.cpp#L936) `TODO[19681]: This can be removed when all engine messages are sent with`
-- [engine/src/object.h:1564](engine/src/object.h#L1564) `TODO[C++11] uint32_t m_part_id = 0;`
-- [engine/src/object.h:1567](engine/src/object.h#L1567) `TODO[2017-04-27] These constructors should be constexpr`
-- [engine/src/object.h:1568](engine/src/object.h#L1568) `TODO[C++11] constexpr MCObjectPartHandle() = default;`
-- [engine/src/object.h:1573](engine/src/object.h#L1573) `TODO[C++11] MCObjectPartHandle(const MCObjectPartHandle&) = default;`
-- [engine/src/object.h:1576](engine/src/object.h#L1576) `TODO[C++11] MCObjectPartHandle(MCObjectPartHandle&& other) = deafult;`
-- [engine/src/object.h:1589](engine/src/object.h#L1589) `TODO[C++11] MCObjectPartHandle& operator=(const MCObjectPartHandle&) = default;`
-- [engine/src/object.h:1596](engine/src/object.h#L1596) `TODO[C++11] MCObjectPartHandle& operator=(MCObjectPartHandle&&) = default;`
+- [engine/src/object.h:1569](engine/src/object.h#L1569) `TODO[C++11] uint32_t m_part_id = 0;`
+- [engine/src/object.h:1572](engine/src/object.h#L1572) `TODO[2017-04-27] These constructors should be constexpr`
+- [engine/src/object.h:1573](engine/src/object.h#L1573) `TODO[C++11] constexpr MCObjectPartHandle() = default;`
+- [engine/src/object.h:1578](engine/src/object.h#L1578) `TODO[C++11] MCObjectPartHandle(const MCObjectPartHandle&) = default;`
+- [engine/src/object.h:1581](engine/src/object.h#L1581) `TODO[C++11] MCObjectPartHandle(MCObjectPartHandle&& other) = deafult;`
+- [engine/src/object.h:1594](engine/src/object.h#L1594) `TODO[C++11] MCObjectPartHandle& operator=(const MCObjectPartHandle&) = default;`
+- [engine/src/object.h:1601](engine/src/object.h#L1601) `TODO[C++11] MCObjectPartHandle& operator=(MCObjectPartHandle&&) = default;`
 - [engine/src/paragraf.cpp:174](engine/src/paragraf.cpp#L174) `TODO: trunctation`
 - [engine/src/paragraf.cpp:1130](engine/src/paragraf.cpp#L1130) `TODO: truncation if the paragraph would be too long`
 - [engine/src/paragraf.cpp:1296](engine/src/paragraf.cpp#L1296) `TODO: find out if ICU break iterator makes this redundant`
