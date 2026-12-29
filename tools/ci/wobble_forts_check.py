@@ -202,6 +202,21 @@ def wait_for(page, test, seconds=6.0):
         time.sleep(0.15)
 
 
+def wait_in_play(page, test, seconds, resume):
+    """wait_for, of a game in play. It pauses itself once it has had no frame
+    for half a second (wfFrame), since the phone was locked then; a busy
+    computer that takes the picture of its page can hold it up as long. Then
+    resume() taps Resume, as a player would. A game that comes to a stop
+    again and again is not one that plays: its state is returned as it is."""
+    for left in (2, 1, 0):
+        s = wait_for(page, lambda s: test(s) or s.get('mode') == 'pause', seconds)
+        if test(s) or s.get('mode') != 'pause' or not left:
+            return s
+        log('  (the game had no frame for half a second, and paused itself: Resume)')
+        resume()
+        wait_for(page, lambda s: s.get('mode') != 'pause', 3)
+
+
 def check_device(playwright, browser_name, device, url, timeout, shots, min_fps):
     problems = []
     page_errors = []
@@ -250,6 +265,9 @@ def check_device(playwright, browser_name, device, url, timeout, shots, min_fps)
             x, y = middle(page, name)
             fingers.tap(x, y)
 
+        def resume():
+            tap('Resume')
+
         def inside(name, w, h):
             r = rect(call(page, 'wcRect', name))
             return r is not None and r[0] >= 0 and r[1] >= 0 and r[2] <= w and r[3] <= h
@@ -282,16 +300,22 @@ def check_device(playwright, browser_name, device, url, timeout, shots, min_fps)
         # let go
         x0, y0 = width * 0.55, height * 0.45
         x1, y1 = x0 - width * 0.14, y0 + width * 0.05
-        fingers._send('touchStart', [(x0, y0)])
-        for i in range(1, 11):
-            fingers._send('touchMove', [(x0 + (x1 - x0) * i / 10, y0 + (y1 - y0) * i / 10)])
-            time.sleep(0.04)
-        time.sleep(0.3)
-        shot('4-aim')
-        aim = call(page, 'wcRect', 'Aim 2')
+        for again in (True, False):
+            fingers._send('touchStart', [(x0, y0)])
+            for i in range(1, 11):
+                fingers._send('touchMove', [(x0 + (x1 - x0) * i / 10, y0 + (y1 - y0) * i / 10)])
+                time.sleep(0.04)
+            time.sleep(0.3)
+            aim = call(page, 'wcRect', 'Aim 2')
+            shot('4-aim')
+            fingers._send('touchEnd', [])
+            s = wait_for(page, lambda s: s.get('shots') == '1' or s.get('mode') == 'pause', 2)
+            if s.get('shots') == '1' or s.get('mode') != 'pause' or not again:
+                break
+            # it paused itself during the pull (wait_in_play), which ends it
+            s = wait_in_play(page, lambda s: s.get('mode') == 'aim', 3, resume)
         expect('pulled back, the aim\'s dots show', rect(aim) is not None, {'Aim 2': aim})
-        fingers._send('touchEnd', [])
-        s = wait_for(page, lambda s: s.get('shots') == '1', 2)
+        s = wait_in_play(page, lambda s: s.get('shots') == '1' and s.get('mode') != 'pause', 2, resume)
         expect('let go, the Bloop flies', s.get('shots') == '1' and s.get('mode') in ('fly', 'aim', 'clear'), s)
         time.sleep(1.2)
         s = state(page)
@@ -302,7 +326,8 @@ def check_device(playwright, browser_name, device, url, timeout, shots, min_fps)
             expect('at least %d frames a second' % min_fps, number(s, 'fps', 0) >= min_fps, s)
 
         # 4. the shot ends: the next Bloop, or the fort is down
-        s = wait_for(page, lambda s: s.get('mode') in ('aim', 'clear', 'fail') and s.get('loaded') != '', 20)
+        s = wait_in_play(page, lambda s: s.get('mode') in ('aim', 'clear', 'fail') and s.get('loaded') != '', 20,
+                         resume)
         shot('6-after')
         expect('the shot ends: the next Bloop comes, or the fort is down',
                (s.get('mode') == 'aim' and s.get('loaded') == 'yellow') or s.get('mode') == 'clear', s)

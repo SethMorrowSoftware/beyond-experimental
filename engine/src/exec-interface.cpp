@@ -36,6 +36,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "lockmessages.h"
 #include "inputstate.h"
 #include "menustate.h"
+#include "attachedmenu.h"
 #include "toolstate.h"
 #include "templateobjects.h"
 #include "cursors.h"
@@ -3028,7 +3029,7 @@ void MCInterfaceExecPopupStack(MCExecContext& ctxt, MCStack *p_target, MCPoint *
 		return;
 	}
 
-	if (MCMessagePathGetTarget() -> attachmenu(p_target))
+	if (MCAttachedMenuOpen(MCMessagePathGetTarget(), p_target))
 	{
 		if (p_mode == WM_POPUP && p_at != nil)
 		{
@@ -4536,7 +4537,7 @@ void MCInterfaceExecGo(MCExecContext& ctxt, MCCard *p_card, MCStringRef p_window
 	if (p_mode == WM_PULLDOWN || p_mode == WM_POPUP || p_mode == WM_OPTION)
 	{
 		MCButton *bptr = (MCButton *)ctxt . GetObject();
-		if (ctxt . GetObject()->gettype() == CT_BUTTON && bptr->attachmenu(t_stack))
+		if (ctxt . GetObject()->gettype() == CT_BUTTON && MCAttachedMenuOpen(bptr, t_stack))
 			rel = MCU_recttoroot(bptr->getstack(), bptr->getrect());
 		else
 		{

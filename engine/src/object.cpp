@@ -48,6 +48,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "debug.h"
 #include "aclip.h"
+#include "attachedmenu.h"
 #include "vclip.h"
 #include "field.h"
 #include "chunk.h"
@@ -72,7 +73,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "menustate.h"
 #include "toolstate.h"
 #include "dragdrop.h"
-#include "controldrag.h"
 #include "messagepath.h"
 #include "callstack.h"
 #include "cardlst.h"
@@ -111,10 +111,7 @@ int2 MCObject::startx;
 int2 MCObject::starty;
 uint1 MCObject::menudepth;
 
-// The stack that is open as the menu of an object (attachmenu()), and that object. A script may
-// delete the stack.
-static MCStackHandle s_attached_menu;
-static MCObjectHandle s_attached_to;
+MCAttachedMenu *MCObject::s_attached_menu;
 
 MCColor MCObject::maccolors[MAC_NCOLORS] = {
             { 0x7070, 0x7070, 0x7070 },
@@ -578,40 +575,8 @@ Boolean MCObject::kdown(MCStringRef p_string, KeySym key)
 			break;
 		}
 	}
-	if (state & CS_MENU_ATTACHED && s_attached_menu.IsValid())
-	{
-		// (It may be deleted when it closes)
-		MCStackHandle oldmenu = s_attached_menu;
-		MCAutoStringRef t_pick;
-		uint2 mh;
-		switch (key)
-		{
-		case XK_Escape:
-			closemenu(True, True);
-			return True;
-		case XK_space:
-		case XK_Return:
-		case XK_KP_Enter:
-			closemenu(False, True);
-			if (oldmenu.IsValid())
-				oldmenu->menukdown(p_string, key, &t_pick, mh);
-			message_with_args(MCM_mouse_up, Button1);
-			return True;
-		default:
-			MCButton *mbptr = s_attached_menu->findmnemonic(key);
-			if (mbptr != NULL)
-			{
-				MCObjectKeeper t_item(mbptr);
-				closemenu(False, True);
-				if (oldmenu.IsValid())
-					oldmenu->menukdown(p_string, key, &t_pick, mh);
-				if (!mbptr->isdeleted())
-					mbptr->activate(False, key);
-				message_with_args(MCM_mouse_up, Button1);
-				return True;
-			}
-		}
-	}
+	if (state & CS_MENU_ATTACHED)
+		return s_attached_menu -> KeyDown(this, p_string, key);
 	return False;
 }
 
@@ -639,22 +604,9 @@ Boolean MCObject::kup(MCStringRef p_string, KeySym key)
 
 Boolean MCObject::mfocus(int2 x, int2 y)
 {
-	if (state & CS_MENU_ATTACHED && s_attached_menu.IsValid())
-	{
-		int2 tx = x;
-		int2 ty = y;
-		getstack()->translatecoords(s_attached_menu, tx, ty);
-		s_attached_menu->mfocus(tx, ty);
-		return True;
-	}
-	else if (state & CS_MENU_ATTACHED)
-	{
-		// (The menu was destroyed when a script closed it)
-		closemenu(False, True);
-		return False;
-	}
-	else
-		return False;
+	if (state & CS_MENU_ATTACHED)
+		return s_attached_menu -> MouseMove(this, x, y);
+	return False;
 }
 
 void MCObject::mdrag(void)
@@ -674,84 +626,15 @@ void MCObject::munfocus()
 Boolean MCObject::mdown(uint2 which)
 {
 	if (state & CS_MENU_ATTACHED)
-	{
-		// (A menu that its own script has deleted is closed by the next click)
-		if (!s_attached_menu.IsValid())
-		{
-			closemenu(False, True);
-			state &= ~CS_MFOCUSED;
-			return False;
-		}
-
-		int2 tx = MCInputGetMouseX();
-		int2 ty = MCInputGetMouseY();
-		getstack()->translatecoords(s_attached_menu, tx, ty);
-		if (!MCU_point_in_rect(s_attached_menu->getcard()->getrect(),
-		                       tx - 1, ty - 1))
-		{
-			MCButton *focused = (MCButton *)s_attached_menu->getcurcard()->getmfocused();
-
-			while (focused != NULL && focused->gettype() == CT_BUTTON
-			        && focused->getmenumode() == WM_CASCADE && focused->getmenu() != NULL)
-			{
-				tx = MCInputGetMouseX();
-				ty = MCInputGetMouseY();
-				getstack()->translatecoords(focused->getmenu(), tx, ty);
-				if (MCU_point_in_rect(focused->getmenu()->getcurcard()->getrect(),
-				                      tx - 1, ty - 1))
-				{
-					state |= CS_MFOCUSED;
-					return True;
-				}
-				focused = (MCButton *)focused->getmenu()->getcurcard()->getmfocused();
-			}
-			closemenu(False, True);
-			state &= ~CS_MFOCUSED;
-			return False;
-		}
-		else
-		{
-			state |= CS_MFOCUSED;
-			s_attached_menu->mdown(which);
-			return True;
-		}
-	}
-	else
-		return False;
+		return s_attached_menu -> MouseDown(this, which);
+	return False;
 }
 
 Boolean MCObject::mup(uint2 which, bool p_release)
 {
 	if (state & CS_MENU_ATTACHED)
-	{
-		MCControlDragLetGo(which, p_release);
-		if (MCU_abs(MCInputGetMouseX() - startx) < MCInterfacePointerSettings() . double_delta
-		        && MCU_abs(MCInputGetMouseY() - starty) < MCInterfacePointerSettings() . double_delta)
-			return True;
-		state &= ~CS_MFOCUSED;
-		MCButton *focused = NULL;
-		if (s_attached_menu.IsValid())
-			focused = (MCButton *)s_attached_menu->getcurcard()->getmfocused();
-		if (focused != NULL && focused->gettype() == CT_BUTTON
-		        && focused->getmenumode() == WM_CASCADE)
-		{
-			MCKeptControl(focused)->mup(which, p_release); // send mup directly to cascade button
-			closemenu(True, True);
-		}
-		else
-		{
-			MCAutoStringRef t_pick;
-			uint2 menuhistory;
-			MCMenusSetInMouseUp(true);
-			if (s_attached_menu.IsValid())
-				s_attached_menu->menumup(which, &t_pick, menuhistory);
-			MCMenusSetInMouseUp(false);
-			closemenu(True, True);
-		}
-		return True;
-	}
-	else
-		return False;
+		return s_attached_menu -> MouseUp(this, which, p_release);
+	return False;
 }
 
 Boolean MCObject::doubledown(uint2 which)
@@ -1161,33 +1044,7 @@ Exec_stat MCObject::handle(Handler_type htype, MCNameRef mess, MCParameter *para
 void MCObject::closemenu(Boolean kfocus, Boolean disarm)
 {
 	if (state & CS_MENU_ATTACHED)
-	{
-		MCscreen->ungrabpointer();
-		state &= ~CS_MENU_ATTACHED;
-		s_attached_to = nil;
-		MCdispatcher->removemenu();
-		// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
-		if (gettype() >= CT_GROUP)
-			static_cast<MCControl *>(this) -> layer_redrawall();
-
-		// (A handler of what it is sent when it closes may delete it)
-		if (kfocus && !(state & CS_MFOCUSED) && s_attached_menu.IsValid())
-		{
-			s_attached_menu->setstate(True, CS_KFOCUSED); // override state
-			s_attached_menu->kunfocus();
-		}
-		MCButton *focused = NULL;
-		if (s_attached_menu.IsValid())
-			focused = (MCButton *)s_attached_menu->getcurcard()->getmfocused();
-		if (focused != NULL && focused->gettype() == CT_BUTTON
-		        && focused->getmenumode() == WM_CASCADE)
-			MCKeptControl(focused)->closemenu(kfocus, disarm);
-		if (s_attached_menu.IsValid())
-			s_attached_menu->close();
-		s_attached_menu = nil;
-		menudepth--;
-		MCMenusForgetMenuObject(this);
-	}
+		s_attached_menu -> Close(this, kfocus, disarm);
 }
 
 void MCObject::recompute()
@@ -3094,34 +2951,9 @@ void MCObject::editscript(MCStringRef p_at)
         getcard()->message_with_valueref_args(MCM_edit_script, *t_name);
 }
 
-void MCObject::attachedmenuisdeleted(MCStack *p_menu)
-{
-	if (s_attached_menu.IsValid() && s_attached_menu.Get() != p_menu)
-		return;
-	if (s_attached_to.IsValid())
-		s_attached_to->closemenu(False, True);
-}
-
 bool MCObject::hasmenu(MCStack *p_stack)
 {
-	return (state & CS_MENU_ATTACHED) != 0 && s_attached_menu.IsBoundTo(p_stack);
-}
-
-Boolean MCObject::attachmenu(MCStack *sptr)
-{
-	if (s_attached_menu.IsValid())
-		return False;
-	attachedmenuisdeleted(nil);
-	s_attached_menu = sptr->GetHandle();
-	s_attached_to = GetHandle();
-	MCscreen->grabpointer(getw());
-	MCdispatcher->addmenu(this);
-	state |= CS_MENU_ATTACHED;
-	menudepth++;
-	MCMenusSetMenuObject(this);
-	startx = MCInputGetMouseX();
-	starty = MCInputGetMouseY();
-	return True;
+	return (state & CS_MENU_ATTACHED) != 0 && s_attached_menu -> IsStack(p_stack);
 }
 
 void MCObject::alloccolors()
