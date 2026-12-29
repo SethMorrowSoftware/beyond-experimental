@@ -307,27 +307,6 @@ IO_stat MCGroup::extendedload(MCObjectInputStream& p_stream, uint32_t p_version,
 	return t_stat;
 }
 
-MCPoint MCGroupSaveOffset::s_offset = {0, 0};
-
-MCGroupSaveOffset::MCGroupSaveOffset(void)
-	: m_before(s_offset)
-{
-	s_offset . x = 0;
-	s_offset . y = 0;
-}
-
-MCGroupSaveOffset::MCGroupSaveOffset(int2 p_scroll_x, int2 p_scroll_y)
-	: m_before(s_offset)
-{
-	s_offset . x += p_scroll_x;
-	s_offset . y += p_scroll_y;
-}
-
-MCGroupSaveOffset::~MCGroupSaveOffset(void)
-{
-	s_offset = m_before;
-}
-
 // OXT-Beyond: Before 7.0 the label of a group is a native one or UTF-16.
 //   Nothing marked a group that needs UTF-16, so the letters of its label that
 //   are not native became '?'.

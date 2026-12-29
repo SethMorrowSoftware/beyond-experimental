@@ -46,6 +46,7 @@
 			'src/font.cpp',
 			'src/loadedfonts.cpp',
 			'src/fonttable.cpp',
+			'src/fonttable-build.cpp',
 			'src/freetype-font.cpp',
 			'src/glcontext.cpp',
 			'src/glcontext.h',

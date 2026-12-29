@@ -115,6 +115,9 @@ IO_stat MCLogicalFontTableSave(IO_handle stream, uint32_t version);
 // Finish with the logical font table.
 void MCLogicalFontTableFinish(void);
 
+// Put the given font attrs in the logical font table, if they are not there yet.
+void MCLogicalFontTableAdd(MCNameRef p_textfont, uint2 p_textstyle, uint2 p_textsize, bool p_unicode);
+
 // Lookup the given font attrs in the logical font table and return the index
 // for it.
 uint2 MCLogicalFontTableMap(MCNameRef p_textfont, uint2 p_textstyle, uint2 p_textsize, bool p_unicode);
