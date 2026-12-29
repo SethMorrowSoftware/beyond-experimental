@@ -398,6 +398,9 @@ public:
 
 	virtual MCControl *clone(Boolean attach, Object_pos p, bool invisible);
 
+	virtual void dragentered(void);
+	virtual void dragleft(MCStack *p_stack);
+
 	virtual bool layer_computeopaque(void);
 	virtual bool layer_computeunadorned(void);
 

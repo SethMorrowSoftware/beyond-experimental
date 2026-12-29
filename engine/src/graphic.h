@@ -165,7 +165,7 @@ public:
 	// OXT-Beyond: the smallest size a drag of a handle leaves the graphic
 	// when the drag ends (MCControl::end): false when it needs none (no
 	// line)
-	bool getminresize(MCRectangle &r_min);
+	virtual bool getminresize(MCRectangle &r_min);
 	// OXT-Beyond: whether a part of the graphic's rect is all on its fill
 	// (r_filled), or on nothing that it draws; false when it is neither
 	// (object.cpp, MCObjectGetUnderlay)

@@ -176,6 +176,33 @@ public:
 	
 	virtual MCObject *hittest(int32_t x, int32_t y);
 
+	// OXT-Beyond: What some kinds of controls have to do or to say besides, and the others have
+	//   not. What all of them do asks for it (control.cpp, controldrag.cpp).
+
+	// Something is dragged onto it, and no handler of dragEnter has said what happens with that.
+	// Then it is over it no longer (p_stack is the stack that the pointer is on now)
+	virtual void dragentered(void) {}
+	virtual void dragleft(MCStack *p_stack) {}
+
+	// The smallest size that a drag of a handle leaves it when the drag ends. False if any will do
+	virtual bool getminresize(MCRectangle& r_min) { return false; }
+
+	// Takes the size that it is to be drawn with now. False if it has that already
+	virtual bool updaterect(void) { return false; }
+
+	// Gives what is in it an id, where that has none
+	virtual void ensureids(void) {}
+
+	// Whether a handler has taken it apart. What was in it is on the card now
+	virtual bool isungrouped(void) { return false; }
+
+	// It is about to be deleted: nobody edits it any more
+	virtual void endediting(void) {}
+	// It is deleted: it, and what is in it, is on no card any more but the one that it closes with
+	virtual void leavecards(void) {}
+	// Deletes it as del() does, but so that undo() can bring all of it back
+	virtual Boolean delforundo(bool p_check_flag) { return del(p_check_flag); }
+
 	IO_stat save_extended(IO_handle p_stream, const MCString& p_data, uint4 p_part);
 
 	// MCControl functions

@@ -1168,11 +1168,34 @@ Boolean MCGroup::del(bool p_check_flag)
 	
 	// (A handler of what this sends may delete the group itself)
 	MCObjectKeeper t_keeper(this);
-	getstack()->stopeditof(this);
+	endediting();
 	if (isdeleted())
 		return False;
 	
 	return MCControl::del(p_check_flag);
+}
+
+void MCGroup::endediting(void)
+{
+	getstack()->stopeditof(this);
+}
+
+// A shared group is on more cards than its parent, and that need not be the
+// one that is open (when it was just placed onto another). But this is the one
+// to close it, and none of them may keep it.
+void MCGroup::leavecards(void)
+{
+	// (What closes with them sends selectedObjectChanged when all of this is done)
+	MCSelectedObjectsClosing t_closing;
+	MCStack *t_stack = getstack();
+	if (isshared())
+	{
+		if (opened != 0 && t_stack->getcurcard()->checkid(obj_id))
+			setparent(t_stack->getcurcard());
+		t_stack->removefromcards(this, parent->gettype() == CT_CARD ? parent.GetAs<MCCard>() : nullptr);
+	}
+	// (The same goes for those that are in it)
+	t_stack->removecontentsfromcards(this);
 }
 
 void MCGroup::recompute()

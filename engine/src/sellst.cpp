@@ -271,13 +271,7 @@ bool MCSelectedObjectsDelete(void)
 		uint4 t_group;
 		t_control -> getplace(t_layer, t_group);
 
-		bool t_deleted;
-		if (t_control -> gettype() == CT_WIDGET)
-			t_deleted = static_cast<MCWidget *>(t_control) -> delforundo(true);
-		else
-			t_deleted = t_control -> del(true);
-
-		if (t_deleted)
+		if (t_control -> delforundo(true))
 		{
 			// (No scheduledelete() as the undo record now owns it)
 			Ustruct *t_state = new (nothrow) Ustruct(UT_DELETE);

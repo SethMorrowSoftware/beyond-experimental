@@ -350,7 +350,7 @@ void MCControl::start(Boolean canclone)
 	kunfocus();
 	
 	// (A handler has ungrouped it, and what was in it is selected now)
-	if (gettype() == CT_GROUP && static_cast<MCGroup *>(this)->isungrouped())
+	if (isungrouped())
 		return;
 
 	state |= sizehandles(mx, my);
@@ -429,10 +429,10 @@ void MCControl::end(bool p_send_mouse_up, bool p_release)
 	// that was being dragged only, and before resizeControl is sent. The
 	// drag itself is unchanged (its handles, shift, the centered, a drag
 	// past the other side), and so is setting the rect from a script.
-	if ((state & CS_SIZE) != 0 && gettype() == CT_GRAPHIC)
+	if ((state & CS_SIZE) != 0)
 	{
 		MCRectangle t_min;
-		if (static_cast<MCGraphic *>(this) -> getminresize(t_min))
+		if (getminresize(t_min))
 		{
 			MCRectangle t_rect = rect;
 			if ((state & (CS_SIZET | CS_SIZEB)) != 0 && t_rect.height < t_min.height)

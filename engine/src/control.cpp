@@ -513,28 +513,12 @@ Boolean MCControl::del(bool p_check_flag)
 	}
 
 	// (A handler of these may have started to edit the group, too)
-	if (gettype() == CT_GROUP && !isdeleted())
-		getstack()->stopeditof(this);
+	if (!isdeleted())
+		endediting();
 	if (!t_deletion.takes())
 		return False;
 
-	// A shared group is on more cards than its parent, and that need not be the
-	// one that is open (when it was just placed onto another). But this is the one
-	// to close it, and none of them may keep it.
-	if (gettype() == CT_GROUP)
-	{
-		// (What closes with them sends selectedObjectChanged when all of this is done)
-		MCSelectedObjectsClosing t_closing;
-		MCStack *t_stack = getstack();
-		if (static_cast<MCGroup *>(this)->isshared())
-		{
-			if (opened != 0 && t_stack->getcurcard()->checkid(obj_id))
-				setparent(t_stack->getcurcard());
-			t_stack->removefromcards(static_cast<MCGroup *>(this), parent->gettype() == CT_CARD ? parent.GetAs<MCCard>() : nullptr);
-		}
-		// (The same goes for those that are in it)
-		t_stack->removecontentsfromcards(static_cast<MCGroup *>(this));
-	}
+	leavecards();
 	if (isdeleted())
 		return False;
 
@@ -687,13 +671,8 @@ void MCControl::undo(Ustruct *us)
 			uint2 t_layer;
 			uint4 t_group;
 			getplace(t_layer, t_group);
-			Boolean t_deleted;
-			if (gettype() == CT_WIDGET)
-				t_deleted = static_cast<MCWidget*>(this)->delforundo(true);
-			else
-				t_deleted = del(true);
 			// Only then the control is the record's
-			if (t_deleted)
+			if (delforundo(true))
 			{
 				us->type = UT_DELETE;
 				us->ud.place.layer = t_layer;
@@ -836,8 +815,7 @@ void MCControl::attach(Object_pos p, bool invisible)
 		
 		// MW-2011-08-09: If we are attaching a group, make sure the object
 		//   id's are non-zero.
-		if (gettype() == CT_GROUP)
-			static_cast<MCGroup *>(this) -> ensureids();
+		ensureids();
 	}
 
 	if (invisible)
@@ -891,8 +869,7 @@ void MCControl::redraw(MCDC *dc, const MCRectangle &dirty)
 	MCRectangle trect = MCU_intersect_rect(dirty, geteffectiverect());
 
 	// OXT-Beyond: an image can take another size now, and is drawn with that one
-	if (gettype() == CT_IMAGE && trect.width != 0 && trect.height != 0 &&
-		static_cast<MCImage *>(this) -> updaterect())
+	if (trect.width != 0 && trect.height != 0 && updaterect())
 		trect = MCU_intersect_rect(dirty, geteffectiverect());
 
 	if (trect.width != 0 && trect.height != 0)
@@ -1255,17 +1232,8 @@ void MCControl::enter()
         // Give the script a chance to respond to the drag operation. If it
         // doesn't complete successfully or passes, attempt an
         // automatic drag-drop operation (if this is a field object).
-		if (message(MCM_drag_enter) != ES_NORMAL && gettype() == CT_FIELD
-		        && !(flags & F_LOCK_TEXT)
-                && MCClipboard::GetSystemDragboard()->HasTextOrCompatible())
-		{
-			state |= CS_DRAG_TEXT;
-			state &= ~CS_MFOCUSED;
-			MCDragDropSetAction(DRAG_ACTION_COPY);
-			MCField *fptr = (MCField *)this;
-			fptr->dragtext();
-			MCscreen->addtimer(this, MCM_internal2, MCInterfaceRateSettings() . sync_rate);
-		}
+		if (message(MCM_drag_enter) != ES_NORMAL)
+			dragentered();
 	}
 	else
 		message(MCM_mouse_enter);
@@ -1286,19 +1254,9 @@ void MCControl::leave()
 	MCControlHandle oldfocused = focused;
 	if (MCDragDropIsTarget())
 	{
-		// MW-2013-08-08: [[ Bug 10655 ]] If oldfocused is a field and has dragText set,
-		//   then make sure we unset it (otherwise the caret will continue moving around
-		//   on mouseMove).
 		if (oldfocused.IsValid())
         {
-            if (oldfocused->gettype() == CT_FIELD
-		        && oldfocused -> getstate(CS_DRAG_TEXT))
-            {
-                MCField *fptr = oldfocused.GetAs<MCField>();
-                fptr->removecursor();
-                getstack()->clearibeam();
-                oldfocused->state &= ~(CS_DRAG_TEXT | CS_IBEAM);
-            }
+            oldfocused->dragleft(getstack());
             oldfocused->message(MCM_drag_leave);
         }
 		MCDragDropSetAction(DRAG_ACTION_NONE);

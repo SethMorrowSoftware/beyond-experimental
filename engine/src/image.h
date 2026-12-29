@@ -554,7 +554,7 @@ public:
 	// OXT-Beyond: Gives the image the size that it is drawn with, and returns
 	//   whether it had another one. One that is turned gets it only when it is
 	//   drawn, after its lockLoc was set to false.
-	bool updaterect(void);
+	virtual bool updaterect(void);
 
 	uint8_t getresizequality()
 	{
