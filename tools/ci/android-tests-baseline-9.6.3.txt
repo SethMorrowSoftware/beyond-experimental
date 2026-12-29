@@ -1106,6 +1106,7 @@ lcs: extensions/libraries/hxtcompat: TestQuotedPrintableEncode
 lcs: extensions/libraries/hxtcompat: TestQuotedPrintableLineLength
 lcs: extensions/libraries/hxtcompat: TestQuotedPrintableRoundTrip
 lcs: extensions/libraries/remoteclient-calls: TestRemoteClientAsyncKeepsItsConnection  # 9.6.3's app has no jsonEncode: the Remote Client Library (experimental, #77) needs the JSON Codec library, which does not load there; passes with OXT-Beyond's engine
+lcs: extensions/libraries/remoteclient-calls: TestRemoteClientBadAnswerIsKept  # 9.6.3's app has no jsonEncode: the Remote Client Library (experimental, #77) needs the JSON Codec library, which does not load there; passes with OXT-Beyond's engine
 lcs: extensions/libraries/remoteclient-calls: TestRemoteClientBatch  # 9.6.3's app has no jsonEncode: the Remote Client Library (experimental, #77) needs the JSON Codec library, which does not load there; passes with OXT-Beyond's engine
 lcs: extensions/libraries/remoteclient-calls: TestRemoteClientBatchAskedAgain  # 9.6.3's app has no jsonEncode: the Remote Client Library (experimental, #77) needs the JSON Codec library, which does not load there; passes with OXT-Beyond's engine
 lcs: extensions/libraries/remoteclient-calls: TestRemoteClientBatchOfItsConnection  # 9.6.3's app has no jsonEncode: the Remote Client Library (experimental, #77) needs the JSON Codec library, which does not load there; passes with OXT-Beyond's engine
