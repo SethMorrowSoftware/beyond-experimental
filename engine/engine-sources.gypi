@@ -454,6 +454,7 @@
 			'src/objectmessages.cpp',
 			'src/objecteval.cpp',
 			'src/exec-interface-objectnames.cpp',
+			'src/exec-interface-namedcolor.cpp',
 			'src/deletedobjects.cpp',
 			'src/objectprops.cpp',
 			'src/objectpropsets.cpp',
