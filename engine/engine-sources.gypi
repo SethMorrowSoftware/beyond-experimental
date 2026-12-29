@@ -488,6 +488,7 @@
 			'src/sellst.cpp',
 			'src/selectedobjects.cpp',
 			'src/selectedobjects.h',
+			'src/selectedobjects-move.cpp',
 			'src/stack.cpp',
 			'src/stack2.cpp',
 			'src/stackflags.cpp',

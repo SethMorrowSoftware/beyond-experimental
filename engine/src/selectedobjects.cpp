@@ -25,6 +25,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 
+#include "card.h"
 #include "field.h"
 #include "globals.h"
 #include "selectedobjects.h"
@@ -71,6 +72,30 @@ void MCSelectedObjectsForgetDeleted(void)
 	s_objects . erase(std::remove_if(s_objects . begin(), s_objects . end(),
 	                                 [](const MCObjectHandle& p_object) { return !p_object . IsValid(); }),
 	                  s_objects . end());
+}
+
+void MCSelectedObjectsSortByLayer(void)
+{
+	Objects& t_selected = MCSelectedObjectsGetList();
+	MCSelectedObjectsForgetDeleted();
+	if (t_selected . empty())
+		return;
+
+	MCCard *t_card = t_selected . front() -> getcard();
+	std::vector< std::pair<uint2, MCObjectHandle> > t_sorted;
+	for (size_t i = 0; i < t_selected . size(); i++)
+	{
+		uint2 t_layer = 0;
+		t_card -> count(CT_LAYER, CT_UNDEFINED, t_selected[i], t_layer, True);
+		t_sorted . push_back(std::make_pair(t_layer, t_selected[i]));
+	}
+
+	std::stable_sort(t_sorted . begin(), t_sorted . end(),
+	                 [](const std::pair<uint2, MCObjectHandle>& p_left, const std::pair<uint2, MCObjectHandle>& p_right)
+	                 { return p_left . first < p_right . first; });
+
+	for (size_t i = 0; i < t_selected . size(); i++)
+		t_selected[i] = t_sorted[i] . second;
 }
 
 // Where an object is the first time, or the end

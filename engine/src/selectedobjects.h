@@ -25,7 +25,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include <vector>
 
-// The list of what is selected, for the file with what is done with all of it (sellst.cpp).
+// The list of what is selected, for the files with what is done with all of it (sellst.cpp,
+// selectedobjects-move.cpp).
 // What the others ask for is in sellst.h.
 
 typedef std::vector<MCObjectHandle> MCSelectedObjectsList;
@@ -35,6 +36,9 @@ MCSelectedObjectsList& MCSelectedObjectsGetList(void);
 
 // Takes out those that have been deleted
 void MCSelectedObjectsForgetDeleted(void);
+
+// Puts them in the order of their layers
+void MCSelectedObjectsSortByLayer(void);
 
 // Takes the first one out and gives it to the caller. It can have been deleted
 MCObjectHandle MCSelectedObjectsTakeFirst(void);

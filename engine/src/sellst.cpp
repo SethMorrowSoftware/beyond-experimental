@@ -46,93 +46,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "scriptresult.h"
 #include "clipboard.h"
-#include "controldrag.h"
-
-#include <algorithm>
-#include <vector>
 
 ////////////////////////////////////////////////////////////////////////////////
 
 typedef MCSelectedObjectsList Objects;
-
-// The drag: where it began, and where the pointer was last
-static MCPoint s_move_start;
-static MCPoint s_move_last;
-static bool s_move_with_copies;
-
-void MCSelectedObjectsInitializeMove(void)
-{
-	s_move_start = s_move_last = MCPointMake(0, 0);
-	s_move_with_copies = false;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-// The controls among them: not a card or a stack, which are not dragged when a handler selects
-// them meanwhile
-static Objects controls(void)
-{
-	Objects& t_selected = MCSelectedObjectsGetList();
-	MCSelectedObjectsForgetDeleted();
-	Objects t_controls;
-	for (size_t i = 0; i < t_selected . size(); i++)
-		if (t_selected[i] -> gettype() >= CT_GROUP)
-			t_controls . push_back(t_selected[i]);
-	return t_controls;
-}
-
-// Puts them in the order of their layers
-static void sortbylayer(void)
-{
-	Objects& t_selected = MCSelectedObjectsGetList();
-	MCSelectedObjectsForgetDeleted();
-	if (t_selected . empty())
-		return;
-
-	MCCard *t_card = t_selected . front() -> getcard();
-	std::vector< std::pair<uint2, MCObjectHandle> > t_sorted;
-	for (size_t i = 0; i < t_selected . size(); i++)
-	{
-		uint2 t_layer = 0;
-		t_card -> count(CT_LAYER, CT_UNDEFINED, t_selected[i], t_layer, True);
-		t_sorted . push_back(std::make_pair(t_layer, t_selected[i]));
-	}
-
-	std::stable_sort(t_sorted . begin(), t_sorted . end(),
-	                 [](const std::pair<uint2, MCObjectHandle>& p_left, const std::pair<uint2, MCObjectHandle>& p_right)
-	                 { return p_left . first < p_right . first; });
-
-	for (size_t i = 0; i < t_selected . size(); i++)
-		t_selected[i] = t_sorted[i] . second;
-}
-
-// Makes a copy of each, and the copies are what is selected then. Gives the copy of an object,
-// or nil. (A handler of the messages may delete any of them)
-static MCControl *copyall(MCControl *p_object)
-{
-	sortbylayer();
-	Objects t_objects = controls();
-	MCSelectedObjectsClear(false);
-
-	MCControlHandle t_copy_of_object;
-	for (size_t i = 0; i < t_objects . size(); i++)
-	{
-		if (!t_objects[i] . IsValid())
-			continue;
-
-		MCControl *t_copy = t_objects[i] . GetAs<MCControl>() -> clone(True, OP_NONE, false);
-		if (t_copy -> isdeleted() || !t_objects[i] . IsValid())
-			continue;
-		if (t_objects[i] . IsBoundTo(p_object))
-			t_copy_of_object = t_copy -> GetHandle();
-		t_objects[i] -> deselect();
-		MCSelectedObjectsAddQuietly(t_copy);
-	}
-
-	if (t_copy_of_object . IsValid())
-		t_copy_of_object -> message(MCM_selected_object_changed);
-	return t_copy_of_object . IsValid() ? t_copy_of_object . Get() : nil;
-}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -174,7 +91,7 @@ Exec_stat MCSelectedObjectsGroup(uint2 p_line, uint2 p_pos, MCGroup*& r_group)
 		}
 	}
 
-	sortbylayer();
+	MCSelectedObjectsSortByLayer();
 	MCControl *t_controls = NULL;
 	while (!t_selected . empty())
 	{
@@ -392,107 +309,6 @@ bool MCSelectedObjectsDeleteByKey(void)
 {
 	MCErrorsLocked t_locked;
 	return MCSelectedObjectsDelete();
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-// Makes a copy of each, and the pointer drags the copies from here on
-static void dragcopies(MCControl *p_first, int2 p_x, int2 p_y)
-{
-	// A handler of what the copies send may wait. The pointer goes on then, or the button comes up
-	MCControlDragPause(p_x, p_y);
-	MCControlHandle t_copy(copyall(p_first));
-	if (t_copy . IsValid())
-		t_copy -> setflag(False, F_LOCK_LOCATION);
-	MCControlDragCopy(t_copy);
-	if (!t_copy . IsValid())
-		return;
-
-	MCPoint t_pointer = MCControlDragGetPointer();
-	MCSelectedObjectsContinueMove(t_pointer . x, t_pointer . y);
-	if (!MCControlDragIsOn())
-		MCControlDragFinish(t_copy, false, false);
-}
-
-void MCSelectedObjectsStartMove(int2 p_x, int2 p_y, bool p_with_copies)
-{
-	s_move_with_copies = p_with_copies;
-	s_move_start = s_move_last = MCPointMake(p_x, p_y);
-}
-
-void MCSelectedObjectsContinueMove(int2 p_x, int2 p_y)
-{
-	// (What a widget does as it moves may delete another)
-	Objects t_objects = controls();
-	if (t_objects . empty())
-	{
-		// What a handler selects from here on begins to move here
-		s_move_start = s_move_last = MCPointMake(p_x, p_y);
-		return;
-	}
-
-	int2 t_moved_x = s_move_last . x - s_move_start . x;
-	int2 t_moved_y = s_move_last . y - s_move_start . y;
-	for (size_t i = 0; i < t_objects . size(); i++)
-	{
-		if (!t_objects[i] . IsValid())
-			continue;
-
-		MCControl *t_control = t_objects[i] . GetAs<MCControl>();
-		MCRectangle t_start_rect = t_control -> getrect();
-		t_start_rect . x -= t_moved_x;
-		t_start_rect . y -= t_moved_y;
-		MCRectangle t_rect = t_start_rect;
-		t_rect . x += p_x - s_move_start . x;
-		t_rect . y += p_y - s_move_start . y;
-
-		// The first one snaps to the grid, and the others keep their distance to it
-		if (i == 0)
-		{
-			MCU_snap(t_rect . x);
-			MCU_snap(t_rect . y);
-			if (s_move_with_copies &&
-				(t_rect . x != t_control -> getrect() . x || t_rect . y != t_control -> getrect() . y))
-			{
-				s_move_with_copies = false;
-				dragcopies(t_control, p_x, p_y);
-				return;
-			}
-			p_x = s_move_start . x + (t_rect . x - t_start_rect . x);
-			p_y = s_move_start . y + (t_rect . y - t_start_rect . y);
-		}
-		if (t_control -> moveable())
-		{
-			// IM-2016-09-27: [[ Bug 17779 ]] Change to always calling layer_setrect, which invalidates selection handles if required.
-			t_control -> layer_setrect(t_rect, false);
-			if (t_objects[i] . IsValid())
-				t_control -> resizeparent();
-		}
-	}
-	s_move_last = MCPointMake(p_x, p_y);
-}
-
-bool MCSelectedObjectsEndMove(void)
-{
-	int2 t_moved_x = s_move_last . x - s_move_start . x;
-	int2 t_moved_y = s_move_last . y - s_move_start . y;
-
-	// (A handler of undoChanged may select something else)
-	Objects t_moved = controls();
-	if (t_moved . empty() || (t_moved_x == 0 && t_moved_y == 0))
-		return false;
-
-	MCUndoForget();
-	for (size_t i = 0; i < t_moved . size(); i++)
-	{
-		if (!t_moved[i] . IsValid())
-			continue;
-		Ustruct *t_state = new (nothrow) Ustruct(UT_MOVE);
-		t_state -> ud . deltas . x = t_moved_x;
-		t_state -> ud . deltas . y = t_moved_y;
-		MCUndoSave(t_moved[i], t_state);
-	}
-	return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
