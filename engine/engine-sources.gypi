@@ -1070,7 +1070,6 @@
 			'src/em-preamble.js',
 			'src/em-resolution.cpp',
 			'src/em-stack.cpp',
-			'src/em-stackcalls.cpp',
 			'src/em-standalone.h',
 			'src/em-standalone.cpp',
 			'src/em-standalone.js',
