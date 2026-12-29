@@ -418,6 +418,7 @@
 			'src/fieldtext-places.cpp',
 			'src/graphic.cpp',
 			'src/group.cpp',
+			'src/groupcontrols.cpp',
 			'src/hc.cpp',
 			'src/hcpict.cpp',
 			'src/hcnotes.cpp',
