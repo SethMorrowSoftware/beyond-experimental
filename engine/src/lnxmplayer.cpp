@@ -45,8 +45,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <poll.h>
 #include <sys/wait.h>
 
+#include <errno.h>
 #include <unistd.h>
 #include <strings.h>
+
+#include <chrono>
 
 #define C_PLAYER_CMD "/usr/bin/mplayer"
 #define C_PLAYER_ARG "/usr/bin/mplayer -vo x11 -slave -wid %d" 
@@ -122,6 +125,7 @@ MPlayer::MPlayer(void)
 	m_duration = UINT32_MAX;
 	m_timescale = UINT32_MAX;
 	m_loudness = UINT32_MAX;
+	m_video_width = m_video_height = 0;
 
 	// OXT-Beyond: no pipes to mplayer yet (shutdown closes only open ones)
 	m_pfd_write[READ] = m_pfd_write[WRITE] = -1;
@@ -172,6 +176,7 @@ bool MPlayer::shutdown(void)
 	m_duration = -1 ;
 	m_timescale = -1 ;
 	m_loudness = -1;
+	m_video_width = m_video_height = 0;
 	m_osd_level = 0 ;
 	
 	return true;
@@ -450,6 +455,12 @@ bool MPlayer::read_command(MCStringRef p_ans, MCStringRef& r_ret)
 	const char *cmd_error = "ANS_ERROR=";
 	const int kReadTimeout = 2000; // milliseconds
 
+	// OXT-Beyond: a signal ends poll() before its time, and the engine's own timer
+	// sends some. That is no answer from mplayer: the duration, the currentTime or
+	// the size was 0 now and then.
+	typedef std::chrono::steady_clock Clock;
+	Clock::time_point t_until = Clock::now() + std::chrono::milliseconds(kReadTimeout);
+
 	char t_char;
 	for (;;)
 	{
@@ -457,10 +468,19 @@ bool MPlayer::read_command(MCStringRef p_ans, MCStringRef& r_ret)
 		t_poll.fd = m_pfd_read[READ];
 		t_poll.events = POLLIN;
 		t_poll.revents = 0;
-		if (poll(&t_poll, 1, kReadTimeout) <= 0)
+		const int64_t t_left = std::chrono::duration_cast<std::chrono::milliseconds>(t_until - Clock::now()).count();
+		const int t_ready = poll(&t_poll, 1, int(MCMax(t_left, int64_t(0))));
+		if (t_ready == -1 && errno == EINTR && t_left > 0)
+			continue;
+		if (t_ready <= 0)
 			return false;
-		if (read(m_pfd_read[READ], &t_char, 1) != 1)
+		const ssize_t t_count = read(m_pfd_read[READ], &t_char, 1);
+		if (t_count == -1 && errno == EINTR)
+			continue;
+		if (t_count != 1)
 			return false;
+		// (as long as it says something)
+		t_until = Clock::now() + std::chrono::milliseconds(kReadTimeout);
 		
 		// Read a line into the string
 		if (t_char != '\n')
@@ -731,6 +751,36 @@ void MPlayer::setcurrenttime(uint4 p_time)
 	MCAutoStringRef t_seek_cmd;
 	if (MCStringFormat(&t_seek_cmd, "pausing_keep seek %.3f 2", (double)p_time / kMPlayerTimeScale))
 		write_command(*t_seek_cmd);
+}
+
+
+// The movie's own size, as it is to be seen (one of a DVD has 720 by 576 pixels, and
+// is 1024 or 768 wide). False when it has no picture, or none is known yet
+bool MPlayer::getvideosize(uint4& r_width, uint4& r_height)
+{
+	if (m_gst != NULL)
+		return m_gst -> GetVideoSize(r_width, r_height);
+
+	// (mplayer answers between two pictures: it takes a while each time)
+	if (m_video_width != 0)
+	{
+		r_width = m_video_width;
+		r_height = m_video_height;
+		return true;
+	}
+
+	uint4 t_width, t_height;
+	if (!get_property("width", kMCPlayerPropertyTypeUInt, &t_width) ||
+		!get_property("height", kMCPlayerPropertyTypeUInt, &t_height) ||
+		t_width == 0 || t_height == 0 || t_width > INT16_MAX || t_height > INT16_MAX)
+		return false;
+
+	double t_aspect;
+	if (get_property("aspect", kMCPlayerPropertyTypeDouble, &t_aspect) && t_aspect > 0)
+		t_width = MCMax((uint4)(t_height * t_aspect + 0.5), 1U);
+	r_width = m_video_width = t_width;
+	r_height = m_video_height = t_height;
+	return true;
 }
 
 

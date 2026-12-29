@@ -87,7 +87,13 @@ namespace
 		char *(*gst_filename_to_uri)(const char *, void **);
 		void (*gst_video_overlay_set_window_handle)(void *, uintptr_t);
 		void (*gst_video_overlay_expose)(void *);
+		void *(*gst_pad_get_current_caps)(void *);
+		void *(*gst_caps_get_structure)(const void *, guint);
+		gboolean (*gst_structure_get_int)(const void *, const char *, int *);
+		gboolean (*gst_structure_get_fraction)(const void *, const char *, int *, int *);
+		void (*gst_mini_object_unref)(void *);
 		void (*g_object_set)(void *, const char *, ...);
+		void (*g_signal_emit_by_name)(void *, const char *, ...);
 		void (*g_free)(void *);
 	} s_gst;
 
@@ -131,9 +137,15 @@ namespace
 		LOAD(t_gst, gst_object_unref);
 		LOAD(t_gst, gst_uri_is_valid);
 		LOAD(t_gst, gst_filename_to_uri);
+		LOAD(t_gst, gst_pad_get_current_caps);
+		LOAD(t_gst, gst_caps_get_structure);
+		LOAD(t_gst, gst_structure_get_int);
+		LOAD(t_gst, gst_structure_get_fraction);
+		LOAD(t_gst, gst_mini_object_unref);
 		LOAD(t_video, gst_video_overlay_set_window_handle);
 		LOAD(t_video, gst_video_overlay_expose);
 		LOAD(t_gobject, g_object_set);
+		LOAD(t_gobject, g_signal_emit_by_name);
 		LOAD(t_glib, g_free);
 #undef LOAD
 		if (!t_ok)
@@ -437,6 +449,40 @@ void MCGstPlayer::SetLoudness(uint32_t p_loudness)
 	m_loudness = p_loudness;
 	if (m_pipeline != nullptr)
 		s_gst.g_object_set(m_pipeline, "volume", m_loudness / 100.0, nullptr);
+}
+
+bool MCGstPlayer::GetVideoSize(uint32_t& r_width, uint32_t& r_height)
+{
+	if (m_pipeline == nullptr)
+		return false;
+
+	// Where the pictures leave their decoder: in front of the window they have
+	// been made as large as that is
+	void *t_pad = nullptr;
+	s_gst.g_signal_emit_by_name(m_pipeline, "get-video-pad", 0, &t_pad);
+	if (t_pad == nullptr)
+		return false;
+	void *t_caps = s_gst.gst_pad_get_current_caps(t_pad);
+	s_gst.gst_object_unref(t_pad);
+	if (t_caps == nullptr)
+		return false;
+
+	int t_width = 0, t_height = 0, t_across = 1, t_down = 1;
+	const void *t_picture = s_gst.gst_caps_get_structure(t_caps, 0);
+	bool t_found = t_picture != nullptr &&
+				   s_gst.gst_structure_get_int(t_picture, "width", &t_width) &&
+				   s_gst.gst_structure_get_int(t_picture, "height", &t_height) &&
+				   t_width > 0 && t_height > 0;
+	if (t_found && s_gst.gst_structure_get_fraction(t_picture, "pixel-aspect-ratio", &t_across, &t_down) &&
+		t_across > 0 && t_down > 0)
+		t_width = int((int64_t(t_width) * t_across + t_down / 2) / t_down);
+	s_gst.gst_mini_object_unref(t_caps);
+	if (!t_found)
+		return false;
+
+	r_width = uint32_t(t_width);
+	r_height = uint32_t(t_height);
+	return true;
 }
 
 void MCGstPlayer::Redraw(void)

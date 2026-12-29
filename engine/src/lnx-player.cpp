@@ -134,6 +134,24 @@ uint4 MCPlayer::x11_getduration(void)
         return 0;
 }
 
+// The size that shows the movie at its own one, which the formattedWidth and the
+// formattedHeight are: x11_getvideorect the other way round. (OXT-Beyond: they
+// were 0.)
+MCRectangle MCPlayer::x11_getpreferredrect(void)
+{
+    uint4 t_width, t_height;
+    if ( m_player == NULL || !m_player -> isrunning() || !m_player -> getvideosize(t_width, t_height) )
+        return MCRectangleMake(0, 0, 0, 0);
+
+    if (x11_hascontroller())
+    {
+        const MCRectangle t_active = getactiverect();
+        t_width += rect . width - t_active . width;
+        t_height += rect . height - t_active . height + CONTROLLER_HEIGHT;
+    }
+    return MCRectangleMake(0, 0, MCMin(t_width, uint4(INT16_MAX)), MCMin(t_height, uint4(INT16_MAX)));
+}
+
 uint4 MCPlayer::x11_gettimescale(void)
 {
     if ( m_player != NULL)
