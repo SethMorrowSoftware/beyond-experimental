@@ -389,7 +389,10 @@ static bool has_valid_tangent(const SkPath::Iter* iter) {
     SkPath::Iter copy = *iter;
     SkPath::Verb verb;
     SkPoint pts[4];
-    while ((verb = copy.next(pts))) {
+    // OXT-Beyond: only as far as the contour goes, as the answer is "no" at the next move
+    // command. The iterator went on to one that something visible follows, and so through all
+    // the dots of a dotted line for each of them.
+    while ((verb = copy.next(pts, true, false, true))) {
         switch (verb) {
             case SkPath::kMove_Verb:
                 return false;

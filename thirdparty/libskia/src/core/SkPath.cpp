@@ -1862,7 +1862,7 @@ const SkPoint& SkPath::Iter::cons_moveTo() {
     }
 }
 
-void SkPath::Iter::consumeDegenerateSegments(bool exact) {
+void SkPath::Iter::consumeDegenerateSegments(bool exact, bool withinContour) {
     // We need to step over anything that will not move the current draw point
     // forward before the next move is seen
     const uint8_t* lastMoveVerb = 0;
@@ -1873,6 +1873,9 @@ void SkPath::Iter::consumeDegenerateSegments(bool exact) {
         unsigned verb = *(fVerbs - 1); // fVerbs is one beyond the current verb
         switch (verb) {
             case kMove_Verb:
+                if (withinContour) {
+                    return;     // (OXT-Beyond)
+                }
                 // Keep a record of this most recent move
                 lastMoveVerb = fVerbs;
                 lastMovePt = fPts;

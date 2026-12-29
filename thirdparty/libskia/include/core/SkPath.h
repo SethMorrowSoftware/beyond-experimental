@@ -974,11 +974,15 @@ public:
                    degenerate elements with lengths exactly equal to zero. If exact
                    is false, skip degenerate elements with lengths close to zero. If
                    doConsumeDegenerates is false, exact has no effect.
+            @param withinContour (OXT-Beyond) if doConsumeDegenerates is true and
+                   withinContour is true, the scan ends at the next move command, so
+                   that what follows the contour costs nothing.
             @return The verb for the current segment
         */
-        Verb next(SkPoint pts[4], bool doConsumeDegerates = true, bool exact = false) {
+        Verb next(SkPoint pts[4], bool doConsumeDegerates = true, bool exact = false,
+                  bool withinContour = false) {
             if (doConsumeDegerates) {
-                this->consumeDegenerateSegments(exact);
+                this->consumeDegenerateSegments(exact, withinContour);
             }
             return this->doNext(pts);
         }
@@ -1018,7 +1022,7 @@ public:
 
         inline const SkPoint& cons_moveTo();
         Verb autoClose(SkPoint pts[2]);
-        void consumeDegenerateSegments(bool exact);
+        void consumeDegenerateSegments(bool exact, bool withinContour);
         Verb doNext(SkPoint pts[4]);
     };
 

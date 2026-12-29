@@ -13,6 +13,7 @@
 #include "stack.h"
 #include "image.h"
 #include "imagelist.h"
+#include "object-host.h"
 
 #include "graphics_util.h"
 
@@ -44,7 +45,7 @@ bool MCImageListNode::allocimage(MCImage* p_source, MCPatternRef &r_image)
 	if (p_source == source)
 	{
 		if (refcount == 0)
-			/* UNCHECKED */ source->createpattern(image);
+			/* UNCHECKED */ MCObjectGetHost()->CreatePattern(source, image);
 		refcount++;
 		r_image = image;
 		return true;

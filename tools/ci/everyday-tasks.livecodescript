@@ -5282,7 +5282,7 @@ end edClickAt
 -- first: sent on a timer they could reach the IDE before a slow click (a
 -- PowerShell's start on Windows), where Down moved the control selected
 command edRealClickAt pStack, pLoc, pButton, pKeys
-   local tScreen, tCommand, tScript, tKey, tCodes
+   local tScreen, tCommand, tScript, tKey, tCodes, tDone
    if pButton is empty then put 1 into pButton
    if sInput is not true then
       if pButton is 3 then
@@ -5298,7 +5298,16 @@ command edRealClickAt pStack, pLoc, pButton, pKeys
    put (item 1 of pLoc + the left of stack pStack) & "," & (item 2 of pLoc + the top of stack pStack) into tScreen
    if pButton is 1 then
       edSystemDrag tScreen, tScreen
-      edPause 1600
+      -- (Until the helper has let go, however long that takes. It was a
+      -- pause of 1600 ms. On a slow Intel Mac the click on the field of
+      -- edKeysWork's check was still going on after it, when the next
+      -- click pressed the corner of the stack's window: the first one's
+      -- moves then dragged that corner to the field's place, and the
+      -- window, 400 by 400 before, was 1463 by 129 for every task after,
+      -- with the two copies outside it, where the drag of "group" did not
+      -- find them (run 52574618989))
+      put edDragDone(20000) into tDone
+      if tDone begins with "not released" then edRecord "INFO a click of the system's mouse at" && tScreen & ":" && tDone
       exit edRealClickAt
    end if
    switch the platform

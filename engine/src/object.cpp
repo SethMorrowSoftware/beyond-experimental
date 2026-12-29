@@ -49,6 +49,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "debug.h"
 #include "aclip.h"
 #include "attachedmenu.h"
+#include "object-host.h"
 #include "vclip.h"
 #include "field.h"
 #include "chunk.h"
@@ -94,11 +95,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "resolution.h"
 #include "scrollmessages.h"
 
-// PM-2014-11-11: [[ Bug 13970 ]] Added for the players' syncbuffering call
-#ifdef FEATURE_PLATFORM_PLAYER
-#include "platform.h"
-#endif
-
 #include <math.h>
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -107,6 +103,18 @@ uint1 MCObject::dashlist[2] = {4, 4};
 uint1 MCObject::dotlist[2] = {1, 1};
 int1 MCObject::dashoffset;
 MCRectangle MCObject::selrect;
+static MCObjectHost *s_object_host = nil;
+
+void MCObjectSetHost(MCObjectHost *p_host)
+{
+	s_object_host = p_host;
+}
+
+MCObjectHost *MCObjectGetHost(void)
+{
+	return s_object_host;
+}
+
 int2 MCObject::startx;
 int2 MCObject::starty;
 uint1 MCObject::menudepth;
@@ -3086,7 +3094,7 @@ MCImageBitmap *MCObject::snapshot(const MCRectangle *p_clip, const MCPoint *p_si
 	}
 
 	if (t_type == CT_CARD)
-		((MCCard *)this) -> draw(t_context, r, true);
+		drawsnapshot(t_context, r);
 	else
 	{
 		t_context -> setopacity(blendlevel * 255 / 100);
@@ -3094,14 +3102,10 @@ MCImageBitmap *MCObject::snapshot(const MCRectangle *p_clip, const MCPoint *p_si
 
         // PM-2014-11-11: [[ Bug 13970 ]] Make sure each player is buffered correctly for export snapshot
         MCPlayer::SyncPlayers(getstack(), t_context);
-        
-#ifdef FEATURE_PLATFORM_PLAYER
-        MCPlatformWaitForEvent(0.0, true);
-#endif
+        MCObjectGetHost() -> WaitForPlayers();
 		if (t_effects != nil)
 			t_context -> begin_with_effects(t_effects, static_cast<MCControl *>(this) -> getrect());
-		// MW-2011-09-06: [[ Redraw ]] Render the control isolated, but not as a sprite.
-		((MCControl *)this) -> draw(t_context, r, true, false);
+		drawsnapshot(t_context, r);
 		if (t_effects != nil)
 			t_context -> end();
 	}
@@ -3234,7 +3238,7 @@ MCImage *MCObject::resolveimage(MCStringRef p_name, uint4 p_image_id)
 		{
 			MCNewAutoNameRef t_name;
 			/* UNCHECKED */ MCNameCreate(p_name, &t_name);
-			t_control = static_cast<MCControl *>(getstack() -> getobjname(CT_IMAGE, *t_name));
+			t_control = static_cast<MCControl *>(MCObjectGetHost() -> FindImage(getstack(), *t_name));
 		}
 	}
 	
@@ -3652,6 +3656,15 @@ void MCObject::relayercontrol_insert(MCControl *p_control, MCControl *p_target)
 {
 }
 
+bool MCObject::setlayer(MCCard *p_card, uint2 p_layer)
+{
+	return false;
+}
+
+void MCObject::drawsnapshot(MCDC *dc, const MCRectangle& p_rect)
+{
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 // Gets the current native layer (if any) associated with this object
@@ -3673,7 +3686,7 @@ bool MCObject::SetNativeView(void *p_view)
 	
 	if (t_success && p_view != nil)
 	{
-		t_layer = MCNativeLayer::CreateNativeLayer(this, p_view);
+		t_layer = MCObjectGetHost() -> CreateNativeLayer(this, p_view);
 		t_success = t_layer != nil;
 	}
 	

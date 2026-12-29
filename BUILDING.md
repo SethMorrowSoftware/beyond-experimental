@@ -1657,10 +1657,11 @@ that the build is for; `ground`, which holds for all, is written from the GTK 2
 build for Linux, as above: two files that draw are free in the GTK 3 build only.
 
 Files that need each other come free together or not at all, so on the way there
-the list of the free ones stays as it was. `next` in that file has such files,
-at the moment those of what all objects derive from, with each function that
-they still use of the rest. `check` also fails when they come to use another
-one, and `update` takes away those that they use no more.
+the list of the free ones stays as it was. `next` in that file is for such
+files, with each function that they still use of the rest. `check` also fails
+when they come to use another one, and `update` takes away those that they use
+no more. It takes `next` away when all of them are free. (What all objects
+derive from came free that way.)
 
 ### Standalone check
 

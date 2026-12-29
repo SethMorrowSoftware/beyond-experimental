@@ -548,6 +548,13 @@ public:
 	virtual void relayercontrol_remove(MCControl *control);
 	virtual void relayercontrol_insert(MCControl *control, MCControl *target);
 
+	// Put the object at another place among the controls of the card (the layer). False if it can't
+	// go there, as nothing but a control can.
+	virtual bool setlayer(MCCard *p_card, uint2 p_layer);
+
+	// Draw a card or a control into a picture of its own (snapshot()).
+	virtual void drawsnapshot(MCDC *dc, const MCRectangle& p_rect);
+
 	bool GetNativeView(void *&r_view);
 	bool SetNativeView(void *p_view);
 	

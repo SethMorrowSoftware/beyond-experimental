@@ -48,6 +48,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dispatch.h"
 #include "parentscript.h"
 #include "templateobjects.h"
+#include "object-host.h"
 #include "hndlrlst.h"
 #include "mode.h"
 #include "license.h"
@@ -1766,7 +1767,7 @@ void MCObject::SetLayer(MCExecContext& ctxt, uint32_t part, const MCInterfaceLay
 	// (Nor is there a card when a function in the name of the object has deleted it, and
 	// another card shares the object)
 	MCCard *t_card = parent ? getcard(part) : nil;
-	if (t_card == nil || !MCChunkTermIsControl(gettype()) || t_card->relayer((MCControl *)this, p_layer . layer) != ES_NORMAL)
+	if (t_card == nil || !setlayer(t_card, p_layer . layer))
 		ctxt . LegacyThrow(EE_OBJECT_BADRELAYER);
 }
 
@@ -1900,11 +1901,9 @@ void MCObject::SetParentScript(MCExecContext& ctxt, MCStringRef new_parent_scrip
 {
     MCObject *t_current_parent = m_script . GetBehaviorObject();
     
-    // MW-2008-10-25: Add the setting logic for parent scripts. This code is a
-	//   modified version of what goes on in MCChunk::getobj when the final
-	//   target for a chunk is an expression. We first parse the string as a
-	//   chunk expression, then attempt to get the object of it. If the object
-	//   doesn't exist, the set fails.
+	// MW-2008-10-25: Add the setting logic for parent scripts. The object that
+	//   the string names is found as the final target of a chunk is when that is
+	//   an expression. If the object doesn't exist, the set fails.
 	
 	// MW-2008-11-02: [[ Bug ]] Setting the parentScript of an object to
 	//   empty should unset the parent script property and not throw an
@@ -1922,31 +1921,10 @@ void MCObject::SetParentScript(MCExecContext& ctxt, MCStringRef new_parent_scrip
 		return;
 	}
 
-	// Create a script point with the value are setting the property to
-	// as source text.
-	MCScriptPoint sp(new_parent_script);
-
-	// Create a new chunk object to parse the reference into
-	/* UNCHECKED */ MCAutoPointer<MCChunk> t_chunk = new (nothrow) MCChunk(False);
-
-	// Attempt to parse a chunk. We also check that there is no 'junk' at
-	// the end of the string - if there is, its an error. Note the errorlock
-	// here - it stops parse errors being pushed onto MCperror.
-	Symbol_type t_next_type;
-	bool t_success;
-	{
-		MCErrorsLocked t_locked;
-		t_success = (t_chunk -> parse(sp, False) == PS_NORMAL &&
-		             sp.next(t_next_type) == PS_EOF);
-	}
-
-	// Now attempt to evaluate the object reference - this will only succeed
-    // if the object exists.
 	MCObject *t_object = nil;
-	uint32_t t_part_id;
-	if (t_success)
-		t_success = t_chunk -> getobj(ctxt, t_object, t_part_id, False);
-	
+	bool t_success;
+	t_success = MCObjectGetHost() -> FindObject(ctxt, new_parent_script, t_object);
+
 	// Check to see if we are already parent-linked to t_object and if so
 	// do nothing.
 	if (t_current_parent == t_object)
