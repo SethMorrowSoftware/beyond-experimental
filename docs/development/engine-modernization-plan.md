@@ -768,6 +768,11 @@ the screen. They found 18 old faults, most of them in LiveCode 9.6.3 too:
 * Text began at a whole point, up to a point too far to the left.
 * A `print` of nothing ended a PDF without its pages.
 
+More were fixed after those (oxt-beyond/beyond-experimental-dev#45). On Windows filled boxes,
+round boxes and ovals have the size that they have on the screen, the line around a piece of an
+oval is one line, with its corners, and a dashed one around a box or an oval is in its place. On
+macOS a gradient is printed as one, where it was a single colour, and a pattern in its own colours.
+
 So pages change: 42 of the 213 that the drawing diff prints differ from version 0.2.10's.
 **Left as it is:** a line is half a point further down and to the right on paper than on the
 screen, and an ink that makes the screen black where nothing is left (`blendDstOut`) leaves the
