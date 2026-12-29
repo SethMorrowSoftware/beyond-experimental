@@ -29,7 +29,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 ### FIXME: engine (33)
 
 - [engine/installer-armv6-hf.link:187](engine/installer-armv6-hf.link#L187) `FIXME: Why do we need it? When there is no .bss section, we don't`
-- [engine/src/dispatch.cpp:571](engine/src/dispatch.cpp#L571) `FIXME This is horrible`
+- [engine/src/dispatch.cpp:559](engine/src/dispatch.cpp#L559) `FIXME This is horrible`
 - [engine/src/em-dc-mainloop.cpp:58](engine/src/em-dc-mainloop.cpp#L58) `FIXME these functions are pretty much the same for every X_init()`
 - [engine/src/em-event.js:702](engine/src/em-event.js#L702) `FIXME Maybe this should be done in the engine?`
 - [engine/src/em-event.js:901](engine/src/em-event.js#L901) `FIXME not supported`
@@ -56,7 +56,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 - [engine/src/funcs.h:1197](engine/src/funcs.h#L1197) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
 - [engine/src/funcs.h:1206](engine/src/funcs.h#L1206) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
 - [engine/src/funcs.h:1654](engine/src/funcs.h#L1654) `EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM> // FIXME`
-- [engine/src/globals.cpp:334](engine/src/globals.cpp#L334) `FIXME use MCProperListRef`
+- [engine/src/globals.cpp:336](engine/src/globals.cpp#L336) `FIXME use MCProperListRef`
 - [engine/src/mcsemaphore.h:61](engine/src/mcsemaphore.h#L61) `FIXME mark as explicit`
 - [engine/src/sysspec-url.cpp:362](engine/src/sysspec-url.cpp#L362) `FIXME if wait() returns non-zero, cancel the URL`
 - [engine/src/widget.lcb:922](engine/src/widget.lcb#L922) `FIXME not actually implemented`
@@ -243,17 +243,17 @@ Work left for later. 404 notes, by part of the repository:
 - [engine/src/clipboardlock.cpp:57](engine/src/clipboardlock.cpp#L57) `TODO: atomic operations`
 - [engine/src/customprinter-context.cpp:306](engine/src/customprinter-context.cpp#L306) `TODO - fix half pixels lost when insetting by odd integers`
 - [engine/src/customprinter-context.cpp:542](engine/src/customprinter-context.cpp#L542) `TODO: Make the rasterization scale depend in some way on current scaling,`
-- [engine/src/desktop-dc.cpp:146](engine/src/desktop-dc.cpp#L146) `COCOA-TODO: Is this still needed?`
-- [engine/src/desktop-dc.cpp:220](engine/src/desktop-dc.cpp#L220) `COCOA-TODO: This is Mac specific`
-- [engine/src/desktop-dc.cpp:224](engine/src/desktop-dc.cpp#L224) `COCOA-TODO: These values should be queryable (once we figure out what`
+- [engine/src/desktop-dc.cpp:147](engine/src/desktop-dc.cpp#L147) `COCOA-TODO: Is this still needed?`
+- [engine/src/desktop-dc.cpp:221](engine/src/desktop-dc.cpp#L221) `COCOA-TODO: This is Mac specific`
+- [engine/src/desktop-dc.cpp:225](engine/src/desktop-dc.cpp#L225) `COCOA-TODO: These values should be queryable (once we figure out what`
 - [engine/src/desktop-menu.cpp:136](engine/src/desktop-menu.cpp#L136) `COCOA-TODO: Will require some restructuring in the engine menu code to support unicode`
 - [engine/src/desktop-stack.cpp:88](engine/src/desktop-stack.cpp#L88) `case WM_DRAWER: // COCOA-TODO: Implement drawers`
 - [engine/src/desktop-stack.cpp:237](engine/src/desktop-stack.cpp#L237) `COCOA-TODO: Make sure contained views also scroll (?)`
 - [engine/src/desktop.cpp:627](engine/src/desktop.cpp#L627) `PLATFORM-TODO: Should we do more than this? i.e. Should the dragDrop`
-- [engine/src/dispatch.cpp:221](engine/src/dispatch.cpp#L221) `TODO[19681]: This can be removed when all engine messages are sent with`
-- [engine/src/dispatch.cpp:260](engine/src/dispatch.cpp#L260) `TODO[19681]: This can be removed when all engine messages are sent with`
-- [engine/src/dispatch.cpp:565](engine/src/dispatch.cpp#L565) `PLATFORM-TODO: This is needed at the moment to make sure that we don't`
-- [engine/src/dispatch.cpp:870](engine/src/dispatch.cpp#L870) `TODO: what about other 'special' chars added by unicode?`
+- [engine/src/dispatch.cpp:209](engine/src/dispatch.cpp#L209) `TODO[19681]: This can be removed when all engine messages are sent with`
+- [engine/src/dispatch.cpp:248](engine/src/dispatch.cpp#L248) `TODO[19681]: This can be removed when all engine messages are sent with`
+- [engine/src/dispatch.cpp:553](engine/src/dispatch.cpp#L553) `PLATFORM-TODO: This is needed at the moment to make sure that we don't`
+- [engine/src/dispatch.cpp:858](engine/src/dispatch.cpp#L858) `TODO: what about other 'special' chars added by unicode?`
 - [engine/src/dskmac.cpp:1219](engine/src/dskmac.cpp#L1219) `TODO assign relevant error code`
 - [engine/src/dskmac.cpp:1244](engine/src/dskmac.cpp#L1244) `void MCS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?`
 - [engine/src/dskmac.cpp:1646](engine/src/dskmac.cpp#L1646) `TODO Add MCSystemFileHandle::SetStream(char *newptr) ?`
@@ -384,13 +384,13 @@ Work left for later. 404 notes, by part of the repository:
 - [engine/src/module-engine.cpp:468](engine/src/module-engine.cpp#L468) `TODO[C++11] This should be "static" but MSVC2010 doesn't support`
 - [engine/src/object.cpp:602](engine/src/object.cpp#L602) `TODO: filter out the C1 control codes too`
 - [engine/src/object.cpp:936](engine/src/object.cpp#L936) `TODO[19681]: This can be removed when all engine messages are sent with`
-- [engine/src/object.h:1558](engine/src/object.h#L1558) `TODO[C++11] uint32_t m_part_id = 0;`
-- [engine/src/object.h:1561](engine/src/object.h#L1561) `TODO[2017-04-27] These constructors should be constexpr`
-- [engine/src/object.h:1562](engine/src/object.h#L1562) `TODO[C++11] constexpr MCObjectPartHandle() = default;`
-- [engine/src/object.h:1567](engine/src/object.h#L1567) `TODO[C++11] MCObjectPartHandle(const MCObjectPartHandle&) = default;`
-- [engine/src/object.h:1570](engine/src/object.h#L1570) `TODO[C++11] MCObjectPartHandle(MCObjectPartHandle&& other) = deafult;`
-- [engine/src/object.h:1583](engine/src/object.h#L1583) `TODO[C++11] MCObjectPartHandle& operator=(const MCObjectPartHandle&) = default;`
-- [engine/src/object.h:1590](engine/src/object.h#L1590) `TODO[C++11] MCObjectPartHandle& operator=(MCObjectPartHandle&&) = default;`
+- [engine/src/object.h:1564](engine/src/object.h#L1564) `TODO[C++11] uint32_t m_part_id = 0;`
+- [engine/src/object.h:1567](engine/src/object.h#L1567) `TODO[2017-04-27] These constructors should be constexpr`
+- [engine/src/object.h:1568](engine/src/object.h#L1568) `TODO[C++11] constexpr MCObjectPartHandle() = default;`
+- [engine/src/object.h:1573](engine/src/object.h#L1573) `TODO[C++11] MCObjectPartHandle(const MCObjectPartHandle&) = default;`
+- [engine/src/object.h:1576](engine/src/object.h#L1576) `TODO[C++11] MCObjectPartHandle(MCObjectPartHandle&& other) = deafult;`
+- [engine/src/object.h:1589](engine/src/object.h#L1589) `TODO[C++11] MCObjectPartHandle& operator=(const MCObjectPartHandle&) = default;`
+- [engine/src/object.h:1596](engine/src/object.h#L1596) `TODO[C++11] MCObjectPartHandle& operator=(MCObjectPartHandle&&) = default;`
 - [engine/src/paragraf.cpp:174](engine/src/paragraf.cpp#L174) `TODO: trunctation`
 - [engine/src/paragraf.cpp:1130](engine/src/paragraf.cpp#L1130) `TODO: truncation if the paragraph would be too long`
 - [engine/src/paragraf.cpp:1296](engine/src/paragraf.cpp#L1296) `TODO: find out if ICU break iterator makes this redundant`
@@ -443,19 +443,19 @@ Work left for later. 404 notes, by part of the repository:
 - [engine/src/w32-window.cpp:942](engine/src/w32-window.cpp#L942) `TODO - This section needs to be revised as using a hardcoded titlebar size will give the wrong results`
 - [engine/src/w32color.cpp:102](engine/src/w32color.cpp#L102) `TODO - This isn't quite right, disable for now`
 - [engine/src/w32stack.cpp:273](engine/src/w32stack.cpp#L273) `TODO - Windows 8.1 per-monitor DPI-awareness may require the update region be in logical coords`
-- [engine/src/widget-events.cpp:213](engine/src/widget-events.cpp#L213) `WIDGET-TODO: Reinstate FocusEnter`
-- [engine/src/widget-events.cpp:225](engine/src/widget-events.cpp#L225) `WIDGET-TODO: Reinstate FocusLeave`
-- [engine/src/widget-events.cpp:229](engine/src/widget-events.cpp#L229) `TODO: does the unfocus *always* happen before the next focus?`
-- [engine/src/widget-events.cpp:266](engine/src/widget-events.cpp#L266) `WIDGET-TODO: Reinstate keyDown`
-- [engine/src/widget-events.cpp:276](engine/src/widget-events.cpp#L276) `WIDGET-TODO: Reinstate keyUp`
-- [engine/src/widget-events.cpp:438](engine/src/widget-events.cpp#L438) `WIDGET-TODO: Reinstate DragStart`
-- [engine/src/widget-events.cpp:877](engine/src/widget-events.cpp#L877) `WIDGET-TODO: Reinstate DragMove`
-- [engine/src/widget-events.cpp:895](engine/src/widget-events.cpp#L895) `WIDGET-TODO: Reinstate DragEnter`
-- [engine/src/widget-events.cpp:925](engine/src/widget-events.cpp#L925) `WIDGET-TODO: Reinstate DragLeave`
-- [engine/src/widget-events.cpp:1089](engine/src/widget-events.cpp#L1089) `WIDGET-TODO: Reinstate keyDown`
-- [engine/src/widget-events.cpp:1091](engine/src/widget-events.cpp#L1091) `Todo: key gesture (shortcuts, accelerators, etc) processing`
-- [engine/src/widget-events.cpp:1123](engine/src/widget-events.cpp#L1123) `WIDGET-TODO: Reinstate keyUp`
-- [engine/src/widget-events.cpp:1125](engine/src/widget-events.cpp#L1125) `Todo: key gesture (shortcuts, accelerators, etc) processing`
+- [engine/src/widget-events.cpp:212](engine/src/widget-events.cpp#L212) `WIDGET-TODO: Reinstate FocusEnter`
+- [engine/src/widget-events.cpp:224](engine/src/widget-events.cpp#L224) `WIDGET-TODO: Reinstate FocusLeave`
+- [engine/src/widget-events.cpp:228](engine/src/widget-events.cpp#L228) `TODO: does the unfocus *always* happen before the next focus?`
+- [engine/src/widget-events.cpp:265](engine/src/widget-events.cpp#L265) `WIDGET-TODO: Reinstate keyDown`
+- [engine/src/widget-events.cpp:275](engine/src/widget-events.cpp#L275) `WIDGET-TODO: Reinstate keyUp`
+- [engine/src/widget-events.cpp:437](engine/src/widget-events.cpp#L437) `WIDGET-TODO: Reinstate DragStart`
+- [engine/src/widget-events.cpp:876](engine/src/widget-events.cpp#L876) `WIDGET-TODO: Reinstate DragMove`
+- [engine/src/widget-events.cpp:894](engine/src/widget-events.cpp#L894) `WIDGET-TODO: Reinstate DragEnter`
+- [engine/src/widget-events.cpp:924](engine/src/widget-events.cpp#L924) `WIDGET-TODO: Reinstate DragLeave`
+- [engine/src/widget-events.cpp:1088](engine/src/widget-events.cpp#L1088) `WIDGET-TODO: Reinstate keyDown`
+- [engine/src/widget-events.cpp:1090](engine/src/widget-events.cpp#L1090) `Todo: key gesture (shortcuts, accelerators, etc) processing`
+- [engine/src/widget-events.cpp:1122](engine/src/widget-events.cpp#L1122) `WIDGET-TODO: Reinstate keyUp`
+- [engine/src/widget-events.cpp:1124](engine/src/widget-events.cpp#L1124) `Todo: key gesture (shortcuts, accelerators, etc) processing`
 - [engine/src/widget-popup.cpp:384](engine/src/widget-popup.cpp#L384) `TODO - throw memory error`
 - [engine/src/widget-popup.cpp:480](engine/src/widget-popup.cpp#L480) `TODO - throw error`
 - [engine/src/widget-syntax.cpp:440](engine/src/widget-syntax.cpp#L440) `TODO - coordinate transform`
