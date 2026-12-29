@@ -249,15 +249,15 @@ Work left for later. 404 notes, by part of the repository:
 - [engine/src/desktop-menu.cpp:136](engine/src/desktop-menu.cpp#L136) `COCOA-TODO: Will require some restructuring in the engine menu code to support unicode`
 - [engine/src/desktop-stack.cpp:88](engine/src/desktop-stack.cpp#L88) `case WM_DRAWER: // COCOA-TODO: Implement drawers`
 - [engine/src/desktop-stack.cpp:237](engine/src/desktop-stack.cpp#L237) `COCOA-TODO: Make sure contained views also scroll (?)`
-- [engine/src/desktop.cpp:611](engine/src/desktop.cpp#L611) `PLATFORM-TODO: Should we do more than this? i.e. Should the dragDrop`
+- [engine/src/desktop.cpp:627](engine/src/desktop.cpp#L627) `PLATFORM-TODO: Should we do more than this? i.e. Should the dragDrop`
 - [engine/src/dispatch.cpp:221](engine/src/dispatch.cpp#L221) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/dispatch.cpp:260](engine/src/dispatch.cpp#L260) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/dispatch.cpp:565](engine/src/dispatch.cpp#L565) `PLATFORM-TODO: This is needed at the moment to make sure that we don't`
 - [engine/src/dispatch.cpp:870](engine/src/dispatch.cpp#L870) `TODO: what about other 'special' chars added by unicode?`
-- [engine/src/dskmac.cpp:1227](engine/src/dskmac.cpp#L1227) `TODO assign relevant error code`
-- [engine/src/dskmac.cpp:1252](engine/src/dskmac.cpp#L1252) `void MCS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?`
-- [engine/src/dskmac.cpp:1654](engine/src/dskmac.cpp#L1654) `TODO Add MCSystemFileHandle::SetStream(char *newptr) ?`
-- [engine/src/dskmac.cpp:3257](engine/src/dskmac.cpp#L3257) `TODO: Report errno appropriately.`
+- [engine/src/dskmac.cpp:1219](engine/src/dskmac.cpp#L1219) `TODO assign relevant error code`
+- [engine/src/dskmac.cpp:1244](engine/src/dskmac.cpp#L1244) `void MCS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?`
+- [engine/src/dskmac.cpp:1646](engine/src/dskmac.cpp#L1646) `TODO Add MCSystemFileHandle::SetStream(char *newptr) ?`
+- [engine/src/dskmac.cpp:3249](engine/src/dskmac.cpp#L3249) `TODO: Report errno appropriately.`
 - [engine/src/dskmain.cpp:254](engine/src/dskmain.cpp#L254) `TODO Remove -g,-geometry flag because it's not used any more`
 - [engine/src/dskw32path.cpp:156](engine/src/dskw32path.cpp#L156) `TODO: still necessary with GetFileAttributes instead of stat?`
 - [engine/src/dskw32path.cpp:166](engine/src/dskw32path.cpp#L166) `TODO: still necessary with GetFileAttributes instead of stat?`
@@ -406,10 +406,10 @@ Work left for later. 404 notes, by part of the repository:
 - [engine/src/player-platform.cpp:222](engine/src/player-platform.cpp#L222) `TODO: Update this ugly way of adding the inner shadow 'manually'`
 - [engine/src/player-platform.cpp:501](engine/src/player-platform.cpp#L501) `TODO: This popup_closed is for the volume, not the rate`
 - [engine/src/player-platform.cpp:563](engine/src/player-platform.cpp#L563) `TODO: Update this ugly way of adding the inner shadow 'manually'`
-- [engine/src/player-platform.cpp:1883](engine/src/player-platform.cpp#L1883) `COCOA-TODO`
-- [engine/src/player-platform.cpp:2008](engine/src/player-platform.cpp#L2008) `COCOA-TODO: MCPlayer::getnodes();`
-- [engine/src/player-platform.cpp:2014](engine/src/player-platform.cpp#L2014) `COCOA-TODO: MCPlayer::gethotspots();`
-- [engine/src/player-platform.cpp:2548](engine/src/player-platform.cpp#L2548) `TODO: Update this ugly way of adding the inner shadow 'manually'`
+- [engine/src/player-platform.cpp:1993](engine/src/player-platform.cpp#L1993) `COCOA-TODO`
+- [engine/src/player-platform.cpp:2118](engine/src/player-platform.cpp#L2118) `COCOA-TODO: MCPlayer::getnodes();`
+- [engine/src/player-platform.cpp:2124](engine/src/player-platform.cpp#L2124) `COCOA-TODO: MCPlayer::gethotspots();`
+- [engine/src/player-platform.cpp:2658](engine/src/player-platform.cpp#L2658) `TODO: Update this ugly way of adding the inner shadow 'manually'`
 - [engine/src/processtable.cpp:115](engine/src/processtable.cpp#L115) `TODO - update processes to use MCNameRef`
 - [engine/src/segment.cpp:112](engine/src/segment.cpp#L112) `TODO: implement`
 - [engine/src/segment.cpp:431](engine/src/segment.cpp#L431) `TODO: toggle the "reversed" flag on the block or is the encoding enough?`
@@ -440,7 +440,7 @@ Work left for later. 404 notes, by part of the repository:
 - [engine/src/w32-keyboard.cpp:592](engine/src/w32-keyboard.cpp#L592) `TODO: pay attention to the CS_INSERTCHAR and CS_NOMOVECARET flags`
 - [engine/src/w32-screens.cpp:57](engine/src/w32-screens.cpp#L57) `TODO - determine the correct value on Win8.1 - this may depend on the display in question`
 - [engine/src/w32-window.cpp:504](engine/src/w32-window.cpp#L504) `TODO - Windows 8 implementation will require getting the appropriate per-window value`
-- [engine/src/w32-window.cpp:952](engine/src/w32-window.cpp#L952) `TODO - This section needs to be revised as using a hardcoded titlebar size will give the wrong results`
+- [engine/src/w32-window.cpp:942](engine/src/w32-window.cpp#L942) `TODO - This section needs to be revised as using a hardcoded titlebar size will give the wrong results`
 - [engine/src/w32color.cpp:102](engine/src/w32color.cpp#L102) `TODO - This isn't quite right, disable for now`
 - [engine/src/w32stack.cpp:273](engine/src/w32stack.cpp#L273) `TODO - Windows 8.1 per-monitor DPI-awareness may require the update region be in logical coords`
 - [engine/src/widget-events.cpp:213](engine/src/widget-events.cpp#L213) `WIDGET-TODO: Reinstate FocusEnter`
