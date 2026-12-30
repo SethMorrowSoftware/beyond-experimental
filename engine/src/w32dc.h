@@ -338,7 +338,18 @@ public:
 
 	KeySym getkeysym(WPARAM wParam, LPARAM lParam);
 
-	Boolean handle(real8 sleep, Boolean dispatch, Boolean anyevent, Boolean &abort, Boolean &reset);
+	// ("p_taken": a message that has been taken from the queue of Windows already)
+	Boolean handle(real8 sleep, Boolean dispatch, Boolean anyevent, Boolean &abort, Boolean &reset,
+	               const MSG *p_taken = NULL);
+
+	// Whether addmessage has posted this one: there is a message for a script
+	bool iswakeup(const MSG& p_message) const
+	{
+		return p_message.hwnd == invisiblehwnd && p_message.message == WM_USER;
+	}
+	// Paints a window that needs it, or handles a timer, although something posted waits,
+	// which Windows hands out first
+	void handlebehindwakeups(Boolean dispatch, Boolean anyevent, Boolean &abort, Boolean &reset);
 
 	MCWindowsEventState& getevent(void) { return m_event; }
 

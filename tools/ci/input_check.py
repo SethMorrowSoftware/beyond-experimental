@@ -65,8 +65,9 @@ ABOUT = {
 # palette of characters of a Mac, for which no key is pressed), "move X,Y" in the
 # window, "press N", "release N", "click N", "wheel DIRECTION", "leave" and "come back"
 # (to and from a window of another program) and "wait MILLISECONDS" are what the other
-# program does; "do LINE" is a line of script, and "say WHAT" one that writes something
-# among the messages. The names of the keys are in KEYS.
+# program does ("painted WINDOW" on Windows: it is, soon after it has to be); "do LINE" is
+# a line of script, and "say WHAT" one that writes something among the messages. The names
+# of the keys are in KEYS.
 
 # Places in the window
 PUSH, OTHER, DRAWN, MENU, WORDS = '250,25', '350,25', '250,80', '250,175', '40,65'
@@ -225,6 +226,12 @@ def scenarios(platform):
         ('another program is in front, and no longer', FIELD, ['key a', 'leave', 'wait 200', 'come back', 'wait 200',
                                                                'key b', TEXT]),
         ('a script is busy meanwhile', at(PUSH), later('inputCheckBusy') + ['click 1', 'key a', 'wait 1600']),
+        # (Windows hands out what a program has posted to itself first, as the engine does for each
+        # message that a script sends: up to 0.2.10 nothing was painted, and the press came when
+        # the button was up again, or not before the two stopped)
+        ('two scripts send themselves messages and are always late', at(PUSH), [
+            'do inputCheckTurns', 'wait 500'] + (['painted Input'] if is_windows else []) + [
+                'press 1', 'wait 500', 'release 1', 'wait 500', 'key a', 'wait 500', 'do inputCheckNoTurns']),
         ('a script waits meanwhile', at(PUSH), later('inputCheckHold') + ['wheel up', 'click 1', 'key a', 'wait 1600']),
         ('a double click while a script waits', at(PUSH), later('inputCheckHold') + ['click 1', 'click 1', 'wait 1600']),
         ('keys while a script waits', FIELD, later('inputCheckHold') + ['key b', 'key control+b', 'key control+1',

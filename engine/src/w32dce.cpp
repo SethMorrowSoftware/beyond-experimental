@@ -103,6 +103,20 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		MSG t_msg;
 		if (PeekMessageA(&t_msg, NULL, 0, 0, FALSE))
 		{
+			// OXT-Beyond: Windows hands out what has been posted before any input, and
+			// addmessage posts a wake-up for each message that a script sends. While two
+			// scripts send themselves messages and are always late, there is always one due
+			// that is older than the wake-up that waits, so each turn went to a script and
+			// took one wake-up, and the mouse and the keyboard were not heard until one of
+			// the scripts stopped. It is the time of the input that counts: messages that
+			// were due before it come first, then the wake-ups in front of it and the input
+			// have their turns.
+			MSG t_input;
+			if (iswakeup(t_msg)
+			        && PeekMessageA(&t_input, NULL, 0, 0, PM_NOREMOVE | PM_QS_INPUT)
+			        && (LONG)(t_input . time - t_msg . time) < 0)
+				t_msg . time = t_input . time;
+
 			// MW-2014-04-16: [[ Bug 11690 ]] Event times are in ticks since system startup,
 			//   but pending messages use real time. Thus we need to adjust for the difference,
 			//   and take into account the potential wrapping of the system ticks.
@@ -151,10 +165,24 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 			break;
 		}
 
-		if ((dispatch && MCEventQueueDispatch() ||
+		// OXT-Beyond: a script that had its turn has mostly sent the next message, and the
+		// wake-up for that is all that Windows hands out now. What it keeps back while
+		// something posted waits, and which has no time of its own that could be compared as
+		// above (what is to be painted, and timers), has a turn beside it.
+		MSG t_next;
+		bool t_only_wakeup;
+		t_only_wakeup = donepending
+		                && PeekMessageW(&t_next, NULL, 0, 0, PM_NOREMOVE) && iswakeup(t_next);
+
+		Boolean t_done;
+		t_done = dispatch && MCEventQueueDispatch() ||
 			handle(waittime, dispatch, anyevent, abort, reset) ||
-			donepending) && anyevent ||
-			abort)
+			donepending;
+
+		if (t_only_wakeup && !abort)
+			handlebehindwakeups(dispatch, anyevent, abort, reset);
+
+		if (t_done && anyevent || abort)
 			break;
 
 		if (MCEngineIsQuitting())

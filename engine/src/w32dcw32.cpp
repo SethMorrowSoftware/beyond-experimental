@@ -54,7 +54,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "socket.h"
 
 Boolean MCScreenDC::handle(real8 sleep, Boolean dispatch, Boolean anyevent,
-                           Boolean &abort, Boolean &reset)
+                           Boolean &abort, Boolean &reset, const MSG *p_taken)
 {
 	MSG msg;
 	MCWindowsEventState oldinfo = m_event;
@@ -67,14 +67,17 @@ Boolean MCScreenDC::handle(real8 sleep, Boolean dispatch, Boolean anyevent,
 	// SN-2014-09-10: [[ Bug 13348 ]] No key move by default
 	m_event.keymove = KM_NO_KEY_MOVE;
 	HANDLE t_wake_up = MCWindowsGetWakeUpEvent();
-	if (dispatch && pendingevents != NULL
+	if (p_taken != NULL
+	        || dispatch && pendingevents != NULL
 	        || PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE)
 	        || sleep != 0
 	        && MsgWaitForMultipleObjects(1, &t_wake_up, False,
 	                                     (DWORD)(sleep * 1000.0), QS_ALLINPUT)
 	        != WAIT_TIMEOUT && PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE))
 	{
-		if (dispatch && pendingevents != NULL)
+		if (p_taken != NULL)
+			msg = *p_taken;
+		else if (dispatch && pendingevents != NULL)
 		{
 			MCEventnode *tptr = pendingevents->remove(pendingevents);;
 			m_event.live = False;
@@ -149,6 +152,14 @@ Boolean MCScreenDC::handle(real8 sleep, Boolean dispatch, Boolean anyevent,
 	Boolean handled = m_event.handled;
 	m_event = oldinfo;
 	return handled;
+}
+
+void MCScreenDC::handlebehindwakeups(Boolean dispatch, Boolean anyevent, Boolean &abort, Boolean &reset)
+{
+	MSG t_message;
+	if (PeekMessageW(&t_message, NULL, 0, 0, PM_REMOVE | PM_QS_PAINT)
+	        || PeekMessageW(&t_message, NULL, WM_TIMER, WM_TIMER, PM_REMOVE))
+		handle(0, dispatch, anyevent, abort, reset, &t_message);
 }
 
 void MCScreenDC::restackwindows(HWND p_window, UINT p_message, WPARAM p_wparam, LPARAM p_lparam)
