@@ -260,10 +260,85 @@ class NotResponding(unittest.TestCase):
         for before in ("keyboard = d.keyboard()\n        step('start: no keyboard",
                        "problem = card_problem(d.screen(), spot)\n            step('start:",
                        "at = count()\n        d('shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', 'file:",
-                       "at = count()\n            focus = d.focus()",
                        "problem = card_problem(d.screen(), spot)\n                step('back:"):
             at = device.index(before)
             self.assertIn('d.clear()', device[at - 40:at], before)
+        self.assertIn('    d.clear()\n    at = count()\n    focus = d.focus()\n', source[source.index('def back('):])
+
+
+class Playing(FakeDevice):
+    """A player with a stack that plays. Another app's dialog comes with the
+    first press of Back or not, and that press is lost, or gets there and
+    leaves the stack where it is (stays), or neither."""
+
+    def __init__(self, dialog=False, lost=0, stays=False):
+        super().__init__([NotResponding.PLAYER], NotResponding.DIALOG)
+        self.dialog, self.lost, self.stays = dialog, lost, stays
+        self.presses, self.lines = 0, ['opened Player Sample']
+
+    def __call__(self, *cmd, timeout=180):
+        if cmd == ('shell', 'input', 'keyevent', '4'):
+            self.presses += 1
+            if self.dialog and self.presses == 1:
+                self.windows = [NotResponding.ANR % 'com.android.systemui', NotResponding.PLAYER]
+            if self.presses > self.lost:
+                self.lines.append('back')
+                if self.presses > 1 or not self.stays:
+                    self.lines.append('home from Player Sample')
+        return super().__call__(*cmd, timeout=timeout)
+
+    def logcat(self):
+        return ''.join('I revandroid: OXT Stack Player: %s\n' % line for line in self.lines)
+
+
+class Back(unittest.TestCase):
+    """The key that brings the library back, on a device whose other apps may
+    not respond"""
+
+    def setUp(self):
+        # (a clock that goes on when something sleeps)
+        self.saved = bp.time.sleep, bp.time.time, bp.log
+        self.now, self.logged = 0, []
+        bp.time.sleep, bp.time.time, bp.log = self.sleeps, lambda: self.now, lambda line='': self.logged.append(line)
+
+    def tearDown(self):
+        bp.time.sleep, bp.time.time, bp.log = self.saved
+
+    def sleeps(self, seconds):
+        self.now += seconds
+
+    def back(self, device):
+        return bp.back(device, lambda: len(bp.said(device.logcat())), 30)
+
+    def test_the_first_press_is_answered(self):
+        device = Playing()
+        self.assertEqual(self.back(device), ('home from Player Sample', ['back', 'home from Player Sample'], ''))
+        self.assertEqual((device.presses, self.logged), (1, []))
+
+    def test_a_press_that_another_app_s_dialog_took(self):
+        device = Playing(dialog=True, lost=1)
+        line, lines, _ = self.back(device)
+        self.assertEqual((line, lines), ('home from Player Sample', ['back', 'home from Player Sample']))
+        self.assertEqual((device.presses, len(device.taps)), (2, 1))
+        self.assertIn('Back was pressed again', self.logged[-1])
+
+    def test_a_press_that_is_lost_with_no_dialog_there(self):
+        line, _, why = self.back(Playing(lost=1))
+        self.assertIsNone(line)
+        self.assertIn('no answer to Back in 20 s', why)
+        self.assertTrue(why.endswith('a second Back came home'))
+
+    def test_a_player_that_got_the_press_and_stays(self):
+        # the first press reached it, so the dialog is no excuse
+        line, lines, why = self.back(Playing(dialog=True, stays=True))
+        self.assertIsNone(line)
+        self.assertEqual(lines, ['back', 'back', 'home from Player Sample'])
+        self.assertTrue(why.endswith('a second Back came home'))
+
+    def test_a_stack_that_never_comes_home(self):
+        line, lines, why = self.back(Playing(dialog=True, lost=9))
+        self.assertEqual((line, lines), (None, []))
+        self.assertTrue(why.endswith('a second Back did nothing either'))
 
 
 def screencap(width, height, colour, header=16, spots=()):

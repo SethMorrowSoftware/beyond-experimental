@@ -561,22 +561,8 @@ def device(args):
                  bool(size) and size[-1] == 'size 800,600 showAll', 'the sample said: %s' % sample_lines)
 
             # ---- Back
-            d.clear()
-            at = count()
-            focus = d.focus()
-            keyboard = d.keyboard()
-            d('shell', 'input', 'keyevent', '4')
-            line, lines = d.wait_for(lambda x: x.startswith('home from '), 20, since=at)
-            why = ''
-            if line is None:
-                # what a second press does says whether the first was lost
-                # on its way or the stack never comes home
-                why = ('no answer to Back in 20 s (the window with the focus before it: %s; after: %s; the '
-                       'keyboard before it: %s; after: %s)' % (focus, d.focus(), keyboard, d.keyboard()))
-                d('shell', 'input', 'keyevent', '4')
-                again, lines = d.wait_for(lambda x: x.startswith('home from '), wait, since=at)
-                why += '; a second Back %s' % ('came home' if again else 'did nothing either')
-            step('back', line == 'home from ' + SAMPLE_STACK, '%s; the player said: %s' % (why, lines[at:]))
+            line, lines, why = back(d, count, wait)
+            step('back', line == 'home from ' + SAMPLE_STACK, '%s; the player said: %s' % (why, lines))
             time.sleep(2)
             step('back: the app is still running', d.running(), 'its process has gone')
             if spot is not None:
@@ -653,6 +639,35 @@ def device(args):
     ac.summary('- the Android Stack Player on API %s: %d steps passed, %d failed%s' % (
         api.strip(), len(passed), len(problems), ''.join('\n  - ' + x for x in problems)))
     return finish('device', problems)
+
+
+def back(d, count, wait):
+    """Presses Back in a stack that plays; returns what the player said that
+    it came home from (or None), all that it said, and what became of the
+    press when it was not answered."""
+    taps = d.anr_taps
+    d.clear()
+    at = count()
+    focus = d.focus()
+    keyboard = d.keyboard()
+    d('shell', 'input', 'keyevent', '4')
+    line, lines = d.wait_for(lambda x: x.startswith('home from '), 20, since=at)
+    if line is not None:
+        return line, lines[at:], ''
+    # what a second press does says whether the first was lost on its way or
+    # the stack never comes home
+    why = ('no answer to Back in 20 s (the window with the focus before it: %s; after: %s; the '
+           'keyboard before it: %s; after: %s)' % (focus, d.focus(), keyboard, d.keyboard()))
+    d('shell', 'input', 'keyevent', '4')
+    again, lines = d.wait_for(lambda x: x.startswith('home from '), wait, since=at)
+    why += '; a second Back %s' % ('came home' if again else 'did nothing either')
+    # A press that comes while another app does not respond can go to its
+    # dialog, or to nobody when that app has just been closed (run 52680469786,
+    # Android 13's system UI). The player never got it, so the second one counts
+    if again and d.anr_taps > taps and lines[at:].count('back') == 1:
+        log('  Back was pressed again: another app did not respond, and the first press did not reach the player')
+        line = again
+    return line, lines[at:], why
 
 
 def picker(d, step, count, wait):
