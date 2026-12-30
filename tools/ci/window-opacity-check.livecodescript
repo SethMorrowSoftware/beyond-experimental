@@ -98,7 +98,7 @@ command runOpacityCheck
    close stack kStack
 
    -- 4. As the IDE starts the Message Box (ensureMBcorrect in its stack
-   -- script, revInternal__InitialiseMessageBox and tCloseSplashFully in
+   -- script, revInternal__InitialiseMessageBox and revCloseSplashFully in
    -- home.livecodescript), then opens it from the menu: made invisible as
    -- a palette at blendLevel 99, closed, set to 0 twice while closed, and
    -- opened as a palette again in the window it kept. It never appeared

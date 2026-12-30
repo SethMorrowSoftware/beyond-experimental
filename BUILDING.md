@@ -3410,6 +3410,13 @@ and the IDE's windows on the screen on macOS (in `mac_ide_start.sh`), and
 the step fails on one. The Raspberry Pi OS check on a pull request and the
 media check, which start a package the change did not build, report them
 as a warning (`OXT_GHOST_WINDOWS=warn`).
+
+The Linux build also starts the IDE with plugins that open with it
+([`tools/ci/ide_start_plugins_check.py`](tools/ci/ide_start_plugins_check.py)):
+none, one with a window, and three that put the Tools palette away. The
+palette must be on the screen in the end unless the plugin put it away,
+and the menu bar must come before the plugin's window. It runs on any
+extracted Linux package, in about a minute.
 The repository variables `OXT_NO_EXTERNAL_ASSETS` and
 `OXT_NO_XTALK_EXTENSIONS` work there too.
 

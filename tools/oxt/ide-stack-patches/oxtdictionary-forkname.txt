@@ -1,0 +1,59 @@
+# The dictionary stack (Documentation, "OpenXTalk Lite Dictionary") uses
+# a global variable that was not declared to determine the fork name. Due to
+# this, the default "xtalk" was always used. Declare the global and name it
+# to match the correct naming convention.
+# The folder is the IDE's own then (revInternal__SetupPaths in
+# home.livecodescript), in lower case on Linux as there. The favourites and
+# notes that were kept in the "xtalk" folder until now are copied to it the
+# first time, and stay where they were as well.
+# Text lines are between bars, so that trailing blanks survive editors.
+file: Documentation/html_viewer/resources/data/api/oxt_dictionary.oxtstack
+object: card 1
+replace:
+|on hLoadFavs|
+|   -- this is where our favourites come from|
+|   if tForkName is empty or tForkName is "tForkName" then put "xtalk" into tForkName|
+|   if the platform contains "linux" then put specialFolderPath("home") & slash & "." & tForkName & slash into tUserPrefsFolder|
+|   if the platform contains "mac" then put specialFolderPath("Preferences") & slash & tForkName & slash into tUserPrefsFolder|
+|   if the platform contains "win" then put specialFolderPath(0x001a) & slash & tForkName & slash into tUserPrefsFolder|
+|   -- create folders & set properties|
+|   put tUserPrefsFolder & "xTalkDictionary/" into tDictFolder|
+|   create folder tDictFolder|
+with:
+|-- OXT-Beyond: the IDE's folder name (home.livecodescript)|
+|global gForkName|
+||
+|-- OXT-Beyond: the user's folder of that name, which holds the favourites|
+|-- and notes; in lower case on Linux, as home.livecodescript has it|
+|function hUserPrefsFolder pForkName|
+|   if the platform contains "linux" then return specialFolderPath("home") & slash & "." & toLower(pForkName) & slash|
+|   if the platform contains "mac" then return specialFolderPath("Preferences") & slash & pForkName & slash|
+|   return specialFolderPath(0x001a) & slash & pForkName & slash|
+|end hUserPrefsFolder|
+||
+|-- OXT-Beyond: the favourites and notes were in the folder "xtalk", as the|
+|-- global was not declared here. They are copied to the IDE's own folder|
+|-- the first time, when it has none yet.|
+|on hCopyOldFavs pOldFolder, pNewFolder|
+|   if pOldFolder is pNewFolder or there is a folder pNewFolder or there is no folder pOldFolder then exit hCopyOldFavs|
+|   create folder pNewFolder|
+|   local tFolder, tFile|
+|   repeat for each item tFolder in "Favs,Notes"|
+|      if there is no folder (pOldFolder & tFolder) then next repeat|
+|      create folder (pNewFolder & tFolder)|
+|      repeat for each line tFile in files(pOldFolder & tFolder)|
+|         put url ("binfile:" & pOldFolder & tFolder & slash & tFile) into url ("binfile:" & pNewFolder & tFolder & slash & tFile)|
+|      end repeat|
+|   end repeat|
+|end hCopyOldFavs|
+||
+|on hLoadFavs|
+|   -- this is where our favourites come from|
+|   local tForkName|
+|   put gForkName into tForkName|
+|   if tForkName is empty then put "xtalk" into tForkName|
+|   put hUserPrefsFolder(tForkName) into tUserPrefsFolder|
+|   -- create folders & set properties|
+|   put tUserPrefsFolder & "xTalkDictionary/" into tDictFolder|
+|   hCopyOldFavs hUserPrefsFolder("xtalk") & "xTalkDictionary/", tDictFolder|
+|   create folder tDictFolder|

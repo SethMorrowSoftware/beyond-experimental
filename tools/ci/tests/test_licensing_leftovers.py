@@ -193,10 +193,12 @@ class UpgradeLinks(unittest.TestCase):
         self.assertIn('launch url revEnvironmentEditionProperty("upgrade_url")', body)
         self.assertNotIn('start center', body)
         self.assertNotIn('edition_external_url', body)
-        # the forum is the Community edition's upgrade_url
+        # the forum is the upgrade_url (of the one edition there is: LiveCode's
+        # other editions' settings are gone)
         table = code(handler(read(HOME), 'revEnvironmentEditionProperty'))
-        community = table[table.index('case "community"'):table.index('case "communityplus"')]
-        self.assertRegex(community, r'case "upgrade_url"\s*\n\s*return "https://www\.openxtalk\.org/forum/"')
+        for edition in ('communityplus', 'indy', 'commercial', 'business', 'professional'):
+            self.assertNotIn('"%s"' % edition, table)
+        self.assertRegex(table, r'case "upgrade_url"\s*\n\s*return "https://www\.openxtalk\.org/forum/"')
 
     def test_no_edition_links_to_livecode_ltd(self):
         table = code(handler(read(HOME), 'revEnvironmentEditionProperty'))
