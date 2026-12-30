@@ -390,11 +390,23 @@ class Peer:
                 # (it is gone already)
                 continue
 
-    def named(self, title):
-        for window in self.all_windows():
-            if self.title(window) == title:
-                return window
-        raise ValueError('there is no window "%s"' % title)
+    def named(self, title, seconds=15):
+        """The window of a program that has this title. (A window manager marks each that it
+        looks after. The frames of GNOME's belong to a program of their own, and a frame has
+        the title a moment before the window is in it: it has no mark, and is not the window)"""
+        is_managed = bool(list(self.get(self.root, '_NET_SUPPORTING_WM_CHECK')))
+        end = time.time() + seconds
+        while True:
+            for window in self.all_windows():
+                try:
+                    if self.title(window) == title and (not is_managed or list(self.get(window, 'WM_STATE'))):
+                        return window
+                except (error.XError, AttributeError):
+                    # (it is gone already)
+                    continue
+            if time.time() > end:
+                raise ValueError('there is no window "%s"' % title)
+            time.sleep(0.01)
 
     def watch(self, title):
         """Begins to hear of a window's owner, and of when it and the windows are gone that

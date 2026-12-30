@@ -626,5 +626,58 @@ class Files(unittest.TestCase):
             self.assertEqual(len(re.findall(r'python3? tools/ci/window_check\.py --engine', workflow)), times, name)
 
 
+class OnX11(unittest.TestCase):
+    """x11_peer.py without a screen: which window has a title"""
+    class Window:
+        def __init__(self, title, *inside, marked=False):
+            self.has = dict({'_NET_WM_NAME': title.encode()}, **({'WM_STATE': [1, 0]} if marked else {}))
+            self.children = list(inside)
+
+        def query_tree(self):
+            return self
+
+    def setUp(self):
+        # (the computers that run these tests need not have python3-xlib)
+        names = ('Xlib', 'Xlib.ext', 'Xlib.protocol')
+        with mock.patch.dict(sys.modules, {name: mock.MagicMock() for name in names}):
+            sys.modules.pop('x11_peer', None)
+            import x11_peer
+        sys.modules.pop('x11_peer', None)
+        x11_peer.error.XError = OSError
+        self.peer = x11_peer.Peer.__new__(x11_peer.Peer)
+        self.peer.get = lambda window, name: window.has.get(name, [])
+        # What is on the screen each time that it looks, the last one from then on
+        self.screens = []
+        self.peer.root = root = self.Window('')
+        root.has['_NET_SUPPORTING_WM_CHECK'] = [1]
+        root.query_tree = lambda: mock.Mock(children=self.screens.pop(0) if len(self.screens) > 1 else self.screens[0])
+        slept = mock.patch.object(x11_peer.time, 'sleep')
+        slept.start()
+        self.addCleanup(slept.stop)
+
+    def test_a_frame_is_not_the_window(self):
+        main = self.Window('Main', marked=True)
+        # (GNOME's window manager: the frame comes over the window, and then around it)
+        self.screens = [[main, self.Window('Main')], [self.Window('Main', main)]]
+        self.assertIs(self.peer.named('Main'), main)
+        self.assertIs(self.peer.named('Main'), main)
+
+    def test_only_the_frame_is_there_yet(self):
+        main = self.Window('Main', marked=True)
+        self.screens = [[self.Window('Main')], [self.Window('Main')], [self.Window('Main', main)]]
+        self.assertIs(self.peer.named('Main'), main)
+
+    def test_without_a_window_manager(self):
+        self.peer.root.has.clear()
+        main = self.Window('Main')
+        self.screens = [[self.Window('Other'), main]]
+        self.assertIs(self.peer.named('Main'), main)
+
+    def test_there_is_none(self):
+        self.screens = [[self.Window('Main')]]
+        with self.assertRaisesRegex(ValueError, 'there is no window "Main"'):
+            self.peer.named('Main', 0.01)
+
+
 if __name__ == '__main__':
     unittest.main()
