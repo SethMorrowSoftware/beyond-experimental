@@ -46,6 +46,7 @@ import http.client
 import json
 import os
 import queue
+import random
 import re
 import shutil
 import signal
@@ -255,9 +256,29 @@ class FakeOXT:
 
 
 def free_port():
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        s.bind(('127.0.0.1', 0))
-        return s.getsockname()[1]
+    """A port that nothing listens on, for a server that is started later.
+    Not one of those that the system gives out itself, to a program that
+    asks for any port and to each connection (from 32768 on Linux, from
+    49152 on Windows and macOS): it gave the port found here to the fake
+    desktop IDE of the same test, before the server listened there."""
+    while True:
+        port = random.randrange(20000, 32000)
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            try:
+                s.bind(('127.0.0.1', port))
+            except OSError:
+                continue
+        return port
+
+
+class FreePortTest(unittest.TestCase):
+    """The port of these tests' web server."""
+
+    def test_it_is_none_that_the_system_gives_out(self):
+        ides = [FakeOXT(lambda request: None) for _ in range(10)]
+        for ide in ides:
+            self.addCleanup(ide.close)
+        self.assertLess(max(free_port() for _ in range(200)), min(ide.port for ide in ides))
 
 
 # The key the web tests give the server (OXT_MCP_WEB_KEY) and the page
