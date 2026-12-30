@@ -436,6 +436,47 @@ on TestPDFPrinterFromRightToLeft
    end repeat
 end TestPDFPrinterFromRightToLeft
 
+-- OXT-Beyond: letters that an override (U+202E, or U+202D) turns go the way that it
+-- says in a PDF too. They went their own way there, though the screen was right (in
+-- LiveCode as well). As above, a number of more than 500 between two letters takes
+-- the second to the left of the first
+on TestPDFPrinterOverride
+   TestSkipIfNot "external", "revpdfprinter"
+
+   local tBack, tFile, tText, tDrawing, tFirst, tSecond, tHebrew
+   put "[)>]\s*([0-9]{3,4})[.0-9]*\s*[(<][^()<>]*[)>]\s*([0-9]{3,4})[.0-9]*\s*[(<]" into tBack
+   put TestGetTestBuildFolder() & slash & "test-text.pdf" into tFile
+   put numToCodepoint(0x5D0) & numToCodepoint(0x5D1) & numToCodepoint(0x5D2) into tHebrew
+   create stack
+   set the defaultStack to the short name of it
+   create field "Word"
+   set the rect of field "Word" to 20, 20, 380, 180
+
+   set the text of field "Word" to "abc"
+   TestAssert "a word prints to pdf", _TestPrintedCard() is empty
+   put _TestPDFDrawing(url ("binfile:" & tFile)) into tDrawing
+   TestAssert "a word goes to the right in a pdf", not matchText(tDrawing, tBack, tFirst, tSecond)
+
+   set the text of field "Word" to numToCodepoint(0x202E) & "abc" & numToCodepoint(0x202C)
+   TestAssert "a word in an override prints to pdf", _TestPrintedCard() is empty
+   put _TestPDFDrawing(url ("binfile:" & tFile)) into tDrawing
+   TestAssert "a word in an override goes to the left in a pdf", \
+         matchText(tDrawing, tBack, tFirst, tSecond) and tFirst > 500 and tSecond > 500
+
+   set the text of field "Word" to tHebrew
+   TestAssert "a Hebrew word prints to pdf", _TestPrintedCard() is empty
+   put _TestPDFDrawing(url ("binfile:" & tFile)) into tDrawing
+   if not matchText(tDrawing, tBack, tFirst, tSecond) then
+      TestSkip "a Hebrew word in an override goes to the right in a pdf", "no font here has its letters"
+      exit TestPDFPrinterOverride
+   end if
+   set the text of field "Word" to numToCodepoint(0x202D) & tHebrew & numToCodepoint(0x202C)
+   TestAssert "a Hebrew word in an override prints to pdf", _TestPrintedCard() is empty
+   put _TestPDFDrawing(url ("binfile:" & tFile)) into tDrawing
+   TestAssert "a Hebrew word in an override goes to the right in a pdf", \
+         not matchText(tDrawing, tBack, tFirst, tSecond)
+end TestPDFPrinterOverride
+
 on TestPDFPrinterOddCharacters
    TestSkipIfNot "external", "revpdfprinter"
 
