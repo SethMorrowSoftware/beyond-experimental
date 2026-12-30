@@ -25,10 +25,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 
+#include "executionerrors.h"
 #include "internal.h"
 #include "mcstring.h"
 #include "mode.h"
 #include "osspec.h"
+#include "parseerrors.h"
 #include "securemode.h"
 #include "startup.h"
 
@@ -190,6 +192,10 @@ void MCModeGetResourcesFolder(MCStringRef &r_resources_folder)
 {
     MCS_getresourcesfolder(true, r_resources_folder);
 }
+
+// There are no texts for the errors of scripts in an installer, only their numbers
+const char *MCparsingerrors = "";
+const char *MCexecutionerrors = "";
 
 #elif defined(MODE_SERVER)
 
@@ -372,6 +378,10 @@ MCInternalVerbInfo MCinternalverbs[] =
 {
 	{ nil, nil, nil }
 };
+
+// There are no texts for the errors of scripts in a standalone, only their numbers
+const char *MCparsingerrors = "";
+const char *MCexecutionerrors = "";
 
 #else
 #error "Which kind of the engine is this?"

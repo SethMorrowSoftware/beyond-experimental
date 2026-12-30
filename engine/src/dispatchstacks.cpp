@@ -296,3 +296,24 @@ bool MCDispatch::foreachchildstack(MCStack *p_stack, MCStackForEachCallback p_ca
 	
 	return t_continue;
 }
+
+bool MCDispatch::getmainstacknames(MCListRef& r_list)
+{
+	MCAutoListRef t_list;
+	if (!MCListCreateMutable('\n', &t_list))
+		return false;
+
+	MCStack *tstk = stacks;
+	do
+	{
+		MCAutoValueRef t_string;
+		if (!tstk->names(P_SHORT_NAME, &t_string))
+			return false;
+		if (!MCListAppend(*t_list, (MCStringRef)*t_string))
+			return false;
+		tstk = (MCStack *)tstk->next();
+	}
+	while (tstk != stacks);
+
+	return MCListCopy(*t_list, r_list);
+}

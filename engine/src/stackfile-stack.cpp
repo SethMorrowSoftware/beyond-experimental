@@ -47,9 +47,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "scrolbar.h"
 #include "magnify.h"
 #include "cpalette.h"
-#include "widget.h"
 #include "templateobjects.h"
 #include "objectstream.h"
+#include "object-host.h"
 #include "font.h"
 #include "variable.h"
 #include "globals.h"
@@ -448,7 +448,7 @@ IO_stat MCStack::load_stack(IO_handle stream, uint32_t version)
 			break;
         case OT_WIDGET:
             {
-                MCWidget *newwidget = new (nothrow) MCWidget;
+                MCControl *newwidget = static_cast<MCControl *>(MCObjectGetHost() -> CreateObject(OT_WIDGET));
                 newwidget->setparent(this);
                 if ((stat = newwidget->load(stream, version)) != IO_NORMAL)
                 {

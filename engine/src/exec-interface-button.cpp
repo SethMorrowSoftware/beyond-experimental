@@ -28,6 +28,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysdefs.h"
 
 #include "globals.h"
+#include "inputstate.h"
+#include "messagepath.h"
 #include "object.h"
 #include "stack.h"
 #include "cdata.h"
@@ -45,6 +47,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "menukeys.h"
 #include "menustate.h"
 #include "font.h"
+#include "graphics_util.h"
 
 #include "exec-interface.h"
 
@@ -1423,3 +1426,65 @@ void MCInterfaceExecUnhiliteChunkOfButton(MCExecContext& ctxt, MCObjectChunkPtr 
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+
+////////////////////////////////////////////////////////////////////////////////
+
+void MCInterfaceExecPopupButton(MCExecContext& ctxt, MCButton *p_target, MCPoint *p_at)
+{
+	// OXT-Beyond: with the mouse over none of the program's stacks (a dialog
+	// has just closed under it, the script runs from a timer, the mouse is
+	// over another program) there is no mouse stack, and "popup button"
+	// ended in the error "subwindow: no such stack" (583), in LiveCode
+	// Community too (openxtalk.org, "popup after answer"). The menu now
+	// opens from the button's own stack: at the mouse, or at the point
+	// given, which is then in that stack. With a mouse stack nothing
+	// changes.
+	if (MCInputGetMouseStack() == nil)
+	{
+		MCStack *t_stack;
+		t_stack = p_target -> getstack();
+		if (t_stack == nil || t_stack -> getw() == nil)
+		{
+			ctxt . LegacyThrow(EE_SUBWINDOW_NOSTACK);
+			return;
+		}
+		
+		if (p_at == nil)
+		{
+			int16_t t_x, t_y;
+			MCscreen -> querymouse(t_x, t_y);
+			MCPoint t_loc;
+			t_loc = t_stack -> globaltostackloc(MCPointMake(t_x, t_y));
+			MCInputSetMouseLoc(t_loc . x, t_loc . y);
+		}
+		MCInputSetMouseStack(t_stack);
+	}
+    
+	if (p_at != nil)
+	{
+		MCInputSetMouseLoc(p_at -> x, p_at -> y);
+	}
+
+	// (A handler of mouseRelease may delete the button)
+	MCObjectKeeper t_keeper(p_target);
+	p_target->setmenumode(WM_POPUP);
+	if (p_target->findmenu())
+	{
+		// IM-2015-03-10: [[ Bug 14851 ]] Send mouseup release for each depressed button.
+		uint16_t t_state;
+		t_state = MCInputGetButtons();
+		
+		uint16_t t_which;
+		t_which = 1;
+		
+		while (t_state)
+		{
+			if ((t_state & 0x1) && MCMessagePathGetTarget())
+				MCMessagePathGetTarget() -> mup(t_which, true);
+			t_state >>= 1;
+			t_which += 1;
+		}
+		
+		p_target->openmenu(True);
+	}
+}

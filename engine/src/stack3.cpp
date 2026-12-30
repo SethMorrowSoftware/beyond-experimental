@@ -30,6 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "exec.h"
 #include "stack.h"
+#include "stack-host.h"
 #include "dispatch.h"
 #include "card.h"
 #include "objptr.h"
@@ -48,7 +49,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "cardlst.h"
 #include "sellst.h"
 #include "visual.h"
-#include "chunk.h"
 #include "mcerror.h"
 #include "util.h"
 #include "date.h"
@@ -56,7 +56,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "redraw.h"
 #include "font.h"
 #include "variable.h"
-#include "widget.h"
 
 #include "globals.h"
 #include "messagepath.h"
@@ -436,7 +435,7 @@ MCStack *MCStack::findstackfile(MCNameRef p_name)
 	{
 		MCU_watchcursor(getstack(), False);
 		MCStack *tstk;
-		if (MCdispatcher->loadfile(*t_fname, tstk) == IO_NORMAL)
+		if (MCStackGetHost() -> LoadStack(*t_fname, tstk))
 		{
 			MCStack *stackptr = tstk->findsubstackname(p_name);
 			
@@ -875,7 +874,7 @@ Boolean MCStack::findone(MCExecContext &ctxt, Find_mode fmode,
 		MCErrorsLocked t_locked;
 		// IM-2016-11-15: [[ Bug 14080 ]] Create new execcontext so errors in getobj don't affect subsequent evaluations
 		MCExecContext t_context(ctxt);
-		if (field->getobj(t_context, optr, parid, True) && !isdeleted())
+		if (MCStackGetHost() -> GetObject(field, t_context, optr, parid) && !isdeleted())
 		{
 			// IM-2016-11-14: [[ Bug 18666 ]] If the resolved object is not on the current card then don't search it.
 			if (parid != 0 && parid != curcard->getid())

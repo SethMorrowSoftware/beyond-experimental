@@ -14,7 +14,8 @@
 # You should have received a copy of the GNU General Public License
 # along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
 """What the engine's files use of each other (tools/ci/engine_links.py): how it
-reads objects, finds the knot, and says that a file has been tied to it again.
+reads objects, finds the files that need each other, and says that a file has
+been tied to others again.
 
   python3 -m unittest discover -s tools/ci/tests
 """
@@ -40,7 +41,7 @@ import engine_links  # noqa: E402
 import engine_map  # noqa: E402
 
 # The parts of the engine (as engine-sources.gypi names them) of which every
-# file that Linux compiles needs nothing of the knot
+# file that Linux compiles needs neither the dispatcher nor the chunks
 FREE_PARTS = ('Sockets', 'System')
 
 
@@ -223,7 +224,7 @@ class ObjectsOfOtherSystems(unittest.TestCase):
                 self.assertEqual(set(names(uses['b']['a']).values()), of_b, system)
 
 
-class TheKnot(unittest.TestCase):
+class Groups(unittest.TestCase):
 
     def test_what_nobody_has_is_no_link(self):
         uses = engine_links.links(files(a='b malloc', b=''))
@@ -234,16 +235,17 @@ class TheKnot(unittest.TestCase):
         uses = engine_links.links(files(a='b', b='c', c='a d', d='', e='f', f='e', g='a e'))
         self.assertEqual(engine_links.knots(uses), [['a', 'b', 'c'], ['e', 'f'], ['d'], ['g']])
 
-    def test_the_knot_is_the_one_with_the_stacks(self):
-        # The language is a larger group than what is left of the knot
-        uses = engine_links.links(files(**{'src/stack.cpp': 'w', 'w': 'src/stack.cpp x',
-                                           'x': 'y', 'y': 'z', 'z': 'x', 'u': 'w'}))
-        self.assertEqual(engine_links.knots(uses)[0], ['x', 'y', 'z'])
-        self.assertEqual(engine_links.the_knot(uses), ['src/stack.cpp', 'w'])
-        self.assertEqual(engine_links.on_the_ground(uses, engine_links.the_knot(uses)), ['x', 'y', 'z'])
-        # Once the stacks need no file that needs them, there is none
-        alone = engine_links.links(files(**{'src/stack.cpp': 'x', 'x': 'y', 'y': 'x'}))
-        self.assertEqual(engine_links.the_knot(alone), [])
+    def test_the_top_is_the_dispatcher_and_the_chunks(self):
+        # The language is a larger group than what stands above the objects
+        uses = engine_links.links(files(**{'src/dispatch.cpp': 'x', 'src/chunk.cpp': 'w', 'w': 'src/chunk.cpp x',
+                                           'x': 'y', 'y': 'z', 'z': 'x', 'u': 'w', 'v': 'src/dispatch.cpp'}))
+        groups = engine_links.knots(uses)
+        self.assertEqual(groups[:2], [['x', 'y', 'z'], ['src/chunk.cpp', 'w']])
+        self.assertEqual(engine_links.the_top(groups), ['src/chunk.cpp', 'src/dispatch.cpp', 'w'])
+        self.assertEqual(engine_links.on_the_ground(uses, engine_links.the_top(groups)), ['x', 'y', 'z'])
+        # Where neither is, it is the largest group
+        self.assertEqual(engine_links.the_top([['a', 'b', 'c'], ['e', 'f'], ['g']]), ['a', 'b', 'c'])
+        self.assertEqual(engine_links.the_top([['a'], ['b']]), [])
 
     def test_a_long_chain_is_no_deep_recursion(self):
         chain = dict(('f%05d' % n, 'f%05d' % (n + 1)) for n in range(5000))
@@ -252,8 +254,8 @@ class TheKnot(unittest.TestCase):
 
     def test_the_ground(self):
         result = engine_links.make(files(a='b', b='a c', c='d', d='', e='f', f='', g='e a', h='g'))
-        self.assertEqual(result['knot'], ['a', 'b'])
-        # h needs nothing of the knot itself, but g, which it uses, does
+        self.assertEqual(result['top'], ['a', 'b'])
+        # h needs nothing of the top itself, but g, which it uses, does
         self.assertEqual(result['ground'], ['c', 'd', 'e', 'f'])
 
     def test_what_holds_a_file(self):
@@ -262,9 +264,9 @@ class TheKnot(unittest.TestCase):
             (1, 'a', [('b', 'b')]), (1, 'b', [('a', 'a')]), (1, 'h', [('g', 'g')]),
             (2, 'g', [('a', 'a'), ('b', 'b')])])
 
-    def test_without_a_knot_all_stand_on_the_ground(self):
+    def test_without_a_top_all_stand_on_the_ground(self):
         result = engine_links.make(files(a='b', b=''))
-        self.assertEqual((result['knot'], result['ground']), ([], ['a', 'b']))
+        self.assertEqual((result['top'], result['ground'], result['groups']), ([], ['a', 'b'], []))
 
 
 class TheBaseline(unittest.TestCase):
@@ -284,7 +286,7 @@ class TheBaseline(unittest.TestCase):
                          ([('c', 'a', 'a')], []))
 
     def test_a_new_file_between(self):
-        # c uses n, which is new and uses the knot
+        # c uses n, which is new and uses the top
         self.assertEqual(self.compare(['c'], a='b', b='a', c='n', n='a'), ([('c', 'n', 'n')], []))
 
     def test_a_file_that_is_gone(self):
@@ -310,20 +312,62 @@ class TheBaseline(unittest.TestCase):
     def test_the_list_is_written_again(self):
         baseline = {'ground': ['c', 'gone'], 'windows': ['w']}
         result = engine_links.make(files(a='b', b='a', c='', m=''))
-        self.assertEqual(engine_links.updated(baseline, 'linux', result), {'ground': ['c', 'm'], 'windows': ['w']})
+        self.assertEqual(engine_links.updated(baseline, 'linux', result),
+                         {'ground': ['c', 'm'], 'above': ['a', 'b'], 'groups': [['a', 'b']], 'windows': ['w']})
         self.assertEqual(engine_links.updated(baseline, 'mac', result),
                          {'ground': ['c', 'gone'], 'windows': ['w'], 'mac': ['m']})
         # What stands on Linux only stays in its own list, for as long as it stands there
         baseline = {'ground': ['c'], 'linux': ['l', 'gone']}
         result = engine_links.make(files(a='b', b='a', c='', l='', m=''))
-        self.assertEqual(engine_links.updated(baseline, 'linux', result), {'ground': ['c', 'm'], 'linux': ['l']})
+        self.assertEqual(engine_links.updated(baseline, 'linux', result),
+                         {'ground': ['c', 'm'], 'above': ['a', 'b'], 'groups': [['a', 'b']], 'linux': ['l']})
+
+    def joined(self, groups, above='', **wanted):
+        baseline = {'ground': sorted(set(wanted) - set(above.split())), 'above': above.split(), 'groups': groups}
+        baseline['ground'] = [name for name in baseline['ground'] if not name.startswith('new')]
+        return engine_links.joined(engine_links.make(files(**wanted)), baseline)
+
+    def test_files_that_need_each_other_as_they_did(self):
+        self.assertEqual(self.joined([['a', 'b', 'c']], a='b', b='c', c='a'), [])
+        # Fewer do, which is good
+        self.assertEqual(self.joined([['a', 'b', 'c']], a='b', b='a', c='a'), [])
+        # A list that says nothing of them is no list of none
+        result = engine_links.make(files(a='b', b='a'))
+        self.assertEqual(engine_links.joined(result, {'ground': ['a', 'b']}), [])
+        # The groups are those of the build for GTK 2
+        self.assertEqual(len(self.joined([], a='b', b='a')), 1)
+        self.assertEqual(self.joined([], a='b', b='a', **{engine_links.GTK3: ''}), [])
+        self.assertTrue(os.path.exists(os.path.join(engine_links.REPO, 'engine', engine_links.GTK3)))
+
+    def test_files_that_need_each_other_and_did_not(self):
+        # A card needed no stack: s is the stack, c and d are cards and groups
+        self.assertEqual(self.joined([['c', 'd']], c='d s', d='c', s='c'),
+                         [(['c', 'd', 's'], [('c', 's', ['s']), ('s', 'c', ['c'])])])
+        # Two links that each do it: neither is the one
+        self.assertEqual(self.joined([['c', 'd']], c='d s', d='c s', s='c d'), [(['c', 'd', 's'], [])])
+        # What stands above the ground is watched as well
+        self.assertEqual(self.joined([], above='t u', t='u', u='t', g=''),
+                         [(['t', 'u'], [('t', 'u', ['u']), ('u', 't', ['t'])])])
+
+    def test_two_groups_that_become_one(self):
+        self.assertEqual(self.joined([['a', 'b'], ['c', 'd']], a='b c', b='a', c='d', d='c a'),
+                         [(['a', 'b', 'c', 'd'], [('a', 'c', ['c']), ('d', 'a', ['a'])])])
+
+    def test_a_new_file_in_a_group(self):
+        # What a file did may be in two now
+        self.assertEqual(self.joined([['a', 'b']], a='new1', new1='b', b='a'), [])
+        # and may not be the way by which others need each other
+        self.assertEqual(self.joined([['a', 'b']], a='b new1', new1='c', b='a', c='a'),
+                         [(['a', 'b', 'c', 'new1'], [('a', 'new1', ['new1']), ('c', 'a', ['a']),
+                                                    ('new1', 'c', ['c'])])])
 
     def test_the_baseline_has_files_of_the_engine(self):
         with open(engine_links.BASELINE) as f:
             baseline = json.load(f)
         baseline.pop('next', None)
-        self.assertEqual(sorted(baseline), ['ground', 'mac', 'web', 'windows'])
-        self.assertGreater(len(baseline['ground']), 250)
+        groups = baseline.pop('groups')
+        self.assertEqual(sorted(baseline), ['above', 'ground', 'mac', 'web', 'windows'])
+        self.assertGreater(len(baseline['ground']), 350)
         for system, ground in baseline.items():
             self.assertEqual(ground, sorted(set(ground)), system)
             for name in ground:
@@ -331,6 +375,24 @@ class TheBaseline(unittest.TestCase):
                                 '%s is gone: take it from engine-links-baseline.json' % name)
             if system != 'ground':
                 self.assertEqual(set(ground) & set(baseline['ground']), set(), system)
+        grouped = [name for group in groups for name in group]
+        self.assertEqual(len(grouped), len(set(grouped)))
+        self.assertEqual(set(grouped) - set(baseline['ground']) - set(baseline['above']), set())
+
+    def test_what_an_object_is_made_of_stands_in_layers(self):
+        # Each of these needs those before it, and none after it, however the
+        # list is written again (docs/development/engine-modernization-plan.md,
+        # section 7)
+        with open(engine_links.BASELINE) as f:
+            baseline = json.load(f)
+        layers = ['scriptpt', 'object', 'control', 'field', 'image', 'graphic', 'player', 'card', 'stack', 'widget',
+                  'dispatch', 'stackfile', 'chunk']
+        known = set(baseline['ground']) | set(baseline['above'])
+        for layer in layers:
+            self.assertIn('src/%s.cpp' % layer, known)
+        for group in baseline['groups']:
+            here = [layer for layer in layers if 'src/%s.cpp' % layer in group]
+            self.assertLess(len(here), 2, 'these need each other now: %s' % ', '.join(here))
 
     def test_files_programs_and_sockets_on_each_system(self):
         # What a file, a program or a socket needs of the system there, by
@@ -367,7 +429,7 @@ class TheBaseline(unittest.TestCase):
                        if its == part and not name.endswith('.h') and engine_map.platform_of(name) in (None, 'linux')]
             self.assertGreater(len(sources), 5, part)
             self.assertEqual(sorted(set(sources) - set(ground)), [],
-                             'these files of "%s" need something of the knot, or are not on the list yet '
+                             'these files of "%s" need the dispatcher or the chunks, or are not on the list yet '
                              '(engine_links.py check, and then update)' % part)
 
     def test_the_script_language_stands_on_the_ground(self):
@@ -381,7 +443,7 @@ class TheBaseline(unittest.TestCase):
                    and engine_map.LANGUAGE.match(os.path.basename(name))]
         self.assertGreater(len(sources), 30)
         self.assertEqual(sorted(set(sources) - set(ground)), [],
-                         'these files of the script language need something of the knot, or are not on the list yet '
+                         'these files of the script language need the dispatcher or the chunks, or are not on the list yet '
                          '(engine_links.py check, and then update)')
 
     def test_the_linux_builds_check_it(self):
@@ -419,7 +481,9 @@ class TheReport(unittest.TestCase):
         self.assertEqual(dict((k, dict(v)) for k, v in found.items()), {'Objects': {'System': {'c'}}})
         with unittest.mock.patch.object(engine_links, 'readable', lambda names: dict((n, n + '()') for n in names)):
             text = engine_links.markdown(result, part_of)
-            self.assertIn('3 source files. 2 of them are one knot', text)
+            self.assertIn('3 source files. 1 stand on the ground: they need neither the dispatcher nor the chunks '
+                          '(`a`, `b`).', text)
+            self.assertIn('- 2: `a`, `b`', text)
             self.assertIn('- **Objects**: System 1', text)
             self.assertIn('- `a` (1): `b()` of `b`', text)
             self.assertEqual(engine_links.part_report(result, part_of, 'Objects'),
@@ -472,7 +536,9 @@ class ABuild(unittest.TestCase):
     def test_a_file_is_tied_and_freed(self):
         self.assertEqual(self.run_it('update')[0], 0)
         with open(self.baseline) as f:
-            self.assertEqual(json.load(f), {'ground': ['src/globals.cpp', 'src/path.cpp']})
+            self.assertEqual(json.load(f), {'ground': ['src/globals.cpp', 'src/path.cpp'],
+                                            'above': ['src/chunk.cpp', 'src/field.cpp'],
+                                            'groups': [['src/chunk.cpp', 'src/field.cpp']]})
         self.assertEqual(self.run_it('check')[0], 0)
         self.compile({'path.cpp': 'int one(); int ground() { return one(); }'})
         status, said = self.run_it('check')
@@ -484,12 +550,28 @@ class ABuild(unittest.TestCase):
         self.assertEqual(status, 0, said)
         self.assertIn('NEW src/path.cpp stood on the ground, and uses one() of src/chunk.cpp', said)
         with open(self.baseline) as f:
-            self.assertEqual(json.load(f), {'ground': ['src/globals.cpp']})
+            self.assertEqual(json.load(f)['ground'], ['src/globals.cpp'])
         self.compile({'path.cpp': self.SOURCES['path.cpp'], 'field.cpp': 'int two() { return 2; }'})
         status, said = self.run_it('check')
         self.assertEqual(status, 0, said)
         self.assertIn('chunk.cpp', said)
 
+    def test_files_that_come_to_need_each_other(self):
+        self.compile({'chunk.cpp': 'int one() { return 1; }'})
+        self.run_it('update')
+        self.assertEqual(self.run_it('check')[0], 0)
+        self.compile({'path.cpp': 'int two(); int ground() { return two(); }'})
+        status, said = self.run_it('check')
+        self.assertEqual(status, 1, said)
+        self.assertIn('NEW these files need each other, and did not: src/field.cpp, src/path.cpp\n'
+                      '    perhaps because src/field.cpp uses ground() of src/path.cpp\n'
+                      '    perhaps because src/path.cpp uses two() of src/field.cpp\n', said)
+        status, said = self.run_it('update')
+        self.assertEqual(status, 0, said)
+        self.assertIn('NEW these files', said)
+        self.assertEqual(self.run_it('check')[0], 0)
+
+    @unittest.mock.patch.object(engine_links, 'TOP', ())
     def test_files_that_are_next_to_stand(self):
         self.run_it('update')
         with open(self.baseline) as f:
@@ -546,10 +628,11 @@ class ABuild(unittest.TestCase):
         data = os.path.join(self.build, 'links.json')
         status, said = self.run_it('report', '--json', data)
         self.assertEqual(status, 0, said)
-        self.assertIn('4 source files. 2 of them are one knot', said)
+        self.assertIn('4 source files. 2 stand on the ground', said)
         with open(data) as f:
             found = json.load(f)
-        self.assertEqual(found['knot'], ['src/chunk.cpp', 'src/field.cpp'])
+        self.assertEqual(found['top'], ['src/chunk.cpp', 'src/field.cpp'])
+        self.assertEqual(found['groups'], [['src/chunk.cpp', 'src/field.cpp']])
         self.assertEqual(found['uses']['src/chunk.cpp']['src/globals.cpp'], ['MCset'])
 
     def test_no_build(self):

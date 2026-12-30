@@ -43,7 +43,7 @@ describes the steps; it does not start them.
 | C++17 | The engine, its externals and the libraries in them are compiled as C++17 on every platform, as libFoundation was; scripts get the same: section 2.6 | Done ([#20](https://github.com/oxt-beyond/beyond-experimental-dev/pull/20) of the development repository) |
 | Printing | 39 C++ tests of what a printer is told, and one that has Windows and macOS draw it and compares that with the screen; what a card draws on a page in files of its own for each system, and 18 old faults fixed, so that a page looks as the screen does: section 2.5 | Done (oxt-beyond/beyond-experimental-dev#38) |
 | What no test runs | A tool that says which lines and functions of the engine the tests run, and about 240 more script tests of what they did not: 73% of 156,000 lines after 69%. The IDE's own tests run in an engine that checks its memory. 20 old faults that this showed are fixed: section 6, Phase 1 | Done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository) |
-| What needs what | A map of what each source file of the engine uses of the others, and a check that it gets no worse. 368 of the 445 source files of the Linux engine need nothing of the knot that the stacks are, the whole script language, what all objects derive from, fields, images, graphics, players, groups, buttons and cards among them; it was 64 of 367: section 7 | Done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository, oxt-beyond/beyond-experimental-dev#39, oxt-beyond/beyond-experimental-dev#42) |
+| What needs what | A map of what each source file of the engine uses of the others, and a check that it gets no worse. The knot that most of them were, each needing all the others, is undone. 402 of the 450 source files of the Linux engine need nothing of what works on the objects from above, the stacks with their windows and the widgets among them; it was 64 of 367: section 7 | Done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository, oxt-beyond/beyond-experimental-dev#39, oxt-beyond/beyond-experimental-dev#42) |
 | Android 17 | A stack can be made for it, with API 37 in the Target menu; the default stays API 36: section 2.10 | Done (oxt-beyond/beyond-experimental-dev#42) |
 | Linux on GNOME's Wayland desktop | Both builds tried in real sessions of GNOME 46 and 50, a check that starts GNOME without a screen, and twelve faults fixed: section 2.4 | Done (oxt-beyond/beyond-experimental-dev#42) |
 | OXT-Beyond's changes | What OXT-Beyond's main got after #844, up to 21549c0bcc: #842 and #846 to #852. Half of it was in Experimental already, under other numbers | Done (oxt-beyond/beyond-experimental-dev#39) |
@@ -1175,7 +1175,7 @@ but for its step about GTK 3, which waits for releases:
   the builder warns when it may have to. Sound of the Android Background Audio library
   goes on in the background on Android 17, with a notice, whichever API the app is made
   for. The workflow "Android 17" tries all of it on a tablet.
-* **The knot**: what can be free of it without another design is (section 7).
+* **The knot**: there is none any more (section 7).
 * **Windows, macOS and the web as Linux is**: what stands on its own on Linux (files,
   programs and sockets among it) does so there too, and each of those builds checks it
   (section 6, Phase 3; oxt-beyond/beyond-experimental-dev#45).
@@ -1189,11 +1189,11 @@ What has a date comes first, then the inside of the engine:
    name the permission for the local network.
 3. **The ends of 2027** (section 2.9): what `do ... as "VBScript"` gives where Windows has
    turned VBScript off, and where the Intel half of the Mac app is built and tested.
-4. **The objects themselves.** The class that all of them derive from (`MCObject`) needs
-   nothing any more of what derives from it (section 7), so all objects have a ground to
-   stand on. All controls but widgets stand there too, and cards. What is left of the knot
-   is stacks and widgets, and the commands that work on objects. Whether one of these is
-   taken out next, and which, is not decided.
+4. **The objects themselves** stand in layers now (section 7): what all of them derive
+   from, controls, cards, stacks and widgets each need only what is below them, and the
+   commands that work on objects stand above. What is made of that next is not decided: a
+   library of a layer with tests that link nothing else, as for the script language
+   (section 6, Phase 5), or smaller groups within a layer.
 5. **The window of a stack**, which is written into `MCStack` itself on every system.
 6. **All along:** a part gets its tests before it is changed; functions that nothing
    calls go; and the compilers' warnings get fewer.
@@ -1380,7 +1380,7 @@ and the number in `engine-map-baseline.json` only goes down.
 * **Done** (section 2.8): the 49 places where a file of the language included something
   else of the engine are gone.
 * **Next, if it is wanted:** the language as a library of its own, with a test program
-  that links nothing else. On Linux it needs nothing of the knot any more
+  that links nothing else. On Linux it needs nothing of the objects any more
   (oxt-beyond/beyond-experimental-dev#42). What it asks for goes through eight small
   interfaces, which the engine gives it as it starts (`language-host.h`), and a C++ test
   runs scripts with an engine of its own behind them (`test_language_host.cpp`).
@@ -1574,18 +1574,29 @@ platform adapters (Windows, macOS, Linux, Android, web)
 * Generated files are build outputs, and are not edited.
 
 **How far it is from there.** `engine_links.py` reads the object files of a build and
-says which file uses which function or variable of which other. Of the 445 source files
-of the Linux engine, 31 are one knot: each needs all the others, by way of others. 368
-need nothing of it: the script language, files, programs, sockets, sound, the clock,
-X11's screen, clipboard and event queue, fonts, colors, the pixels and files of pictures,
-what all objects derive from, what all controls share, fields with their text and
-scrollbars, images, graphics, players and clips, groups, buttons and cards. 46 stand above
-the knot: the statements and functions of the script language, the interfaces for
-externals, the start of the engine and printing. The knot is stacks and widgets with their
-properties, the chunks, and the window of a stack. (The files of the script language are a
-group of about that size as well, in which each needs the others, but it needs no stack.) A
-single link that is taken away from here on frees one file or none: files that need each
-other come free together.
+says which file uses which function or variable of which other. Most of the engine was one
+knot at first: files that each needed all the others, by way of others. There is no such
+knot any more. The 450 source files of the Linux engine stand in layers, and each needs
+only what is below it:
+
+* the script language, files, programs, sockets, sound, the clock, X11's screen, clipboard
+  and event queue, fonts, colors, and the pixels and files of pictures;
+* what all objects derive from, and above it what all controls share;
+* fields with their text and scrollbars, images, graphics, players and clips;
+* groups, buttons and cards;
+* stacks with their windows;
+* widgets;
+* the dispatcher (`dispatch.cpp`), which passes on to the stacks what happens to their
+  windows, and what reads and writes a stack file (`stackfile.cpp`);
+* the chunks (`chunk.cpp`), which find what a script names, and the commands that work on
+  what they find (`exec-engine.cpp`, `exec-interface.cpp`, `exec-interface2.cpp`);
+* the event queue, the statements and functions of the script language, the interfaces for
+  externals, the start of the engine and printing.
+
+402 files need neither the dispatcher nor the chunks. Within a layer files still need each
+other: the largest such group is that of the script language, with 31 files, then come
+fields with 24, X11 with 15, stacks with 13, and buttons, groups and cards with 11. The
+rest of this section says how each part came free of the knot, and what it asks for now.
 
 **What all objects derive from** (`object.cpp`, its properties, its messages, how it is
 saved) came free that way: six files at once, and three more that needed nothing else. They
@@ -1641,14 +1652,30 @@ makes the view of the system's own that holds the browsers in a group, and tells
 tooltip where the pointer is. Nothing that was free before needs them: what all objects
 derive from still stands below the cards.
 
+**Stacks and their windows, and widgets** came free last, and with them the knot was gone:
+34 files at once on Linux, with how a stack is drawn and stored, the way back through the
+cards, tooltips, HyperCard stacks and the commands for the clipboard. They used only 22
+functions of seven files any more, and most of these stood in the wrong place: how a stack
+is found among the open ones (`dispatchsearch.cpp`), how something is pasted into one
+(`dispatchpaste.cpp`), and what each kind of the engine adds to a stack
+(`mode_standalone_stack.cpp` and three more), of which six functions did nothing in any of
+them and are gone. For the rest a stack asks an `MCStackHost` (`stack-host.h`): it finds the
+object that an expression names, reads a stack from a file, and forgets the events that
+wait for a stack that is deleted. On macOS and Windows the system tells of a window by way
+of `platform.cpp`, which called the dispatcher. An `MCPlatformHost` (`platform-host.h`)
+gets what it tells now, so the windows of both systems came free too, and in a web page
+those of the page.
+
 What the free files need of the engine is given to them: `MCCommandHost`
 (`command-host.h`) waits, goes on with the sound and holds the result of a command,
 `MCScriptHost` also sends messages to scripts, the language has interfaces of its own
 (section 6, Phase 5), and a test gives them one of its own. `engine-links-baseline.json`
-holds the files that need nothing of the knot. What is free of it on Linux is so on
-Windows, on the Mac and in a web page too, as far as it is built there. Each system has a
-list of its own files besides. The builds of all four run the check, so a file that is free
-stays free, or its pull request says why not.
+holds the files that need neither the dispatcher nor the chunks. What is free of them on
+Linux is so on Windows, on the Mac and in a web page too, as far as it is built there. Each
+system has a list of its own files besides. The builds of all four run the check, so a file
+that is free stays free, or its pull request says why not. The list also says which files
+of the Linux engine need each other. When a card needs a stack again, or one group comes to
+need another that needs it, the check of the Linux builds fails and names the link.
 
 **Code that is there twice.** Eighteen files have a function once for macOS and once
 for the other systems, in `#if defined(_MACOSX) ... #else`, though both do the same but

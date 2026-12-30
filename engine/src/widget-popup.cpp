@@ -65,9 +65,6 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern MCValueRef MCEngineGetPropertyOfObject(MCExecContext &ctxt, MCStringRef p_property, MCObject *p_object, uint32_t p_part_id);
-extern void MCEngineSetPropertyOfObject(MCExecContext &ctxt, MCStringRef p_property, MCObject *p_object, uint32_t p_part_id, MCValueRef p_value);
-
 class MCWidgetPopup: public MCStack
 {
 public:

@@ -128,22 +128,10 @@ __attribute__((section("__PROJECT,__project"),__used__)) volatile MCCapsuleInfo 
 // current exe.
 static void *MCExecutableFindSection(const char *p_name);
 
-// We don't include error string in this mode
-const char *MCparsingerrors = "";
-const char *MCexecutionerrors = "";
-
 ////////////////////////////////////////////////////////////////////////////////
 //
 //  Property tables specific to INSTALLER mode
 //
-
-MCObjectPropertyTable MCStack::kModePropertyTable =
-{
-	nil,
-	0,
-	nil,
-	nil,
-};
 
 MCPropertyTable MCProperty::kModePropertyTable =
 {
@@ -1410,58 +1398,6 @@ IO_stat MCDispatch::startup(void)
 
 	return IO_NORMAL;
 }
-
-////////////////////////////////////////////////////////////////////////////////
-//
-//  Implementation of MCStack::mode* hooks for INSTALLER mode.
-//
-
-void MCStack::mode_load(void)
-{
-}
-
-void MCStack::mode_getrealrect(MCRectangle& r_rect)
-{
-	MCscreen->getwindowgeometry(window, r_rect);
-}
-
-void MCStack::mode_takewindow(MCStack *other)
-{
-}
-
-void MCStack::mode_takefocus(void)
-{
-	MCscreen->setinputfocus(window);
-}
-
-bool MCStack::mode_needstoopen(void)
-{
-	return true;
-}
-
-void MCStack::mode_setgeom(void)
-{
-}
-
-void MCStack::mode_setcursor(void)
-{
-	MCscreen->setcursor(window, cursor);
-}
-
-bool MCStack::mode_openasdialog(void)
-{
-	return true;
-}
-
-void MCStack::mode_closeasdialog(void)
-{
-}
-
-void MCStack::mode_constrain(MCRectangle& rect)
-{
-}
-
-
 
 ////////////////////////////////////////////////////////////////////////////////
 //

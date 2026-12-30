@@ -111,7 +111,6 @@ void MCStack::setgeom()
 		MCRedrawLockScreen();
 		resize(rect . width, rect . height);
 		MCRedrawUnlockScreen();
-		mode_setgeom();
 		return;
 	}
 

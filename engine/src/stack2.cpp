@@ -29,11 +29,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 
 #include "stack.h"
-#include "tooltip.h"
 #include "dispatch.h"
 #include "aclip.h"
 #include "vclip.h"
 #include "card.h"
+#include "card-host.h"
 #include "objptr.h"
 #include "mccontrol.h"
 #include "image.h"
@@ -231,7 +231,7 @@ void MCStack::iconify()
 {
 	if (changestate(true, CS_ICONIC))
     {
-        MCTooltipClear();
+        MCCardGetHost() -> ClearToolTip();
 		MCOpenStacksTop(nil);
 		redrawicon();
 		curcard->message(MCM_iconify_stack);
@@ -479,8 +479,6 @@ Boolean MCStack::takewindow(MCStack *sptr)
     //   props to this stack.
     view_copy(*sptr);
     
-	mode_takewindow(sptr);
-	
 	if (MCInputGetMouseStack() == sptr)
 		MCInputSetMouseStack(this);
 	start_externals();
@@ -2347,29 +2345,24 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 
 		if (mode == WM_MODAL || mode == WM_SHEET)
 		{
-			// If opening the dialog failed for some reason, this will return false.
-			if (mode_openasdialog())
+			while (opened &&
+                   (mode == WM_MODAL || mode == WM_SHEET) &&
+                   !MCEngineIsQuitting() &&
+                   !MCEngineAreScriptsAborted())
 			{
-				while (opened &&
-                       (mode == WM_MODAL || mode == WM_SHEET) &&
-                       !MCEngineIsQuitting() &&
-                       !MCEngineAreScriptsAborted())
-				{
-					MCU_resetprops(True);
-					// MW-2011-09-08: [[ Redraw ]] Make sure we flush any updates.
-					MCRedrawUpdateScreen();
-					MCscreen->siguser();
-					if (MCscreen->wait(REFRESH_INTERVAL, True, True))
-                    {
-                        MCeerror->add(EE_WAIT_ABORT, 0, 0);
-                        t_stat = ES_ERROR;
-                        break;
-                    }
-				}
-				mode_closeasdialog();
-				if (MCEngineIsQuitting())
-					MCEngineEndAbort();
+				MCU_resetprops(True);
+				// MW-2011-09-08: [[ Redraw ]] Make sure we flush any updates.
+				MCRedrawUpdateScreen();
+				MCscreen->siguser();
+				if (MCscreen->wait(REFRESH_INTERVAL, True, True))
+                {
+                    MCeerror->add(EE_WAIT_ABORT, 0, 0);
+                    t_stat = ES_ERROR;
+                    break;
+                }
 			}
+			if (MCEngineIsQuitting())
+				MCEngineEndAbort();
 
             // If there was no error, make sure the mode is reset to closed so
             // it can be reopened. Otherwise, do the equivalent of 'close this

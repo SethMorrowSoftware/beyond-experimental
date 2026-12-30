@@ -1628,33 +1628,37 @@ are enough.
 
 [`tools/ci/engine_links.py`](tools/ci/engine_links.py) answers another
 question, from a build for Linux, Windows, macOS or the web: which source
-files of the engine need which others. Most of them need each other, some way
-round. The rest need nothing of that knot, so each of them can be built, tested
-and changed without it. Files and folders, the programs that scripts start,
-sockets, sound and the clock are among these.
+files of the engine need which others. Above all objects stand the dispatcher
+(`dispatch.cpp`), which passes on to the stacks what happens to their windows,
+and the chunks (`chunk.cpp`), which find what a script names. Most files are
+free of both: they need nothing of the two, not even by way of others, so each
+of them can be built, tested and changed without them. Files that need each
+other are a group. Fields are one, and so are stacks with their windows.
 
 ```bash
 python3 tools/ci/engine_links.py report --build build-linux-x86_64/livecode
 python3 tools/ci/engine_links.py check --build build-linux-x86_64/livecode
 ```
 
-`report` lists both kinds, and the files that are closest to getting free with
+`report` lists all of it, and the files that are closest to getting free with
 the links that hold them. `check` fails when a file that
-[`engine-links-baseline.json`](tools/ci/engine-links-baseline.json) has as
-free needs something of the knot again, and names what it uses there. The
-Linux (on x86-64), Windows, macOS and web builds run it, so such a pull request
-does not pass. What is free on Linux has to be so on the others too; each has a
-list of its own files besides. The folder to name is
-`build-win-x86_64\livecode` on Windows, `_cache/mac` on macOS and
+[`engine-links-baseline.json`](tools/ci/engine-links-baseline.json) has as free
+needs one of the two again, and names what it uses there. The Linux (on x86-64),
+Windows, macOS and web builds run it, so such a pull request does not pass. On
+Linux (with GTK 2) it also fails when files need each other that did not: when
+what all objects derive from needs a field again, say. It names the links that
+may have done it. A new file may join a group. What is free on Linux has to be
+so on the others too; each has a list of its own files besides. The folder to
+name is `build-win-x86_64\livecode` on Windows, `_cache/mac` on macOS and
 `build-emscripten/livecode` for the web, which also needs
-`--nm "$EMSDK/upstream/bin/llvm-nm"`. Often
-the file can be given what it needs instead of asking for it: the sockets are
-given an `MCScriptHost`, which waits, sends messages to scripts and holds the
-result of a command, and a test gives them one of its own. `update` writes the
-list again when a file has come free, or when one has to need more. That is a
-decision, so explain it in the pull request. It writes the list of the system
-that the build is for; `ground`, which holds for all, is written from the GTK 2
-build for Linux, as above: two files that draw are free in the GTK 3 build only.
+`--nm "$EMSDK/upstream/bin/llvm-nm"`. Often the file can be given what it needs
+instead of asking for it: the sockets are given an `MCScriptHost`, which waits,
+sends messages to scripts and holds the result of a command, and a test gives
+them one of its own. `update` writes the list again when a file has come free,
+or when one has to need more. That is a decision, so explain it in the pull
+request. It writes the list of the system that the build is for; `ground`, which
+holds for all, and the groups are written from the GTK 2 build for Linux, as
+above: two files that draw are free in the GTK 3 build only.
 
 Files that need each other come free together or not at all, so on the way there
 the list of the free ones stays as it was. `next` in that file is for such

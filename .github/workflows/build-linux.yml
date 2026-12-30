@@ -881,10 +881,11 @@ jobs:
           compression-level: 0
 
       # Which of the engine's source files need which others, read from the
-      # objects of this build. Most of the engine is one knot, and what
-      # tools/ci/engine-links-baseline.json lists needs nothing of it (files,
-      # programs, sockets, sound and the clock do not): the step fails when
-      # one of those files needs something of the knot again, and says what.
+      # objects of this build. Its parts stand in layers, from the script
+      # language to the commands that work on objects. The step fails when a
+      # file of tools/ci/engine-links-baseline.json needs the dispatcher or
+      # the chunks, which stand above all objects, or when files need each
+      # other that did not, and says by what.
       # Two seconds. After the upload, so a failure here still leaves the
       # build to look at. On x86_64 only: the list comes from that build, and
       # every processor's is made from the same sources.
