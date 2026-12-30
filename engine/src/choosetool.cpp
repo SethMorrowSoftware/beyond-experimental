@@ -28,6 +28,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "currentstacks.h"
 #include "image.h"
 #include "mcerror.h"
+#include "object-host.h"
 #include "player.h"
 #include "sellst.h"
 #include "stack.h"
@@ -103,7 +104,7 @@ void MCToolsChoose(MCExecContext& ctxt, MCStringRef p_name, Tool p_tool)
 	if (MCToolsGetCurrent() == T_BROWSE)
 		MCOpenStacksRestartIdle();
 	if (MCTopStackGet() != nil)
-		MCTopStackGet()->updatemenubar();
+		MCObjectGetHost()->UpdateMenubar(MCTopStackGet());
     
     // (A widget that hears of it can run a script)
     for (const MCStackHandle& t_stack : MCOpenStacksGetAll())

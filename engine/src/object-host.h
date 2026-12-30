@@ -51,6 +51,9 @@ public:
 	// object is. Nil if there cannot be one
 	virtual MCNativeLayer *CreateNativeLayer(MCObject *p_object, void *p_view) = 0;
 
+	// The stack shows its menu bar, or no longer does: which it is depends on the tool, too
+	virtual void UpdateMenubar(MCStack *p_stack) = 0;
+
 protected:
 	// (nobody deletes one)
 	~MCObjectHost(void) = default;

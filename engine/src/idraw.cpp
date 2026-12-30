@@ -29,9 +29,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stacklst.h"
 #include "undolst.h"
 #include "image.h"
+#include "image-host.h"
 #include "stack.h"
 #include "card.h"
 #include "magnify.h"
+#include "object-host.h"
 #include "util.h"
 
 #include "globals.h"
@@ -473,7 +475,7 @@ MCImage *MCImage::getmagnified(void)
 
 void MCImage::startmag(int2 x, int2 y)
 {
-	MCStack *sptr = getstack()->findstackname(MCNAME("Magnify"));
+	MCStack *sptr = MCObjectGetHost()->FindStack(getstack(), MCNAME("Magnify"));
 	if (sptr == NULL)
 		return;
 	if (s_magnified)
@@ -483,9 +485,7 @@ void MCImage::startmag(int2 x, int2 y)
 
     MCExecContext ctxt(this, nil, nil);
     
-    sptr->SetMaxWidth(ctxt, rect.width * kMagnification);
-
-    sptr->SetMaxHeight(ctxt, rect.height * kMagnification);
+	MCImageGetHost()->SetLargestSize(ctxt, sptr, rect.width * kMagnification, rect.height * kMagnification);
 
 	uint2 ssize = MCU_min(32, rect.width);
 	
@@ -504,7 +504,7 @@ void MCImage::startmag(int2 x, int2 y)
 	MCRectangle trect = MCU_intersect_rect(rect, getcard()->getrect());
 	magrect = MCU_bound_rect(magrect, trect.x - rect.x, trect.y - rect.y,
 	                         trect.width, trect.height);
-	sptr->openrect(getstack()->getrect(), WM_PALETTE, NULL, WP_DEFAULT, OP_NONE);
+	MCImageGetHost()->OpenPalette(sptr, getstack());
 	MCscreen->addtimer(this, MCM_internal2, MCInterfaceRateSettings() . move_speed);
 }
 
@@ -519,7 +519,7 @@ void MCImage::endmag(Boolean close)
 	s_magnified = nil;
 	if (close)
 	{
-		MCStack *sptr = getstack()->findstackname(MCNAME("Magnify"));
+		MCStack *sptr = MCObjectGetHost()->FindStack(getstack(), MCNAME("Magnify"));
 		if (sptr != NULL)
 			sptr->close();
 	}
@@ -580,7 +580,7 @@ void MCImage::magredrawrect(MCContext *dest_context, const MCRectangle &drect)
 	MCContext *t_gfxcontext = nil;
 	/* UNCHECKED */ t_gfxcontext = new (nothrow) MCGraphicsContext(t_context);
 
-	getstack() -> getcurcard() -> draw(t_gfxcontext, t_mr, false); 
+	MCImageGetHost()->DrawCard(getstack()->getcurcard(), t_gfxcontext, t_mr);
 	
 	delete t_gfxcontext;
 	MCGContextRelease(t_context);

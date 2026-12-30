@@ -31,6 +31,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "undolst.h"
 #include "sellst.h"
 #include "image.h"
+#include "image-host.h"
 #include "button.h"
 #include "stack.h"
 #include "card.h"
@@ -46,6 +47,21 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "resolution.h"
 
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The rest of the engine, as images know it (image-host.h)
+static MCImageHost *s_image_host = nil;
+
+void MCImageSetHost(MCImageHost *p_host)
+{
+	s_image_host = p_host;
+}
+
+MCImageHost *MCImageGetHost(void)
+{
+	return s_image_host;
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 

@@ -157,6 +157,11 @@ public:
 	{
 		return MCNativeLayer::CreateNativeLayer(p_object, p_view);
 	}
+
+	void UpdateMenubar(MCStack *p_stack) override
+	{
+		p_stack -> updatemenubar();
+	}
 };
 
 } // namespace

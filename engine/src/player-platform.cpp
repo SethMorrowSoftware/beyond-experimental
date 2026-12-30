@@ -31,6 +31,7 @@
 #include "font.h"
 #include "sellst.h"
 #include "stack.h"
+#include "control-host.h"
 #include "stacklst.h"
 #include "card.h"
 #include "field.h"
@@ -956,7 +957,7 @@ Boolean MCPlayer::mdown(uint2 which)
 		return MCObject::mdown(which);
 	state |= CS_MFOCUSED;
 	if (flags & F_TRAVERSAL_ON && !(state & CS_KFOCUSED))
-		getstack()->kfocusset(this);
+		MCControlGetHost()->SetKeyFocus(getstack(), this);
     
 	switch (which)
 	{

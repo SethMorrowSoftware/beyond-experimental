@@ -31,6 +31,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stack.h"
 #include "card.h"
 #include "image.h"
+#include "image-host.h"
 #include "magnify.h"
 
 MCMagnify::MCMagnify()
@@ -92,7 +93,7 @@ Boolean MCMagnify::mfocus(int2 x, int2 y)
 	{
 		if (!inside)
 		{
-			getstack()->setcursor(t_image->getstack()->getcursor(), True);
+			MCImageGetHost()->ShareCursor(getstack(), t_image->getstack());
 			inside = True;
 		}
 		return t_image->magmfocus(x, y);
