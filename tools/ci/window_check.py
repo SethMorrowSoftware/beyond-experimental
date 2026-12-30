@@ -572,13 +572,17 @@ class Windows(Input):
         raise Wrong('the windows do not come to rest')
 
     def named(self, name):
-        # (one that has just been opened can come a moment later on a Mac)
-        for _ in range(40):
-            for window in self.windows():
+        # (one that has just been opened can come a moment later on a Mac, and where the window
+        # manager waits for its turn, as on a computer that runs six of these at once: that
+        # took more than two seconds once)
+        for _ in range(300):
+            windows = self.windows()
+            for window in windows:
                 if window['name'] == name:
                     return window
             time.sleep(0.05)
-        raise Wrong('there is no window "%s"' % name)
+        raise Wrong('there is no window "%s", but %s' % (
+            name, ', '.join('"%s"' % window['name'] for window in windows) or 'none at all'))
 
     def clear(self):
         """No stack is there, and nothing of them has been seen"""
