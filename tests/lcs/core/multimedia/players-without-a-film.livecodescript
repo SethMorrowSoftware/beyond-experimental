@@ -31,6 +31,7 @@ end TestSetup
 
 on TestTeardown
    if there is a stack "NoFilm" then delete stack "NoFilm"
+   if there is a stack "Film" then delete stack "Film"
 end TestTeardown
 
 -- The players of macOS and Windows keep a volume for each side and a mirrored picture;
@@ -95,6 +96,33 @@ on TestSettingsOfAPlayer
    set the dontUseQT of player "Empty" to false
    TestAssertIs "dontUseQT set again", the dontUseQT of player "Empty", false
 end TestSettingsOfAPlayer
+
+-- A click makes it the control that has the keyboard, unless it is out of the tab order
+on TestAClickGivesItTheKeyboard
+   TestSkipIfNot "ui"
+   create stack "Film"
+   set the defaultStack to "Film"
+   set the rect of stack "Film" to 60, 60, 360, 260
+   create field "Other"
+   set the rect of field "Other" to 10, 10, 110, 40
+   create player "Empty"
+   set the rect of player "Empty" to 20, 60, 180, 160
+   choose browse tool
+   set the script of player "Empty" to "on focusIn" & return & \
+         "set the uTimes of me to the uTimes of me + 1" & return & "end focusIn" & return & \
+         "on mouseDown" & return & "end mouseDown"
+   set the uTimes of player "Empty" to 0
+
+   focus on field "Other"
+   set the traversalOn of player "Empty" to false
+   click at the loc of player "Empty"
+   TestAssertIs "out of the tab order", the uTimes of player "Empty", 0
+   set the traversalOn of player "Empty" to true
+   click at the loc of player "Empty"
+   TestAssertIs "in it", the uTimes of player "Empty", 1
+   click at the loc of player "Empty"
+   TestAssertIs "it has it already", the uTimes of player "Empty", 1
+end TestAClickGivesItTheKeyboard
 
 on TestVolumeOfEachSide
    set the defaultStack to "NoFilm"

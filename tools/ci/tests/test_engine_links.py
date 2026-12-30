@@ -311,7 +311,7 @@ class TheBaseline(unittest.TestCase):
         with open(engine_links.BASELINE) as f:
             baseline = json.load(f)
         baseline.pop('next', None)
-        self.assertEqual(sorted(baseline), ['ground', 'linux', 'mac', 'web', 'windows'])
+        self.assertEqual(sorted(baseline), ['ground', 'mac', 'web', 'windows'])
         self.assertGreater(len(baseline['ground']), 250)
         for system, ground in baseline.items():
             self.assertEqual(ground, sorted(set(ground)), system)

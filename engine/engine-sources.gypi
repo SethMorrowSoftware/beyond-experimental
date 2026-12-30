@@ -315,6 +315,7 @@
 			'src/object-host.cpp',
 			'src/control-host.cpp',
 			'src/field-host.cpp',
+			'src/image-host.cpp',
 			'src/screen-host.h',
 			'src/pendingmessages.cpp',
 			'src/runloopactions.cpp',
@@ -341,6 +342,7 @@
 			'src/object-host.h',
 			'src/control-host.h',
 			'src/field-host.h',
+			'src/image-host.h',
 			'src/cpalette.h',
 			'src/dispatch.h',
 			'src/edittool.h',
@@ -367,6 +369,8 @@
 			'src/paragraf.h',
 			'src/parentscript.h',
 			'src/player.h',
+			'src/player-controller.h',
+			'src/player-popups.h',
 			'src/player-platform.h',
 			'src/player-interface.h',
 			'src/rtf.h',
@@ -483,6 +487,7 @@
 			'src/player-legacy.cpp',
 			'src/player-legacy.h',
 			'src/player-platform.cpp',
+			'src/player-popups.cpp',
 			'src/props.cpp',
 			'src/rtf.cpp',
 			'src/rtfsupport.cpp',
@@ -507,10 +512,12 @@
 			'src/stackfile-stack.cpp',
 			'src/stackfile-object.cpp',
 			'src/stackfile-cards.cpp',
+			'src/stackfile-button.cpp',
 			'src/stackfile-controls.cpp',
 			'src/stackfile-field.cpp',
 			'src/stackfile-media.cpp',
 			'src/stackfile-scrollbar.cpp',
+			'src/stackfile-widget.cpp',
 			'src/stackfileformat.cpp',
 			'src/stacklst.cpp',
 			'src/openstackwindows.cpp',
@@ -1284,6 +1291,7 @@
 		'engine_server_exclude_files':
 		[
 			'src/player-platform.cpp',
+			'src/player-popups.cpp',
 			'src/player-legacy.cpp',
 			'src/stacke.cpp',
 		],
@@ -1407,6 +1415,7 @@
 			'test/test_script_language.cpp',
 			'test/test_script_result.cpp',
 			'test/test_field_in_use.cpp',
+			'test/test_image_host.cpp',
 			'test/test_imagebitmap.cpp',
 			'test/test_inputstate.cpp',
 			'test/test_lockmessages.cpp',
@@ -1422,6 +1431,7 @@
 			'test/test_selectedobjects.cpp',
 			'test/test_toolstate.cpp',
 			'test/test_undo.cpp',
+			'test/test_player_popups.cpp',
 			'test/test_w32_clipboard.cpp',
 			'test/test_w32_theme.cpp',
 			'test/test_w32_windows.cpp',
@@ -1641,6 +1651,7 @@
 					'sources!':
 					[
 						'src/player-platform.cpp',
+						'src/player-popups.cpp',
 						'src/tilecachegl3.x.cpp',
 						'src/glcontext.cpp',
 						
@@ -1665,6 +1676,7 @@
 					'sources!':
 					[
 						'src/player-platform.cpp',
+						'src/player-popups.cpp',
 						'src/sysunxnetwork.cpp',
 
 						'src/desktop.cpp',
@@ -1699,6 +1711,7 @@
 						'src/notificationqueue.cpp',
 						'src/notify.cpp',
 						'src/player-platform.cpp',
+						'src/player-popups.cpp',
 						'src/socket_address.cpp',
 						'src/socket_events.cpp',
 						'src/socket_io.cpp',

@@ -340,29 +340,6 @@ void MCStack::resetcursor(Boolean force)
 	setcursor(getcursor(), force);
 }
 
-// (util.h)
-void MCU_watchcursor(MCStack *sptr, Boolean force)
-{
-	if (!MCCursorsAreLocked())
-	{
-		MCCursorsSetWatch(true);
-		if (sptr == NULL)
-			sptr = MCInputGetMouseStack() != nil ? MCInputGetMouseStack() : MCDefaultStackGet();
-		sptr->resetcursor(force);
-	}
-}
-
-void MCU_unwatchcursor(MCStack *sptr, Boolean force)
-{
-	if (!MCCursorsAreLocked())
-	{
-		MCCursorsSetWatch(false);
-		if (sptr == NULL)
-			sptr = MCInputGetMouseStack() != nil ? MCInputGetMouseStack() : MCDefaultStackGet();
-		sptr -> resetcursor(force);
-	}
-}
-
 void MCStack::clearcursor(void)
 {
 	if (MCCursorsIsStandard(cursor))
@@ -3041,16 +3018,6 @@ void MCStack::updatewindow(MCRegionRef p_region)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCGFloat MCStack::getdevicescale(void) const
-{
-	MCGAffineTransform t_transform;
-	t_transform = getdevicetransform();
-	
-	return MCMax(fabsf(t_transform.a), fabsf(t_transform.d));
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
 // IM-2013-10-08: [[ FullscreenMode ]] Ensure rect of resizable stacks is within min/max width & height
 MCRectangle MCStack::constrainstackrect(const MCRectangle &p_rect) const
 {
@@ -3094,46 +3061,3 @@ void MCStack::updatecardsize()
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-bool MCStack::foreachstack(MCStackForEachCallback p_callback, void *p_context)
-{
-    if (!p_callback(this, p_context))
-        return false;
-    
-	bool t_continue;
-	t_continue = true;
-    
-	if (substacks != NULL)
-	{
-		MCStack *t_stack = substacks;
-		do
-		{
-            		t_continue = p_callback(t_stack, p_context);
-			t_stack = (MCStack *)t_stack->next();
-		}
-		while (t_continue && t_stack != substacks);
-	}
-	
-	return t_continue;
-}
-
-bool MCStack::foreachchildstack(MCStackForEachCallback p_callback, void *p_context)
-{
-	bool t_continue;
-	t_continue = true;
-	
-	if (substacks != NULL)
-	{
-		MCStack *t_stack = substacks;
-		do
-		{
-			if (t_stack->getparentstack() == this)
-				t_continue = p_callback(t_stack, p_context);
-
-			t_stack = (MCStack *)t_stack->next();
-		}
-		while (t_continue && t_stack != substacks);
-	}
-	
-	return t_continue;
-}

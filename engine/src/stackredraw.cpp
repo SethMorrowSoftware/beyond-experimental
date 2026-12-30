@@ -97,6 +97,14 @@ MCGAffineTransform MCStack::getdevicetransform(void) const
 	return MCGAffineTransformConcat(MCGAffineTransformMakeScale(t_scale, t_scale), getviewtransform());
 }
 
+MCGFloat MCStack::getdevicescale(void) const
+{
+	MCGAffineTransform t_transform;
+	t_transform = getdevicetransform();
+	
+	return MCMax(fabsf(t_transform.a), fabsf(t_transform.d));
+}
+
 MCGAffineTransform MCStack::view_getroottransform(void) const
 {
 	return MCGAffineTransformMakeTranslation(m_view_rect.x, m_view_rect.y);

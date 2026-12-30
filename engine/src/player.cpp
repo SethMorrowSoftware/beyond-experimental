@@ -27,8 +27,24 @@
 
 #include "player.h"
 #include "exec.h"
+#include "multimedia-settings.h"
 
 #include "globals.h"
+
+////////////////////////////////////////////////////////////////////////////////
+
+// (multimedia-settings.h)
+static bool s_dont_use_qt = true;
+
+bool MCMultimediaDontUseQT(void)
+{
+	return s_dont_use_qt;
+}
+
+void MCMultimediaChangeDontUseQT(bool p_value)
+{
+	s_dont_use_qt = p_value;
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 

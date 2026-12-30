@@ -21,12 +21,14 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "engine_with_objects.h"
 
 #include "button.h"
+#include "currentstacks.h"
 #include "exec.h"
 #include "image.h"
 #include "lockmessages.h"
 #include "native-layer.h"
 #include "object-host.h"
 #include "parentscript.h"
+#include "toolstate.h"
 
 // What the base of all objects asks of the rest of the engine (object-host.h), and what it does
 // with the answers. The engine's own answers are in the script tests (tests/lcs/core/engine/
@@ -86,6 +88,8 @@ public:
 	bool layers = true;
 	MCObject *made = nil;
 	int mark = 0;
+	int menubars = 0;
+	MCStack *menubar_of = nil;
 
 	bool FindObject(MCExecContext& ctxt, MCStringRef p_text, MCObject*& r_object) override
 	{
@@ -123,7 +127,7 @@ public:
 		return false;
 	}
 
-	void WaitForPlayers(void) override
+	void WaitForPlayers(double p_seconds) override
 	{
 	}
 
@@ -131,6 +135,12 @@ public:
 	{
 		layer_for = p_object;
 		return layers ? new TestLayer(p_object, p_view) : nil;
+	}
+
+	void UpdateMenubar(MCStack *p_stack) override
+	{
+		menubars += 1;
+		menubar_of = p_stack;
 	}
 };
 
@@ -287,4 +297,70 @@ TEST_F(object_host, an_object_that_is_read_is_of_the_kind_that_its_mark_says)
 	// Nothing is read where there is no such kind
 	m_host . made = nil;
 	EXPECT_EQ(nullptr, MCObject::unpickle(*t_data, m_stack));
+}
+
+namespace
+{
+
+// How often each stack was told that the tool is another one
+struct Told
+{
+	int times = 0;
+	MCStack *stack = nil;
+};
+
+void count_tools(void *p_context, MCStack *p_stack, MCStackAttachmentEvent p_event)
+{
+	Told& t_told = *static_cast<Told *>(p_context);
+	if (p_event == kMCStackAttachmentEventToolChanged)
+		t_told . times += 1;
+	t_told . stack = p_stack;
+}
+
+} // namespace
+
+TEST_F(object_host, another_tool_is_told_to_every_stack_and_may_change_the_menu_bar)
+{
+	MCMessagesLocked t_locked;
+	MCStack *t_other = make_stack();
+	t_other -> setparent(MCdispatcher);
+	t_other -> setname_cstring("Other");
+	t_other -> appendcard(make_card(t_other, "b"));
+	MCdispatcher -> appendstack(t_other);
+
+	// (On macOS and Windows the template player hears of it as well, and its stack is this one)
+	MCDefaultStackSet(m_stack);
+
+	Told t_first, t_second;
+	EXPECT_TRUE(m_stack -> attach(&t_first, count_tools));
+	EXPECT_TRUE(m_stack -> attach(&t_first, count_tools)) << "once is enough";
+	EXPECT_TRUE(t_other -> attach(&t_second, count_tools));
+
+	// No stack is on top, so there is no menu bar to change
+	MCExecContext ctxt(m_stack, nil, nil);
+	MCTopStackSet(nil);
+	MCToolsChoose(ctxt, kMCEmptyString, T_POINTER);
+	EXPECT_EQ(T_POINTER, MCToolsGetCurrent());
+	EXPECT_EQ(0, m_host . menubars);
+	EXPECT_EQ(1, t_first . times);
+	EXPECT_EQ(m_stack, t_first . stack);
+	EXPECT_EQ(1, t_second . times);
+	EXPECT_EQ(t_other, t_second . stack);
+
+	// The same tool again is no change
+	MCToolsChoose(ctxt, kMCEmptyString, T_POINTER);
+	EXPECT_EQ(1, t_first . times);
+
+	MCTopStackSet(t_other);
+	m_stack -> detach(&t_first, count_tools);
+	MCToolsChoose(ctxt, kMCEmptyString, T_BROWSE);
+	EXPECT_EQ(T_BROWSE, MCToolsGetCurrent());
+	EXPECT_EQ(1, m_host . menubars);
+	EXPECT_EQ(t_other, m_host . menubar_of);
+	EXPECT_EQ(1, t_first . times);
+	EXPECT_EQ(2, t_second . times);
+
+	MCTopStackSet(nil);
+	MCDefaultStackSet(nil);
+	t_other -> detach(&t_second, count_tools);
 }

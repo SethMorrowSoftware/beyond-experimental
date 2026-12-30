@@ -83,7 +83,8 @@ class TheSources(unittest.TestCase):
         """The check above sees nothing where it is blind, too."""
         for name, function in (('stackfile-stack.cpp', 'MCStack::save_stack'), ('stackfile-object.cpp', 'MCObject::load'),
                                ('stackfile-cards.cpp', 'MCCard::saveobjects'), ('stackfile-cards.cpp', 'MCGroup::extendedload'),
-                               ('stackfile-controls.cpp', 'MCButton::extendedsave'), ('stackfile-controls.cpp', 'MCWidget::load'),
+                               ('stackfile-button.cpp', 'MCButton::extendedsave'), ('stackfile-widget.cpp', 'MCWidget::load'),
+                               ('stackfile-controls.cpp', 'MCGraphic::extendedsave'),
                                ('stackfile-field.cpp', 'MCParagraph::save'), ('stackfile-media.cpp', 'MCImage::load'),
                                ('stackfile-scrollbar.cpp', 'MCScrollbar::save')):
             self.assertIn(function, self.found.get(name, []), name)

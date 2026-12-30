@@ -146,16 +146,21 @@ public:
 		return p_image -> createpattern(r_pattern);
 	}
 
-	void WaitForPlayers(void) override
+	void WaitForPlayers(double p_seconds) override
 	{
 #ifdef FEATURE_PLATFORM_PLAYER
-		MCPlatformWaitForEvent(0.0, true);
+		MCPlatformWaitForEvent(p_seconds, true);
 #endif
 	}
 
 	MCNativeLayer *CreateNativeLayer(MCObject *p_object, void *p_view) override
 	{
 		return MCNativeLayer::CreateNativeLayer(p_object, p_view);
+	}
+
+	void UpdateMenubar(MCStack *p_stack) override
+	{
+		p_stack -> updatemenubar();
 	}
 };
 

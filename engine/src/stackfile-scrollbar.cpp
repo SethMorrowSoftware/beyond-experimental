@@ -18,8 +18,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-// Scrollbars in a stack file. The other controls are in stackfile-controls.cpp,
-// stackfile-field.cpp and stackfile-media.cpp.
+// Scrollbars in a stack file. The other controls are in stackfile-button.cpp,
+// stackfile-controls.cpp, stackfile-field.cpp, stackfile-media.cpp and stackfile-widget.cpp.
 
 #include "prefix.h"
 

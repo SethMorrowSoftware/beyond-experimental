@@ -165,6 +165,28 @@ void MCAudioClip::paste(void)
 	MCDefaultStackGet() -> appendaclip(this);
 }
 
+// A clip belongs to a stack, not to a card
+
+void MCStack::appendaclip(MCAudioClip *aptr)
+{
+	aptr->appendto(aclips);
+	aptr->setid(newid());
+	aptr->setparent(this);
+    
+    // AL-2014-11-27: [[ NewIdeMEssages ]] Send newAudioclip message
+    aptr->message(MCM_new_audioclip);
+}
+
+void MCStack::removeaclip(MCAudioClip *aptr)
+{
+    // AL-2014-11-27: [[ NewIdeMEssages ]] Send deleteAudioclip message
+    if (MCObjectDeletion::sends(aptr, MCM_delete_audioclip))
+        aptr->message(MCM_delete_audioclip);
+    // OXT-Beyond: (a handler of it may have deleted the clip)
+    if (!aptr->isdeleted())
+        aptr->remove(aclips);
+}
+
 void MCAudioClip::init()
 {
 #ifndef _MOBILE

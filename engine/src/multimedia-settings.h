@@ -17,13 +17,14 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef __MC_MULTIMEDIA_SETTINGS__
 #define __MC_MULTIMEDIA_SETTINGS__
 
-// What scripts set for players. The functions of this global property, in
-// exec-multimedia.cpp, keep it: the rest of the engine can only read it, here, on
-// the thread that scripts run on.
+// What scripts set for players: the dontUseQT that a new one begins with (it is kept in
+// player.cpp). Only the functions of this global property, in exec-multimedia.cpp, change it. All
+// of it is on the thread that scripts run on.
 //
 // It begins as true, and does so again when an engine starts in a process that had
 // one before (MCMultimediaInitialize).
 bool MCMultimediaDontUseQT(void);
+void MCMultimediaChangeDontUseQT(bool p_value);
 
 ////////////////////////////////////////////////////////////////////////////////
 

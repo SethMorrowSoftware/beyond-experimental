@@ -401,18 +401,6 @@ void MCInterfaceResetPaintToolSettings(void)
 	MCInterfacePickBrushColor(MCPaintToolSettings() . brush_color);
 }
 
-void MCInterfacePickPenColor(const MCColor& p_color)
-{
-	MCPatternFree(MCInterfaceChangeSettings() . paint_tools . pen_pattern);
-	MCInterfaceChangeSettings() . paint_tools . pen_color = p_color;
-}
-
-void MCInterfacePickBrushColor(const MCColor& p_color)
-{
-	MCPatternFree(MCInterfaceChangeSettings() . paint_tools . brush_pattern);
-	MCInterfaceChangeSettings() . paint_tools . brush_color = p_color;
-}
-
 static void set_dashes(const uint1 *p_dashes, uint2 p_count)
 {
 	MCMemoryDeleteArray(const_cast<uint1 *>(MCInterfacePaintToolSettings() . dashes));

@@ -1924,55 +1924,6 @@ MCPlatformControlPart MCStack::getcontrolsubpart()
 
 //////////
 
-bool MCStack::attach(void *p_context, MCStackAttachmentCallback p_callback)
-{
-    MCStackAttachment *t_attachment;
-    for(t_attachment = m_attachments; t_attachment != nil; t_attachment = t_attachment -> next)
-        if (t_attachment -> context == p_context && t_attachment -> callback == p_callback)
-            return true;
-    
-    if (!MCMemoryNew(t_attachment))
-        return false;
-    
-    t_attachment -> next = m_attachments;
-    t_attachment -> context = p_context;
-    t_attachment -> callback = p_callback;
-    m_attachments = t_attachment;
-    
-    // If we are already realized, then notify.
-    if (window != nil)
-        p_callback(p_context, this, kMCStackAttachmentEventRealizing);
-    
-    return true;
-}
-
-void MCStack::detach(void *p_context, MCStackAttachmentCallback p_callback)
-{
-    MCStackAttachment *t_attachment, *t_previous;
-    for(t_previous = nil, t_attachment = m_attachments; t_attachment != nil; t_attachment = t_attachment -> next)
-    {
-        if (t_attachment -> context == p_context && t_attachment -> callback == p_callback)
-            break;
-        t_previous = t_attachment;
-    }
-    
-    if (t_attachment == nil)
-        return;
-    
-    if (t_previous != nil)
-        t_previous -> next = t_attachment -> next;
-    else
-        m_attachments = t_attachment -> next;
-    
-    MCMemoryDelete(t_attachment);
-}
-
-void MCStack::notifyattachments(MCStackAttachmentEvent p_event)
-{
-    for(MCStackAttachment *t_attachment = m_attachments; t_attachment != nil; t_attachment = t_attachment -> next)
-        t_attachment -> callback(t_attachment -> context, this, p_event);
-}
-
 void MCStack::startparsingscript(MCObject *p_object, MCDataRef& r_data)
 {
     unichar_t *t_unicode_string;

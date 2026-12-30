@@ -3102,7 +3102,7 @@ MCImageBitmap *MCObject::snapshot(const MCRectangle *p_clip, const MCPoint *p_si
 
         // PM-2014-11-11: [[ Bug 13970 ]] Make sure each player is buffered correctly for export snapshot
         MCPlayer::SyncPlayers(getstack(), t_context);
-        MCObjectGetHost() -> WaitForPlayers();
+        MCObjectGetHost() -> WaitForPlayers(0.0);
 		if (t_effects != nil)
 			t_context -> begin_with_effects(t_effects, static_cast<MCControl *>(this) -> getrect());
 		drawsnapshot(t_context, r);
