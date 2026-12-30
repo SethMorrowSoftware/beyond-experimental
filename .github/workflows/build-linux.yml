@@ -28,7 +28,8 @@
 #
 # Checks: the build output's files, the glibc floor of every ELF file, the
 # server engine running a script, what the engine's source files need of each
-# other (tools/ci/engine_links.py), and the IDE compile check of the
+# other (tools/ci/engine_links.py; x86_64's goes up as the artifact
+# engine-links, for the codebase map), and the IDE compile check of the
 # checkout's IDE with the new development engine
 # (tools/ci/run_livecode_check.py compile --repo-layout).
 #
