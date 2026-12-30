@@ -38,10 +38,10 @@ scratch home folder:
   later    one that hides it a fifth of a second after it opened, while the
            splash still shows
 
-The plugins are made by the package's own engine and put in the scratch
-home's Plugins folder. DIR gets, for each start, the windows that came and
-went (tools/ci/startup_windows.py), a screenshot and the engine's output.
-Exit status 0 when every start was as it should be. Needs Xvfb, openbox,
+The plugins are made by the package's own engine and put in the Plugins
+folder of the scratch home's user folder. DIR gets, for each start, the
+windows that came and went (tools/ci/startup_windows.py), a screenshot and
+the engine's output. Exit status 0 when every start was as it should be. Needs Xvfb, openbox,
 ImageMagick's import (for the screenshot only) and python3-xlib.
 """
 
@@ -59,6 +59,9 @@ sys.path.insert(0, HERE)
 import startup_windows  # noqa: E402
 
 PLUGIN = 'IDEStartPluginsCheck'
+# The user folder that the IDE makes in the home folder, which holds Plugins
+# (revInternal__SetupCustomizationPath in home.livecodescript)
+USER_FOLDER = 'OXT-Beyond_Experimental_extensions'
 TOOLS = 'Tools'
 SPLASH = 'revSplash'
 
@@ -179,7 +182,7 @@ def start(name, package, out, seconds, number):
     running = []
     try:
         if script is not None:
-            make_plugin(launcher, os.path.join(home, 'OXT-Beyond_extensions', 'Plugins'), script)
+            make_plugin(launcher, os.path.join(home, USER_FOLDER, 'Plugins'), script)
         env = dict(os.environ, DISPLAY=screen, HOME=home, XDG_CONFIG_HOME=os.path.join(home, '.config'),
                    XDG_DATA_HOME=os.path.join(home, '.local', 'share'))
         for folder_name in ('.config', os.path.join('.local', 'share')):

@@ -134,6 +134,10 @@ class TheCheckOfAStart(unittest.TestCase):
     """tools/ci/ide_start_plugins_check.py's judgement"""
     TITLES = {2: 'OXT-Beyond 0.2.10', 3: 'Tools', 4: starts.PLUGIN}
 
+    def test_its_plugins_are_where_the_ide_looks(self):
+        paths = handler(home(), 'revInternal__SetupCustomizationPath')
+        self.assertIn('put the folder & slash & "%s" into sCustomizationPath' % starts.USER_FOLDER, paths)
+
     def start(self, *events):
         return [(float(i), e[0], int(e[1:]), '') for i, e in enumerate(events)]
 
