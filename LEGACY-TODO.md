@@ -56,7 +56,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 - [engine/src/funcs.h:1197](engine/src/funcs.h#L1197) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
 - [engine/src/funcs.h:1206](engine/src/funcs.h#L1206) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
 - [engine/src/funcs.h:1654](engine/src/funcs.h#L1654) `EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM> // FIXME`
-- [engine/src/globals.cpp:338](engine/src/globals.cpp#L338) `FIXME use MCProperListRef`
+- [engine/src/globals.cpp:344](engine/src/globals.cpp#L344) `FIXME use MCProperListRef`
 - [engine/src/mcsemaphore.h:61](engine/src/mcsemaphore.h#L61) `FIXME mark as explicit`
 - [engine/src/sysspec-url.cpp:362](engine/src/sysspec-url.cpp#L362) `FIXME if wait() returns non-zero, cancel the URL`
 - [engine/src/widget.lcb:922](engine/src/widget.lcb#L922) `FIXME not actually implemented`
@@ -157,7 +157,7 @@ Workarounds their authors were not happy with. 30 notes, by part of the reposito
 ### HACK: ide (8)
 
 - [ide/Toolset/libraries/revdebuggerlibrary.livecodescript:1442](ide/Toolset/libraries/revdebuggerlibrary.livecodescript#L1442) `For now we have to hack this without access to the parser`
-- [ide/Toolset/libraries/revdebuggerlibrary.livecodescript:2316](ide/Toolset/libraries/revdebuggerlibrary.livecodescript#L2316) `calls IDE code, e.g get url. For now we hack around this.`
+- [ide/Toolset/libraries/revdebuggerlibrary.livecodescript:2348](ide/Toolset/libraries/revdebuggerlibrary.livecodescript#L2348) `calls IDE code, e.g get url. For now we hack around this.`
 - [ide/Toolset/palettes/behaviors/revinspectorbehavior.livecodescript:47](ide/Toolset/palettes/behaviors/revinspectorbehavior.livecodescript#L47) `HACK for stopping the gradient and effects palette getting stuck behind the inspector!!`
 - [ide/Toolset/palettes/extension manager/revideextensionmanagerstorebehavior.livecodescript:29](ide/Toolset/palettes/extension%20manager/revideextensionmanagerstorebehavior.livecodescript#L29) `Hack to get round bug 18946`
 - [ide/Toolset/palettes/reverrordisplay.livecodescript:582](ide/Toolset/palettes/reverrordisplay.livecodescript#L582) `attempting to highlight the appropriate line number. This is a total hack, but there doensn't seem`
@@ -280,7 +280,7 @@ Work left for later. 404 notes, by part of the repository:
 - [engine/src/fieldrtf.cpp:570](engine/src/fieldrtf.cpp#L570) `TODO: paragraph metadata roundtrip - this clause breaks things at the moment :(`
 - [engine/src/fields.cpp:331](engine/src/fields.cpp#L331) `TODO: this will become useful again for surrogate pairs`
 - [engine/src/fieldtext-painting.cpp:1448](engine/src/fieldtext-painting.cpp#L1448) `TODO: vertical alignment`
-- [engine/src/fieldtext-painting.cpp:2083](engine/src/fieldtext-painting.cpp#L2083) `else if (!IsMacLF()) // TODO: if platform reverses selected text`
+- [engine/src/fieldtext-painting.cpp:2142](engine/src/fieldtext-painting.cpp#L2142) `else if (!IsMacLF()) // TODO: if platform reverses selected text`
 - [engine/src/fieldtext-places.cpp:878](engine/src/fieldtext-places.cpp#L878) `into its middle (inherited from LiveCode, whose TODO this was).`
 - [engine/src/graphicscontext.cpp:565](engine/src/graphicscontext.cpp#L565) `TODO`
 - [engine/src/ibmp.cpp:2298](engine/src/ibmp.cpp#L2298) `TODO - color parsing code is incomplete - ignores the key type`
@@ -403,13 +403,13 @@ Work left for later. 404 notes, by part of the repository:
 - [engine/src/platform.h:461](engine/src/platform.h#L461) `COCOA-TODO: Do these key codes need to be mapped?`
 - [engine/src/platform.h:479](engine/src/platform.h#L479) `TODO-REVIEW: Perhaps these would be better classed as metrics?`
 - [engine/src/platform.h:737](engine/src/platform.h#L737) `COCOA-TODO: Add other drag operation types.`
-- [engine/src/player-platform.cpp:222](engine/src/player-platform.cpp#L222) `TODO: Update this ugly way of adding the inner shadow 'manually'`
-- [engine/src/player-platform.cpp:501](engine/src/player-platform.cpp#L501) `TODO: This popup_closed is for the volume, not the rate`
-- [engine/src/player-platform.cpp:563](engine/src/player-platform.cpp#L563) `TODO: Update this ugly way of adding the inner shadow 'manually'`
-- [engine/src/player-platform.cpp:1998](engine/src/player-platform.cpp#L1998) `COCOA-TODO`
-- [engine/src/player-platform.cpp:2123](engine/src/player-platform.cpp#L2123) `COCOA-TODO: MCPlayer::getnodes();`
-- [engine/src/player-platform.cpp:2129](engine/src/player-platform.cpp#L2129) `COCOA-TODO: MCPlayer::gethotspots();`
-- [engine/src/player-platform.cpp:2663](engine/src/player-platform.cpp#L2663) `TODO: Update this ugly way of adding the inner shadow 'manually'`
+- [engine/src/player-platform.cpp:1322](engine/src/player-platform.cpp#L1322) `COCOA-TODO`
+- [engine/src/player-platform.cpp:1447](engine/src/player-platform.cpp#L1447) `COCOA-TODO: MCPlayer::getnodes();`
+- [engine/src/player-platform.cpp:1453](engine/src/player-platform.cpp#L1453) `COCOA-TODO: MCPlayer::gethotspots();`
+- [engine/src/player-platform.cpp:1987](engine/src/player-platform.cpp#L1987) `TODO: Update this ugly way of adding the inner shadow 'manually'`
+- [engine/src/player-popups.cpp:139](engine/src/player-popups.cpp#L139) `TODO: Update this ugly way of adding the inner shadow 'manually'`
+- [engine/src/player-popups.cpp:418](engine/src/player-popups.cpp#L418) `TODO: This popup_closed is for the volume, not the rate`
+- [engine/src/player-popups.cpp:480](engine/src/player-popups.cpp#L480) `TODO: Update this ugly way of adding the inner shadow 'manually'`
 - [engine/src/processtable.cpp:115](engine/src/processtable.cpp#L115) `TODO - update processes to use MCNameRef`
 - [engine/src/segment.cpp:112](engine/src/segment.cpp#L112) `TODO: implement`
 - [engine/src/segment.cpp:431](engine/src/segment.cpp#L431) `TODO: toggle the "reversed" flag on the block or is the encoding enough?`
