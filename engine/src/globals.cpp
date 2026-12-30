@@ -70,6 +70,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "language-host.h"
 #include "object-host.h"
 #include "control-host.h"
+#include "field-host.h"
 #include "screen-host.h"
 #include "scriptresult.h"
 #include "currentstacks.h"
@@ -151,6 +152,7 @@ void X_clear_globals(void)
 	MCEngineConnectLanguage();
 	MCEngineConnectObjects();
 	MCEngineConnectControls();
+	MCEngineConnectFields();
 	MCEngineConnectScreen();
 	MCReferencedImageRep::SetFetcher(MCU_fetchurl);
 	MCExternal::SetKinds(MCExternalCreateV0, MCExternalCreateV1);

@@ -1576,7 +1576,3 @@ void MCStack::mark(MCExecContext& ctxt, MCExpression *p_where, bool p_mark)
 	}
 }
 
-const Linkatts *MCStack::getlinkatts()
-{
-	return linkatts != NULL ? linkatts : &MCInterfaceLinkSettings();
-}

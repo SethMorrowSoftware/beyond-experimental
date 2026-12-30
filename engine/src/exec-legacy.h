@@ -32,9 +32,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 void MCLegacyInitialize(void);
 void MCLegacyFinalize(void);
 
-// The textArrows
-bool MCLegacyUsesTextArrows(void);
-
 void MCLegacyEvalHasMemory(MCExecContext& ctxt, uinteger_t p_bytes, bool& r_bool);
 void MCLegacyEvalHeapSpace(MCExecContext& ctxt, integer_t& r_bytes);
 void MCLegacyEvalStackSpace(MCExecContext& ctxt, integer_t& r_bytes);
@@ -132,8 +129,6 @@ void MCLegacyGetBlindTyping(MCExecContext& ctxt, bool& r_value);
 void MCLegacySetBlindTyping(MCExecContext& ctxt, bool p_value);
 void MCLegacyGetPowerKeys(MCExecContext& ctxt, bool& r_value);
 void MCLegacySetPowerKeys(MCExecContext& ctxt, bool p_value);
-void MCLegacyGetTextArrows(MCExecContext& ctxt, bool& r_value);
-void MCLegacySetTextArrows(MCExecContext& ctxt, bool p_value);
 void MCLegacyGetColormap(MCExecContext& ctxt, MCStringRef& r_value);
 void MCLegacySetColormap(MCExecContext& ctxt, MCStringRef p_value);
 void MCLegacyGetNoPixmaps(MCExecContext& ctxt, bool& r_value);

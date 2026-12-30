@@ -120,6 +120,8 @@ struct MCControlSettings
 {
 	bool emacs_key_bindings = false;
 	bool navigation_arrows = true;
+	// Whether the arrow keys move the insertion point of the field that has it (textArrows)
+	bool text_arrows = true;
 	bool allow_inline_input = true;
 	bool modifier_raw_keys = false;
 	bool select_grouped_controls = false;

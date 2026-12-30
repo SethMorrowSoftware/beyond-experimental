@@ -650,24 +650,6 @@ void MCStack::compact()
 	}
 }
 
-Boolean MCStack::checkid(uint4 cardid, uint4 controlid)
-{
-	if (cards != NULL)
-	{
-		MCCard *cptr = cards;
-		do
-		{
-			if (cptr->getid() == cardid)
-				return cptr->checkid(controlid);
-			cptr = cptr->next();
-		}
-		while (cptr != cards);
-	}
-	if (curcard != NULL && curcard->getid() == cardid)
-		return curcard->checkid(controlid);
-	return False;
-}
-
 MCStack *MCStack::findname(Chunk_term type, MCNameRef p_name)
 { // should do case-sensitive match on filename on UNIX...
 	if (type == CT_STACK)

@@ -1343,7 +1343,7 @@ void MCSort::exec_ctxt(MCExecContext& ctxt)
         else
             t_sorted_target = MCValueRetain(*t_target);
 
-        MCInterfaceExecSortContainer(ctxt, t_sorted_target, chunktype, direction == ST_ASCENDING, format, by);
+        MCStringsExecSortContainer(ctxt, t_sorted_target, chunktype, direction == ST_ASCENDING, format, by);
         if (!ctxt . HasError())
             of -> set(ctxt, PT_INTO, t_sorted_target);
 

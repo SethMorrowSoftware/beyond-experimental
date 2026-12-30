@@ -40,8 +40,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "undolst.h"
 #include "mctheme.h"
-#include "dispatch.h"
-#include "mode.h"
+#include "control-host.h"
+#include "field-host.h"
 #include "globals.h"
 #include "inputstate.h"
 #include "clipboard.h"
@@ -83,6 +83,21 @@ findex_t MCField::composeconvertingsi = 0;
 findex_t MCField::composeconvertingei = 0;
 Boolean MCField::composing = False;
 findex_t MCField::composecursorindex = 0;
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The rest of the engine, as fields know it (field-host.h)
+static MCFieldHost *s_field_host = nil;
+
+void MCFieldSetHost(MCFieldHost *p_host)
+{
+	s_field_host = p_host;
+}
+
+MCFieldHost *MCFieldGetHost(void)
+{
+	return s_field_host;
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -435,7 +450,7 @@ void MCField::close()
 		// MW-2005-12-01: [[Bug]] I-Beam cursor does not reset on field close
 		
 		if ((state & CS_IBEAM) != 0)
-			getstack() -> clearibeam();
+			MCFieldGetHost() -> SetIBeam(getstack(), false);
 		if (linkfield == this)
 			forgetlink();
 		if (clickedfield == this)
@@ -523,7 +538,7 @@ void MCField::kfocus()
             replacecursor(False, False);
 		}
 		if (!(flags & F_LOCK_TEXT))
-			MCModeActivateIme(getstack(), true);
+			MCFieldGetHost() -> SetInputMethod(getstack(), true);
 	}
 }
 
@@ -536,7 +551,7 @@ void MCField::kunfocus()
 		getstack() -> resetcursor(True);
 	
 		stopcomposition(False, True);
-		MCModeActivateIme(getstack(), false);
+		MCFieldGetHost() -> SetInputMethod(getstack(), false);
 
 		uint2 t_old_trans;
 		t_old_trans = gettransient();
@@ -615,7 +630,7 @@ Boolean MCField::kdown(MCStringRef p_string, KeySym key)
 	case XK_Down:
 	case XK_Left:
 	case XK_Right:
-		if (!MCLegacyUsesTextArrows())
+		if (!MCInterfaceControlSettings() . text_arrows)
 			return MCObject::kdown(p_string, key);
 		// Fall through...
 	default:
@@ -775,7 +790,7 @@ Boolean MCField::mfocus(int2 x, int2 y)
 		if (state & CS_IBEAM)
 		{
 			state &= ~CS_IBEAM;
-			getstack()->clearibeam();
+			MCFieldGetHost() -> SetIBeam(getstack(), false);
 		}
 		return True;
 	}
@@ -827,13 +842,13 @@ Boolean MCField::mfocus(int2 x, int2 y)
 		if (getfocus && t_show_ibeam && !(state & CS_IBEAM) && tool == T_BROWSE)
 		{
 			state |= CS_IBEAM;
-			getstack()->setibeam();
+			MCFieldGetHost() -> SetIBeam(getstack(), true);
 			t_cursor_set = true;
 		}
 		else if (!getfocus && !t_show_ibeam && state & CS_IBEAM)
 		{
 			state &= ~CS_IBEAM;
-			getstack()->clearibeam();
+			MCFieldGetHost() -> SetIBeam(getstack(), false);
 			t_cursor_set = true;
 		}
 		
@@ -861,7 +876,7 @@ Boolean MCField::mfocus(int2 x, int2 y)
 void MCField::munfocus()
 {
 	if (state & CS_IBEAM)
-		getstack()->clearibeam();
+		MCFieldGetHost() -> SetIBeam(getstack(), false);
 	state &= ~(CS_HSCROLL | CS_VSCROLL | CS_SELECTING | CS_IBEAM);
 	extend = extendwords = False;
 	forgetlink();
@@ -972,7 +987,7 @@ Boolean MCField::mdown(uint2 which)
 					//   'mouseDowned'. If there is no longer a mouse down in effect after the openField
 					//    we don't do any of the selection stuff.
 					state |= CS_MOUSEDOWN;
-					getstack()->kfocusset(this);
+					MCControlGetHost() -> SetKeyFocus(getstack(), this);
 					// (A handler of openField may delete it too)
 					if (isdeleted() || !(state & CS_KFOCUSED))
 					{
@@ -1639,7 +1654,7 @@ void MCField::undo(Ustruct *us)
 	case UT_DELETE_TEXT:
 	case UT_REPLACE_TEXT:
 		if (!(state & CS_KFOCUSED))
-			getstack()->kfocusset(this);
+			MCControlGetHost() -> SetKeyFocus(getstack(), this);
 		// (Or a handler of openField close it)
 		if (stillopen())
 			undotext(us);

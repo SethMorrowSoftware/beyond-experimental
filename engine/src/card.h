@@ -171,8 +171,8 @@ public:
 	IO_stat save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version);
 	IO_stat extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version);
 
-	IO_stat saveobjects(IO_handle stream, uint4 p_part, uint32_t p_version);
-	IO_stat loadobjects(IO_handle stream, uint32_t version);
+	IO_stat saveobjects(IO_handle stream, uint4 p_part, uint32_t p_version) override;
+	IO_stat loadobjects(IO_handle stream, uint32_t version) override;
 
 	void kfocusset(MCControl *target);
 	// The control was about to get the keyboard, or had just got it, when a handler

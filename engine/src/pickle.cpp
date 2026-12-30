@@ -28,28 +28,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 
-#include "dispatch.h"
 #include "stack.h"
 #include "card.h"
-#include "group.h"
 #include "button.h"
-#include "image.h"
 #include "field.h"
-#include "scrolbar.h"
-#include "graphic.h"
-#include "player.h"
-#include "eps.h"
-#include "magnify.h"
-#include "aclip.h"
-#include "cpalette.h"
-#include "vclip.h"
-#include "MCBlock.h"
 #include "cdata.h"
-#include "styledtext.h"
 #include "globals.h"
 #include "font.h"
-#include "stacksecurity.h"
-#include "widget.h"
+#include "object-host.h"
 
 #include "stackfileformat.h"
 
@@ -186,8 +172,8 @@ static IO_stat pickle_object_to_stream(IO_handle p_stream, uint32_t p_version, M
     
 	// If the object is a card, pickle all the objects it references
 	// immediately after the main object.
-	if (t_stat == IO_NORMAL && p_object -> gettype() == CT_CARD)
-		t_stat = static_cast<MCCard *>(p_object) -> saveobjects(p_stream, p_part, p_version);
+	if (t_stat == IO_NORMAL)
+		t_stat = p_object -> saveobjects(p_stream, p_part, p_version);
     
 	if (t_stat == IO_NORMAL)
 		t_stat = IO_write_uint1(OT_END, p_stream);
@@ -398,61 +384,8 @@ static bool unpickle_object_from_stream(IO_handle p_stream, uint32_t p_version, 
 	t_object = NULL;
 	if (t_success)
 	{
-		switch(t_object_type)
-		{
-		case OT_STACK:
-		case OT_ENCRYPT_STACK:
-			/* UNCHECKED */ MCStackSecurityCreateStack((MCStack*&)t_object);
-		break;
-		case OT_CARD:
-			t_object = new (nothrow) MCCard;
-		break;
-		case OT_GROUP:
-			t_object = new (nothrow) MCGroup;
-		break;
-		case OT_BUTTON:
-			t_object = new (nothrow) MCButton;
-		break;
-		case OT_FIELD:
-			t_object = new (nothrow) MCField;
-		break;
-		case OT_IMAGE:
-			t_object = new (nothrow) MCImage;
-		break;
-		case OT_SCROLLBAR:
-			t_object = new (nothrow) MCScrollbar;
-		break;
-		case OT_GRAPHIC:
-			t_object = new (nothrow) MCGraphic;
-		break;
-		case OT_PLAYER:
-			t_object = new (nothrow) MCPlayer;
-		break;
-		case OT_MCEPS:
-			t_object = new (nothrow) MCEPS;
-        break;
-        case OT_WIDGET:
-            t_object = new (nothrow) MCWidget;
-        break;
-		case OT_MAGNIFY:
-			t_object = new (nothrow) MCMagnify;
-		break;
-		case OT_COLORS:
-			t_object = new (nothrow) MCColors;
-		break;
-		case OT_AUDIO_CLIP:
-			t_object = new (nothrow) MCAudioClip;
-		break;
-		case OT_VIDEO_CLIP:
-			t_object = new (nothrow) MCVideoClip;
-		break;
-		case OT_STYLED_TEXT:
-			t_object = new (nothrow) MCStyledText;
-		break;
-		default:
-			t_success = false;
-		break;
-		}
+		t_object = MCObjectGetHost() -> CreateObject(t_object_type);
+		t_success = t_object != NULL;
 	}
 
 	if (t_success)
@@ -469,11 +402,8 @@ static bool unpickle_object_from_stream(IO_handle p_stream, uint32_t p_version, 
 
 	if (t_success)
 	{
-		if (t_object -> gettype() == CT_CARD)
-		{
-			if (static_cast<MCCard *>(t_object) -> loadobjects(p_stream, p_version) != IO_NORMAL)
-				t_success = false;
-		}
+		if (t_object -> loadobjects(p_stream, p_version) != IO_NORMAL)
+			t_success = false;
 	}
 	
 	if (t_success)

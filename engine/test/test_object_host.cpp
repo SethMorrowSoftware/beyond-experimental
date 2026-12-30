@@ -84,6 +84,8 @@ public:
 	int patterns = 0;
 	MCObject *layer_for = nil;
 	bool layers = true;
+	MCObject *made = nil;
+	int mark = 0;
 
 	bool FindObject(MCExecContext& ctxt, MCStringRef p_text, MCObject*& r_object) override
 	{
@@ -106,6 +108,12 @@ public:
 		asked . Reset();
 		asked = MCNameGetString(p_name);
 		return image;
+	}
+
+	MCObject *CreateObject(uint1 p_type) override
+	{
+		mark = p_type;
+		return made;
 	}
 
 	bool CreatePattern(MCImage *p_image, MCPatternRef& r_pattern) override
@@ -260,4 +268,23 @@ TEST_F(object_host, only_a_control_goes_to_a_layer)
 
 	// (and that one while its card is open)
 	EXPECT_FALSE(static_cast<MCObject *>(m_button) -> setlayer(t_card, 1));
+}
+
+TEST_F(object_host, an_object_that_is_read_is_of_the_kind_that_its_mark_says)
+{
+	m_button -> setname_cstring("written");
+	MCAutoDataRef t_data;
+	MCObject::pickle(m_button, 0, &t_data);
+	ASSERT_NE(nullptr, *t_data);
+
+	m_host . made = new MCButton;
+	MCObject *t_read = MCObject::unpickle(*t_data, m_stack);
+	EXPECT_EQ(OT_BUTTON, m_host . mark);
+	EXPECT_EQ(m_host . made, t_read);
+	EXPECT_TRUE(t_read != nil && t_read -> hasname(MCNAME("written")));
+	delete t_read;
+
+	// Nothing is read where there is no such kind
+	m_host . made = nil;
+	EXPECT_EQ(nullptr, MCObject::unpickle(*t_data, m_stack));
 }

@@ -36,6 +36,10 @@ public:
 	// The same for an image, in any of the stacks that are open
 	virtual MCObject *FindImage(MCStack *p_from, MCNameRef p_name) = 0;
 
+	// A new object of the kind that has this mark in a stack file (OT_BUTTON). Nil if there is
+	// no such kind
+	virtual MCObject *CreateObject(uint1 p_type) = 0;
+
 	// What an image shows now, as a pattern to fill others with
 	virtual bool CreatePattern(MCImage *p_image, MCPatternRef& r_pattern) = 0;
 

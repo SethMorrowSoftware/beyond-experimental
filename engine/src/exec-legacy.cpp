@@ -55,16 +55,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// OXT-Beyond: the settings of old stacks. Most of them the engine only keeps: a
-// script sets one and reads it back, and nothing else comes of it. They are made
+// OXT-Beyond: the settings of old stacks. The engine only keeps them: a script
+// sets one and reads it back, and nothing else comes of it. (Two that the engine
+// reads are elsewhere: the textArrows with the other settings of controls, in
+// interface-settings.h, and the lowResolutionTimers in clock.h.) They are made
 // as the engine starts and last until it ends, and the thread that runs scripts is
 // the only one that uses them.
 struct MCLegacySettings
 {
-	// One that the engine reads (MCLegacyUsesTextArrows, below). The other that it
-	// reads is with the clock (clock.h)
-	bool text_arrows = true;
-
 	// The revRuntimeBehaviour, whose bits asked for accurate conversions of
 	// Unicode (1), accurate input of it (2) and windows without it (4),
 	// before the engine used Unicode everywhere
@@ -111,11 +109,6 @@ void MCLegacyFinalize(void)
 	MCValueRelease(s_settings . vc_player);
 	s_settings = MCLegacySettings();
 	MCClockSetUsesLowResolutionTimers(false);
-}
-
-bool MCLegacyUsesTextArrows(void)
-{
-	return s_settings . text_arrows;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -808,16 +801,6 @@ void MCLegacyGetPowerKeys(MCExecContext& ctxt, bool& r_value)
 void MCLegacySetPowerKeys(MCExecContext& ctxt, bool p_value)
 {
 	s_settings . power_keys = p_value;
-}
-
-void MCLegacyGetTextArrows(MCExecContext& ctxt, bool& r_value)
-{
-	r_value = s_settings . text_arrows;
-}
-
-void MCLegacySetTextArrows(MCExecContext& ctxt, bool p_value)
-{
-	s_settings . text_arrows = p_value;
 }
 
 void MCLegacyGetColormap(MCExecContext& ctxt, MCStringRef& r_value)

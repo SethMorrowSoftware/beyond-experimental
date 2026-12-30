@@ -43,7 +43,7 @@ describes the steps; it does not start them.
 | C++17 | The engine, its externals and the libraries in them are compiled as C++17 on every platform, as libFoundation was; scripts get the same: section 2.6 | Done ([#20](https://github.com/oxt-beyond/beyond-experimental-dev/pull/20) of the development repository) |
 | Printing | 39 C++ tests of what a printer is told, and one that has Windows and macOS draw it and compares that with the screen; what a card draws on a page in files of its own for each system, and 18 old faults fixed, so that a page looks as the screen does: section 2.5 | Done (oxt-beyond/beyond-experimental-dev#38) |
 | What no test runs | A tool that says which lines and functions of the engine the tests run, and about 240 more script tests of what they did not: 73% of 156,000 lines after 69%. The IDE's own tests run in an engine that checks its memory. 20 old faults that this showed are fixed: section 6, Phase 1 | Done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository) |
-| What needs what | A map of what each source file of the engine uses of the others, and a check that it gets no worse. 302 of the 435 source files of the Linux engine need nothing of the knot that the objects are, the whole script language, what all objects derive from and what all controls share among them; it was 64 of 367: section 7 | Done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository, oxt-beyond/beyond-experimental-dev#39, oxt-beyond/beyond-experimental-dev#42) |
+| What needs what | A map of what each source file of the engine uses of the others, and a check that it gets no worse. 331 of the 437 source files of the Linux engine need nothing of the knot that the objects are, the whole script language, what all objects derive from, what all controls share and fields with their text among them; it was 64 of 367: section 7 | Done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository, oxt-beyond/beyond-experimental-dev#39, oxt-beyond/beyond-experimental-dev#42) |
 | Android 17 | A stack can be made for it, with API 37 in the Target menu; the default stays API 36: section 2.10 | Done (oxt-beyond/beyond-experimental-dev#42) |
 | Linux on GNOME's Wayland desktop | Both builds tried in real sessions of GNOME 46 and 50, a check that starts GNOME without a screen, and twelve faults fixed: section 2.4 | Done (oxt-beyond/beyond-experimental-dev#42) |
 | OXT-Beyond's changes | What OXT-Beyond's main got after #844, up to 21549c0bcc: #842 and #846 to #852. Half of it was in Experimental already, under other numbers | Done (oxt-beyond/beyond-experimental-dev#39) |
@@ -1574,15 +1574,16 @@ platform adapters (Windows, macOS, Linux, Android, web)
 * Generated files are build outputs, and are not edited.
 
 **How far it is from there.** `engine_links.py` reads the object files of a build and
-says which file uses which function or variable of which other. Of the 435 source files
-of the Linux engine, 89 are one knot: each needs all the others, by way of others. 302
+says which file uses which function or variable of which other. Of the 437 source files
+of the Linux engine, 61 are one knot: each needs all the others, by way of others. 331
 need nothing of it: the script language, files, programs, sockets, sound, the clock,
 X11's screen, clipboard and event queue, fonts, colors, the pixels and files of pictures,
-what all objects derive from and what all controls share. 44 stand above the knot: the
-statements and functions of the script language, the interfaces for externals, the start
-of the engine and printing. The knot is the objects with their properties, their text and
-pictures, the chunks, and the window of a stack. A single link that is taken away from
-here on frees one file or none: files that need each other come free together.
+what all objects derive from, what all controls share, and fields with their text and
+scrollbars. 45 stand above the knot: the statements and functions of the script language,
+the interfaces for externals, the start of the engine and printing. The knot is stacks,
+cards, groups, buttons, images, graphics and widgets with their properties, the chunks, and
+the window of a stack. A single link that is taken away from here on frees one file or none:
+files that need each other come free together.
 
 **What all objects derive from** (`object.cpp`, its properties, its messages, how it is
 saved) came free that way: six files at once, and three more that needed nothing else. They
@@ -1603,6 +1604,16 @@ group take a control and let go of it themselves. For the rest a control asks an
 `MCControlHost` (`control-host.h`): it puts a control that was deleted back on its card,
 takes it to another layer, lets it hold the pointer, gives it the keyboard, makes its
 scrollbars and shows its tooltip.
+
+**Fields and their text** came free after that: 29 files at once, with scrollbars, the
+clipboard and the way an object is copied, which need fields and are needed by them. They
+used 34 functions of 23 files of the knot. Some of these only stood in the wrong place,
+such as what sorts the lines of a text, and moved. Scrollbars in a stack file have a file
+of their own. The code that writes and reads an object for a copy (`pickle.cpp`) knows no
+longer which kinds there are: an `MCObjectHost` makes a new object of a kind. For the rest a
+field asks an `MCFieldHost` (`field-host.h`): it pastes, draws an image in the text and
+tells the field when that changes, sets the cursor of the window, turns the system's input
+method on and off, and takes the keyboard away.
 
 What the free files need of the engine is given to them: `MCCommandHost`
 (`command-host.h`) waits, goes on with the sound and holds the result of a command,

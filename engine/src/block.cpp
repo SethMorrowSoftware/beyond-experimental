@@ -31,6 +31,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "stack.h"
 #include "field.h"
+#include "field-host.h"
+#include "object-host.h"
 #include "image.h"
 #include "paragraf.h"
 #include "line.h"
@@ -669,7 +671,7 @@ void MCBlock::openimage()
 		{
 			MCNewAutoNameRef t_name;
 			/* UNCHECKED */ MCNameCreate(atts->imagesource, &t_name);
-			atts->image = (MCImage *)t_field->getstack()->getobjname(CT_IMAGE, *t_name);
+			atts->image = static_cast<MCImage *>(MCObjectGetHost() -> FindImage(t_field->getstack(), *t_name));
 		}
 
 		if (atts->image != NULL)
@@ -678,7 +680,7 @@ void MCBlock::openimage()
 				MCHiddenImagesAreOpened t_opened;
 				atts->image->open();
 			}
-			atts->image->addneed(t_field);
+			MCFieldGetHost() -> KeepImage(atts->image, t_field);
 		}
 	}
 }

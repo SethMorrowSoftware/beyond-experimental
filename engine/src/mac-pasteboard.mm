@@ -110,40 +110,6 @@ void MCPlatformDoDragDrop(MCPlatformWindowRef p_window, MCPlatformAllowedDragOpe
 	r_operation = MCMacPlatformMapNSDragOperationToDragOperation(t_op);
 }
 
-bool MCMacPasteboardConvertTIFFToPNG(MCDataRef p_in_data, MCDataRef& r_out_data)
-{
-	// Check the data is actually TIFF, it is actually a PNG then do nothing
-	// (some versions of SnagIt! put PNG data masquerading as TIFF).
-    if (MCDataGetLength(p_in_data) >= 4 && memcmp(MCDataGetBytePtr(p_in_data), "\211PNG", 4) == 0)
-    {
-        r_out_data = MCValueRetain(p_in_data);
-        return true;
-    }
-
-	NSAutoreleasePool *t_pool;
-	t_pool = [[NSAutoreleasePool alloc] init];
-	
-	// Now we know it isn't PNG data, do the conversion!
-	NSData *t_data;
-	t_data = [[NSData alloc] initWithBytesNoCopy: (void *)MCDataGetBytePtr(p_in_data) length: MCDataGetLength(p_in_data) freeWhenDone: NO];
-	
-	NSBitmapImageRep *t_rep;
-	t_rep =[[NSBitmapImageRep alloc] initWithData: t_data];
-	[t_data release];
-	
-	NSData *t_out_data;
-	t_out_data = [t_rep representationUsingType: NSPNGFileType properties: nil];
-	[t_rep release];
-
-    bool t_success = true;
-    
-    t_success = MCDataCreateWithBytes((const byte_t*)[t_out_data bytes], [t_out_data length], r_out_data);
-    
-	[t_pool release];
-	
-    return t_success;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 NSDragOperation MCMacPlatformMapDragOperationToNSDragOperation(MCPlatformDragOperation p_operation)

@@ -407,6 +407,11 @@ public:
 
 	virtual IO_stat load(IO_handle stream, uint32_t version);
 	virtual IO_stat extendedload(MCObjectInputStream& p_stream, uint32_t version, uint4 p_length);
+
+	// What an object brings along of others when it is written on its own (pickle): a card
+	// has the groups and controls that are on it
+	virtual IO_stat saveobjects(IO_handle stream, uint4 p_part, uint32_t p_version) { return IO_NORMAL; }
+	virtual IO_stat loadobjects(IO_handle stream, uint32_t version) { return IO_NORMAL; }
 	// OXT-Beyond: The flags of colors and patterns go that a damaged stack does
 	//   not have, when the object's colors and patterns have been read
 	void dropmissingcolors(void);

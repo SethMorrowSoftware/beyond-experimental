@@ -35,6 +35,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "cdata.h"
 #include "objptr.h"
 #include "field.h"
+#include "field-host.h"
 #include "object.h"
 #include "button.h"
 #include "card.h"
@@ -45,7 +46,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "menuparse.h"
 #include "stacklst.h"
 #include "font.h"
-#include "mode.h"
 #include "scrolbar.h"
 #include "scrollmessages.h"
 #include "paragraf.h"
@@ -604,18 +604,18 @@ void MCField::DoSetInputControl(MCExecContext& ctxt, Properties which, bool sett
 		if (state & CS_IBEAM)
 		{
 			state &= ~CS_IBEAM;
-			getstack()->clearibeam();
+			MCFieldGetHost() -> SetIBeam(getstack(), false);
 		}
 		if (state & CS_KFOCUSED && !(flags & F_TRAVERSAL_ON))
 		{
 			unselect(True, True);
-			getcard()->kfocusset(NULL);
+			MCFieldGetHost() -> ClearKeyFocus(getcard());
 		}
 		
 		// MW-2011-09-28: [[ Bug 9610 ]] If the lockText has changed then make sure
 		//   keyboard state is in sync.
 		if (t_was_locked != (getflag(F_LOCK_TEXT) == True) && getstate(CS_KFOCUSED))
-			MCModeActivateIme(getstack(), !getflag(F_LOCK_TEXT));
+			MCFieldGetHost() -> SetInputMethod(getstack(), !getflag(F_LOCK_TEXT));
 		
 		if (vscrollbar != NULL)
 			vscrollbar->setflag(False, F_TRAVERSAL_ON);
@@ -1341,6 +1341,40 @@ void MCField::SetFlaggedRanges(MCExecContext& ctxt, uint32_t p_part, const MCInt
         if (t_range_start < t_range_end)
             SetFlaggedOfCharChunk(ctxt, p_part, t_range_start, t_range_end, true);
     }
+}
+
+void MCInterfaceTabStopsParse(MCExecContext& ctxt, bool p_is_relative, uinteger_t* p_tabs, uindex_t p_tab_count, uint2*& r_new_stops, uindex_t& r_new_stop_count)
+{
+    MCAutoArray<uint2> t_new_tabs;
+    
+    uint2 t_previous_tab_stop;
+    t_previous_tab_stop = 0;
+    
+    for (uindex_t i = 0; i < p_tab_count; i++)
+    {
+        if (p_tabs[i] > 65535)
+        {
+            ctxt . LegacyThrow(EE_PROPERTY_NAN);
+            return;
+        }
+        
+        // AL-2014-06-25: [[ Bug 12697 ]] If a tabStop is smaller than the preceding one,
+        //  then calculate as relative distance.
+        if (p_is_relative || p_tabs[i] < t_previous_tab_stop)
+        {
+            t_new_tabs . Push(p_tabs[i] + t_previous_tab_stop);
+            t_previous_tab_stop = t_new_tabs[i];
+        }
+        else
+        {
+            t_new_tabs . Push(p_tabs[i]);
+            // AL-2014-09-10: [[ Bug 13375 ]] Only reset the previous tab stop if this 
+            //  non-relative tab stop was successfully placed at the specified location
+            t_previous_tab_stop = p_tabs[i];
+        }
+    }
+    
+    t_new_tabs . Take(r_new_stops, r_new_stop_count);
 }
 
 void MCField::DoSetTabStops(MCExecContext& ctxt, bool is_relative, uindex_t p_count, uinteger_t *p_tabs)

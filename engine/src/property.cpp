@@ -307,7 +307,7 @@ static MCPropertyInfo kMCPropertyInfoTable[] =
 	DEFINE_RW_PROPERTY(P_LONG_WINDOW_TITLES, Bool, Legacy, LongWindowTitles)
 	DEFINE_RW_PROPERTY(P_BLIND_TYPING, Bool, Legacy, BlindTyping)
 	DEFINE_RW_PROPERTY(P_POWER_KEYS, Bool, Legacy, PowerKeys)
-	DEFINE_RW_PROPERTY(P_TEXT_ARROWS, Bool, Legacy, TextArrows)
+	DEFINE_RW_PROPERTY(P_TEXT_ARROWS, Bool, Interface, TextArrows)
 	DEFINE_RW_PROPERTY(P_NO_PIXMAPS, Bool, Legacy, NoPixmaps)
 	DEFINE_RW_PROPERTY(P_LOW_RESOLUTION_TIMERS, Bool, Legacy, LowResolutionTimers)
 	DEFINE_RW_PROPERTY(P_COLORMAP, String, Legacy, Colormap)

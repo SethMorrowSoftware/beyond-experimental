@@ -36,6 +36,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "MCBlock.h"
 #include "paragraf.h"
 #include "scrolbar.h"
+#include "control-host.h"
 #include "mcerror.h"
 #include "util.h"
 #include "date.h"
@@ -90,12 +91,10 @@ Exec_stat MCField::sort(MCExecContext &ctxt, uint4 parid, Chunk_term type,
 	
 	if (type != CT_PARAGRAPH && type != CT_LINE)
 	{
-        
-        extern bool MCInterfaceExecSortContainer(MCExecContext &ctxt, MCStringRef p_data, int p_type, Sort_type p_direction, int p_form, MCExpression *p_by, MCStringRef &r_output);
 		// MW-2012-02-21: [[ FieldExport ]] Use the new text export method.
         MCAutoStringRef t_text_string, t_sorted;
 		exportastext(parid, 0, INT32_MAX, &t_text_string);
-        if (!MCInterfaceExecSortContainer(ctxt, *t_text_string, type, dir, form, by, &t_sorted) ||
+        if (!MCStringsExecSortContainer(ctxt, *t_text_string, type, dir, form, by, &t_sorted) ||
             !t_there.IsValid())
             return ES_ERROR;
         
@@ -1120,7 +1119,7 @@ Exec_stat MCField::seltext(findex_t si, findex_t ei, Boolean focus, Boolean upda
 	}
 	if (focus && !(state & CS_KFOCUSED))
 	{
-		getstack()->kfocusset(this);
+		MCControlGetHost() -> SetKeyFocus(getstack(), this);
 		if (!(state & CS_KFOCUSED) || isdeleted())
 			return ES_NORMAL;
 
