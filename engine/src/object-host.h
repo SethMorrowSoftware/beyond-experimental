@@ -43,9 +43,11 @@ public:
 	// What an image shows now, as a pattern to fill others with
 	virtual bool CreatePattern(MCImage *p_image, MCPatternRef& r_pattern) = 0;
 
-	// Players that were told to show where they are now (MCPlayer::SyncPlayers) have done so after
-	// this. Where the system plays, on the Mac and Windows, that takes a turn of its loop of events
-	virtual void WaitForPlayers(void) = 0;
+	// Where the system plays, on the Mac and Windows, a player does what it was told to in a turn
+	// of the system's loop of events. This waits for the next event, for so many seconds at most.
+	// With 0 it only takes the turn: players that were told to show where they are now
+	// (MCPlayer::SyncPlayers) have done so after it
+	virtual void WaitForPlayers(double p_seconds) = 0;
 
 	// The layer that keeps a view of the system's own (a browser, a field to type in) where the
 	// object is. Nil if there cannot be one

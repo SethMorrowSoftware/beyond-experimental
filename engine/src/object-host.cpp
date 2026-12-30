@@ -146,10 +146,10 @@ public:
 		return p_image -> createpattern(r_pattern);
 	}
 
-	void WaitForPlayers(void) override
+	void WaitForPlayers(double p_seconds) override
 	{
 #ifdef FEATURE_PLATFORM_PLAYER
-		MCPlatformWaitForEvent(0.0, true);
+		MCPlatformWaitForEvent(p_seconds, true);
 #endif
 	}
 

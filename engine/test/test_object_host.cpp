@@ -127,7 +127,7 @@ public:
 		return false;
 	}
 
-	void WaitForPlayers(void) override
+	void WaitForPlayers(double p_seconds) override
 	{
 	}
 

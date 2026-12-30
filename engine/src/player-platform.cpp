@@ -32,6 +32,7 @@
 #include "sellst.h"
 #include "stack.h"
 #include "control-host.h"
+#include "object-host.h"
 #include "stacklst.h"
 #include "card.h"
 #include "field.h"
@@ -810,7 +811,7 @@ public:
 
 	void WaitForEvent(void) override
 	{
-		MCPlatformWaitForEvent(60.0, true);
+		MCObjectGetHost() -> WaitForPlayers(60.0);
 	}
 };
 

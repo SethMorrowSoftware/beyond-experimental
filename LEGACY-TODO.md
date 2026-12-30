@@ -403,10 +403,10 @@ Work left for later. 404 notes, by part of the repository:
 - [engine/src/platform.h:461](engine/src/platform.h#L461) `COCOA-TODO: Do these key codes need to be mapped?`
 - [engine/src/platform.h:479](engine/src/platform.h#L479) `TODO-REVIEW: Perhaps these would be better classed as metrics?`
 - [engine/src/platform.h:737](engine/src/platform.h#L737) `COCOA-TODO: Add other drag operation types.`
-- [engine/src/player-platform.cpp:1322](engine/src/player-platform.cpp#L1322) `COCOA-TODO`
-- [engine/src/player-platform.cpp:1447](engine/src/player-platform.cpp#L1447) `COCOA-TODO: MCPlayer::getnodes();`
-- [engine/src/player-platform.cpp:1453](engine/src/player-platform.cpp#L1453) `COCOA-TODO: MCPlayer::gethotspots();`
-- [engine/src/player-platform.cpp:1987](engine/src/player-platform.cpp#L1987) `TODO: Update this ugly way of adding the inner shadow 'manually'`
+- [engine/src/player-platform.cpp:1323](engine/src/player-platform.cpp#L1323) `COCOA-TODO`
+- [engine/src/player-platform.cpp:1448](engine/src/player-platform.cpp#L1448) `COCOA-TODO: MCPlayer::getnodes();`
+- [engine/src/player-platform.cpp:1454](engine/src/player-platform.cpp#L1454) `COCOA-TODO: MCPlayer::gethotspots();`
+- [engine/src/player-platform.cpp:1988](engine/src/player-platform.cpp#L1988) `TODO: Update this ugly way of adding the inner shadow 'manually'`
 - [engine/src/player-popups.cpp:139](engine/src/player-popups.cpp#L139) `TODO: Update this ugly way of adding the inner shadow 'manually'`
 - [engine/src/player-popups.cpp:418](engine/src/player-popups.cpp#L418) `TODO: This popup_closed is for the volume, not the rate`
 - [engine/src/player-popups.cpp:480](engine/src/player-popups.cpp#L480) `TODO: Update this ugly way of adding the inner shadow 'manually'`
