@@ -29,6 +29,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "imagebitmap.h"
 #include "lockmessages.h"
 #include "magnify.h"
+#include "startup.h"
 
 // What an image asks of the rest of the engine while a stack called Magnify shows it eight times
 // as large (image-host.h). The engine's own answers are in the script tests
@@ -109,6 +110,9 @@ protected:
 	void SetUp() override
 	{
 		EngineWithObjects::SetUp();
+		// (a stack called Magnify that is not open is looked for on the disk, and macOS asks
+		// where the engine is for that)
+		MCStartupSetEnginePath(MCSTR("/usr/bin/engine"));
 		// (no script is told of what is made here)
 		MCMessagesLocked t_locked;
 		m_stack = add_stack("Host", 400, 300);
@@ -120,6 +124,7 @@ protected:
 	void TearDown() override
 	{
 		MCEngineConnectImages();
+		MCStartupFinalize();
 		EngineWithObjects::TearDown();
 	}
 

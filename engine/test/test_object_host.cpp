@@ -328,6 +328,9 @@ TEST_F(object_host, another_tool_is_told_to_every_stack_and_may_change_the_menu_
 	t_other -> appendcard(make_card(t_other, "b"));
 	MCdispatcher -> appendstack(t_other);
 
+	// (On macOS and Windows the template player hears of it as well, and its stack is this one)
+	MCDefaultStackSet(m_stack);
+
 	Told t_first, t_second;
 	EXPECT_TRUE(m_stack -> attach(&t_first, count_tools));
 	EXPECT_TRUE(m_stack -> attach(&t_first, count_tools)) << "once is enough";
@@ -358,5 +361,6 @@ TEST_F(object_host, another_tool_is_told_to_every_stack_and_may_change_the_menu_
 	EXPECT_EQ(2, t_second . times);
 
 	MCTopStackSet(nil);
+	MCDefaultStackSet(nil);
 	t_other -> detach(&t_second, count_tools);
 }
