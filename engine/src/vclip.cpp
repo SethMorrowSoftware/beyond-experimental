@@ -111,6 +111,28 @@ void MCVideoClip::paste(void)
 	MCDefaultStackGet() -> appendvclip(this);
 }
 
+// A clip belongs to a stack, not to a card
+
+void MCStack::appendvclip(MCVideoClip *vptr)
+{
+	vptr->appendto(vclips);
+	vptr->setid(newid());
+	vptr->setparent(this);
+    
+    // AL-2014-11-27: [[ NewIdeMEssages ]] Send newVideoclip message
+    vptr->message(MCM_new_videoclip);
+}
+
+void MCStack::removevclip(MCVideoClip *vptr)
+{
+    // AL-2014-11-27: [[ NewIdeMEssages ]] Send deleteVideoclip message
+    if (MCObjectDeletion::sends(vptr, MCM_delete_videoclip))
+        vptr->message(MCM_delete_videoclip);
+    // OXT-Beyond: (a handler of it may have deleted the clip)
+    if (!vptr->isdeleted())
+        vptr->remove(vclips);
+}
+
 MCVideoClip *MCVideoClip::clone()
 {
 	return new MCVideoClip(*this);

@@ -24,8 +24,9 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 // The settings of the interface that belong to no object, in groups by what
 // they are for. Scripts make them with global properties, and only the functions
-// of those properties, in exec-interface2.cpp, change them
-// (interface-settings-change.h): the rest of the engine can only read them, here.
+// of those properties, in exec-interface2.cpp, change them, and the dropper tool,
+// which picks a color (interface-settings-change.h): the rest of the engine can
+// only read them, here.
 // All of it is on the thread that scripts run on.
 //
 // A setting begins as it says here, and does so again when an engine starts in

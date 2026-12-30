@@ -30,8 +30,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "exec.h"
 #include "stack.h"
-#include "aclip.h"
-#include "vclip.h"
 #include "dispatch.h"
 #include "card.h"
 #include "objptr.h"
@@ -542,46 +540,6 @@ MCStack *MCStack::findsubstackid(uint4 fid)
 		while (tptr != sptr->substacks);
 	}
 	return NULL;
-}
-
-void MCStack::appendaclip(MCAudioClip *aptr)
-{
-	aptr->appendto(aclips);
-	aptr->setid(newid());
-	aptr->setparent(this);
-    
-    // AL-2014-11-27: [[ NewIdeMEssages ]] Send newAudioclip message
-    aptr->message(MCM_new_audioclip);
-}
-
-void MCStack::removeaclip(MCAudioClip *aptr)
-{
-    // AL-2014-11-27: [[ NewIdeMEssages ]] Send deleteAudioclip message
-    if (MCObjectDeletion::sends(aptr, MCM_delete_audioclip))
-        aptr->message(MCM_delete_audioclip);
-    // OXT-Beyond: (a handler of it may have deleted the clip)
-    if (!aptr->isdeleted())
-        aptr->remove(aclips);
-}
-
-void MCStack::appendvclip(MCVideoClip *vptr)
-{
-	vptr->appendto(vclips);
-	vptr->setid(newid());
-	vptr->setparent(this);
-    
-    // AL-2014-11-27: [[ NewIdeMEssages ]] Send newVideoclip message
-    vptr->message(MCM_new_videoclip);
-}
-
-void MCStack::removevclip(MCVideoClip *vptr)
-{
-    // AL-2014-11-27: [[ NewIdeMEssages ]] Send deleteVideoclip message
-    if (MCObjectDeletion::sends(vptr, MCM_delete_videoclip))
-        vptr->message(MCM_delete_videoclip);
-    // OXT-Beyond: (a handler of it may have deleted the clip)
-    if (!vptr->isdeleted())
-        vptr->remove(vclips);
 }
 
 void MCStack::appendcontrol(MCControl *optr)

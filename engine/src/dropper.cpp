@@ -30,9 +30,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec.h"
 #include "globals.h"
 #include "image.h"
+#include "imagelist.h"
 #include "imagebitmap.h"
 #include "inputstate.h"
 #include "interface-settings.h"
+#include "interface-settings-change.h"
 #include "stack.h"
 #include "uidc.h"
 #include "util.h"
@@ -41,6 +43,18 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // The dropper tool: the color of a place on the screen is given to who asks for it, or is that of
 // the pen or the brush from now on
+
+void MCInterfacePickPenColor(const MCColor& p_color)
+{
+	MCPatternFree(MCInterfaceChangeSettings() . paint_tools . pen_pattern);
+	MCInterfaceChangeSettings() . paint_tools . pen_color = p_color;
+}
+
+void MCInterfacePickBrushColor(const MCColor& p_color)
+{
+	MCPatternFree(MCInterfaceChangeSettings() . paint_tools . brush_pattern);
+	MCInterfaceChangeSettings() . paint_tools . brush_color = p_color;
+}
 
 void MCUIDC::dropper(Window w, int2 mx, int2 my, MCColor *cptr)
 {
