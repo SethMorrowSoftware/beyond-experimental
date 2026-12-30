@@ -369,6 +369,8 @@
 			'src/paragraf.h',
 			'src/parentscript.h',
 			'src/player.h',
+			'src/player-controller.h',
+			'src/player-popups.h',
 			'src/player-platform.h',
 			'src/player-interface.h',
 			'src/rtf.h',
@@ -485,6 +487,7 @@
 			'src/player-legacy.cpp',
 			'src/player-legacy.h',
 			'src/player-platform.cpp',
+			'src/player-popups.cpp',
 			'src/props.cpp',
 			'src/rtf.cpp',
 			'src/rtfsupport.cpp',
@@ -1288,6 +1291,7 @@
 		'engine_server_exclude_files':
 		[
 			'src/player-platform.cpp',
+			'src/player-popups.cpp',
 			'src/player-legacy.cpp',
 			'src/stacke.cpp',
 		],
@@ -1427,6 +1431,7 @@
 			'test/test_selectedobjects.cpp',
 			'test/test_toolstate.cpp',
 			'test/test_undo.cpp',
+			'test/test_player_popups.cpp',
 			'test/test_w32_clipboard.cpp',
 			'test/test_w32_theme.cpp',
 			'test/test_w32_windows.cpp',
@@ -1646,6 +1651,7 @@
 					'sources!':
 					[
 						'src/player-platform.cpp',
+						'src/player-popups.cpp',
 						'src/tilecachegl3.x.cpp',
 						'src/glcontext.cpp',
 						
@@ -1670,6 +1676,7 @@
 					'sources!':
 					[
 						'src/player-platform.cpp',
+						'src/player-popups.cpp',
 						'src/sysunxnetwork.cpp',
 
 						'src/desktop.cpp',
@@ -1704,6 +1711,7 @@
 						'src/notificationqueue.cpp',
 						'src/notify.cpp',
 						'src/player-platform.cpp',
+						'src/player-popups.cpp',
 						'src/socket_address.cpp',
 						'src/socket_events.cpp',
 						'src/socket_io.cpp',

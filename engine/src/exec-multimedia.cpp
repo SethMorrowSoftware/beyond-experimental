@@ -70,18 +70,10 @@ struct MCMultimediaSettings
 
 static MCMultimediaSettings s_settings;
 
-// And what the rest of the engine reads (multimedia-settings.h)
-static bool s_dont_use_qt = true;
-
-bool MCMultimediaDontUseQT(void)
-{
-	return s_dont_use_qt;
-}
-
 void MCMultimediaInitialize(void)
 {
 	s_settings = MCMultimediaSettings();
-	s_dont_use_qt = true;
+	MCMultimediaChangeDontUseQT(true);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -861,12 +853,12 @@ void MCMultimediaSetQtIdleRate(MCExecContext& ctxt, uinteger_t p_value)
 
 void MCMultimediaGetDontUseQt(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = s_dont_use_qt;
+	r_value = MCMultimediaDontUseQT();
 }
 
 void MCMultimediaSetDontUseQt(MCExecContext& ctxt, bool p_value)
 {
-	s_dont_use_qt = p_value;
+	MCMultimediaChangeDontUseQT(p_value);
 }
 
 void MCMultimediaGetDontUseQtEffects(MCExecContext& ctxt, bool& r_value)

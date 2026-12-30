@@ -72,6 +72,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "control-host.h"
 #include "field-host.h"
 #include "image-host.h"
+#include "player-popups.h"
 #include "screen-host.h"
 #include "scriptresult.h"
 #include "currentstacks.h"
@@ -155,6 +156,9 @@ void X_clear_globals(void)
 	MCEngineConnectControls();
 	MCEngineConnectFields();
 	MCEngineConnectImages();
+#ifdef FEATURE_PLATFORM_PLAYER
+	MCEngineConnectPlayerPopups();
+#endif
 	MCEngineConnectScreen();
 	MCReferencedImageRep::SetFetcher(MCU_fetchurl);
 	MCExternal::SetKinds(MCExternalCreateV0, MCExternalCreateV1);
