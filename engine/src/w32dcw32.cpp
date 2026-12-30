@@ -218,10 +218,19 @@ void MCScreenDC::restackwindows(HWND p_window, UINT p_message, WPARAM p_wparam, 
 			else
 				t_current = NULL;
 
-			if (t_current != NULL && IsWindowVisible((HWND)t_current -> handle . window) && (GetWindowLongA((HWND)t_current -> handle . window, GWL_EXSTYLE) & WS_EX_TOPMOST) == 0)
+			// This one may be on its way to the screen, and is not visible before this message is
+			// over. It needs its place now all the same, or it comes up where it was while it was
+			// hidden, behind the backdrop. Windows gives it another place only when it activates it
+			// afterwards, and it does not when the window is the active one already: a browser in
+			// it can take the keyboard while the stack is still hidden.
+			bool t_shown;
+			t_shown = t_other == t_stack && (t_info -> flags & SWP_SHOWWINDOW) != 0;
+
+			if (t_current != NULL && (t_shown || IsWindowVisible((HWND)t_current -> handle . window)) && (GetWindowLongA((HWND)t_current -> handle . window, GWL_EXSTYLE) & WS_EX_TOPMOST) == 0)
 			{
+				// (one that comes to the screen is activated by what shows it)
 				UINT t_flags;
-				if (t_other == t_stack)
+				if (t_other == t_stack && !t_shown)
 					t_flags = t_info -> flags & SWP_NOACTIVATE;
 				else
 					t_flags = SWP_NOACTIVATE;
