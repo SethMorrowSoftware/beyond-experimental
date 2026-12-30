@@ -12,6 +12,8 @@ the HTML5 standalones that the IDE makes; it is built on Linux, and
 [Building the web engine](#14-building-the-web-engine) describes it.
 The upstream LiveCode instructions for other platforms are still in
 `docs/development/`, but they are not maintained for this project.
+How the engine's source is put together, and where to look for what,
+is in the [guide to the untangled engine](docs/development/engine-guide.md).
 
 The engine is built with Visual Studio 2022's C++ compiler (toolset
 v143), and so are the prebuilt third-party libraries it links. A few

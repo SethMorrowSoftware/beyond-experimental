@@ -6190,8 +6190,10 @@ describes.
 | `Installer/package.txt`, `builder/` | LiveCode's packaging manifest (the packager follows its rules for Windows, Linux and macOS) and LiveCode's build tools, whose docs builder makes the dictionary and the guides (its installer builder is not used). |
 | `tests/`, `engine/exec-tests/` and others | Upstream test suites; CI runs those of `tests/`, and the legacy tests of `engine/exec-tests/` as the `exec` suite (see [Engine tests](BUILDING.md#engine-tests)). |
 
-For a compatibility-first proposal to make the engine easier to test and
-change, see the [engine stabilization and modernization plan](docs/development/engine-modernization-plan.md).
+New to the engine's source? The [guide to the untangled engine](docs/development/engine-guide.md)
+says how it is put together, where to look for what, and how to change a part of it.
+What was done to make the engine easier to test and change, and what comes next, is in the
+[engine stabilization and modernization plan](docs/development/engine-modernization-plan.md).
 
 ## Known limitations and plans
 

@@ -258,6 +258,9 @@ Fixes #123
 
 ## Coding style
 
+The [guide to the untangled engine](docs/development/engine-guide.md) says
+how the engine is put together, and where in it a change belongs.
+
 Follow the style of the file you are editing (including tabs or spaces
 and line endings). For new code, the upstream guides still apply:
 
