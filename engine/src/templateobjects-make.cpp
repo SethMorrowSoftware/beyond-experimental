@@ -31,10 +31,10 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphic.h"
 #include "group.h"
 #include "image.h"
+#include "object-host.h"
 #include "player.h"
 #include "scrolbar.h"
 #include "stack.h"
-#include "stacksecurity.h"
 #include "templateobjects.h"
 #include "vclip.h"
 
@@ -44,7 +44,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 static void create(MCStack*& r_stack)
 {
-	/* UNCHECKED */ MCStackSecurityCreateStack(r_stack);
+	r_stack = static_cast<MCStack *>(MCObjectGetHost() -> CreateObject(OT_STACK));
 }
 
 template<typename T>

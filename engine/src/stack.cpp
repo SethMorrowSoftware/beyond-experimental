@@ -30,6 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dispatch.h"
 #include "stack.h"
 #include "stacklst.h"
+#include "stacksecurity.h"
 #include "cardlst.h"
 #include "sellst.h"
 #include "undolst.h"
@@ -1786,12 +1787,6 @@ void MCStack::unloadexternals(void)
 	m_externals = NULL;
 }
 
-// (util.h)
-MCRectangle MCU_recttoroot(MCStack *sptr, const MCRectangle &orect)
-{
-	return sptr -> recttoroot(orect);
-}
-
 MCRectangle MCStack::rectfromroot(const MCRectangle& p_rect)
 {
 	// IM-2014-01-07: [[ StackScale ]] Use root->stack transform to convert coords
@@ -1935,4 +1930,19 @@ void MCStack::startparsingscript(MCObject *p_object, MCDataRef& r_data)
 void MCStack::stopparsingscript(MCObject *p_object, MCDataRef p_data)
 {
     MCValueRelease(p_data);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+// (stacksecurity.h)
+bool MCStackSecurityCreateStack(MCStack *&r_stack)
+{
+	r_stack = new (nothrow) MCStack();
+	return r_stack != nil;
+}
+
+bool MCStackSecurityCopyStack(const MCStack *p_stack, MCStack *&r_copy)
+{
+	r_copy = new (nothrow) MCStack(*p_stack);
+	return r_copy != nil;
 }

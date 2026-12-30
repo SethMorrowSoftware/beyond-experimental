@@ -56,7 +56,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 - [engine/src/funcs.h:1197](engine/src/funcs.h#L1197) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
 - [engine/src/funcs.h:1206](engine/src/funcs.h#L1206) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
 - [engine/src/funcs.h:1654](engine/src/funcs.h#L1654) `EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM> // FIXME`
-- [engine/src/globals.cpp:344](engine/src/globals.cpp#L344) `FIXME use MCProperListRef`
+- [engine/src/globals.cpp:346](engine/src/globals.cpp#L346) `FIXME use MCProperListRef`
 - [engine/src/mcsemaphore.h:61](engine/src/mcsemaphore.h#L61) `FIXME mark as explicit`
 - [engine/src/sysspec-url.cpp:362](engine/src/sysspec-url.cpp#L362) `FIXME if wait() returns non-zero, cancel the URL`
 - [engine/src/widget.lcb:922](engine/src/widget.lcb#L922) `FIXME not actually implemented`
@@ -417,9 +417,9 @@ Work left for later. 404 notes, by part of the repository:
 - [engine/src/socket_events.cpp:268](engine/src/socket_events.cpp#L268) `TODO - look in to this further:`
 - [engine/src/srvcgi.cpp:1111](engine/src/srvcgi.cpp#L1111) `TODO: currently we assume that urlencoded form data is small enough to fit into memory,`
 - [engine/src/srvscript.cpp:131](engine/src/srvscript.cpp#L131) `TODO[2017-02-06] This is fragile; FindFile() should be`
-- [engine/src/stack.cpp:511](engine/src/stack.cpp#L511) `COCOA-TODO: Remove dependence on ifdef`
-- [engine/src/stack.cpp:1489](engine/src/stack.cpp#L1489) `COCOA-TODO: Remove dependence on ifdef`
-- [engine/src/stack.cpp:1627](engine/src/stack.cpp#L1627) `TODO[19681]: This can be removed when all engine messages are sent with`
+- [engine/src/stack.cpp:512](engine/src/stack.cpp#L512) `COCOA-TODO: Remove dependence on ifdef`
+- [engine/src/stack.cpp:1490](engine/src/stack.cpp#L1490) `COCOA-TODO: Remove dependence on ifdef`
+- [engine/src/stack.cpp:1628](engine/src/stack.cpp#L1628) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/stackcache.cpp:219](engine/src/stackcache.cpp#L219) `if defined(__ARM__) && 0 // TODO`
 - [engine/src/stackcache.cpp:281](engine/src/stackcache.cpp#L281) `if defined(__ARM__) && 0 // TODO`
 - [engine/src/stackfileformat.cpp:25](engine/src/stackfileformat.cpp#L25) `TODO: change this, and comparisons for version >= 7000 / 5500, etc`

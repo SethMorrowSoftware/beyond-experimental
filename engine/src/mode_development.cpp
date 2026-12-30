@@ -523,14 +523,6 @@ void MCStack::mode_closeasdialog(void)
 {
 }
 
-void MCStack::mode_openasmenu(MCStack *grab)
-{
-}
-
-void MCStack::mode_closeasmenu(void)
-{
-}
-
 void MCStack::mode_constrain(MCRectangle& rect)
 {
 }
