@@ -1102,7 +1102,7 @@ command revWebIDEShowHome
 end revWebIDEShowHome
 
 /*
-Opens Home once the IDE has started (tCloseSplashFully, in the IDE's own
+Opens Home once the IDE has started (revCloseSplashFully, in the IDE's own
 home.livecodescript, sends it), unless the user turned Home's "Show Home
 at startup" switch off.
 */

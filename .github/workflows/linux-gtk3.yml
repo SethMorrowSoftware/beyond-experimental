@@ -1492,6 +1492,15 @@ jobs:
         timeout-minutes: 10
         run: tools/ci/linux_ide_start.sh "$OXT_ROOT" "$RUNNER_TEMP/logs/ide-start" 90
 
+      # The same start with plugins that open with the IDE, five at once, each
+      # on a screen of its own: the Tools palette is there in the end, unless
+      # a plugin put it away, and the menu bar comes before a plugin's window
+      # (tools/ci/ide_start_plugins_check.py)
+      - name: IDE start with plugins check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.part == 'system' }}
+        timeout-minutes: 10
+        run: python3 tools/ci/ide_start_plugins_check.py "$OXT_ROOT" --out "$RUNNER_TEMP/logs/ide-start-plugins" --seconds 60
+
       - name: IDE start check (AppImage)
         if: ${{ !cancelled() && env.OXT_ROOT != '' && steps.appimage.outcome == 'success' && matrix.part == 'system' }}
         timeout-minutes: 10

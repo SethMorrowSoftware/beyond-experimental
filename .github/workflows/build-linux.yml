@@ -68,7 +68,8 @@
 # after testing the tarball as users get it, extracted to a neutral folder:
 # the headless smoke test (which loads and calls every bundled extension),
 # the IDE compile check run through the launcher, the IDE started through
-# the launcher on a screen (tools/ci/linux_ide_start.sh), an HTML5
+# the launcher on a screen (tools/ci/linux_ide_start.sh; with plugins that
+# open with it, tools/ci/ide_start_plugins_check.py), an HTML5
 # standalone built by the IDE and opened in headless Chromium
 # (tools/ci/web_check.py), the LiveCode Script tests run in the web engine
 # (tools/ci/web_tests.py, on x86_64), ldd and the launcher's
@@ -250,6 +251,8 @@ on:
       - 'tools/ci/merge_universal.py'
       - 'tools/ci/sign_mac_app.py'
       - 'tools/ci/win_crashtrace.py'
+      - 'tools/ci/backdrop-show-check.livecodescript'
+      - 'tools/ci/backdrop_show_check.py'
       - 'tools/ci/windows_exchange_check.py'
       - 'tools/ci/windows_peer.cpp'
       - 'tools/ci/windows_print_check.py'
@@ -3400,6 +3403,15 @@ jobs:
         if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
         timeout-minutes: 10
         run: tools/ci/linux_ide_start.sh "$OXT_ROOT" "$RUNNER_TEMP/logs/ide-start" 90
+
+      # The same start with plugins that open with the IDE, five at once, each
+      # on a screen of its own: the Tools palette is there in the end, unless
+      # a plugin put it away, and the menu bar comes before a plugin's window
+      # (tools/ci/ide_start_plugins_check.py)
+      - name: IDE start with plugins check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 10
+        run: python3 tools/ci/ide_start_plugins_check.py "$OXT_ROOT" --out "$RUNNER_TEMP/logs/ide-start-plugins" --seconds 60
 
       # The same IDE started from the AppImage, as a user who downloaded it
       # double-clicks it: the runtime mounts the image read-only (FUSE) and

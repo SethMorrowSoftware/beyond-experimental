@@ -250,6 +250,7 @@ on:
       - 'tools/ci/linux-gtk-check.livecodescript'
       - 'tools/ci/linux_gtk_check.py'
       - 'tools/ci/linux_ide_start.sh'
+      - 'tools/ci/ide_start_plugins_check.py'
       - 'tools/ci/list_build_tools.py'
       - 'tools/ci/mac_ide_start.sh'
       - 'tools/ci/mac-menu-backdrop.livecodescript'
@@ -1123,6 +1124,15 @@ jobs:
         id: engine_tests
         timeout-minutes: 45
         run: python tools/ci/run_engine_tests.py --bin win-x86_64-bin --jobs 4 --with-windows 'core/(network/|interface/stack-windows)' --log "$env:RUNNER_TEMP\build-logs\engine-tests.log"
+
+      # A stack that is opened hidden and then shown is in front of the
+      # backdrop, also when it has the keyboard by then. Up to 0.2.10 it was
+      # behind it, as the IDE's Dictionary was until something was clicked
+      # (tools/ci/backdrop_show_check.py)
+      - name: Backdrop show check
+        if: ${{ !cancelled() && steps.engine_tests.conclusion != 'skipped' }}
+        timeout-minutes: 10
+        run: python tools/ci/backdrop_show_check.py --engine win-x86_64-bin/standalone-community.exe --log "$env:RUNNER_TEMP\build-logs\backdrop-show-check.log"
 
       - name: Build installer
         id: installer
@@ -2103,6 +2113,11 @@ jobs:
       - name: Engine tests
         timeout-minutes: 45
         run: python tools/ci/run_engine_tests.py --bin win-x86-bin --arch x86 --jobs 4 --with-windows 'core/(network/|interface/stack-windows)' --log "$env:RUNNER_TEMP\build-logs\engine-tests.log"
+
+      # (see the win-x86_64 job's step of that name)
+      - name: Backdrop show check
+        timeout-minutes: 10
+        run: python tools/ci/backdrop_show_check.py --engine win-x86-bin/standalone-community.exe --log "$env:RUNNER_TEMP\build-logs\backdrop-show-check.log"
 
       # A standalone built from this build's runtime (standalone-community.exe)
       # by its development engine, as the IDE's builder does at its core,

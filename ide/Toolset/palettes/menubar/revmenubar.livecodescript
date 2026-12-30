@@ -532,9 +532,9 @@ private command generateUpgradeGroup
    set the opaque of it to true
    set the style of it to "roundRect"
    set the lineSize of it to "0"
-   local tUpgradeEdition
-   put revEnvironmentEditionProperty("upgrade_edition") into tUpgradeEdition
-   set the backcolor of it to revEnvironmentEditionProperty("color", tUpgradeEdition)
+   -- OXT-Beyond: the green it has had, which was the colour of LiveCode's
+   -- Community Plus edition
+   set the backcolor of it to "49,163,102"
    set the roundRadius of it to "8"
    create field "Label" in group "upgrade" of me
    set the margins of it to "4"
