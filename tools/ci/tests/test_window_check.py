@@ -588,7 +588,7 @@ class Files(unittest.TestCase):
         for platform in PLATFORMS:
             peer = read(os.path.join(CI, PEERS[platform]))
             first = [line.split(' ')[0] for line in wc.Windows.BEFORE.get(platform, [])]
-            more = ['watch', 'watched', 'manage'] if platform == 'linux' else []
+            more = {'linux': ['watch', 'watched', 'manage'], 'windows': ['keyboard']}.get(platform, [])
             for word in ['windows', 'taskbar', 'program'] + first + more:
                 self.assertIn(written[platform] % word, peer)
         where = {'linux': 'x11_peer.py', 'windows': 'windows_peer.cpp', 'mac': 'mac_insert.mm'}

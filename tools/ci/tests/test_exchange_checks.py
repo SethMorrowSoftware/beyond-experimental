@@ -44,17 +44,33 @@ import windows_exchange_check as wec  # noqa: E402
 WORKFLOWS = os.path.join(REPO, '.github', 'workflows')
 
 # Does what the script does with the lines that a check writes: "say" and its
-# word is said, "quit" ends it
+# word is said, "quit" ends it. It tries again as the script does when Windows
+# refuses a file for a moment, because something else has it open
 ENGINE = '''
 import os, sys, time
 folder = os.environ['OXT_EXCHANGE']
 n = 1
+
+
+def once_it_may(do):
+    while True:
+        try:
+            return do()
+        except PermissionError:
+            time.sleep(0.005)
+
+
+def lines_of(path):
+    with open(path) as f:
+        return f.read().splitlines()
+
+
 while True:
     step = os.path.join(folder, 'step%d' % n)
     if not os.path.exists(step):
         time.sleep(0.005)
         continue
-    lines = open(step).read().splitlines()
+    lines = once_it_may(lambda: lines_of(step))
     if 'quit' in lines:
         sys.exit(3 if 'badly' in lines else 0)
     if 'crash' in lines:
@@ -62,8 +78,29 @@ while True:
     said = os.path.join(folder, 'said%d' % n)
     with open(said + '.new', 'w', newline=chr(10)) as f:
         f.write(''.join(line[4:] + chr(10) for line in lines if line.startswith('say ')))
-    os.rename(said + '.new', said)
+    once_it_may(lambda: os.rename(said + '.new', said))
     n += 1
+'''
+
+# Windows, where each file is refused once
+REFUSES = '''
+import builtins, os
+refused = set()
+
+
+def once_refused(do):
+    def refuses(path, *more, **named):
+        if (do, path) not in refused:
+            refused.add((do, path))
+            raise PermissionError(13, 'Permission denied', path)
+        return do(path, *more, **named)
+    return refuses
+
+
+opens = builtins.open
+refuses = once_refused(opens)
+builtins.open = lambda path, *more, **named: (refuses if 'step' in str(path) else opens)(path, *more, **named)
+os.rename = once_refused(os.rename)
 '''
 
 
@@ -176,6 +213,13 @@ class Runs(unittest.TestCase):
         self.assertEqual(ce.once_it_may(read), b'this')
         refused = [PermissionError()]
         self.assertRaises(PermissionError, ce.once_it_may, read, seconds=-1)
+
+    def test_a_stand_in_that_is_refused_its_files_for_a_moment(self):
+        test = StandIn()
+        self.addCleanup(test.close)
+        test.write('engine.py', (REFUSES + ENGINE).encode())
+        self.assertEqual([test.do('say this'), test.do('say that')], [b'this', b'that'])
+        self.assertEqual(test.engine.quit(), 0)
 
     def test_only_some(self):
         checks = [(name, lambda t: None) for name in ('one', 'another', 'a third')]

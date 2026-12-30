@@ -61,7 +61,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //       screens are others, which Windows does itself, but Wine does not. "panel EDGE X
 //       Y WIDTH HEIGHT" is a bar at the left, right, top or bottom of the main screen
 //       that keeps its place free, as the taskbar does, until "no panel" (Wine opens it
-//       and leaves nothing free; screen_check.py)
+//       and leaves nothing free; screen_check.py). "keyboard TITLE" gives the keyboard
+//       to that window, also while it is hidden (window_check.py)
 //
 // HOW is "now", "refuse", "stream" (gives a stream, 1000 bytes at a time) or "older"
 // (says 0 for the index in the list and wants -1, as engines up to 0.2.9 do).
@@ -1084,6 +1085,24 @@ static void ClosePanel(HWND p_panel)
 	Pump(200);
 }
 
+// What a browser in the window does as its page loads: it takes the keyboard, and so the
+// window is the active one of its program, hidden or not
+static void GiveKeyboard(const std::string& p_title)
+{
+	HWND t_window = FindWindowW(NULL, std::wstring(p_title.begin(), p_title.end()).c_str());
+	if (t_window == NULL)
+		Fail("finding the window " + p_title);
+	DWORD t_thread = GetWindowThreadProcessId(t_window, NULL);
+	if (!AttachThreadInput(GetCurrentThreadId(), t_thread, TRUE))
+		Fail("joining the program of " + p_title);
+	SetFocus(t_window);
+	bool t_has_it = GetFocus() == t_window;
+	AttachThreadInput(GetCurrentThreadId(), t_thread, FALSE);
+	if (!t_has_it)
+		Fail("giving the keyboard to " + p_title);
+	Sleep(200);
+}
+
 static void InputLine(const std::string& p_word, const std::string& p_rest)
 {
 	static HWND s_before = NULL, s_away = NULL, s_panel = NULL;
@@ -1203,6 +1222,8 @@ static void InputLine(const std::string& p_word, const std::string& p_rest)
 	}
 	else if (p_word == "no" && p_rest == "panel")
 		ClosePanel(s_panel);
+	else if (p_word == "keyboard")
+		GiveKeyboard(p_rest);
 	else
 		Fail("knowing how to " + p_word);
 }
