@@ -138,6 +138,8 @@ public:
 	virtual MCControl *findid(Chunk_term type, uint4 inid, Boolean alt);
 	virtual Boolean count(Chunk_term otype, MCObject *stop, uint2 &num);
 	virtual Boolean maskrect(const MCRectangle &srect);
+	virtual void endediting(void);
+	virtual void leavecards(void);
 	virtual void installaccels(MCStack *stack);
 	virtual void removeaccels(MCStack *stack);
 	virtual MCCdata *getdata(uint4 cardid, Boolean clone);
@@ -181,6 +183,8 @@ public:
 	virtual void dirtyhandles(void);
     
 	virtual void layer_resetattrs(void);
+	virtual bool layer_computeopaque(void);
+	virtual bool layer_computeunadorned(void);
     
 	MCControl *findchildwithid(Chunk_term type, uint4 p_id);
 
@@ -217,7 +221,7 @@ public:
 	static MCGroup *takeungroupedornew(void);
 	// Makes it one of them. (Its stack has it no more)
 	void keepasungrouped(void);
-	bool isungrouped(void);
+	virtual bool isungrouped(void);
 	// Takes it from there; false if it is not one of those
 	bool takefromungrouped(void);
 	// Makes it one of the stack's again, for it gets something to hold on another
@@ -226,6 +230,8 @@ public:
 	void setcontrols(MCControl *newcontrols);
 	void appendcontrol(MCControl *cptr);
 	void removecontrol(MCControl *cptr, Boolean cf);
+	virtual void takecontrol(MCControl *p_control);
+	virtual bool dropcontrol(MCControl *p_control);
 	MCControl *getkfocused();
 	// The control that has the keyboard in a group, or is to get it with the group. Any
 	// other control is the one itself
@@ -253,7 +259,7 @@ public:
 	bool ownsscrollbar(const MCScrollbar *p_scrollbar) const { return p_scrollbar != nil && (p_scrollbar == vscrollbar || p_scrollbar == hscrollbar); }
 
 	// MW-2011-08-09: Ensure that all children of the group have non-zero id.
-	void ensureids(void);
+	virtual void ensureids(void);
 	
 	// MW-2011-09-07: Return the group's minrect (contained control bounds).
 	const MCRectangle& getminrect(void) { return minrect; }

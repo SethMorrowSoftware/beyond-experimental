@@ -28,7 +28,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysdefs.h"
 
 #include "globals.h"
-#include "templateobjects.h"
 #include "object.h"
 #include "stack.h"
 #include "cdata.h"
@@ -45,7 +44,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "scrolbar.h"
 #include "scrollmessages.h"
 
-#include "tooltip.h"
+#include "control-host.h"
 #include "bitmapeffect.h"
 #include "bitmapeffectblur.h"
 
@@ -187,7 +186,7 @@ void MCControl::DoSetHScrollbar(MCExecContext& ctxt, MCScrollbar*& hsb, uint2& s
 
 	if (flags & F_HSCROLLBAR)
 	{
-		hsb = new (nothrow) MCScrollbar(*MCTemplatesGetScrollbar());
+		hsb = MCControlGetHost()->CreateScrollbar();
 		hsb->setparent(this);
 		hsb->setflag(False, F_TRAVERSAL_ON);
 		hsb->setflag(flags & F_3D, F_3D);
@@ -224,7 +223,7 @@ void MCControl::DoSetVScrollbar(MCExecContext& ctxt, MCScrollbar*& vsb, uint2& s
 
 	if (flags & F_VSCROLLBAR)
 	{
-		vsb = new (nothrow) MCScrollbar(*MCTemplatesGetScrollbar());
+		vsb = MCControlGetHost()->CreateScrollbar();
 		vsb->setparent(this);
 		vsb->setflag(False, F_TRAVERSAL_ON);
 		vsb->setflag(flags & F_3D, F_3D);
@@ -315,7 +314,7 @@ void MCControl::SetToolTip(MCExecContext& ctxt, MCStringRef p_tooltip)
 	MCValueAssign(tooltip, p_tooltip);
 	
 	if (focused.IsBoundTo(this))
-		MCTooltipSetText(tooltip);
+		MCControlGetHost()->SetToolTip(tooltip);
 }
 
 void MCControl::GetToolTip(MCExecContext& ctxt, MCStringRef& r_tooltip)

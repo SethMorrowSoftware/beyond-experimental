@@ -26,6 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
  
 #include "dispatch.h"
+#include "dragdrop.h"
 #include "image.h"
 #include "globals.h"
 #include "inputstate.h"
@@ -256,7 +257,7 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
                     // OXT-Beyond: another program can want the pointer now, for
                     // a menu that asks what to do with it. (A stack of ours
                     // gets it below)
-                    if (!MCdispatcher->isdragtarget())
+                    if (!MCDragDropIsTarget())
                         gdk_display_pointer_ungrab(dpy, t_event->button.time);
                 }
                 else
@@ -424,7 +425,7 @@ void MCScreenDC::DnDClientEvent(GdkEvent* p_event)
             
             // Ensure our dragboard ownership info is up-to-date
             MCLinuxRawClipboard* t_dragboard = static_cast<MCLinuxRawClipboard*>(MCClipboard::GetSystemDragboard()->GetRawClipboard());
-            if (!MCdispatcher->isdragsource())
+            if (!MCDragDropIsSource())
                t_dragboard->LostSelection();
             t_dragboard->SetDragContext(p_event->dnd.context);
             
@@ -432,7 +433,7 @@ void MCScreenDC::DnDClientEvent(GdkEvent* p_event)
             // and-drop operations from outside LiveCode as some sources get
             // confused when the window requesting the data != the drag target
             // window.
-            if (!MCdispatcher->isdragsource())
+            if (!MCDragDropIsSource())
                 t_dragboard->SetClipboardWindow(p_event->dnd.window);
             
             // Handle the event

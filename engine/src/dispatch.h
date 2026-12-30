@@ -51,8 +51,6 @@ class MCDispatch : public MCObject
 	char *startdir;
 	char *enginedir;
 
-	bool m_drag_source;
-	bool m_drag_target;
 	bool m_drag_end_sent;
     bool m_showing_mnemonic_underline;
 
@@ -172,16 +170,6 @@ public:
 	// The return value is the action that has been performed.
 	//
 	virtual MCDragAction wmdragdrop(Window w);
-
-	// This method returns true when this application is acting as a drag-drop
-	// source.
-	//
-	bool isdragsource(void);
-
-	// This method returns true when this application is acting as a drag-drop
-	// target.
-	//
-	bool isdragtarget(void);
 
 	// Actually perform a paste - if p_explicit is true, then it means its the
 	// result of a script command rather than short-cut.

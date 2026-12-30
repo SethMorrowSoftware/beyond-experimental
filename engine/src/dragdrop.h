@@ -56,6 +56,13 @@ void MCDragDropSetImageOffset(const MCPoint& p_offset);
 MCDragAction MCDragDropGetAction(void);
 void MCDragDropSetAction(MCDragAction p_action);
 
+// Whether this program is where the drag comes from (from dragStart until it is dropped or
+// given up), and whether it is where the drag is now. It can be both
+bool MCDragDropIsSource(void);
+void MCDragDropSetIsSource(bool p_is_source);
+bool MCDragDropIsTarget(void);
+void MCDragDropSetIsTarget(bool p_is_target);
+
 // The mouse button went down, and a drag may begin with that: it has no action yet and no
 // image, and can only copy
 void MCDragDropPrepare(void);

@@ -399,6 +399,31 @@ void MCField::closeparagraphs(MCParagraph *pgptr)
 	while (tpgptr != pgptr);
 }
 
+// A field whose text can be changed takes text without a handler: a cursor shows where it would be
+void MCField::dragentered(void)
+{
+	if (flags & F_LOCK_TEXT || !MCClipboard::GetSystemDragboard()->HasTextOrCompatible())
+		return;
+
+	state |= CS_DRAG_TEXT;
+	state &= ~CS_MFOCUSED;
+	MCDragDropSetAction(DRAG_ACTION_COPY);
+	dragtext();
+	MCscreen->addtimer(this, MCM_internal2, MCInterfaceRateSettings() . sync_rate);
+}
+
+// MW-2013-08-08: [[ Bug 10655 ]] If a field has dragText set, then make sure we unset it
+//   (otherwise the caret will continue moving around on mouseMove).
+void MCField::dragleft(MCStack *p_stack)
+{
+	if (!getstate(CS_DRAG_TEXT))
+		return;
+
+	removecursor();
+	p_stack->clearibeam();
+	state &= ~(CS_DRAG_TEXT | CS_IBEAM);
+}
+
 void MCField::dragtext()
 {
 	removecursor();
@@ -428,7 +453,7 @@ void MCField::dragtext()
 
 	// Compute the appropriate drag action depending the state of the keyboard
 	// MW-2007-12-11: [[ Bug 5542 ]] Wrong keyboard modifier for copying/moving text on OS X
-	if (MCdispatcher -> isdragsource())
+	if (MCDragDropIsSource())
 	{
 #ifdef _MACOSX
 		if ((MCInputGetModifiers() & MS_MOD1) != 0)

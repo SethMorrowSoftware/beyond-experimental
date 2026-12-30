@@ -35,7 +35,8 @@ others do many things by chance, but the same in every run. A line that says
 FAIL names all that was done to that field.
 
 It also presses the keys of a scrollbar: Home took each to 0, not to where it
-begins.
+begins. And the keys that paste, the arrow keys while the textArrows are false, and a
+key in a field that has just been locked.
 
 Needs Xvfb and xdotool. Exit status 0 when every check passed, 1 otherwise.
 """

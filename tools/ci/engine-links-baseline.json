@@ -27,6 +27,8 @@
   "src/color.cpp",
   "src/colornames.cpp",
   "src/combiners.cpp",
+  "src/control.cpp",
+  "src/controldrag.cpp",
   "src/currentdispatcher.cpp",
   "src/currentscreen.cpp",
   "src/currentstacks.cpp",
@@ -68,6 +70,7 @@
   "src/exec-filters.cpp",
   "src/exec-idletimer.cpp",
   "src/exec-interface-aclip.cpp",
+  "src/exec-interface-control.cpp",
   "src/exec-interface-dispatch.cpp",
   "src/exec-interface-namedcolor.cpp",
   "src/exec-interface-object.cpp",
@@ -244,6 +247,7 @@
   "src/scriptresult.cpp",
   "src/scrollmessages.cpp",
   "src/securemode.cpp",
+  "src/selectedobjects-move.cpp",
   "src/selectedobjects.cpp",
   "src/sha1.cpp",
   "src/sha256.cpp",
@@ -297,6 +301,9 @@
   "src/uuid.cpp",
   "src/variable.cpp",
   "src/visual.cpp"
+ ],
+ "linux": [
+  "src/exec-interface-player.cpp"
  ],
  "mac": [
   "src/cgimageutil.cpp",

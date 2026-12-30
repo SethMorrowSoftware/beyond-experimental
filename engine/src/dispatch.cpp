@@ -122,8 +122,6 @@ MCDispatch::MCDispatch()
 	enginedir = NULL;
 	flags = 0;
 
-	m_drag_source = false;
-	m_drag_target = false;
 	m_drag_end_sent = false;
     
     m_showing_mnemonic_underline = false;
@@ -177,16 +175,6 @@ void MCDispatch::deletecontents(void)
 bool MCDispatch::visit_self(MCObjectVisitor* p_visitor)
 {
     return p_visitor -> OnObject(this);
-}
-
-bool MCDispatch::isdragsource(void)
-{
-	return m_drag_source;
-}
-
-bool MCDispatch::isdragtarget(void)
-{
-	return m_drag_target;
 }
 
 // bogus "cut" call actually checks license
@@ -537,7 +525,7 @@ void MCDispatch::wmunfocus(Window w)
 void MCDispatch::wmdrag(Window w)
 {
     // Don't re-enter the drag-and-drop modal loop
-	if (isdragsource())
+	if (MCDragDropIsSource())
 		return;
 
 	MCStack *target = findstackd(w);
@@ -550,7 +538,7 @@ void MCDispatch::wmdrag(Window w)
 	const MCObjectHandle& t_candidate = MCDragDropGetCandidate();
 	if (!MCClipboard::GetSystemDragboard()->IsEmpty() && t_candidate)
 	{
-		m_drag_source = true;
+		MCDragDropSetIsSource(true);
 		m_drag_end_sent = false;
 
 		// Search for the appropriate image object using the standard method - note
@@ -615,7 +603,7 @@ void MCDispatch::wmdrag(Window w)
         MCClipboard::GetSystemDragboard()->PushUpdates();
 
 		MCDragDropEnd();
-		m_drag_source = false;
+		MCDragDropSetIsSource(false);
 	}
 	else
 	{
@@ -624,7 +612,7 @@ void MCDispatch::wmdrag(Window w)
         // an error after placing some of the drag data).
         MCClipboard::GetSystemDragboard()->Clear();
 		MCDragDropEnd();
-		m_drag_source = false;
+		MCDragDropSetIsSource(false);
 	}
 }
 
@@ -636,7 +624,7 @@ void MCDispatch::wmdown_stack(MCStack *target, uint2 which)
 		t_menu -> mdown(which);
 	else
 	{
-		if (!isdragsource())
+		if (!MCDragDropIsSource())
 		{
             // We are not currently a source for a drag-and-drop operation so
             // reset all drag settings in case this is the start of one.
@@ -715,7 +703,7 @@ void MCDispatch::wmdragenter(Window w)
     MCStack *target = findstackd(w);
 	
     // LiveCode is now the drop target for this drag-and-drop operation
-	m_drag_target = true;
+	MCDragDropSetIsTarget(true);
 
     // Update the contents of the drag board
     MCClipboard::GetSystemDragboard()->PullUpdates();
@@ -764,10 +752,10 @@ void MCDispatch::wmdragleave(Window w)
     //
     // OXT-Beyond: what is dragged stays with the program that drags it. When it
     // was another one, it lost its data here, and dropped nothing after that.
-    if (isdragsource())
+    if (MCDragDropIsSource())
         MCClipboard::GetSystemDragboard()->PushUpdates();
     MCClipboard::GetSystemDragboard()->ReleaseData();
-	m_drag_target = false;
+	MCDragDropSetIsTarget(false);
 }
 
 MCDragAction MCDispatch::wmdragdrop(Window w)
@@ -784,7 +772,7 @@ MCDragAction MCDispatch::wmdragdrop(Window w)
     // The drag operation has ended. Remove the drag board contents.
     MCInputSetMouseStack(findstackd(w));
     MCClipboard::GetSystemDragboard()->Clear();
-	m_drag_target = false;
+	MCDragDropSetIsTarget(false);
 
 	return t_drag_action;
 }

@@ -44,7 +44,9 @@ update    writes that list again, and names what has come to it and what has
 The list has the files that stand on the ground on Linux ("ground"), and by the
 name of the system those that do so there besides, which are mostly its own.
 What stands on the ground on Linux has to do so on Windows, on the Mac and in a
-web page too, as far as it is built there.
+web page too, as far as it is built there. "linux" has the few that cannot,
+because they use something of the knot that Linux has no use for: a movie on the
+Mac and on Windows is played by other files than on Linux.
 
 Files that need each other come to the ground together or not at all, so on the
 way there the list of what stands does not change. "next" in the baseline has
@@ -338,7 +340,9 @@ def updated(baseline, system, result):
     what does so on every system"""
     ground = set(result['ground'])
     if system == 'linux':
-        return dict(baseline, ground=sorted(ground))
+        alone = set(baseline.get('linux', ()))
+        lists = {'linux': sorted(ground & alone)} if alone else {}
+        return dict(baseline, ground=sorted(ground - alone), **lists)
     return dict(baseline, **{system: sorted(ground - set(baseline['ground']))})
 
 

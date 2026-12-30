@@ -2442,3 +2442,15 @@ MCPlatformControlState MCField::getcontrolstate()
     
     return MCPlatformControlState(t_state);
 }
+
+// Only unadorned fields are opaque
+bool MCField::layer_computeopaque(void)
+{
+	return getflag(F_OPAQUE) && MCField::layer_computeunadorned();
+}
+
+// A field is unadorned if it has no shadow, no scrollbars, no border and no focus border.
+bool MCField::layer_computeunadorned(void)
+{
+	return !getflag(F_HSCROLLBAR | F_VSCROLLBAR | F_SHOW_BORDER | F_SHADOW) && (extraflags & EF_NO_FOCUS_BORDER) != 0;
+}

@@ -29,32 +29,22 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "sellst.h"
 #include "stack.h"
-#include "tooltip.h"
 #include "card.h"
 #include "mccontrol.h"
-#include "group.h"
-#include "field.h"
+#include "control-host.h"
 #include "scrolbar.h"
-#include "mcerror.h"
-#include "hndlrlst.h"
-#include "stacklst.h"
 #include "undolst.h"
 #include "mctheme.h"
-#include "dispatch.h"
-#include "parentscript.h"
 
 #include "globals.h"
 #include "currentstacks.h"
 #include "inputstate.h"
-#include "clipboard.h"
-#include "templateobjects.h"
 #include "dragdrop.h"
 #include "interface-settings.h"
 #include "context.h"
 #include "bitmapeffect.h"
 #include "graphicscontext.h"
 #include "graphics_util.h"
-#include "widget.h"
 
 #include "exec.h"
 #include "uncaughterror.h"
@@ -67,6 +57,21 @@ int2 MCControl::defaultmargin = 4;
 int2 MCControl::xoffset;
 int2 MCControl::yoffset;
 double MCControl::aspect;
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The rest of the engine, as all controls know it (control-host.h)
+static MCControlHost *s_control_host = nil;
+
+void MCControlSetHost(MCControlHost *p_host)
+{
+	s_control_host = p_host;
+}
+
+MCControlHost *MCControlGetHost(void)
+{
+	return s_control_host;
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -263,7 +268,7 @@ Boolean MCControl::mfocus(int2 x, int2 y)
 	{
 		if (focused.IsBoundTo(this) || getstack() -> gettool(this) == T_POINTER)
 		{
-			if (MCdispatcher -> isdragtarget())
+			if (MCDragDropIsTarget())
 				message_with_args(MCM_drag_move, x, y);
 			else
 				message_with_args(MCM_mouse_move, x, y);
@@ -514,28 +519,12 @@ Boolean MCControl::del(bool p_check_flag)
 	}
 
 	// (A handler of these may have started to edit the group, too)
-	if (gettype() == CT_GROUP && !isdeleted())
-		getstack()->stopeditof(this);
+	if (!isdeleted())
+		endediting();
 	if (!t_deletion.takes())
 		return False;
 
-	// A shared group is on more cards than its parent, and that need not be the
-	// one that is open (when it was just placed onto another). But this is the one
-	// to close it, and none of them may keep it.
-	if (gettype() == CT_GROUP)
-	{
-		// (What closes with them sends selectedObjectChanged when all of this is done)
-		MCSelectedObjectsClosing t_closing;
-		MCStack *t_stack = getstack();
-		if (static_cast<MCGroup *>(this)->isshared())
-		{
-			if (opened != 0 && t_stack->getcurcard()->checkid(obj_id))
-				setparent(t_stack->getcurcard());
-			t_stack->removefromcards(static_cast<MCGroup *>(this), parent->gettype() == CT_CARD ? parent.GetAs<MCCard>() : nullptr);
-		}
-		// (The same goes for those that are in it)
-		t_stack->removecontentsfromcards(static_cast<MCGroup *>(this));
-	}
+	leavecards();
 	if (isdeleted())
 		return False;
 
@@ -549,34 +538,9 @@ Boolean MCControl::del(bool p_check_flag)
     // object, leading to an infinite loop if the target was a field
     MCDragDropForgetObject(this, true);
     
-	switch (parent->gettype())
-	{
-        case CT_STACK:
-            removereferences();
-            parent.GetAs<MCStack>()->removecontrol(this);
-            break;
-        
-        case CT_CARD:
-            if (!parent.GetAs<MCCard>()->removecontrol(this, False, True))
-				return False;
-            // (A handler of selectedObjectChanged may have deleted it)
-            if (isdeleted())
-				return False;
-            removereferences();
-			getstack()->removecontrol(this);
-			break;
-        
-        case CT_GROUP:
-			parent.GetAs<MCGroup>()->removecontrol(this, True);
-            if (isdeleted())
-				return False;
-            removereferences();
-			break;
+	if (!parent->dropcontrol(this))
+		return False;
 
-        default:
-            MCUnreachable();
-	}
-    
     // MCObject now does things on del(), so we must make sure we finish by
     // calling its implementation.
     return MCObject::del(p_check_flag);
@@ -670,15 +634,13 @@ void MCControl::undo(Ustruct *us)
 	case UT_DELETE:
 		{
 			MCCard *card = (MCCard *)parent->getcard();
-			getstack()->appendcontrol(this);
             
             /* Visit the control and its children, creating weak_proxys and
              * reparenting as we go. */
             MCRereferenceChildrenVisitor::Visit(this);
             
 			MCObjectKeeper t_keeper(this);
-			card->newcontrol(this, False);
-			card->restorecontrol(this, us->ud.place.layer, us->ud.place.group);
+			s_control_host->PutBack(card, this, us->ud.place.layer, us->ud.place.group);
 			// (Those that come back together are selected then)
 			us->type = UT_REPLACE;
 		}
@@ -688,13 +650,8 @@ void MCControl::undo(Ustruct *us)
 			uint2 t_layer;
 			uint4 t_group;
 			getplace(t_layer, t_group);
-			Boolean t_deleted;
-			if (gettype() == CT_WIDGET)
-				t_deleted = static_cast<MCWidget*>(this)->delforundo(true);
-			else
-				t_deleted = del(true);
 			// Only then the control is the record's
-			if (t_deleted)
+			if (delforundo(true))
 			{
 				us->type = UT_DELETE;
 				us->ud.place.layer = t_layer;
@@ -829,33 +786,19 @@ void MCControl::attach(Object_pos p, bool invisible)
 			newrect.y += MCcloneoffset;
 			setrect(newrect);
 		}
-	uint4 cid = parent->gettype() == CT_CARD ? parent->getid() : 0;
-
 	if (obj_id == 0)
 	{
 		obj_id = getstack()->newid();
 		
 		// MW-2011-08-09: If we are attaching a group, make sure the object
 		//   id's are non-zero.
-		if (gettype() == CT_GROUP)
-			static_cast<MCGroup *>(this) -> ensureids();
+		ensureids();
 	}
 
 	if (invisible)
 		setflag(False, F_VISIBLE);
 
-	if (!parent || parent->gettype() == CT_CARD
-	        || parent->gettype() == CT_STACK)
-	{
-		MCCard *card = getcard(cid);
-		getstack()->appendcontrol(this);
-		card->newcontrol(this, True);
-	}
-	else
-	{
-		MCGroup *gptr = parent.GetAs<MCGroup>();
-		gptr->appendcontrol(this);
-	}
+	parent->takecontrol(this);
 	newmessage();
 }
 
@@ -878,7 +821,7 @@ void MCControl::drawsnapshot(MCDC *dc, const MCRectangle& p_rect)
 
 bool MCControl::setlayer(MCCard *p_card, uint2 p_layer)
 {
-	return p_card -> relayer(this, p_layer) == ES_NORMAL;
+	return s_control_host -> Relayer(p_card, this, p_layer);
 }
 
 void MCControl::redraw(MCDC *dc, const MCRectangle &dirty)
@@ -892,8 +835,7 @@ void MCControl::redraw(MCDC *dc, const MCRectangle &dirty)
 	MCRectangle trect = MCU_intersect_rect(dirty, geteffectiverect());
 
 	// OXT-Beyond: an image can take another size now, and is drawn with that one
-	if (gettype() == CT_IMAGE && trect.width != 0 && trect.height != 0 &&
-		static_cast<MCImage *>(this) -> updaterect())
+	if (trect.width != 0 && trect.height != 0 && updaterect())
 		trect = MCU_intersect_rect(dirty, geteffectiverect());
 
 	if (trect.width != 0 && trect.height != 0)
@@ -1248,7 +1190,7 @@ void MCControl::enter()
         return;
     }
     
-	if (MCdispatcher -> isdragtarget())
+	if (MCDragDropIsTarget())
 	{
 		MCDragDropSetAction(DRAG_ACTION_NONE);
 		MCDragDropSetDestination(this);
@@ -1256,17 +1198,8 @@ void MCControl::enter()
         // Give the script a chance to respond to the drag operation. If it
         // doesn't complete successfully or passes, attempt an
         // automatic drag-drop operation (if this is a field object).
-		if (message(MCM_drag_enter) != ES_NORMAL && gettype() == CT_FIELD
-		        && !(flags & F_LOCK_TEXT)
-                && MCClipboard::GetSystemDragboard()->HasTextOrCompatible())
-		{
-			state |= CS_DRAG_TEXT;
-			state &= ~CS_MFOCUSED;
-			MCDragDropSetAction(DRAG_ACTION_COPY);
-			MCField *fptr = (MCField *)this;
-			fptr->dragtext();
-			MCscreen->addtimer(this, MCM_internal2, MCInterfaceRateSettings() . sync_rate);
-		}
+		if (message(MCM_drag_enter) != ES_NORMAL)
+			dragentered();
 	}
 	else
 		message(MCM_mouse_enter);
@@ -1278,28 +1211,18 @@ void MCControl::enter()
     if (handlesmessage(MCM_mouse_within) && !hasownhandler(HH_IDLE))
 		MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
 	if (getstack()->gettool(this) == T_BROWSE)
-		MCTooltipSetText(tooltip);
+		s_control_host->SetToolTip(tooltip);
 	focused = this;
 }
 
 void MCControl::leave()
 {
 	MCControlHandle oldfocused = focused;
-	if (MCdispatcher -> isdragtarget())
+	if (MCDragDropIsTarget())
 	{
-		// MW-2013-08-08: [[ Bug 10655 ]] If oldfocused is a field and has dragText set,
-		//   then make sure we unset it (otherwise the caret will continue moving around
-		//   on mouseMove).
 		if (oldfocused.IsValid())
         {
-            if (oldfocused->gettype() == CT_FIELD
-		        && oldfocused -> getstate(CS_DRAG_TEXT))
-            {
-                MCField *fptr = oldfocused.GetAs<MCField>();
-                fptr->removecursor();
-                getstack()->clearibeam();
-                oldfocused->state &= ~(CS_DRAG_TEXT | CS_IBEAM);
-            }
+            oldfocused->dragleft(getstack());
             oldfocused->message(MCM_drag_leave);
         }
 		MCDragDropSetAction(DRAG_ACTION_NONE);
@@ -1347,7 +1270,7 @@ Boolean MCControl::sbfocus(int2 x, int2 y, MCScrollbar *hsb, MCScrollbar *vsb)
 			my = y;
 			
 			bool t_drag_move;
-			t_drag_move = MCdispatcher -> isdragtarget();
+			t_drag_move = MCDragDropIsTarget();
 			
 			MCObject *t_target;
 			if (gettype() == CT_GROUP)
@@ -1496,7 +1419,7 @@ Exec_stat MCControl::setsbprop(Properties which, bool p_enable,
 		{
 			if (flags & F_HSCROLLBAR)
 			{
-				hsb = new (nothrow) MCScrollbar(*MCTemplatesGetScrollbar());
+				hsb = s_control_host->CreateScrollbar();
 				hsb->setparent(this);
 				hsb->setflag(False, F_TRAVERSAL_ON);
 				hsb->setflag(flags & F_3D, F_3D);
@@ -1541,7 +1464,7 @@ Exec_stat MCControl::setsbprop(Properties which, bool p_enable,
 		{
 			if (flags & F_VSCROLLBAR)
 			{
-				vsb = new (nothrow) MCScrollbar(*MCTemplatesGetScrollbar());
+				vsb = s_control_host->CreateScrollbar();
 				vsb->setparent(this);
 				vsb->setflag(False, F_TRAVERSAL_ON);
 				vsb->setflag(flags & F_3D, F_3D);

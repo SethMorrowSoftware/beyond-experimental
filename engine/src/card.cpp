@@ -47,7 +47,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "hndlrlst.h"
 #include "handler.h"
 #include "mcerror.h"
-#include "dispatch.h"
 #include "field.h"
 #include "scrolbar.h"
 #include "graphic.h"
@@ -574,7 +573,7 @@ bool MCCard::mfocus_control(int2 x, int2 y, bool p_check_selected)
 #ifdef WIDGETS_HANDLE_DND
                 mfocused -> getref() -> gettype() != CT_WIDGET)
 #else
-                (MCdispatcher -> isdragtarget() ||
+                (MCDragDropIsTarget() ||
                  mfocused -> getref() -> gettype() != CT_WIDGET))
 #endif
             {
@@ -658,7 +657,7 @@ Boolean MCCard::mfocus(int2 x, int2 y)
 	{
 		// MW-2007-10-29: [[ Bug 3726 ]] dragMove is not sent to a card during
 		//   a drag-drop operation.
-		if (MCdispatcher -> isdragtarget())
+		if (MCDragDropIsTarget())
 			message_with_args(MCM_drag_move, x, y);
 		else
 			message_with_args(MCM_mouse_move, x, y);
@@ -715,7 +714,7 @@ Boolean MCCard::mfocus(int2 x, int2 y)
 		MCTooltipClear();
 		// MW-2007-07-09: [[ Bug 3726 ]] dragMove is not sent to a card during
 		//   a drag-drop operation.
-		if (MCdispatcher -> isdragtarget())
+		if (MCDragDropIsTarget())
 			message_with_args(MCM_drag_move, x, y);
 		else
 			message_with_args(MCM_mouse_move, x, y);
@@ -776,7 +775,7 @@ void MCCard::munfocus()
 	}
 	else
 	{
-		if (MCdispatcher -> isdragtarget())
+		if (MCDragDropIsTarget())
 			message(MCM_drag_leave);
 		else
 			message(MCM_mouse_leave);
@@ -2253,6 +2252,25 @@ Boolean MCCard::removecontrol(MCControl *cptr, Boolean needredraw, Boolean cf)
 	while (optr != objptrs);
 
 	return False;
+}
+
+void MCCard::takecontrol(MCControl *p_control)
+{
+	MCCard *t_card = p_control->getcard(obj_id);
+	p_control->getstack()->appendcontrol(p_control);
+	t_card->newcontrol(p_control, True);
+}
+
+bool MCCard::dropcontrol(MCControl *p_control)
+{
+	if (!removecontrol(p_control, False, True))
+		return false;
+	// (A handler of selectedObjectChanged may have deleted it)
+	if (p_control->isdeleted())
+		return false;
+	p_control->removereferences();
+	p_control->getstack()->removecontrol(p_control);
+	return true;
 }
 
 void MCCard::erasefocus(MCObject *p_object)

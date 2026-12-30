@@ -207,6 +207,8 @@ public:
 	void resize(uint2 width, uint2 height);
 	MCImage *createimage();
 	Boolean removecontrol(MCControl *cptr, Boolean needredraw, Boolean cf);
+	virtual void takecontrol(MCControl *p_control);
+	virtual bool dropcontrol(MCControl *p_control);
 	void clearfocus(MCObjptr *oldptr, MCObjptr *newptr);
 	void erasefocus(MCObject *p_object);
 	MCObjptr *newcontrol(MCControl *cptr, Boolean needredraw);

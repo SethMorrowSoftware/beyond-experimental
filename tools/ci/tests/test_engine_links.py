@@ -290,18 +290,28 @@ class TheBaseline(unittest.TestCase):
         self.assertEqual(engine_links.compare(result, baseline, 'mac')[0], [('c', 'a', 'a')])
         self.assertEqual(engine_links.compare(result, baseline, 'windows')[0], [('c', 'a', 'a'), ('w', 'b', 'b')])
 
+    def test_a_file_that_stands_on_linux_only(self):
+        baseline = {'ground': [], 'linux': ['c']}
+        result = engine_links.make(files(a='b', b='a', c='a'))
+        self.assertEqual(engine_links.compare(result, baseline)[0], [('c', 'a', 'a')])
+        self.assertEqual(engine_links.compare(result, baseline, 'mac')[0], [])
+
     def test_the_list_is_written_again(self):
         baseline = {'ground': ['c', 'gone'], 'windows': ['w']}
         result = engine_links.make(files(a='b', b='a', c='', m=''))
         self.assertEqual(engine_links.updated(baseline, 'linux', result), {'ground': ['c', 'm'], 'windows': ['w']})
         self.assertEqual(engine_links.updated(baseline, 'mac', result),
                          {'ground': ['c', 'gone'], 'windows': ['w'], 'mac': ['m']})
+        # What stands on Linux only stays in its own list, for as long as it stands there
+        baseline = {'ground': ['c'], 'linux': ['l', 'gone']}
+        result = engine_links.make(files(a='b', b='a', c='', l='', m=''))
+        self.assertEqual(engine_links.updated(baseline, 'linux', result), {'ground': ['c', 'm'], 'linux': ['l']})
 
     def test_the_baseline_has_files_of_the_engine(self):
         with open(engine_links.BASELINE) as f:
             baseline = json.load(f)
         baseline.pop('next', None)
-        self.assertEqual(sorted(baseline), ['ground', 'mac', 'web', 'windows'])
+        self.assertEqual(sorted(baseline), ['ground', 'linux', 'mac', 'web', 'windows'])
         self.assertGreater(len(baseline['ground']), 250)
         for system, ground in baseline.items():
             self.assertEqual(ground, sorted(set(ground)), system)

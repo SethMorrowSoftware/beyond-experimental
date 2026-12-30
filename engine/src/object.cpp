@@ -3661,6 +3661,16 @@ bool MCObject::setlayer(MCCard *p_card, uint2 p_layer)
 	return false;
 }
 
+void MCObject::takecontrol(MCControl *p_control)
+{
+	MCUnreachable();
+}
+
+bool MCObject::dropcontrol(MCControl *p_control)
+{
+	MCUnreachableReturn(false);
+}
+
 void MCObject::drawsnapshot(MCDC *dc, const MCRectangle& p_rect)
 {
 }

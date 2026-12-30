@@ -33,6 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "font.h"
 #include "date.h"
 #include "dispatch.h"
+#include "dragdrop.h"
 #include "stack.h"
 #include "card.h"
 #include "group.h"
@@ -1089,7 +1090,7 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 					layer_redrawall();
 				}
 			}
-			else if (!MCdispatcher -> isdragtarget() &&
+			else if (!MCDragDropIsTarget() &&
 				     ((getflag(F_HAS_ICONS) && icons -> iconids[CI_HOVER] != 0) ||
 							 (MCThemeGetCurrent() != NULL && (!ishovering || menumode == WM_TOP_LEVEL) && MCThemeGetCurrent()->getthemepropbool(WTHEME_PROP_SUPPORTHOVERING)))
 			         && MCU_point_in_rect(rect, x, y))
@@ -3768,4 +3769,13 @@ MCPlatformControlState MCButton::getcontrolstate()
 bool MCButton::hasmenu(MCStack *p_stack)
 {
 	return menu.IsBoundTo(p_stack) || MCObject::hasmenu(p_stack);
+}
+
+// A button is unadorned if it is not a combo-box, is showing an icon, has no border,
+// no name, no shadow, no hilite border, no arm border and no focus border.
+bool MCButton::layer_computeunadorned(void)
+{
+	return getmenumode() != WM_COMBO && getflag(F_SHOW_ICON) &&
+		!getflag(F_SHOW_BORDER | F_SHOW_NAME | F_SHADOW | F_HILITE_BORDER | F_ARM_BORDER) &&
+		(extraflags & EF_NO_FOCUS_BORDER) != 0;
 }

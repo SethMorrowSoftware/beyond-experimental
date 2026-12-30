@@ -47,13 +47,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-IO_stat MCControl::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
-{
-	return MCObject::save(stream, p_part, p_force_ext, p_version);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
 #define BUTTON_EXTRA_ICONGRAVITY (1 << 0)
 
 IO_stat MCButton::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)

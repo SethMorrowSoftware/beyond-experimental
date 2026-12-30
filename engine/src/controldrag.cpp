@@ -33,10 +33,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sellst.h"
 #include "stack.h"
 #include "card.h"
-#include "group.h"
 #include "mccontrol.h"
+#include "control-host.h"
 #include "controldrag.h"
-#include "graphic.h"
 #include "undolst.h"
 #include "graphics_util.h"
 
@@ -58,7 +57,7 @@ static MCPoint s_pointer;
 void MCControlDragStart(MCControl *p_control)
 {
 	s_held = p_control;
-	p_control->getcard()->holdmfocus(p_control);
+	MCControlGetHost()->HoldPointer(p_control->getcard(), p_control);
 	p_control->setstate(True, CS_MFOCUSED);
 }
 
@@ -346,11 +345,11 @@ void MCControl::start(Boolean canclone)
 	if (message_with_valueref_args(MCM_mouse_down, MCSTR("1")) == ES_NORMAL && !MCExitToTop::IsAsked())
 		return;
 	MCExitToTop::SetAsked(false);
-	getstack()->kfocusset(NULL);
+	MCControlGetHost()->SetKeyFocus(getstack(), nil);
 	kunfocus();
 	
 	// (A handler has ungrouped it, and what was in it is selected now)
-	if (gettype() == CT_GROUP && static_cast<MCGroup *>(this)->isungrouped())
+	if (isungrouped())
 		return;
 
 	state |= sizehandles(mx, my);
@@ -429,10 +428,10 @@ void MCControl::end(bool p_send_mouse_up, bool p_release)
 	// that was being dragged only, and before resizeControl is sent. The
 	// drag itself is unchanged (its handles, shift, the centered, a drag
 	// past the other side), and so is setting the rect from a script.
-	if ((state & CS_SIZE) != 0 && gettype() == CT_GRAPHIC)
+	if ((state & CS_SIZE) != 0)
 	{
 		MCRectangle t_min;
-		if (static_cast<MCGraphic *>(this) -> getminresize(t_min))
+		if (getminresize(t_min))
 		{
 			MCRectangle t_rect = rect;
 			if ((state & (CS_SIZET | CS_SIZEB)) != 0 && t_rect.height < t_min.height)

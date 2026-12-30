@@ -412,7 +412,7 @@ void MCPlatformHandleMouseDown(MCPlatformWindowRef p_window, uint32_t p_button, 
 		
 		if (p_count != 1)
 		{
-			if (p_count == 0 && !MCdispatcher -> isdragsource())
+			if (p_count == 0 && !MCDragDropIsSource())
 			{
 				MCDragDropPrepare();
                 // ensure the dragboard is bound correctly

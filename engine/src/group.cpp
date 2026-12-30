@@ -50,7 +50,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "font.h"
 #include "redraw.h"
 #include "widget.h"
-#include "dispatch.h"
 
 #include "mctheme.h"
 #include "globals.h"
@@ -688,7 +687,7 @@ bool MCGroup::mfocus_control(int2 x, int2 y, bool p_check_selected)
 #ifdef WIDGETS_HANDLE_DND
                 mfocused -> gettype() != CT_WIDGET)
 #else
-                (MCdispatcher -> isdragtarget() ||
+                (MCDragDropIsTarget() ||
                  mfocused -> gettype() != CT_WIDGET))
 #endif
             {
@@ -1169,11 +1168,34 @@ Boolean MCGroup::del(bool p_check_flag)
 	
 	// (A handler of what this sends may delete the group itself)
 	MCObjectKeeper t_keeper(this);
-	getstack()->stopeditof(this);
+	endediting();
 	if (isdeleted())
 		return False;
 	
 	return MCControl::del(p_check_flag);
+}
+
+void MCGroup::endediting(void)
+{
+	getstack()->stopeditof(this);
+}
+
+// A shared group is on more cards than its parent, and that need not be the
+// one that is open (when it was just placed onto another). But this is the one
+// to close it, and none of them may keep it.
+void MCGroup::leavecards(void)
+{
+	// (What closes with them sends selectedObjectChanged when all of this is done)
+	MCSelectedObjectsClosing t_closing;
+	MCStack *t_stack = getstack();
+	if (isshared())
+	{
+		if (opened != 0 && t_stack->getcurcard()->checkid(obj_id))
+			setparent(t_stack->getcurcard());
+		t_stack->removefromcards(this, parent->gettype() == CT_CARD ? parent.GetAs<MCCard>() : nullptr);
+	}
+	// (The same goes for those that are in it)
+	t_stack->removecontentsfromcards(this);
 }
 
 void MCGroup::recompute()
@@ -2041,6 +2063,20 @@ void MCGroup::removecontrol(MCControl *cptr, Boolean cf)
 		layer_redrawrect(cptr -> geteffectiverect());
 }
 
+void MCGroup::takecontrol(MCControl *p_control)
+{
+	appendcontrol(p_control);
+}
+
+bool MCGroup::dropcontrol(MCControl *p_control)
+{
+	removecontrol(p_control, True);
+	if (p_control->isdeleted())
+		return false;
+	p_control->removereferences();
+	return true;
+}
+
 void MCGroup::clearfocus(MCControl *cptr)
 {
 	if (cptr == mfocused)
@@ -2645,4 +2681,21 @@ void MCGroup::scheduledelete(bool p_is_child)
 		}
 		while(t_control != controls);
 	}
+}
+
+// Only unadorned groups are opaque
+bool MCGroup::layer_computeopaque(void)
+{
+	return getflag(F_OPAQUE) && !getflag(F_HSCROLLBAR | F_VSCROLLBAR | F_SHOW_NAME | F_SHOW_BORDER);
+}
+
+bool MCGroup::layer_computeunadorned(void)
+{
+	// A group is unadorned if it has no scrollbars, no border and doesn't show a name.
+	if (getflag(F_HSCROLLBAR | F_VSCROLLBAR | F_SHOW_NAME | F_SHOW_BORDER))
+		return false;
+
+	// IM-2014-05-02: [[ Bugfix 12044 ]] An opaque group is unadorned if its background is a color and it disallows overscroll
+	uint2 t_index;
+	return !getflag(F_OPAQUE) || (getcindex(DI_BACK, t_index) && !getflag(F_UNBOUNDED_HSCROLL | F_UNBOUNDED_VSCROLL));
 }
