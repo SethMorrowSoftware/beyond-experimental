@@ -25,6 +25,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "control-host.h"
 #include "exec.h"
 #include "graphics_util.h"
+#include "group.h"
 #include "inputstate.h"
 #include "lockmessages.h"
 #include "mctheme.h"
@@ -50,6 +51,9 @@ public:
 	MCRectangle button = {0, 0, 0, 0};
 	Window_mode mode = WM_CLOSED;
 	bool menu_goes = false;
+	int containers = 0;
+	MCGroup *container_of = nil;
+	bool can_contain = true;
 	int2 x = 0;
 	int2 y = 0;
 	int cleared = 0;
@@ -80,6 +84,13 @@ public:
 			p_menu -> removereferences();
 			p_menu -> scheduledelete(false);
 		}
+	}
+
+	bool CreateNativeContainer(MCGroup *p_group) override
+	{
+		containers += 1;
+		container_of = p_group;
+		return can_contain;
 	}
 
 #ifdef _MAC_DESKTOP
@@ -293,6 +304,20 @@ TEST_F(card_host, the_stack_that_a_button_names_opens_as_its_menu)
 	t_button -> openmenu(False);
 	EXPECT_FALSE(t_button -> shows());
 	MCInputSetMouseStack(nil);
+}
+
+// On the Mac and on Android a browser in a group is in a view of that group
+TEST_F(card_host, a_group_gets_a_view_for_those_in_it)
+{
+	MCGroup t_group;
+	MCNativeLayer *t_layer = nil;
+	m_host . can_contain = false;
+	EXPECT_FALSE(t_group . getNativeContainerLayer(t_layer));
+	EXPECT_EQ(&t_group, m_host . container_of);
+	m_host . can_contain = true;
+	EXPECT_TRUE(t_group . getNativeContainerLayer(t_layer));
+	EXPECT_EQ(2, m_host . containers);
+	EXPECT_EQ(nullptr, t_layer) << "the host has not set one";
 }
 
 // The second click of the pointer tool on a card: it is what is selected, and no control has the

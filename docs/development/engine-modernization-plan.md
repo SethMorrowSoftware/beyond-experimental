@@ -1636,9 +1636,10 @@ the matter, and stood in `stack2.cpp` and `stack3.cpp` beside its window: the ca
 controls that come into a stack and go, and the cards that a group is on
 (`stackcontents.cpp`), and a stack that is the menu of a button (`stackmenus.cpp`). For the
 rest they ask an `MCCardHost` (`card-host.h`): it goes to a card, ends the editing of a
-group, opens a stack as a menu, on the Mac opens the menu that the system shows itself, and
-tells the tooltip where the pointer is. Nothing that was free before needs them: what all
-objects derive from still stands below the cards.
+group, opens a stack as a menu, on the Mac opens the menu that the system shows itself,
+makes the view of the system's own that holds the browsers in a group, and tells the
+tooltip where the pointer is. Nothing that was free before needs them: what all objects
+derive from still stands below the cards.
 
 What the free files need of the engine is given to them: `MCCommandHost`
 (`command-host.h`) waits, goes on with the sound and holds the result of a command,

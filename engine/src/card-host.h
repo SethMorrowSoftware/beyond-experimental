@@ -37,6 +37,10 @@ public:
 	// where the menu goes from there
 	virtual void OpenMenu(MCStack *p_menu, const MCRectangle& p_button, Window_mode p_mode) = 0;
 
+	// The group gets a view of the system's own, which holds those that the controls in it have
+	// (a browser), and the layer that keeps it. False if there cannot be one
+	virtual bool CreateNativeContainer(MCGroup *p_group) = 0;
+
 #ifdef _MAC_DESKTOP
 	// The menu of a button that macOS shows itself: that there is one, made from the lines of the
 	// button (not if it is only asked for a key), that it opens, which lasts until something is

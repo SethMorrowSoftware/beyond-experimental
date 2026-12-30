@@ -24,6 +24,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "button.h"
 #include "card.h"
 #include "card-host.h"
+#include "group.h"
+#include "native-layer.h"
 #include "stack.h"
 #include "tooltip.h"
 
@@ -50,6 +52,19 @@ public:
 	void OpenMenu(MCStack *p_menu, const MCRectangle& p_button, Window_mode p_mode) override
 	{
 		p_menu -> openrect(p_button, p_mode, NULL, WP_DEFAULT, OP_NONE);
+	}
+
+	bool CreateNativeContainer(MCGroup *p_group) override
+	{
+		void *t_view;
+		if (!MCNativeLayer::CreateNativeContainer(p_group, t_view))
+			return false;
+		if (!p_group -> SetNativeView(t_view))
+		{
+			MCNativeLayer::ReleaseNativeView(t_view);
+			return false;
+		}
+		return true;
 	}
 
 #ifdef _MAC_DESKTOP

@@ -34,6 +34,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stack.h"
 #include "group.h"
 #include "card.h"
+#include "card-host.h"
 #include "cdata.h"
 #include "button.h"
 #include "scrolbar.h"
@@ -2649,18 +2650,9 @@ void MCGroup::relayercontrol_insert(MCControl *p_control, MCControl *p_target)
 
 bool MCGroup::getNativeContainerLayer(MCNativeLayer *&r_layer)
 {
-	if (getNativeLayer() == nil)
-	{
-		void *t_view;
-		if (!MCNativeLayer::CreateNativeContainer(this, t_view))
-			return false;
-		if (!SetNativeView(t_view))
-		{
-			MCNativeLayer::ReleaseNativeView(t_view);
-			return false;
-		}
-	}
-	
+	if (getNativeLayer() == nil && !MCCardGetHost() -> CreateNativeContainer(this))
+		return false;
+
 	r_layer = getNativeLayer();
 	
 	return true;
