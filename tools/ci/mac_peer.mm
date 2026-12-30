@@ -479,11 +479,23 @@ static void Drag(NSArray<NSString *> *p_args, bool p_drop)
 		else
 			Move(t_end, t_start, true);
 		usleep(150000);
-		Post(kCGEventLeftMouseUp, p_drop ? t_end : t_start);
+		CGPoint t_let_go = p_drop ? t_end : t_start;
+		Post(kCGEventLeftMouseUp, t_let_go);
+
+		// The system says at once that the drag is over, and this program ends (endedAtPoint).
+		// Once in a hundred runs on GitHub's Macs it had not in ten seconds, for a window that
+		// closed itself as it was dragged across it. What the system knows of the button says
+		// more then: if it is still down, letting it go was lost, and is done again
+		sleep(10);
+		bool t_is_down = CGEventSourceButtonState(kCGEventSourceStateCombinedSessionState, kCGMouseButtonLeft);
+		Say(t_is_down ? @"LATE the button is still down" : @"LATE the button is up");
+		if (t_is_down)
+			Post(kCGEventLeftMouseUp, t_let_go);
+		sleep(10);
 
 		// (The mouse went nowhere, or no window took what was dragged)
-		sleep(10);
-		Fail(@"dragging");
+		Fail([NSString stringWithFormat:@"dragging: it %s, and the mouse %s", s_drag_has_begun ? "has begun" : "has not begun",
+								s_drag_is_there ? "got there" : "did not get there"]);
 	}).detach();
 	[NSApp run];
 }

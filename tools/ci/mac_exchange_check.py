@@ -159,7 +159,11 @@ class MacTest(Test):
                 other.proc.stdin.write(b'drop\n')
                 other.proc.stdin.flush()
             other.proc.wait(60)
-            return other.lines()
+            lines = other.lines()
+            for line in lines:
+                if line.startswith('LATE'):
+                    print('NOTE the system had not said in ten seconds that the drag was over: %s' % line[5:], flush=True)
+            return lines
 
     def drag_from_button(self, end):
         """Drags what the button has to that place of the screen"""
