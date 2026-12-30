@@ -98,7 +98,9 @@ end _Logged
 private command _GoAndWait pStack, pMenubar
    local tEnd
    go stack pStack
-   put the milliseconds + 5000 into tEnd
+   -- (On a phone a wait this short handles an event or two, and those of all the stacks that the
+   -- tests before opened and closed without a wait come first. A slow one took over 5 seconds)
+   put the milliseconds + 30000 into tEnd
    repeat until the menubar is pMenubar or the milliseconds > tEnd
       wait 20 milliseconds with messages
    end repeat
