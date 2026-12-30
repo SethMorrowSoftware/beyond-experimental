@@ -110,7 +110,10 @@
 # checkout with its history (hence fetch-depth 0; blob:none fetches no old
 # file contents), xtalk-suite's main, and the scripts of the binary IDE
 # stacks, which make_dumps.sh writes out with the newest release's Linux
-# engine (it opens each stack with messages locked and saves none). d3,
+# engine (it opens each stack with messages locked and saves none). The
+# engine's layers on it come from what the engine's source files need of each
+# other, which build-linux.yml measures and uploads (engine-links): the one of
+# main's newest Linux build that the repository of the builds has. d3,
 # which the page draws with, comes from npm at a pinned version and
 # checksum and is put in the page, so the page needs no other host. Making
 # the map is allowed to fail: the site then goes up without it, as before,
@@ -385,7 +388,22 @@ jobs:
           else
             echo "::warning::$etag has no Linux binaries; the map leaves out the binary stacks' scripts"
           fi
-          python3 tools/codebase-map/build_map.py --beyond . --suite "$work/suite" "${dumps[@]}" \
+          # What the engine's files need of each other: of main's newest build,
+          # and of no fork's, whose branch may be called main too
+          links=()
+          builds=$(python3 tools/ci/publish_public.py --source-of "$REPO")
+          built=$(gh api "repos/$builds/actions/artifacts?name=engine-links&per_page=100" --jq '
+            [.artifacts[] | select((.expired | not) and .workflow_run.head_branch == "main"
+              and .workflow_run.head_repository_id == .workflow_run.repository_id)]
+            | sort_by(.created_at) | last | select(. != null) | "\(.workflow_run.id) \(.workflow_run.head_sha)"') || built=
+          if [ -n "$built" ] &&
+             gh run download "${built% *}" --repo "$builds" --name engine-links --dir "$work/links"; then
+            links=(--links "$work/links/engine-links.json" --links-commit "${built#* }")
+            echo "MAP_LINKS=$(echo "${built#* }" | cut -c1-9)" >> "$GITHUB_ENV"
+          else
+            echo "::warning::$builds has no Linux build of main with engine-links; the map leaves out the engine's layers"
+          fi
+          python3 tools/codebase-map/build_map.py --beyond . --suite "$work/suite" "${dumps[@]}" "${links[@]}" \
             --d3 "$work/package/dist/d3.min.js" --out "$work/out"
           echo "MAP_HTML=$work/out/index.html" >> "$GITHUB_ENV"
           echo "MAP_VERSION=$GITHUB_REF_NAME @ $(git rev-parse --short=8 HEAD), $(date -u +%Y-%m-%d)" >> "$GITHUB_ENV"
@@ -529,7 +547,7 @@ jobs:
               echo "- Extensions: no packages linked (no xTalk Suite release has them)"
             fi
             if [ -n "${MAP_HTML:-}" ]; then
-              echo "- Codebase map: $MAP_VERSION${MAP_ENGINE:+, binary stacks read with the engine of $MAP_ENGINE}"
+              echo "- Codebase map: $MAP_VERSION${MAP_ENGINE:+, binary stacks read with the engine of $MAP_ENGINE}${MAP_LINKS:+, layers of the engine from the build of $MAP_LINKS}"
             else
               echo "- Codebase map: not on the site (its step failed; see the log)"
             fi

@@ -1,5 +1,5 @@
 <meta charset="utf-8">
-<title>OXT-Beyond Codebase Map</title>
+<title>@PRODUCT@ Codebase Map</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chivo:wght@500;700;800&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -44,7 +44,8 @@ nav.tabs button{font:600 .85rem var(--f-body);color:var(--muted);background:none
 nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
 nav.tabs button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,.box:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 main .wrap{padding-block:20px 60px}
-section.view{display:grid;gap:22px}
+section.view,div.view{display:grid;gap:22px}
+div.view{gap:16px}
 h2{font-family:var(--f-display);font-weight:700;font-size:1.25rem;margin:0;text-wrap:balance}
 h3{font-family:var(--f-display);font-weight:700;font-size:1rem;margin:0 0 6px}
 p{margin:0;max-width:72ch}
@@ -156,6 +157,40 @@ pre.cmd{white-space:pre-wrap;background:var(--soft);padding:10px;border-radius:5
 .sky .info{position:absolute;right:20px;top:86px;width:min(320px,calc(100% - 40px));background:rgba(8,13,26,.9);border:1px solid var(--sky-line);border-radius:8px;padding:12px 14px;font-size:.8rem;color:var(--sky-ink)}
 .sky .info .lnk{color:#8fd0ff}
 .sky .info .m{color:var(--sky-muted)}
+/* The engine in layers: a square for each source file, the highest layer at the top */
+.lwrap{position:relative}
+.layers{display:grid;gap:3px}
+.lrow{display:grid;grid-template-columns:minmax(150px,230px) minmax(0,1fr);gap:4px 14px;align-items:center;padding:5px 8px;border-radius:5px;background:var(--soft);border-left:3px solid transparent}
+.lrow.sel{border-left-color:var(--accent)}
+.lname{font:inherit;font-size:.84rem;color:var(--ink);background:none;border:0;padding:2px 0;text-align:left;cursor:pointer;display:flex;flex-direction:column}
+.lname b{font-weight:600;line-height:1.3}
+.lname b i{font:500 .74rem var(--f-mono);color:var(--muted);display:inline-block;min-width:1.9em}
+.lname span{font-size:.74rem;color:var(--muted);padding-left:2.15em}
+.lname:hover b{color:var(--accent)}
+.lcells{display:flex;flex-wrap:wrap;margin:-2px}
+.lcells button{width:15px;height:15px;padding:0;border:2px solid transparent;background:var(--sq) content-box;background-clip:padding-box;border-radius:4px;cursor:pointer;--sq:color-mix(in srgb,var(--muted) 62%,var(--soft))}
+.lcells button:hover{border-color:var(--ink)}
+.legend i.lkey{width:11px;height:11px;border-radius:2px;background:var(--sq)}
+.lkey,.lcells .o{--sq:color-mix(in srgb,var(--muted) 24%,var(--soft))}
+.lcells .n,.lkey.n{--sq:var(--accent)}
+.lcells .m,.lkey.m{--sq:color-mix(in srgb,var(--accent) 42%,var(--soft))}
+.lcells .u,.lkey.u{box-shadow:inset 0 0 0 2px var(--warn)}
+.lcells .p,.lkey.p{--sq:var(--ink);border-color:var(--ink)}
+.lline{display:flex;align-items:center;gap:10px;font-size:.76rem;color:var(--muted);padding:3px 0}
+.lline::before,.lline::after{content:"";flex:1 1 20px;border-top:2px dashed var(--line)}
+.ltip{position:absolute;z-index:4;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:5px 9px;font-size:.76rem;box-shadow:0 4px 14px rgba(0,0,0,.18);max-width:300px}
+.ltip b{display:block;font:500 .78rem var(--f-mono)}
+.ltip span{color:var(--muted)}
+.lmatrix{width:auto}
+.lmatrix tbody th{font-size:.78rem;text-transform:none;letter-spacing:0;color:var(--ink);font-weight:500;padding-right:14px}
+.lmatrix td{min-width:44px;vertical-align:middle}
+.nw{white-space:nowrap}
+.lmatrix td.no{background:repeating-linear-gradient(135deg,transparent 0 4px,var(--soft) 4px 6px)}
+.lmatrix td.self{background:var(--soft)}
+summary{cursor:pointer}
+/* On a narrow screen what is said about a square stays in sight, at the foot of the window */
+@media (max-width:900px){.lpick{display:block}.lpick .ov-detail{position:sticky;bottom:0;max-height:38vh;overflow:auto;margin-top:12px;z-index:3;box-shadow:0 -6px 18px rgba(0,0,0,.14)}}
+@media (max-width:640px){.lrow{grid-template-columns:1fr}.lname{flex-direction:row;align-items:baseline;gap:8px;justify-content:space-between}.lcells button{width:18px;height:18px}}
 /* History */
 .lin svg text{font-family:var(--f-body)}
 .lin .era{opacity:.16}
@@ -164,7 +199,7 @@ pre.cmd{white-space:pre-wrap;background:var(--soft);padding:10px;border-radius:5
 .lin .ver{cursor:pointer}
 .lin .ver circle{stroke:var(--panel);stroke-width:1.5}
 .lin .ver:hover circle,.lin .ver.sel circle{stroke:var(--ink);stroke-width:2}
-.roots{list-style:none;margin:14px 0 4px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:18px 12px;position:relative}
+.roots{list-style:none;margin:14px 0 4px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:18px 12px;position:relative}
 .roots li{position:relative;padding-top:26px;min-width:0}
 .roots li::before{content:"";position:absolute;left:0;right:-14px;top:9px;height:3px;background:var(--rc);opacity:.45;border-radius:2px}
 .roots li:last-child::before{right:0}
@@ -186,7 +221,7 @@ pre.cmd{white-space:pre-wrap;background:var(--soft);padding:10px;border-radius:5
 </style>
 
 <header class="top"><div class="wrap">
-  <h1>OXT-Beyond Codebase Map</h1>
+  <h1>@PRODUCT@ Codebase Map</h1>
   <div class="stamp" id="stamp"></div>
 </div></header>
 <nav class="tabs" aria-label="Views"><div class="wrap" role="tablist" id="tabs"></div></nav>
@@ -196,6 +231,7 @@ pre.cmd{white-space:pre-wrap;background:var(--soft);padding:10px;border-radius:5
 <script>
 const MAP=/*MAP_DATA*/null;
 const D=MAP, U=D.units;
+const PNAME=D.product.name,EXPERIMENTAL=/Experimental/.test(PNAME),SRC=p=>D.product.url+'/blob/main/'+p;
 const $=(s,r=document)=>r.querySelector(s);
 function h(tag,attrs,...kids){const e=document.createElement(tag);if(attrs)for(const[k,v]of Object.entries(attrs)){if(v==null||v===false)continue;if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?'':v)}for(const k of kids.flat(3)){if(k==null||k===false)continue;e.append(k.nodeType?k:document.createTextNode(String(k)))}return e}
 const fmt=n=>Number(n).toLocaleString('en-US');
@@ -204,7 +240,7 @@ const short=p=>p.split('/').pop();
 const ROLEPILL=r=>!r?null:h('span',{class:'pill '+(r.startsWith('front')?'front':r.startsWith('back')?'back':'lib')},r.replace(' (start using)',''));
 function ulink(id,label){const u=U[id];return h('button',{class:'lnk',title:u.path,onclick:()=>openImpact('unit',id)},label||u.path)}
 const BYPATH=Object.fromEntries(U.map(u=>[u.path,u.id]));
-function plink(path){return BYPATH[path]!=null?ulink(BYPATH[path]):h('span',{class:'mono'},path)}
+function plink(path){if(BYPATH[path]!=null)return ulink(BYPATH[path]);const e=path.startsWith('engine/src/')?EAT.get(path.slice(11)):null;return e!=null?elink(e,path):h('span',{class:'mono'},path)}
 
 function table(cols,rows,opts={}){
   let sortI=opts.sort??null,dir=opts.dir??-1;const limit=opts.limit||400;
@@ -217,9 +253,10 @@ function table(cols,rows,opts={}){
 
 const VIEWS=[['overview','Overview'],['impact','What breaks if I change…'],['ide','IDE scripts'],['engine','Engine'],['build','Build & CI'],['ext','Extensions & Suite'],['history','History'],['hot','Hot spots'],['method','How it was made']];
 const built={};
-function show(id){for(const[v]of VIEWS){document.getElementById('v-'+v).hidden=v!==id;document.getElementById('t-'+v).setAttribute('aria-selected',v===id)}
+function show(id,quiet){for(const[v]of VIEWS){document.getElementById('v-'+v).hidden=v!==id;document.getElementById('t-'+v).setAttribute('aria-selected',v===id)}
+  tabs.scrollLeft=document.getElementById('t-'+id).offsetLeft-tabs.offsetLeft-40;
   if(!built[id]){built[id]=true;BUILD[id](document.getElementById('v-'+id))}
-  try{history.replaceState(null,'','#'+id)}catch(e){}}
+  if(!quiet)try{history.replaceState(null,'','#'+id)}catch(e){}}
 const tabs=$('#tabs'),views=$('#views');
 for(const[id,t]of VIEWS){tabs.append(h('button',{role:'tab',id:'t-'+id,onclick:()=>show(id)},t));views.append(h('section',{class:'view',id:'v-'+id,hidden:true}))}
 $('#stamp').textContent=`main @ ${D.head.split(' ').slice(0,2).join(' ')} · ${fmt(D.files)} tracked files · built ${D.generated}`;
@@ -230,14 +267,14 @@ const svgNS='http://www.w3.org/2000/svg';const S=(t,a)=>{const e=document.create
 const SKYAREAS={'ide-boot':['IDE start-up','--c-boot'],'ide-lib':['IDE libraries','--c-lib'],'ide-palette':['Palettes & dialogs','--c-pal'],'ide-ext':['Plugins','--c-ext'],'lcs-ext':['Script libraries','--c-lcs'],'ide-resources':['Examples & help stacks','--c-res']};
 function constellation(host){
   const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const wrap=h('div',{class:'sky'});const cv=h('canvas',{role:'img','aria-label':'Network of engine subsystems and IDE scripts with the links between them'});
+  const wrap=h('div',{class:'sky'});const cv=h('canvas',{role:'img','aria-label':'Network of what the engine is about and the IDE scripts, with the links between them'});
   const tip=h('div',{class:'tip',hidden:true});const info=h('div',{class:'info',hidden:true});
   const nIDE=U.filter(u=>SKYAREAS[u.area]&&(u.fanin||u.fanout)).length;
   const nMsgLinks=D.intercepts.reduce((s,m)=>s+m.units.length,0);
   wrap.append(cv,h('div',{class:'cap'},h('div',null,h('h2',null,'How the engine and the IDE hold together'),
-    h('p',null,`${D.engine.subsystems.length} engine subsystems (amber, left) and ${nIDE} IDE scripts (right), sized by how much depends on them. Lines are real links: #includes, script calls and stack references, and the engine messages and properties the IDE handles. Sparks travel the engine-to-IDE links. Hover, drag, or click a star.`))),tip,info);
+    h('p',null,`${D.engine.subsystems.length} subjects of the engine (amber, left) and ${nIDE} IDE scripts (right), sized by how much depends on them. Lines are real links: #includes, script calls and stack references, and the engine messages and properties the IDE handles. Sparks travel the engine-to-IDE links. Hover, drag, or click a star.`))),tip,info);
   const groups=Object.keys(SKYAREAS).concat(['engine']);const on=Object.fromEntries(groups.map(g=>[g,true]));
-  const legend=h('div',{class:'legend2'},[['engine','Engine subsystems','--c-engine'],...Object.entries(SKYAREAS).map(([k,[l,c]])=>[k,l,c])].map(([k,l,c])=>{const b=h('button',{'aria-pressed':'true',onclick:()=>{on[k]=!on[k];b.setAttribute('aria-pressed',on[k]);request()}},h('i',{style:`background:var(${c});color:var(${c})`}),l);return b}));
+  const legend=h('div',{class:'legend2'},[['engine','Subjects of the engine','--c-engine'],...Object.entries(SKYAREAS).map(([k,[l,c]])=>[k,l,c])].map(([k,l,c])=>{const b=h('button',{'aria-pressed':'true',onclick:()=>{on[k]=!on[k];b.setAttribute('aria-pressed',on[k]);request()}},h('i',{style:`background:var(${c});color:var(${c})`}),l);return b}));
   const pauseBtn=h('button',{type:'button'},reduce?'Play sparks':'Pause sparks');
   wrap.append(h('div',{class:'side'},legend,h('div',{class:'ctl'},pauseBtn)));
   host.append(wrap);
@@ -251,7 +288,7 @@ function constellation(host){
   if(window.MutationObserver)new MutationObserver(recolour).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
   // nodes
   const nodes=[],byKey={};
-  for(const s of D.engine.subsystems){const n={key:'e:'+s.id,label:s.id,kind:'engine',area:'engine',r:6+Math.sqrt(s.lines/1000)*1.9,info:`${fmt(s.files)} files · ${fmt(s.lines)} lines of C++`};nodes.push(n);byKey[n.key]=n}
+  for(const s of D.engine.subsystems){const n={key:'e:'+s.id,label:s.title,kind:'engine',area:'engine',r:6+Math.sqrt(s.lines/1000)*1.9,info:`${fmt(s.files)} files · ${fmt(s.lines)} lines of C++`};nodes.push(n);byKey[n.key]=n}
   for(const u of U){if(!SKYAREAS[u.area]||!(u.fanin||u.fanout))continue;const n={key:'u:'+u.id,uid:u.id,label:short(u.path),kind:'script',area:u.area,r:2.2+Math.sqrt(u.fanin)*1.25,info:`${u.fanin} scripts depend on it · ${u.lines} lines`+(u.role?` · ${u.role}`:'')};nodes.push(n);byKey[n.key]=n}
   // links
   const L={};const add=(a,b,type,label)=>{if(!byKey[a]||!byKey[b]||a===b)return;const k=a+'|'+b;(L[k]=L[k]||{source:a,target:b,type,w:0,labels:new Set()});L[k].w++;if(label)L[k].labels.add(label)};
@@ -259,11 +296,12 @@ function constellation(host){
   for(const e of D.edges)add('u:'+e.s,'u:'+e.d,'script');
   for(const m of D.intercepts)for(const s of m.sender_subsys)for(const u of m.units)add('e:'+s,'u:'+u,'boundary',m.name+' (engine message)');
   for(const p of D.devprops)for(const u of p.units)add('e:modes','u:'+u,'boundary','the '+p.name+' (engine property)');
-  const home=U.find(u=>u.path==='ide/Toolset/home.livecodescript');if(home)add('e:modes','u:'+home.id,'boundary','opens home in development mode');
+  const home=U.find(u=>u.path==='ide/Toolset/home.livecodescript');if(home)add('e:modes','u:'+home.id,'boundary','opens home, in the development engine');
   const links=Object.values(L).map(l=>({...l,labels:[...l.labels]}));
   const nbr={};for(const l of links){(nbr[l.source]=nbr[l.source]||new Set()).add(l.target);(nbr[l.target]=nbr[l.target]||new Set()).add(l.source)}
   let W=0,H=0,dpr=1;const main=cv.getContext('2d');let ctx=main;
-  function size(){const r=cv.getBoundingClientRect();W=r.width;H=r.height;dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+  // (it has no size while another view is shown; the one it had stays)
+  function size(){const r=cv.getBoundingClientRect();if(!r.width||!r.height)return;W=r.width;H=r.height;dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
   size();
   const sim=d3.forceSimulation(nodes)
     .force('link',d3.forceLink(links).id(d=>d.key).distance(l=>l.type==='boundary'?160:l.type==='include'?70:26).strength(l=>l.type==='boundary'?0.004:l.type==='include'?0.05:0.08))
@@ -356,7 +394,7 @@ function constellation(host){
   request();
   // The sparks wake as the network comes into view, and rest while it is
   // off screen or its view is not the one shown
-  if('IntersectionObserver' in window)new IntersectionObserver(es=>{const vis=es[0].isIntersecting&&!document.getElementById('v-overview').hidden;if(vis&&!onScreen){onScreen=true;awakeUntil=performance.now()+SPARK_SECONDS*1000;request();setTimeout(label,SPARK_SECONDS*1000+50)}else if(!vis)onScreen=false}).observe(cv);
+  if('IntersectionObserver' in window)new IntersectionObserver(es=>{const vis=es[0].isIntersecting&&!document.getElementById('v-overview').hidden;if(vis&&!onScreen){onScreen=true;if(Math.abs(cv.getBoundingClientRect().width-W)>1)resized();awakeUntil=performance.now()+SPARK_SECONDS*1000;request();setTimeout(label,SPARK_SECONDS*1000+50)}else if(!vis)onScreen=false}).observe(cv);
   else{onScreen=true;awakeUntil=performance.now()+SPARK_SECONDS*1000}
   pauseBtn.addEventListener('click',()=>{if(flowing()){mode='off';sparks.length=0}else mode='on';request()});
   const at=ev=>{const r=cv.getBoundingClientRect();return[ev.clientX-r.left,ev.clientY-r.top]};
@@ -376,7 +414,8 @@ function constellation(host){
       bl.length?h('div',{class:'m',style:'margin-top:4px;max-height:110px;overflow:auto'},[...new Set(bl.flatMap(l=>l.labels))].slice(0,14).join(' · ')):null,
       n.uid!=null?h('div',{style:'margin-top:8px'},h('button',{class:'lnk',onclick:()=>openImpact('unit',n.uid)},'What breaks if I change it →')):null,
       h('div',{style:'margin-top:6px'},h('button',{class:'lnk',onclick:()=>select(null)},'Clear')))}
-  let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{size();sim.force('x').x(d=>d.kind==='engine'?W*0.2:W*0.64);sim.force('y').y(()=>H*0.56);sim.alpha(0.3).restart()},150)});
+  let rt;function resized(){size();sim.force('x').x(d=>d.kind==='engine'?W*0.2:W*0.64);sim.force('y').y(()=>H*0.56);sim.alpha(0.3).restart()}
+  window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(resized,150)});
 }
 
 /* ---------- Lineage and activity ---------- */
@@ -395,20 +434,24 @@ const ROOTS=[
   ['2021','Community 9.6.3','The last GPL release. The upstream repositories have had no changes since July 2021, and on 31 August 2021 the Community edition was discontinued.','--g-web',[['Wikipedia: LiveCode','https://en.wikipedia.org/wiki/LiveCode'],['HISTORY.md','https://github.com/SethMorrowSoftware/OpenXTalk-Beyond/blob/main/HISTORY.md']]],
   ['2021','OpenXTalk DPE','On 7 September 2021, a week later, Paul McClernan (OpenXTalkPaul) starts the "DON\'T PANIC!" Edition, the free continuation of Community 9.6.3 that kept the project going until OpenXTalk Lite.','--g-build',[['DPE on GitHub','https://github.com/OpenXTalk-org/OpenXtalk-IDE-DontPanicEdition'],['HISTORY.md','https://github.com/SethMorrowSoftware/OpenXTalk-Beyond/blob/main/HISTORY.md']]],
   ['2023','OpenXTalk Lite','Terry Little releases OpenXTalk Lite ".9" on 1 September 2023, on Community 9.6.3. Its releases run to 1.15 in June 2026.','--g-ext',[['HISTORY.md','https://github.com/SethMorrowSoftware/OpenXTalk-Beyond/blob/main/HISTORY.md']]],
-  ['2026','OXT-Beyond','Starts in September 2026 and carries on from OpenXTalk Lite 1.15 on the 9.x engine: this repository.','--g-ide',[['HISTORY.md','https://github.com/SethMorrowSoftware/OpenXTalk-Beyond/blob/main/HISTORY.md']]],
+  ['2026','OXT-Beyond','Starts in September 2026 and carries on from OpenXTalk Lite 1.15 on the 9.x engine'+(EXPERIMENTAL?'.':': this repository.'),'--g-ide',[['HISTORY.md','https://github.com/SethMorrowSoftware/OpenXTalk-Beyond/blob/main/HISTORY.md']]],
 ];
+if(EXPERIMENTAL)ROOTS.push(['2026','OXT-Beyond Experimental','A copy of OXT-Beyond, from November 2026, for bigger changes to the engine: its source files were taken apart so that they stand in layers. What has proved itself here can go into OXT-Beyond.','--g-build',[['The plan',SRC('docs/development/engine-modernization-plan.md')]]]);
 function rootsPanel(host){
   const ol=h('ol',{class:'roots'},ROOTS.map(([y,n,t,c,src])=>h('li',{style:`--rc:var(${c})`},
     h('div',{class:'yr'},y||'—'),h('div',{class:'nm'},n),h('div',{class:'tx'},t),
     h('div',{class:'src'},src.map(([l,u],i)=>[i?' · ':'',h('a',{href:u,rel:'noopener',target:'_blank'},l)])))));
-  host.append(h('div',{class:'panel'},h('h2',null,'Roots: from HyperCard to OXT-Beyond'),
+  host.append(h('div',{class:'panel'},h('h2',null,'Roots: from HyperCard to '+PNAME),
     h('p',{class:'lede',style:'margin:4px 0 0'},'OXT-Beyond is the newest link in an xTalk line that begins with HyperCard in 1987. The chart below takes it up from Community 9.6.3, where this repository\'s own records begin.'),ol));
 }
 function lineageChart(host){
-  const t0=Date.parse('2021-01-01'),t1=Date.parse('2026-11-15');const W=1100,H=258,X=d=>40+(Date.parse(d)-t0)/(t1-t0)*(W-60);
+  const last=D.releases.length?D.releases[D.releases.length-1].d:D.generated.slice(0,10);
+  // (to three weeks after the newest release, or the day the page was made)
+  const end=new Date(Math.max(Date.parse(last),Date.parse(D.generated.slice(0,10)))+21*864e5).toISOString().slice(0,10);
+  const t0=Date.parse('2021-01-01'),t1=Date.parse(end);const W=1100,H=258,X=d=>40+(Date.parse(d)-t0)/(t1-t0)*(W-60);
   const svg=S('svg',{viewBox:`0 0 ${W} ${H}`,style:'width:100%;min-width:720px;height:auto;display:block',role:'img','aria-label':'Timeline from LiveCode Community to OXT-Beyond'});
   const dpe=[];
-  const eras=[['2021-01-01','2023-09-01','LiveCode Community 9.6.3 (2021); the edition ended 31 Aug 2021','--g-docs'],['2023-09-01','2026-06-07','OpenXTalk Lite, started by Terry Little','--t-ext'],['2026-09-01','2026-11-15','OXT-Beyond','--g-ide']];
+  const eras=[['2021-01-01','2023-09-01','LiveCode Community 9.6.3 (2021); the edition ended 31 Aug 2021','--g-docs'],['2023-09-01','2026-06-07','OpenXTalk Lite, started by Terry Little','--t-ext'],['2026-09-01',end,'OXT-Beyond','--g-ide']];
   eras.forEach(([a,b,l,c],i)=>{svg.append(S('rect',{x:X(a),y:40,width:Math.max(4,X(b)-X(a)),height:120,fill:`var(${c})`,class:'era',rx:4}));const tx=S('text',i===2?{x:X(b)-2,y:32,'text-anchor':'end',class:'lbl','font-weight':'700',style:`fill:var(${c})`}:{x:X(a)+6,y:56,class:'lbl','font-weight':'600',style:`fill:var(${c})`});tx.textContent=i===2?'OXT-Beyond (Sep 2026 on)':l;svg.append(tx)});
   // OpenXTalk DPE runs beside OpenXTalk Lite, so it has a lane of its own
   // under the bands; its dates are those of its repository's commits and tags
@@ -416,7 +459,7 @@ function lineageChart(host){
   {const tx=S('text',{x:X(dB)-6,y:179,'text-anchor':'end',class:'lbl','font-weight':'600',style:'fill:var(--g-build)'});tx.textContent='OpenXTalk DPE: Paul McClernan, from 7 Sep 2021';svg.append(tx)}
   [['2022-11-04','1.963.1-OXT-RC3','Tagged 4 November 2022 and published on 5 December: the first public Linux beta, as an AppImage.'],['2023-09-01','1.963.1-OXT-RC4','Released 1 September 2023 (tagged 7 August), the project\'s second anniversary: a General Music (MIDI) library, macOS AppleImage, SVG icon libraries with a Glyph Browser, community widgets.']].forEach(([d,v,t])=>{const g=S('g',{class:'ver',tabindex:0});g.append(S('circle',{cx:X(d),cy:175,r:5,style:'fill:var(--g-build)'}));const ti=S('title',{});ti.textContent=`OpenXTalk DPE ${v}`;g.append(ti);
     const f=()=>show1(g,[h('b',null,`OpenXTalk DPE ${v}`),h('span',{class:'muted'},' \u00b7 Paul McClernan'),h('div',null,t)]);g.addEventListener('click',f);g.addEventListener('keydown',e=>{if(e.key==='Enter')f()});dpe.push(g)});
-  for(let y=2021;y<=2026;y++){const x=X(y+'-01-01');svg.append(S('line',{x1:x,x2:x,y1:36,y2:190,class:'tick'}));const tx=S('text',{x:x+3,y:206,class:'lbl'});tx.textContent=y;svg.append(tx)}
+  for(let y=2021;y<=+end.slice(0,4);y++){const x=X(y+'-01-01');svg.append(S('line',{x1:x,x2:x,y1:36,y2:190,class:'tick'}));const tx=S('text',{x:x+3,y:206,class:'lbl'});tx.textContent=y;svg.append(tx)}
   const vinfo=h('div',{class:'verinfo'},'Click a dot for that release.');
   const show1=(g,html)=>{svg.querySelectorAll('.ver').forEach(e=>e.classList.remove('sel'));g.classList.add('sel');vinfo.replaceChildren(...html)};
   dpe.forEach(g=>svg.append(g));
@@ -428,10 +471,10 @@ function lineageChart(host){
     g.addEventListener('click',f);g.addEventListener('keydown',e=>{if(e.key==='Enter')f()});svg.append(g)});
   const stable=D.releases.filter(r=>!r.rc);
   D.releases.forEach((r,i)=>{const x=X(r.d);svg.append(S('line',{x1:x,x2:x,y1:r.rc?118:96,y2:160,stroke:'var(--g-ide)',opacity:r.rc?.35:.9,'stroke-width':r.rc?1:2}))});
-  const g=S('g',{class:'ver',tabindex:0});const bx=X(D.releases[0].d);g.append(S('circle',{cx:bx+12,cy:88,r:6,fill:'var(--g-ide)',stroke:'var(--g-ide)'}));const tl=S('title',{});tl.textContent='OXT-Beyond releases';g.append(tl);
-  const fb=()=>show1(g,[h('b',null,'OXT-Beyond'),h('span',{class:'muted'},` · ${D.releases.length} tagged releases, ${D.releases[0].d} to ${D.releases[D.releases.length-1].d}`),h('div',null,'Started in September 2026 (as winoxt) to build LiveCode Community for 64-bit Windows with OpenXTalk Lite\'s engine work, then imported the OpenXTalk Lite IDE history; renamed OpenXTalk-Beyond in October 2026. Stable releases: '+stable.map(r=>r.tag).join(', ')+'. The month is drawn day by day below.')]);
+  const g=S('g',{class:'ver',tabindex:0});const bx=X(D.releases[0].d);g.append(S('circle',{cx:Math.min(bx+12,X(end)-6),cy:88,r:6,fill:'var(--g-ide)',stroke:'var(--g-ide)'}));const tl=S('title',{});tl.textContent=PNAME+' releases';g.append(tl);
+  const fb=()=>show1(g,[h('b',null,PNAME),h('span',{class:'muted'},` · ${D.releases.length} tagged releases, ${D.releases[0].d} to ${D.releases[D.releases.length-1].d}`),h('div',null,'Started in September 2026 (as winoxt) to build LiveCode Community for 64-bit Windows with OpenXTalk Lite\'s engine work, then imported the OpenXTalk Lite IDE history; renamed OpenXTalk-Beyond in October 2026.'+(EXPERIMENTAL?' OXT-Beyond Experimental is a copy of it for bigger changes to the engine, with releases of its own from '+D.releases[0].d+'.':'')+' '+(stable.length?'Stable releases: '+stable.map(r=>r.tag).join(', ')+'.':'All of these releases are test builds.')+' The days are drawn one by one below.')]);
   g.addEventListener('click',fb);g.addEventListener('keydown',e=>{if(e.key==='Enter')fb()});svg.append(g);
-  const lg=S('text',{x:40,y:240,class:'lbl'});lg.textContent='Filled dot: dated release · hollow: month known only · blue ticks: OXT-Beyond tags (tall = stable) · lower lane: OpenXTalk DPE. Sources: HISTORY.md and the repositories\' tags.';svg.append(lg);
+  const lg=S('text',{x:40,y:240,class:'lbl'});lg.textContent='Filled dot: dated release · hollow: month known only · blue ticks: '+PNAME+' tags (tall = stable) · lower lane: OpenXTalk DPE. Sources: HISTORY.md and the repositories\' tags.';svg.append(lg);
   host.append(h('div',{class:'panel lin'},h('h2',null,'From LiveCode Community to OXT-Beyond'),h('p',{class:'lede',style:'margin:4px 0 10px'},'OpenXTalk DPE carried LiveCode Community 9.6.3 on from September 2021, and OpenXTalk Lite from 2023 to 2026; OXT-Beyond continues Lite\'s last release, 1.15, on the 9.x engine. Every date here comes from HISTORY.md or a git tag.'),h('div',{class:'scroll'},svg),vinfo));
 }
 function activityChart(host){
@@ -447,7 +490,7 @@ function activityChart(host){
   let lastX=-99;D.releases.forEach(r=>{const i=di[r.d];if(i==null)return;const x=44+i*bw+bw/2;const g=S('g',{class:'rel'+(r.rc?'':' stable')});g.append(S('line',{x1:x,x2:x,y1:r.rc?30:18,y2:bot}));
     if(!r.rc&&x-lastX>46){const t=S('text',{x,y:14,'text-anchor':'middle'});t.textContent=r.tag;g.append(t);lastX=x}const ti=S('title',{});ti.textContent=`${r.tag} · ${r.d}`;g.append(ti);svg.append(g)});
   const lg=h('div',{class:'legend'},HG.map(([g,l])=>h('span',null,h('i',{style:`background:var(--g-${g});height:9px;width:9px`}),l)));
-  host.append(h('div',{class:'panel'},h('h2',null,'OXT-Beyond, day by day'),h('p',{class:'lede',style:'margin:4px 0 10px'},`${fmt(D.history.commits)} non-merge commits on main from ${D.history.since} to ${D.head.split(' ')[1]}, and ${D.releases.length} tagged releases. Each bar counts the commits that touched each part of the codebase that day (a commit that touched two parts counts in both). Vertical lines are release tags; labelled ones are stable releases. Hover a bar for the numbers.`),h('div',{class:'scroll'},svg),lg));
+  host.append(h('div',{class:'panel'},h('h2',null,PNAME+', day by day'),h('p',{class:'lede',style:'margin:4px 0 10px'},`${fmt(D.history.commits)} non-merge commits on main from ${D.history.since} to ${D.head.split(' ')[1]}, and ${D.releases.length} tagged releases. Each bar counts the commits that touched each part of the codebase that day (a commit that touched two parts counts in both). Vertical lines are release tags${D.releases.some(r=>!r.rc)?'; labelled ones are stable releases':''}. Hover a bar for the numbers.`),h('div',{class:'scroll'},svg),lg));
 }
 
 /* Overview */
@@ -502,7 +545,7 @@ BUILD.overview=el=>{
   pick('ide-lib');
   const hub=[...U].sort((a,b)=>b.fanin-a.fanin)[0];
   el.append(h('div',{class:'grid3'},
-    h('div',{class:'panel'},h('h3',null,'The two boundaries that break things'),h('p',{class:'small'},'Engine to IDE: the engine opens home in development mode, the IDE handles engine messages in its front and back scripts, and it reads engine properties that exist only for it. IDE to user stacks: every frontscript and library sits in the message path of every stack a user opens, so a handler there that forgets to pass, or shares a name with a user\'s handler, changes what old stacks see.'),h('p',{class:'small',style:'margin-top:6px'},h('button',{class:'lnk',onclick:()=>show('ide')},'See the message path →'))),
+    h('div',{class:'panel'},h('h3',null,'The two boundaries that break things'),h('p',{class:'small'},'Engine to IDE: the development engine opens home, the IDE handles engine messages in its front and back scripts, and it reads engine properties that exist only for it. IDE to user stacks: every frontscript and library sits in the message path of every stack a user opens, so a handler there that forgets to pass, or shares a name with a user\'s handler, changes what old stacks see.'),h('p',{class:'small',style:'margin-top:6px'},h('button',{class:'lnk',onclick:()=>show('ide')},'See the message path →'))),
     h('div',{class:'panel'},h('h3',null,'The biggest single hub'),h('p',{class:'small'},ulink(hub.id),` is called from ${hub.fanin} other scripts and changed in ${hub.churn} commits in the window. Treat a change to any public handler in it as a change to the whole IDE.`)),
     h('div',{class:'panel'},h('h3',null,'Binary stacks hide code'),h('p',{class:'small'},`${nBin} of the scripts mapped here live inside binary stacks (.livecode, .rev, .oxtstack). Git can't diff them; they change through tools/oxt/ide-stack-patches, and the IDE compile check is what catches mistakes in them. This map read them by dumping each stack with the released engine.`),U.some(u=>u.exports&&u.exports.length)?h('p',{class:'small'},'The repository also keeps every object script in them as a file of its own in stack-scripts/, named for its object the way Brian Milby\'s ',h('a',{href:'https://github.com/Milby-Computer/hxt-bst',target:'_blank',rel:'noopener'},'BST'),' names them, so a diff shows what a stack change did; the Linux build checks that they match the stacks. ',h('a',{href:'stack-scripts.zip'},'Download them all (zip)'),', or open a stack in the impact view to see its own.'):null)));
 };
@@ -515,26 +558,29 @@ function buildIndex(){IDX=[];
   D.globals.forEach((g,i)=>IDX.push({t:'global',l:g.name,k:g.name.toLowerCase(),ref:i,w:g.n}));
   D.bus.forEach((b,i)=>IDX.push({t:'IDE message',l:b.name,k:b.name.toLowerCase(),ref:i,w:b.subs.length}));
   D.intercepts.forEach((m,i)=>IDX.push({t:'engine msg',l:m.name,k:m.name.toLowerCase(),ref:i,w:m.units.length}));
-  D.engine.headers_top.forEach((x,i)=>IDX.push({t:'header',l:'engine/src/'+x.name,k:x.name.toLowerCase(),ref:i,w:x.reach}));
+  EF.forEach((f,i)=>IDX.push({t:f.n.endsWith('.h')?'header':'engine file',l:'engine/src/'+f.n,k:f.n.toLowerCase(),ref:i,w:f.r||USERS[i].length}));
+  // A function or variable that other files use leads to the file that has it
+  {const has=new Map();for(const[,b,names]of EM.links)for(const n of names){const x=has.get(n+'|'+b)||[n,b,0];x[2]++;has.set(n+'|'+b,x)}
+    for(const[n,b,w]of has.values())IDX.push({t:'C++ function',l:EM.symbols[n]+'  ('+EF[b].n+')',k:EM.symbols[n].toLowerCase(),ref:b,w})}
   D.engine.globals_top.forEach((x,i)=>IDX.push({t:'C++ global',l:x.name,k:x.name.toLowerCase(),ref:i,w:x.files}));
   D.gyp.targets.forEach((x,i)=>IDX.push({t:'target',l:x.name+'  ('+x.file+')',k:x.name.toLowerCase()+' '+x.file.toLowerCase(),ref:i,w:0}));
   D.lcb.modules.forEach((x,i)=>IDX.push({t:'LCB module',l:x.name,k:x.name.toLowerCase()+' '+x.file.toLowerCase(),ref:i,w:x.used_by}));
 }
 BUILD.impact=el=>{
   el.append(h('div',{class:'panel'},h('h2',null,'What breaks if I change…'),
-    h('p',{class:'lede',style:'margin-top:4px'},'Type a script file, handler, global, IDE message, engine message, engine header, C++ global, build target or LCB module. You get who depends on it, which tests and CI workflows look at it, what usually changes with it, and a checklist for the change.'),
-    h('div',{class:'controls',style:'margin-top:10px'},impactInput=h('input',{type:'search',id:'impact-q',placeholder:'e.g. revIDEStackOfObject, gREVShowStacks, revmenubar, object.h','aria-label':'Search the map',autocomplete:'off'})),
+    h('p',{class:'lede',style:'margin-top:4px'},'Type a file or function of the engine, a script file, handler, global, IDE message, engine message, build target or LCB module. You get who depends on it, which tests and CI workflows look at it, what usually changes with it, and a checklist for the change.'),
+    h('div',{class:'controls',style:'margin-top:10px'},impactInput=h('input',{type:'search',id:'impact-q',placeholder:'e.g. stack.cpp, object.h, revmenubar, revIDEStackOfObject, mouseUp','aria-label':'Search the map',autocomplete:'off'})),
     impactSugg=h('div',{class:'sugg',hidden:true})));
   impactOut=h('div',{class:'view'});el.append(impactOut);
-  impactInput.addEventListener('input',suggest);
+  finder(impactInput,impactSugg);
   if(!impactOut.childNodes.length){const u=[...U].sort((a,b)=>b.fanin-a.fanin)[0];renderImpact('unit',u.id)}
 };
-function suggest(){if(!IDX)buildIndex();const q=impactInput.value.trim().toLowerCase();if(q.length<2){impactSugg.hidden=true;return}
-  const hits=[];for(const x of IDX){const i=x.k.indexOf(q);if(i<0)continue;hits.push([(x.k===q?0:i===0?1:2)*1e6-(x.w||0),x])}
-  hits.sort((a,b)=>a[0]-b[0]);
-  impactSugg.replaceChildren(...hits.slice(0,40).map(([,x])=>h('button',{onclick:()=>{impactSugg.hidden=true;renderImpact(x.t==='script'?'unit':x.t,x.ref)}},h('span',{class:'ty'},x.t),h('span',{class:'mono'},x.l))));
-  impactSugg.hidden=!hits.length}
-function openImpact(t,ref){show('impact');renderImpact(t,ref);window.scrollTo({top:0})}
+// A script file and a file of the engine have an address of their own to link
+// to, such as #impact/engine/src/stack.cpp, and the back button goes back to
+// what led here (back: it did, so the address is there already)
+function openImpact(t,ref,back){const file=t==='unit'?U[ref].path:t==='engine file'?'engine/src/'+EF[ref].n:'';
+  if(!back)try{history.pushState(null,'','#impact'+(file?'/'+file:''))}catch(e){}
+  show('impact',true);renderImpact(t,ref);window.scrollTo({top:0})}
 function ciFor(path){return D.ci.filter(w=>w.scripts.some(s=>path===s||path.startsWith(s+'/'))||w.paths.some(p=>{const b=p.replace(/\*.*$/,'');return b&&path.startsWith(b)}))}
 function partners(path){return D.pairs.filter(p=>p[0]===path||p[1]===path).map(p=>[p[0]===path?p[1]:p[0],p[2]]).sort((a,b)=>b[1]-a[1]).slice(0,12)}
 function checklist(u){const L=[];const p=u.path;
@@ -585,7 +631,7 @@ function renderImpact(t,ref){impactOut.replaceChildren();const P=(...k)=>impactO
   else if(t==='global'){const g=D.globals[ref];P(head(g.name,`Declared in ${g.n} scripts. A global is shared by every script in the process, including users' stacks that declare the same name.`),sec('Scripts',ul(g.units.map(i=>ulink(i)))))}
   else if(t==='IDE message'){const b=D.bus[ref];P(head(b.name,'An IDE message: sent with ideMessageSend and delivered by revIDEMessageHandlerLibrary to every object that called revIDESubscribe for it.'),h('div',{class:'grid2'},sec('Sent by',ul(b.pubs.map(i=>ulink(i)))),sec('Subscribers',ul(b.subs.map(i=>ulink(i))))))}
   else if(t==='engine msg'){const m=D.intercepts[ref];P(head(m.name,`Engine message, named in ${m.senders} engine source files. Handled by ${m.units.length} IDE scripts in the message path.`),sec('Handled in the message path',ul(m.units.map(i=>[ulink(i),' ',ROLEPILL(U[i].role),m.nopass.includes(i)?h('span',{class:'pill front',style:'margin-left:6px'},'no pass'):null]))))}
-  else if(t==='header'){const x=D.engine.headers_top[ref];P(head('engine/src/'+x.name,null,h('p',{class:'small',style:'margin-top:6px'},`Included directly by ${x.direct} engine files and reached through includes by ${x.reach}. A change here rebuilds nearly the whole engine on every platform, including Android, which CI does not build.`)),sec('Usually changes together with',ul(partners('engine/src/'+x.name).map(([f,n])=>[plink(f),h('span',{class:'muted'},` · ${n} commits`)]))))}
+  else if(t==='engine file')engineFile(ref,P,sec,ul,head);
   else if(t==='C++ global'){const x=D.engine.globals_top[ref];P(head(x.name,null,h('p',{class:'small',style:'margin-top:6px'},`Declared in engine/src/globals.h and used in ${x.files} engine source files across: ${x.subsystems.join(', ')}.`)))}
   else if(t==='target'){const x=D.gyp.targets[ref];const deps=D.gyp.edges.filter(e=>e[0]===x.id).map(e=>e[1]),rdeps=D.gyp.edges.filter(e=>e[1]===x.id).map(e=>e[0]);
     P(head(x.name,x.file+(x.type?' · '+x.type:'')),h('div',{class:'grid2'},sec('Needed by',ul(rdeps.map(d=>h('span',{class:'mono'},d)))),sec('Needs',ul(deps.map(d=>h('span',{class:'mono'},d))))))}
@@ -606,7 +652,7 @@ BUILD.ide=el=>{
       h('div',{class:'rung lib'},h('div',{class:'k'},'Libraries, newest first'),h('div',{class:'chips'},libsSearch.map(n=>h('span',{class:'chip'},sl(n))))),
       h('div',{class:'rung back'},h('div',{class:'k'},'Backscripts, newest first'),h('div',{class:'chips'},backs.map(n=>h('span',{class:'chip'},sl(n))))),
       h('div',{class:'rung engine'},h('div',{class:'k'},'Engine'),h('div',{class:'small'},'The default behaviour for the message, if nothing above swallowed it.'))),
-    h('p',{class:'small muted',style:'margin-top:8px'},'Rows are in the order the engine searches them. The libraries and backscripts are those home loads at start-up (revInternal__InitialiseLibraries in ide/Toolset/home.livecodescript); the engine searches libraries from the last one started first (MCDispatch::handle in engine/src/dispatch.cpp) and backscripts from the last one inserted first (MCDLlist::insertto in engine/src/dllst.cpp). Plugins and on-demand libraries started later are searched before these. Frontscripts are scripts that run "insert script of me into front" when loaded, plus the plugins\' error hooks; their order depends on when each is loaded, and the ones marked * are in the path only while a tool or mode is on (Suppress Messages, the reshape and rulers tools, widget dragging, shortcuts): they take themselves out, or another script unloads them, at run time. Grey names have no script file in the repository (built at packaging time, or loaded only in some editions).')));
+    h('p',{class:'small muted',style:'margin-top:8px'},'Rows are in the order the engine searches them. The libraries and backscripts are those home loads at start-up (revInternal__InitialiseLibraries in ide/Toolset/home.livecodescript); the engine searches libraries from the last one started first and backscripts from the last one inserted first (MCMessagePathHandleInBack in engine/src/messagepath.cpp, which also keeps the two lists). Plugins and on-demand libraries started later are searched before these. Frontscripts are scripts that run "insert script of me into front" when loaded, plus the plugins\' error hooks; their order depends on when each is loaded, and the ones marked * are in the path only while a tool or mode is on (Suppress Messages, the reshape and rulers tools, widget dragging, shortcuts): they take themselves out, or another script unloads them, at run time. Grey names have no script file in the repository (built at packaging time, or loaded only in some editions).')));
   const fr=D.intercepts.filter(m=>m.front.length);
   el.append(h('div',{class:'grid2'},
     h('div',{class:'panel'},h('h3',null,'Engine messages the IDE catches in front of user stacks'),h('p',{class:'small muted'},'A frontscript handler runs before the user\'s own handler. "No pass" lists scripts in the path whose handler never passes the message on: check that it only swallows IDE-owned cases.'),
@@ -628,21 +674,206 @@ BUILD.ide=el=>{
   el.append(h('div',{class:'panel boot'},h('h3',null,'Library load order at start-up'),h('p',{class:'small muted',style:'margin-bottom:8px'},'revInternal__InitialiseLibraries starts these libraries in this order, after inserting revInitialisationLibrary into the back, and inserts the backscripts after them. Because the engine searches the most recently started library first, a library lower in this list wins a handler-name clash with one higher up.'),h('ol',null,D.boot.load.map(n=>h('li',null,n)))));
 };
 
+/* Engine: what the layers, the impact view and the search share */
+const EM=D.engine.map,EF=EM.files,LAYER=EM.layers;
+const ESRC=EF.filter(f=>!f.n.endsWith('.h')),EAT=new Map(EF.map((f,i)=>[f.n,i]));
+const plural=(n,one,many)=>`${fmt(n)} ${n===1?one:many||one+'s'}`;
+// What each file uses, and what uses it: [[file, the names of the functions and variables]]
+const NEEDS=EF.map(()=>[]),USERS=EF.map(()=>[]);
+for(const[a,b,names]of EM.links){NEEDS[a].push([b,names]);USERS[b].push([a,names])}
+const GROUP=new Map();(EM.groups||[]).forEach(g=>g.forEach(i=>GROUP.set(i,g)));
+function elink(i,label){return h('button',{class:'lnk mono',title:EF[i].d||null,onclick:()=>openImpact('engine file',i)},label||EF[i].n)}
+const ename=n=>EAT.has(n)?elink(EAT.get(n)):h('span',{class:'mono'},n);
+const layerTitle=y=>`${y+1} ${LAYER[y].title}`;
+const systemsOf=f=>f.p.length===EM.systems.length?'all systems':f.p.map(i=>EM.systems[i]).join(', ')||'none';
+// All that a file needs, by way of others too
+function takes(i){const seen=new Set([i]),todo=[i];while(todo.length)for(const[j]of NEEDS[todo.pop()])if(!seen.has(j)){seen.add(j);todo.push(j)}return seen}
+
+/* A search box over some of what the map knows */
+function finder(input,box,kinds){
+  let hits=[];
+  const pick=x=>{box.hidden=true;openImpact(x.t==='script'?'unit':x.t==='header'||x.t==='C++ function'?'engine file':x.t,x.ref)};
+  function look(){if(!IDX)buildIndex();const q=input.value.trim().toLowerCase();hits=[];if(q.length<2){box.hidden=true;return}
+    for(const x of IDX){if(kinds&&!kinds.includes(x.t))continue;const i=x.k.indexOf(q);if(i<0)continue;hits.push([(x.k===q?0:i===0?1:2)*1e6-(x.w||0),x])}
+    hits.sort((a,b)=>a[0]-b[0]);hits=hits.slice(0,40).map(([,x])=>x);
+    box.replaceChildren(...(hits.length?hits.map(x=>h('button',{type:'button',onclick:()=>pick(x)},h('span',{class:'ty'},x.t),h('span',{class:'mono'},x.l))):[h('p',{class:'small muted',style:'padding:8px 10px'},'Nothing here has that in its name.')]));
+    box.hidden=false}
+  input.addEventListener('input',look);
+  input.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&hits.length&&!box.hidden){ev.preventDefault();pick(hits[0])}else if(ev.key==='Escape')box.hidden=true});
+}
+
 /* Engine */
 BUILD.engine=el=>{const E=D.engine;
-  el.append(h('div',{class:'panel'},h('h2',null,'Engine (engine/src)'),h('div',{class:'kpis',style:'margin-top:10px'},[[E.files,'source files'],[E.headers,'headers'],[E.lines,'lines'],[E.globals_count,'globals in globals.h'],[E.messages.length,'named engine messages']].map(([n,l])=>h('div',{class:'kpi'},h('b',null,fmt(n)),h('span',null,l))))));
-  const subs=E.subsystems.map(s=>s.id);const M={};for(const e of E.subsystem_edges)M[e.src+'>'+e.dst]=e.n;const mx=Math.max(...E.subsystem_edges.map(e=>e.n));
-  const mat=h('table',{class:'matrix'},h('thead',null,h('tr',null,h('th',null,'includes →'),subs.map(s=>h('th',null,s)))),h('tbody',null,subs.map(a=>h('tr',null,h('th',{style:'text-align:right'},a),subs.map(b=>{const n=M[a+'>'+b]||0;return h('td',{style:n?`background:color-mix(in srgb,var(--accent) ${Math.round(10+70*Math.sqrt(n/mx))}%,transparent)`:null,title:`${a} includes ${b}: ${n}`},a===b?'·':n||'')})))));
+  const all=EM.measured,below=EM.free;
+  const q=h('input',{type:'search',id:'engine-q',placeholder:'Find a file or a function of the engine, e.g. stack.cpp or MCField::settext','aria-label':'Find a file or a function of the engine',autocomplete:'off'}),found=h('div',{class:'sugg',hidden:true});
+  finder(q,found,['engine file','header','C++ function']);
+  const kpi=([n,l])=>h('div',{class:'kpi'},h('b',null,fmt(n)),h('span',null,l));
+  el.append(h('div',{class:'panel'},h('h2',null,LAYER.length?'The engine, layer by layer':'The engine'),
+    LAYER.length?h('p',{class:'lede',style:'margin-top:4px'},'The engine is one program made of many C++ source files, all in engine/src. They used to be one knot: most files needed, by way of others, most of the rest. Now they stand in layers. A file may use what is in its own layer and below, and nothing above, so that a part can be read, tested and changed with only what is under it. The first time this was measured, in December 2026, 64 of 367 files were free of the knot.')
+      :h('p',{class:'lede',style:'margin-top:4px'},'The engine is one program made of many C++ source files, all in engine/src. This page was made without a build of the engine to measure, so it has the files and what they include, but not the layers they stand in.'),
+    h('div',{class:'kpis',style:'margin-top:12px'},(LAYER.length?[[all,'source files in the Linux engine'],[LAYER.length,'layers'],[below,`files below the dispatcher`]]:[]).concat([[E.files,'source files for all systems'],[E.headers,'headers'],[E.lines,'lines']]).map(kpi)),
+    h('div',{style:'margin-top:14px'},h('div',{class:'controls'},q),found),
+    E.docs.length?h('p',{class:'small',style:'margin-top:12px;max-width:none'},h('b',null,'To read: '),E.docs.map((d,i)=>[i?' · ':'',h('a',{class:'lnk',href:SRC(d.path),target:'_blank',rel:'noopener',title:d.what},d.title)])):null));
+  if(LAYER.length)layersPanel(el);
+  hostsPanel(el);
+  if(LAYER.length){layerMatrix(el);groupsPanel(el)}
+  filesPanel(el);
+  // Small files that need next to nothing and that many use: each keeps one thing the engine has to remember
+  const keepers=ESRC.map(f=>EAT.get(f.n)).filter(i=>EF[i].d&&EF[i].k<=6&&EF[i].l<=400&&USERS[i].length>=8).sort((a,b)=>USERS[b].length-USERS[a].length).slice(0,16);
+  const subs=E.subsystems.map(s=>s.id),title=Object.fromEntries(E.subsystems.map(s=>[s.id,s.title]));const M={};for(const e of E.subsystem_edges)M[e.src+'>'+e.dst]=e.n;const mx=Math.max(1,...E.subsystem_edges.map(e=>e.n));
+  const mat=h('table',{class:'matrix'},h('thead',null,h('tr',null,h('th',null,'includes →'),subs.map(s=>h('th',{title:title[s]},s)))),h('tbody',null,subs.map(a=>h('tr',null,h('th',{style:'text-align:right',title:title[a]},a),subs.map(b=>{const n=M[a+'>'+b]||0;return h('td',{style:n?heat(n/mx):null,title:`${title[a]} includes ${title[b]}: ${n}`},a===b?'·':n||'')})))));
   el.append(h('div',{class:'grid2'},
-    h('div',{class:'panel'},h('h3',null,'Subsystems'),h('p',{class:'small muted'},'Files grouped by name: exec-* and friends are the interpreter, w32*/lnx*/mac* the platform layers, and so on.'),table([{t:'Subsystem',k:s=>s.id,v:s=>h('span',{class:'mono'},s.id)},{t:'Files',n:1,k:s=>s.files},{t:'Lines',n:1,k:s=>s.lines,v:s=>fmt(s.lines)}],E.subsystems,{sort:2})),
-    h('div',{class:'panel'},h('h3',null,'Who includes whom'),h('p',{class:'small muted'},'The number of #include lines from a row\'s sources to a column\'s headers. Dense columns are what everything leans on.'),h('div',{class:'scroll'},mat))));
+    h('div',{class:'panel'},h('h3',null,'What the files are about'),h('p',{class:'small muted'},'Grouped by name, for finding your way: which file a thing is in. The files of all systems are here, also those that the Linux engine does not have.'),table([{t:'Subject',k:s=>s.title,v:s=>[s.title,' ',h('span',{class:'mono muted'},s.id)]},{t:'Files',n:1,k:s=>s.files},{t:'Lines',n:1,k:s=>s.lines,v:s=>fmt(s.lines)}],E.subsystems,{sort:2})),
+    h('div',{class:'panel'},h('h3',null,'Which subject includes which'),h('p',{class:'small muted'},'The number of #include lines from a row\'s sources to a column\'s headers. A header can be included without anything of it being needed when the engine is linked; the layers above count what is.'),h('div',{class:'scroll'},mat))));
   el.append(h('div',{class:'grid2'},
-    h('div',{class:'panel'},h('h3',null,'Headers with the widest reach'),h('p',{class:'small muted'},'Reach counts every engine source that sees the header through any chain of includes.'),table([{t:'Header',k:x=>x.name,v:x=>h('button',{class:'lnk mono',onclick:()=>openImpact('header',E.headers_top.indexOf(x))},x.name)},{t:'Direct',n:1,k:x=>x.direct},{t:'Reach',n:1,k:x=>x.reach}],E.headers_top,{sort:2,limit:40})),
-    h('div',{class:'panel'},h('h3',null,'Globals used across the engine'),h('p',{class:'small muted'},'Process-wide state such as MCscreen and MCdefaultstackptr. A change in what one means ripples into every file that reads it.'),table([{t:'Global',k:x=>x.name,v:x=>h('button',{class:'lnk mono',onclick:()=>openImpact('C++ global',E.globals_top.indexOf(x))},x.name)},{t:'Files',n:1,k:x=>x.files},{t:'Subsystems',k:x=>x.subsystems.length,v:x=>h('span',{class:'small muted'},x.subsystems.join(', '))}],E.globals_top,{sort:1,limit:30}))));
+    h('div',{class:'panel'},h('h3',null,'Headers with the widest reach'),h('p',{class:'small muted'},'Reach counts every engine source that sees the header through any chain of includes, and so is compiled again when the header changes.'),table([{t:'Header',k:x=>x.name,v:x=>ename(x.name)},{t:'Direct',n:1,k:x=>x.direct},{t:'Reach',n:1,k:x=>x.reach}],E.headers_top,{sort:2,limit:20})),
+    E.globals_count?h('div',{class:'panel'},h('h3',null,'Globals used across the engine'),h('p',{class:'small muted'},'Process-wide state, declared in globals.h. A change in what one means ripples into every file that reads it.'),table([{t:'Global',k:x=>x.name,v:x=>h('button',{class:'lnk mono',onclick:()=>openImpact('C++ global',E.globals_top.indexOf(x))},x.name)},{t:'Files',n:1,k:x=>x.files},{t:'Subjects',k:x=>x.subsystems.length,v:x=>h('span',{class:'small muted'},x.subsystems.join(', '))}],E.globals_top,{sort:1,limit:30}))
+      :h('div',{class:'panel'},h('h3',null,'What the engine remembers'),h('p',{class:'small muted'},'There are no global variables that every file can read and change: globals.h declared 306 of them, and declares none now. What the engine has to remember is kept by the file that it belongs to, which has functions to ask for it and to change it.',keepers.length?' Those that most files use:':''),
+        h('ul',{class:'small'},keepers.map(i=>h('li',null,elink(i),h('span',{class:'muted'},` · used by ${USERS[i].length} files. `),EF[i].d.split(/(?<=\.) (?=[A-Z])/)[0].replace(` (${EF[i].n})`,'')))))));
   el.append(h('div',{class:'grid2'},
     h('div',{class:'panel'},h('h3',null,'Engine properties that exist for the IDE'),h('p',{class:'small muted'},'The rev* and _* properties of the lexer table. Changing what they return changes the script editor, debugger and project browser.'),table([{t:'Property',k:p=>p.name,v:p=>h('span',{class:'mono'},p.name)},{t:'IDE scripts using it',n:1,k:p=>p.units.length,v:p=>h('span',null,p.units.length+' ',p.units.slice(0,4).map((i,j)=>[j?', ':'',ulink(i,short(U[i].path))]))}],D.devprops,{sort:1})),
     h('div',{class:'panel'},h('h3',null,'Engine messages with the most IDE handlers'),h('p',{class:'small muted'},'Renaming one of these, changing when it is sent or what parameters it carries, changes the IDE\'s front and back scripts as well as users\' stacks.'),table([{t:'Message',k:m=>m.name,v:m=>h('button',{class:'lnk mono',onclick:()=>openImpact('engine msg',D.intercepts.indexOf(m))},m.name)},{t:'IDE handlers',n:1,k:m=>m.units.length},{t:'Engine files',n:1,k:m=>m.senders}],D.intercepts,{sort:1,limit:40}))));
 };
+const fill=(box,...kids)=>box.replaceChildren(...kids.filter(k=>k!=null));
+const heat=part=>`background:color-mix(in srgb,var(--accent) ${Math.round(10+70*Math.sqrt(part))}%,transparent)`;
+
+// The files as squares, in their layers, the highest layer at the top
+function layersPanel(el){
+  const cells=[],rows=[],tip=h('div',{class:'ltip',hidden:true}),detail=h('div',{class:'panel ov-detail','aria-live':'polite'});
+  const stack=h('div',{class:'layers'});
+  // Where the layers end that need neither the dispatcher nor the chunks, if that is a line between two of them
+  let line=-1;for(let y=0,n=0;y<LAYER.length;y++){n+=LAYER[y].files.length;if(n===EM.free)line=y}
+  for(let y=LAYER.length-1;y>=0;y--){const L=LAYER[y];
+    if(y===line&&y<LAYER.length-1)stack.append(h('div',{class:'lline'},h('span',null,`Below this line: ${EM.free} of ${EM.measured} files. None of them needs the dispatcher or the chunks.`)));
+    const files=L.files.slice().sort((a,b)=>EF[a].s-EF[b].s||(EF[a].n<EF[b].n?-1:1));
+    rows[y]=h('div',{class:'lrow'},
+      h('button',{type:'button',class:'lname',onclick:()=>pickLayer(y)},h('b',null,h('i',null,y+1),L.title),h('span',null,plural(L.files.length,'file'))),
+      h('div',{class:'lcells'},files.map(i=>cells[i]=h('button',{type:'button',tabindex:-1,'aria-label':EF[i].n,'data-i':i}))));
+    stack.append(rows[y])}
+  const wrap=h('div',{class:'panel lwrap'},stack,tip,
+    h('div',{class:'legend'},[['p','the file you picked'],['n','what it uses itself'],['m','what it needs by way of those'],['u','what uses it'],['','the others']].map(([c,t])=>h('span',null,h('i',{class:'lkey '+c}),t))));
+  el.append(h('div',{class:'ov-wrap lpick'},wrap,detail));
+  const paint=(f)=>{for(const y in rows)rows[y].classList.remove('sel');cells.forEach((c,i)=>{if(c)c.className=f?f(i):''})};
+  function pickFile(i){const mine=new Set(NEEDS[i].map(x=>x[0])),more=takes(i),by=new Set(USERS[i].map(x=>x[0]));
+    paint(j=>j===i?'p':(by.has(j)?'u ':'')+(mine.has(j)?'n':more.has(j)?'m':by.has(j)?'':'o'));rows[EF[i].y].classList.add('sel');
+    const f=EF[i],g=GROUP.get(i);
+    fill(detail,h('h3',{class:'mono'},f.n),h('p',{class:'small muted'},`${layerTitle(f.y)} · ${EM.subjects[f.s].title} · ${fmt(f.l)} lines`),
+      f.d?h('p',{class:'small',style:'margin-top:8px'},f.d):null,
+      h('ul',{class:'small',style:'margin-top:8px'},
+        h('li',null,`Uses functions or variables of ${plural(mine.size,'other file')}. By way of those it takes ${more.size} of the ${EM.measured} files with it, itself included.`),
+        h('li',null,by.size?`${plural(by.size,'file')} use${by.size===1?'s':''} it.`:'No other file uses it.'),
+        g?h('li',null,`It is one of ${g.length} files that need each other.`):null),
+      h('p',{style:'margin-top:8px'},h('button',{class:'lnk',onclick:()=>openImpact('engine file',i)},'All about it, and what to check before you change it →')),
+      h('p',{class:'small muted',style:'margin-top:10px'},'Click any square, or the name of a layer.'))}
+  function pickLayer(y){const L=LAYER[y],inside=new Set(L.files);paint(j=>inside.has(j)?'':'o');rows[y].classList.add('sel');
+    const uses=EM.between.filter(b=>b[0]===y).sort((a,b)=>b[1]-a[1]),used=EM.between.filter(b=>b[1]===y).sort((a,b)=>b[0]-a[0]);
+    const about={};for(const i of L.files)(about[EF[i].s]=about[EF[i].s]||[]).push(i);
+    const names=Object.entries(about).sort((a,b)=>b[1].length-a[1].length);
+    const asks=EM.hosts.filter(x=>x.asks.some(n=>EAT.has(n)&&EF[EAT.get(n)].y===y)&&x.answers.some(n=>EAT.has(n)&&EF[EAT.get(n)].y>y));
+    const count=n=>plural(n,'function or variable','functions and variables');
+    fill(detail,h('h3',null,layerTitle(y)),h('p',{class:'small'},L.what),
+      h('p',{class:'small muted',style:'margin-top:6px'},`${plural(L.files.length,'file')}, ${fmt(L.files.reduce((s,i)=>s+EF[i].l,0))} lines. `,
+        L.anchor!=null?[elink(L.anchor),` takes ${EF[L.anchor].k} of the ${EM.measured} files with it.`]:`A file of it takes at most ${L.takes} of the ${EM.measured} files with it.`),
+      asks.length?h('div',{style:'margin-top:8px'},h('b',{class:'small'},'What it asks of a higher layer'),h('ul',{class:'small'},asks.map(x=>h('li',null,h('span',{class:'mono'},x.name),h('span',{class:'muted'},' · in '),ename(x.header))))):null,
+      h('div',{style:'margin-top:8px'},h('b',{class:'small'},'Its files'),names.map(([s,list])=>h('details',{open:L.files.length<=30||null},h('summary',{class:'small'},`${EM.subjects[s].title} (${list.length})`),h('div',{class:'chips',style:'margin:4px 0 8px'},list.map(i=>h('span',{class:'chip'},elink(i))))))),
+      uses.length?h('div',{style:'margin-top:8px'},h('b',{class:'small'},'What it uses of the layers below'),h('ul',{class:'small'},uses.map(b=>h('li',null,h('button',{class:'lnk',onclick:()=>pickLayer(b[1])},layerTitle(b[1])),h('span',{class:'muted'},' · '+count(b[2])))))):h('p',{class:'small',style:'margin-top:8px'},'It uses nothing of another layer.'),
+      used.length?h('div',null,h('b',{class:'small'},'What the layers above use of it'),h('ul',{class:'small'},used.map(b=>h('li',null,h('button',{class:'lnk',onclick:()=>pickLayer(b[0])},layerTitle(b[0])),h('span',{class:'muted'},' · '+count(b[2])))))):null)}
+  const at=ev=>{const c=ev.target.closest('.lcells button');return c?+c.dataset.i:null};
+  stack.addEventListener('click',ev=>{const i=at(ev);if(i!=null)pickFile(i)});
+  stack.addEventListener('pointermove',ev=>{const i=ev.pointerType==='touch'?null:at(ev);if(i==null){tip.hidden=true;return}
+    const f=EF[i];tip.replaceChildren(h('b',null,f.n),h('span',null,`${EM.subjects[f.s].title} · uses ${NEEDS[i].length}, used by ${USERS[i].length}`));tip.hidden=false;
+    const r=wrap.getBoundingClientRect(),w=tip.offsetWidth;let x=ev.clientX-r.left+12;if(x+w>r.width-8)x=ev.clientX-r.left-w-12;tip.style.left=Math.max(4,x)+'px';tip.style.top=ev.clientY-r.top+14+'px'});
+  stack.addEventListener('pointerleave',()=>{tip.hidden=true});
+  const first=EAT.get('card.cpp');if(first!=null&&EF[first].y!=null)pickFile(first);else pickLayer(0)}
+
+function hostsPanel(el){if(!EM.hosts.length)return;
+  const place=n=>{const i=EAT.get(n);return i==null||EF[i].y==null?null:h('span',{class:'muted'},` (layer ${EF[i].y+1})`)};
+  const files=list=>{const all=list.map(n=>h('div',{class:'nw'},ename(n),place(n)));
+    return all.length?[all.slice(0,3),all.length>3?h('details',null,h('summary',{class:'small muted'},`${all.length-3} more`),all.slice(3)):null]:h('span',{class:'muted'},'none')};
+  el.append(h('div',{class:'panel'},h('h3',null,'How a layer asks something of a higher one'),
+    h('p',{class:'small muted'},'A lower file does not call a higher one. It has a small class of questions, a host, and asks that. A higher file has the answers, and gives them to it when the engine starts. A test can give it answers of its own, so that the lower files run with nothing else of the engine; for that some hosts are there although their answers are in the same layer.'),
+    table([{t:'Host',k:x=>x.name,v:x=>h('div',null,h('b',{class:'mono'},x.name),h('div',null,ename(x.header)))},
+      {t:'What it is for',k:x=>x.said,v:x=>h('div',{class:'small',style:'min-width:240px'},x.said||h('span',{class:'muted'},'The header does not say.'),h('details',null,h('summary',{class:'muted'},plural(x.questions.length,'question')),h('div',{class:'mono',style:'overflow-wrap:anywhere'},x.questions.join(', '))))},
+      {t:'Asked by',k:x=>x.asks[0]||'',v:x=>files(x.asks)},{t:'Answered by',k:x=>x.answers[0]||'',v:x=>files(x.answers)},
+      {t:'Answered by tests',k:x=>x.tests.length,v:x=>x.tests.length?x.tests.map(t=>h('div',{class:'nw'},h('a',{class:'lnk mono',href:SRC('engine/test/'+t),target:'_blank',rel:'noopener'},t))):h('span',{class:'muted'},'none')}],EM.hosts,{limit:60})))}
+
+function layerMatrix(el){
+  const n=LAYER.length,M={};let mx=1;for(const[a,b,c]of EM.between){M[a+'>'+b]=c;mx=Math.max(mx,c)}
+  const ys=[...Array(n).keys()],up=EM.between.filter(b=>b[1]>b[0]).length;
+  const mat=h('table',{class:'matrix lmatrix'},h('thead',null,h('tr',null,h('th',{style:'text-align:left'},'Layer'),ys.map(b=>h('th',{title:LAYER[b].title},b+1)))),
+    h('tbody',null,ys.slice().reverse().map(a=>h('tr',null,h('th',{style:'text-align:left'},layerTitle(a)),ys.map(b=>{const c=M[a+'>'+b]||0;
+      return h('td',{style:c?heat(c/mx):null,class:b>a?'no':a===b?'self':null,title:a===b?null:c?`${LAYER[a].title}: uses ${c} functions and variables of ${LAYER[b].title}`:`${LAYER[a].title}: uses nothing of ${LAYER[b].title}`},a===b?'':c||'')})))));
+  el.append(h('div',{class:'panel'},h('h3',null,'What each layer uses of the others'),
+    h('p',{class:'small muted'},'How many functions and variables of a column\'s layer the files of a row\'s layer use. ',up?`${up} of the numbers are links to a higher layer.`:'The hatched half is what a layer would use of a higher one. It is empty: no file uses anything above it.'),h('div',{class:'scroll'},mat)))}
+
+function groupsPanel(el){const G=(EM.groups||[]).slice().sort((a,b)=>b.length-a.length);if(!G.length)return;
+  const biggest=g=>g.slice().sort((a,b)=>USERS[b].length-USERS[a].length);
+  el.append(h('div',{class:'panel'},h('h3',null,'Files that need each other'),
+    h('p',{class:'small muted'},'Within a layer there are still groups of files of which each needs all the others, by way of others too. A group can only be built and tested whole, and a change to what one file offers can reach every file of its group. The files that are used most come first.'),
+    table([{t:'Files',n:1,k:g=>g.length},{t:'Layer',k:g=>EF[g[0]].y,v:g=>layerTitle(EF[g[0]].y)},{t:'Which',k:g=>EF[biggest(g)[0]].n,v:g=>{const b=biggest(g),chip=i=>h('span',{class:'chip'},elink(i));
+      return h('div',null,h('div',{class:'chips'},b.slice(0,8).map(chip)),b.length>8?h('details',{style:'margin-top:6px'},h('summary',{class:'small muted'},`${b.length-8} more`),h('div',{class:'chips',style:'margin-top:6px'},b.slice(8).map(chip))):null)}}],G,{sort:0,limit:40})))}
+
+function filesPanel(el){
+  const q=h('input',{type:'search',id:'efile-q',placeholder:'Filter by name','aria-label':'Filter the engine\'s files by name'});
+  const pick=(id,label,first,items)=>h('select',{id,'aria-label':label},h('option',{value:''},first),items.map(([v,t])=>h('option',{value:v},t)));
+  const layer=LAYER.length?pick('efile-layer','Layer','All layers',LAYER.map((L,y)=>[y,layerTitle(y)])):null;
+  const subject=pick('efile-subject','Subject','All subjects',EM.subjects.map((s,i)=>[i,s.title]).filter(([i])=>ESRC.some(f=>f.s===i)));
+  const known=EF.some(f=>f.p.length),system=known?pick('efile-system','System','All systems',EM.systems.map((s,i)=>[i,s])):null;
+  const box=h('div'),none=h('span',{class:'muted',title:'not in the build that was measured'},'–');
+  const at=f=>EAT.get(f.n);
+  const cols=[{t:'File',k:f=>f.n,v:f=>elink(at(f))}];
+  if(LAYER.length)cols.push({t:'Layer',k:f=>f.y??-1,v:f=>f.y==null?none:layerTitle(f.y)});
+  cols.push({t:'Subject',k:f=>EM.subjects[f.s].title},{t:'Lines',n:1,k:f=>f.l,v:f=>fmt(f.l)});
+  if(LAYER.length)cols.push({t:'Uses',n:1,k:f=>f.y==null?-1:NEEDS[at(f)].length,v:f=>f.y==null?none:NEEDS[at(f)].length},{t:'Used by',n:1,k:f=>f.y==null?-1:USERS[at(f)].length,v:f=>f.y==null?none:USERS[at(f)].length},{t:'Takes with it',n:1,k:f=>f.k??-1,v:f=>f.k??none});
+  cols.push({t:'C++ tests',n:1,k:f=>f.t.length});if(known)cols.push({t:'Compiled for',k:f=>f.p.length,v:f=>h('span',{class:'small'},systemsOf(f))});
+  function draw(){const t=q.value.trim().toLowerCase();
+    box.replaceChildren(table(cols,ESRC.filter(f=>(!t||f.n.toLowerCase().includes(t))&&(!layer||layer.value===''||f.y===+layer.value)&&(subject.value===''||f.s===+subject.value)&&(!system||system.value===''||f.p.includes(+system.value))),{sort:LAYER.length?5:3,limit:60}))}
+  for(const x of[q,layer,subject,system])if(x)x.addEventListener(x===q?'input':'change',draw);draw();
+  el.append(h('div',{class:'panel'},h('h3',null,'Every source file'),h('p',{class:'small muted',style:'margin-bottom:8px'},LAYER.length?'"Uses" and "Used by" count files, by the functions and variables that one takes of the other. "Takes with it" is all that a file needs, by way of others too. A dash: the Linux engine does not have the file, so this was not measured.':'What each file is about, by its name, and which systems compile it.'),
+    h('div',{class:'controls',style:'margin-bottom:8px'},q,layer,subject,system),box))}
+
+/* One file of the engine, for the impact view */
+function engineFile(i,P,sec,ul,head){const f=EF[i],isHeader=f.n.endsWith('.h'),path='engine/src/'+f.n,stem=f.n.replace(/\.[^.]+$/,'');
+  const others=EF.map((x,j)=>j).filter(j=>j!==i&&EF[j].n.replace(/\.[^.]+$/,'')===stem);
+  const body=isHeader?others.find(j=>EF[j].y!=null):i,b=body==null?null:EF[body],y=b?b.y:null;
+  const users=USERS[i],needs=NEEDS[i],g=GROUP.get(i),by=EF.map((x,j)=>j).filter(j=>EF[j].i.includes(i));
+  const pills=[y!=null?h('span',{class:'pill lib'},`Layer ${y+1}: ${LAYER[y].title}`):null,h('span',{class:'pill'},EM.subjects[f.s].title),h('span',{class:'pill'},isHeader?'engine header':'engine source')];
+  const k=isHeader?[[f.l,'lines'],[f.r||0,'sources see it'],[by.length,'files include it'],[f.t.length,'C++ tests']]
+    :y!=null?[[f.l,'lines'],[needs.length,'files it uses'],[users.length,'files use it'],[f.k,`of ${EM.measured} files it takes with it`],[f.t.length,'C++ tests']]:[[f.l,'lines'],[f.i.length,'headers it includes'],[f.t.length,'C++ tests']];
+  P(h('div',{class:'panel'},h('div',{class:'controls'},h('h2',{class:'mono',style:'font-size:1.05rem;overflow-wrap:anywhere'},path),pills),
+    f.d?h('p',{style:'margin-top:8px'},f.d):null,
+    h('div',{class:'kpis',style:'margin-top:10px'},k.map(([n,l])=>h('div',{class:'kpi'},h('b',null,fmt(n)),h('span',null,l)))),
+    h('p',{class:'small',style:'margin-top:8px'},h('a',{class:'lnk',href:SRC(path),target:'_blank',rel:'noopener'},'Read it on GitHub'),others.length?[isHeader?' · its source: ':' · its header: ',others.map((j,n)=>[n?', ':'',elink(j)])]:null,
+      y!=null?[' · ',h('button',{class:'lnk',onclick:()=>show('engine')},'see the layers')]:null),
+    !isHeader&&y==null&&LAYER.length?h('div',{class:'note',style:'margin-top:10px'},'The engine that was measured, the standalone engine for Linux, does not have this file. So what it needs of the others is not known here, only what it includes.'):null));
+  const L=[],systems=f.p.map(s=>EM.systems[s]==='Web'?'the web':EM.systems[s]);
+  const chips=list=>h('div',{class:'chips'},list.map(j=>h('span',{class:'chip'},elink(j))));
+  const hosts=EM.hosts.filter(x=>x.header===f.n||x.asks.includes(f.n)||x.answers.includes(f.n)||x.header===stem+'.h');
+  if(y!=null){
+    const up=EM.hosts.filter(x=>x.asks.some(n=>EAT.has(n)&&EF[EAT.get(n)].y===y));
+    if(y<LAYER.length-1)L.push(['c',`Keep it in its layer: it may use what is in layer ${y+1}${y?' and below':''}, and nothing above. If it has to ask something of a higher layer, that goes through a host`+(up.length?`, such as ${up.slice(0,3).map(x=>x.name).join(', ')}.`:' (see "How a layer asks something of a higher one" in the Engine view).')+' The builds check it with tools/ci/engine_links.py.']);
+    if(!isHeader&&users.length)L.push(['w',`${plural(users.length,'file')} use${users.length===1?'s':''} its functions or variables, listed below by name. Look at them before you change what one does or takes.`]);
+    if(!isHeader&&g)L.push(['w',`It is one of ${g.length} files that need each other: such a change can reach any of them.`])}
+  if(isHeader&&f.r)L.push([f.r>200?'w':'o',`${plural(f.r,'source')} see it, directly or by way of other headers, and are compiled again when it changes.`]);
+  if(systems.length)L.push(['o',systems.length===EM.systems.length?`It is compiled for ${systems.slice(0,-1).join(', ')} and ${systems[systems.length-1]}: a change has to build on all of them.`:`It is compiled for ${systems.join(' and ')} only: the other systems' builds say nothing about a change to it.`]);
+  else if(EF.some(x=>x.p.length))L.push(['w',`No build compiles it for any of these: ${EM.systems.join(', ')}.`]);
+  L.push(f.t.length?['o',`Run the C++ tests that know it (${f.t.length}, listed below) and the script tests of what it does.`]:['w','No C++ test includes its header. Look for the script tests in tests/ that cover what it does, or write one first.']);
+  L.push(['o','Per CLAUDE.md: old stacks and scripts get the same results as before. Run what the change touches on the released build and on yours, and compare.']);
+  P(sec('Before you change it',h('ul',{class:'check small'},L.map(([s,txt])=>h('li',null,h('span',{class:'sev '+s}),txt)))));
+  // Its links, by layer, with the names of the functions and variables
+  const said=names=>{const all=names.map(n=>EM.symbols[n]);return h('div',{class:'small muted mono',style:'overflow-wrap:anywhere'},all.slice(0,5).join(', '),all.length>5?h('details',null,h('summary',null,`${all.length-5} more`),all.slice(5).join(', ')):null)};
+  const listed=(links,order)=>{if(!links.length)return h('p',{class:'small muted'},'None.');const at={};for(const x of links)(at[EF[x[0]].y]=at[EF[x[0]].y]||[]).push(x);
+    return Object.keys(at).map(Number).sort((a,b)=>(a-b)*order).map(l=>h('details',{open:links.length<=60||at[l].length<=12||null},h('summary',null,h('b',{class:'small'},layerTitle(l)),h('span',{class:'small muted'},` · ${plural(at[l].length,'file')}`)),
+      h('ul',{class:'small'},at[l].sort((a,b)=>b[1].length-a[1].length).map(([j,names])=>h('li',null,elink(j),said(names))))))};
+  if(y!=null&&!isHeader)P(h('div',{class:'grid2'},sec(`What uses it (${users.length})`,listed(users,-1)),sec(`What it uses (${needs.length})`,listed(needs,-1))));
+  if(isHeader)P(h('div',{class:'grid2'},sec(`Included by (${by.length})`,by.length?chips(by):h('p',{class:'small muted'},'None.')),sec(`It includes (${f.i.length})`,f.i.length?chips(f.i):h('p',{class:'small muted'},'No other header of the engine.'))));
+  else if(y==null)P(sec(`It includes (${f.i.length})`,chips(f.i)));
+  if(hosts.length)P(sec('Its part in the questions between layers',ul(hosts.map(x=>[h('b',{class:'mono'},x.name),x.said?' · '+x.said:'',h('div',{class:'muted'},'Asked by ',x.asks.map((n,j)=>[j?', ':'',ename(n)]),'; answered by ',x.answers.map((n,j)=>[j?', ':'',ename(n)]),x.tests.length?`; in tests by ${x.tests.join(', ')}`:'','.')]))));
+  P(h('div',{class:'grid3'},
+    sec('C++ tests that know it',ul(f.t.map(t=>h('a',{class:'lnk mono',href:SRC('engine/test/'+t),target:'_blank',rel:'noopener'},t)))),
+    sec('Usually changes together with',ul(partners(path).map(([p,n])=>[plink(p),h('span',{class:'muted'},` · ${n} commits`)]))),
+    sec('Files that need each other with it',g?chips(g.filter(j=>j!==i)):h('p',{class:'small muted'},y==null?'Not measured.':'None: it needs none of the files that need it.'))));
+}
 
 /* Build & CI */
 const GAREAS={engine:['Engine','--t-engine'],externals:['Externals','--t-ext'],toolchain:['Toolchain','--t-tool'],'lcb-ext':['LCB extensions','--t-lcb'],packaging:['Packaging','--t-pack'],lib:['Support libraries','--t-lib'],thirdparty:['Third-party & prebuilt','--t-other'],other:['Other','--t-other']};
@@ -692,8 +923,8 @@ BUILD.ext=el=>{const M=D.lcb.modules;
   el.append(h('div',{class:'grid2'},
     h('div',{class:'panel'},h('h2',null,'LCB modules'),h('p',{class:'small muted',style:'margin:4px 0 8px'},'Every module, library and widget written in LiveCode Builder in this repository, with what it "use"s. A module many others use (com.livecode.engine, canvas, widget) is part of every widget.'),
       table([{t:'Module',k:m=>m.name,v:m=>h('button',{class:'lnk mono',onclick:()=>openImpact('LCB module',M.indexOf(m))},m.name)},{t:'Kind',k:m=>m.kind,v:m=>h('span',{class:'pill'},m.kind)},{t:'Used by',n:1,k:m=>m.used_by},{t:'Uses',n:1,k:m=>m.uses.length},{t:'Foreign',n:1,k:m=>m.foreign},{t:'Lines',n:1,k:m=>m.lines}],M,{sort:2,limit:100})),
-    h('div',{class:'panel'},h('h2',null,'xTalk Suite inside OXT-Beyond'),h('p',{class:'small muted',style:'margin:4px 0 8px'},'Suite extensions are not copied into this repository. tools/oxt/xtalk-extensions.json pins each member repository at a commit; tools/oxt/xtalk_extensions.py fetches, verifies (SHA-256) and builds them into Extensions/. Changing a pin changes what ships.'),
-      table([{t:'Member',k:m=>m.name,v:m=>h('div',null,h('b',null,m.name),h('div',{class:'mono muted'},m.repository))},{t:'Pinned',k:m=>m.commit,v:m=>h('span',{class:'mono'},m.commit)},{t:'Ships as',k:m=>m.extensions.length,v:m=>h('div',{class:'small'},m.extensions.map(e=>`${e[0]} (${e[1]})`).join(', '))},{t:'Native libs',n:1,k:m=>m.natives}],D.suite.members,{limit:20}),
+    h('div',{class:'panel'},h('h2',null,'xTalk Suite inside '+PNAME),h('p',{class:'small muted',style:'margin:4px 0 8px'},'Suite extensions are not copied into this repository. tools/oxt/xtalk-extensions.json pins each member repository at a commit; tools/oxt/xtalk_extensions.py fetches, verifies (SHA-256) and builds them into Extensions/. Changing a pin changes what ships.'),
+      table([{t:'Member',k:m=>m.name,v:m=>h('div',null,h('b',null,m.name),h('div',{class:'mono muted'},m.repository))},{t:'Pinned',k:m=>m.commit,v:m=>h('span',{class:'mono'},m.commit)},{t:'Ships as',k:m=>m.extensions.length,v:m=>h('div',{class:'small'},m.extensions.map(e=>`${e[0]} (${e[1]})`).join(', '))},{t:'Native libs',n:1,k:m=>m.natives}],D.suite.members,{limit:60}),
       D.suite.web_libraries.length?h('div',{style:'margin-top:14px'},h('h3',null,'Linked into the web IDE\'s engine'),h('p',{class:'small muted',style:'margin-bottom:6px'},'engine/src/em-xtalk-web.cpp registers these WebAssembly archives; tools/web-ide/xtalk_web_libraries.py pins them, and their Emscripten version must match config/emscripten-version.'),h('div',{class:'chips'},D.suite.web_libraries.map(w=>h('span',{class:'chip'},`${w.name} @ ${w.commit}`)))):null,
       D.suite.refs?h('div',{style:'margin-top:14px'},h('h3',null,'Suite files that know about OXT-Beyond'),h('p',{class:'small muted'},`xtalk-suite @ ${D.suite.head}. The suite's tools/check-dictionary-docs.py guards the doc blocks Beyond's dictionaries read, so a suite change to a shipped library's doc comments or handler names reaches Beyond at the next pin.`),h('ul',{class:'small'},D.suite.refs.map(r=>h('li',null,h('span',{class:'mono'},r.file),h('span',{class:'muted'},` · ${r.n} mentions`))))):null)));
 };
@@ -722,11 +953,13 @@ BUILD.method=el=>{
   el.append(h('div',{class:'panel'},h('h2',null,'How this map was made'),
     h('div',{class:'grid2',style:'margin-top:10px'},
       h('div',null,h('h3',null,'What was read'),h('ul',{class:'small'},
-        h('li',null,`Every tracked file of OXT-Beyond at ${D.head.split(' ')[0]} and of xtalk-suite at ${(D.suite.head||'?').split(' ')[0]}.`),
+        h('li',null,`Every tracked file of ${PNAME} at ${D.head.split(' ')[0]} and of xtalk-suite at ${(D.suite.head||'?').split(' ')[0]}.`),
         h('li',null,`${U.length} scripts: every .livecodescript, plus the scripts inside ${U.filter(u=>u.kind==='binary').length} binary IDE stacks, dumped with tools/oxt/ide-stack-dump.livecodescript run headless on ${D.engine_label?'the Linux engine of '+D.engine_label:'a released Linux engine'} (stacks loaded with messages locked, never saved).`),
         D.missing_dumps.length?h('li',null,'Not dumped, because the engine refused to load them: ',D.missing_dumps.join(', '),'.'):null,
         h('li',null,'The targets and dependencies of every .gyp file; the module line and "use" lines of every .lcb file; every workflow in .github/workflows.'),
-        h('li',null,'In engine/src: #include lines, the externs of globals.h, the message table of mcstring.cpp and the rev*/_* properties of lextable.cpp.'),
+        h('li',null,'In engine/src: #include lines, the first comment of each header, the classes that a host answers with, the message table of mcstring.cpp and the rev*/_* properties of lextable.cpp; and in engine/test, which headers each C++ test includes.'),
+        EM.layers.length?h('li',null,`What the engine's files need of each other: the functions and variables that each object file of a build takes from the others (tools/ci/engine_links.py), of the standalone engine for x86_64 Linux${EM.commit?' at '+EM.commit.slice(0,9):''}. The layers are worked out from that (tools/codebase-map/engine_layers.py); only their names and descriptions are written by hand.`):null,
+        EF.some(f=>f.p.length)?h('li',null,'Which systems compile each engine file: asked of gyp, which writes the builds\' project files (tools/ci/tests/engine_map.py).'):null,
         h('li',null,`Git history: ${fmt(D.history.commits)} non-merge commits on main since ${D.history.since}, by commit date.`))),
       h('div',null,h('h3',null,'What the numbers mean, and their limits'),h('ul',{class:'small'},
         h('li',null,'Script links are lexical. A call links to the script that defines a public handler of that name; a name defined in more than four scripts (mouseUp, openStack…) counts as a message, not a call. Calls built at run time (do, value, send with a variable) are not seen.'),
@@ -734,13 +967,25 @@ BUILD.method=el=>{
         h('li',null,'Stack links are literal stack "Name" references, resolved by stack name.'),
         h('li',null,'Tests are left out of "called from" and counted separately.'),
         h('li',null,'A handler "passes" if its body contains pass with its own name anywhere, so a conditional pass counts as passing.'),
-        h('li',null,'Nothing was built or run except the stack dumps. Use the map as a list of places to look, then confirm with the IDE compile check, the engine tests and a before-and-after run on the released build.'))))));
-  el.append(h('div',{class:'panel'},h('h3',null,'Regenerate it'),h('p',{class:'small'},'The generator is tools/codebase-map in the OXT-Beyond repository, and the Web pages workflow (.github/workflows/pages.yml) runs it every time it builds the site, so this page is as new as the site. To make it yourself, with both repositories checked out (OXT-Beyond with its history), a released Linux engine unpacked and d3 7.9.0 from npm:'),
-    h('pre',{class:'mono cmd'},'bash OpenXTalk-Beyond/tools/codebase-map/make_dumps.sh OpenXTalk-Beyond linux-x86_64-bin/LiveCode-Community dumps\npython3 OpenXTalk-Beyond/tools/codebase-map/build_map.py --beyond OpenXTalk-Beyond \\\n    --suite xtalk-suite --dumps dumps --d3 package/dist/d3.min.js --out out\n# out/index.html is this page; out/map-data.json is its data\n# out/stack-scripts/ and out/stack-scripts.zip: the binary stacks\' scripts as files')));
+        EM.layers.length?h('li',null,'The links between engine files are those of one build. A file that Linux does not compile has none here, and code that is written in a header counts for the files that include it.'):null,
+        h('li',null,(EM.layers.length?'Nothing was run for this page except the stack dumps, and nothing built except that engine.':'Nothing was built or run except the stack dumps.')+' Use the map as a list of places to look, then confirm with the IDE compile check, the engine tests and a before-and-after run on the released build.'))))));
+  const dir=D.product.url.split('/').pop();
+  el.append(h('div',{class:'panel'},h('h3',null,'Regenerate it'),h('p',{class:'small'},`The generator is tools/codebase-map in the ${PNAME} repository, and the Web pages workflow (.github/workflows/pages.yml) runs it every time it builds the site, so this page is as new as the site. To make it yourself, with both repositories checked out (this one with its history), a released Linux engine unpacked, d3 7.9.0 from npm and, for the layers, what the engine's files need of each other from a Linux build of the engine:`),
+    h('pre',{class:'mono cmd'},`bash ${dir}/tools/codebase-map/make_dumps.sh ${dir} linux-x86_64-bin/LiveCode-Community dumps
+python3 ${dir}/tools/ci/engine_links.py report --build ${dir}/build-linux-x86_64/livecode --json engine-links.json
+python3 ${dir}/tools/codebase-map/build_map.py --beyond ${dir} \\
+    --suite xtalk-suite --dumps dumps --links engine-links.json --d3 package/dist/d3.min.js --out out
+# out/index.html is this page; out/map-data.json is its data
+# out/stack-scripts/ and out/stack-scripts.zip: the binary stacks' scripts as files`)));
 };
 
-const start=(location.hash||'').slice(1);
-show(VIEWS.some(v=>v[0]===start)?start:'overview');
+function go(){let a=location.hash.slice(1);try{a=decodeURIComponent(a)}catch(e){}
+  const file=a.startsWith('impact/')?a.slice(7):'';
+  if(BYPATH[file]!=null)openImpact('unit',BYPATH[file],true);
+  else if(file.startsWith('engine/src/')&&EAT.has(file.slice(11)))openImpact('engine file',EAT.get(file.slice(11)),true);
+  else{const v=a.split('/')[0];if(VIEWS.some(x=>x[0]===v))show(v,true);else return false}
+  return true}
+if(!go())show('overview');
 // a link to #history on this page, or the back button, changes the view too
-window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS.some(x=>x[0]===v))show(v)});
+window.addEventListener('hashchange',go);
 </script>
