@@ -30,6 +30,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 local sPort, sRequests, sBuffers, sAnswerWith, sAsyncAnswers, sFlaky
 -- answers for the requests to come, each given once, in their order
 local sAnswerQueue
+-- the status line of the answers, where it is not "200 OK"
+local sStatusWith
 
 on TestSetup
    -- a browser's page cannot listen on a socket
@@ -44,6 +46,7 @@ on TestSetup
    put empty into sRequests
    put empty into sBuffers
    put empty into sAnswerWith
+   put empty into sStatusWith
    put empty into sAnswerQueue
    put 0 into sFlaky
    accept connections on port 0 with message "callsServerAccept"
@@ -113,11 +116,17 @@ on callsServerBody pSocket, pBody
       put callsAnswer(sRequests[tCall]["head"], textDecode(pBody, "UTF-8")) into tAnswer
    end if
    put textEncode(tAnswer, "UTF-8") into tAnswer
-   write "HTTP/1.1 200 OK" & crlf & "Content-Type: application/json" & crlf & \
+   write "HTTP/1.1" && callsStatus() & crlf & "Content-Type: application/json" & crlf & \
          "Content-Length:" && the number of bytes of tAnswer & crlf & "Connection: close" & crlf & crlf & tAnswer \
          to socket pSocket
    close socket pSocket
 end callsServerBody
+
+-- The status line of the answers: 200, or what a test asks for
+function callsStatus
+   if sStatusWith is empty then return "200 OK"
+   return sStatusWith
+end callsStatus
 
 -- What a Beyond Remote server answers a call with: status 200 and the
 -- error in the body, as the client asks (X-Beyond-Remote-Errors: body)
@@ -233,6 +242,45 @@ on TestRemoteClientNotAServer
    put remoteCall("quoteFor", 1) into tValue
    TestAssert "another protocol's answer is a bad answer too", tValue is empty and remoteError() is "bad_answer"
 end TestRemoteClientNotAServer
+
+-- What came instead of an answer is there for whoever sets the server up
+-- (neville, openxtalk.org p=28021)
+on TestRemoteClientBadAnswerIsKept
+   local tInfo, tPage
+   remoteConnect callsUrl(), "token"
+   put "<html>Sorry, you have been blocked" && numToCodepoint(233) & "</html>" into tPage
+   put tPage into sAnswerWith
+   put "403 Forbidden" into sStatusWith
+   get remoteCall("quoteFor", 1)
+   put remoteErrorInfo() into tInfo
+   TestDiagnostic "a page of a 403:" && tInfo["code"] && tInfo["status"] && tInfo["message"]
+   if the platform is "android" then
+      -- (the engine gives a script no page that comes with an HTTP error)
+      TestAssert "a page of a 403 is an error of the network", tInfo["code"] is "network"
+      TestAssert "with no answer kept", "answer" is not among the keys of tInfo
+   else
+      TestAssert "a page of a 403 is a bad answer", tInfo["code"] is "bad_answer"
+      TestAssert "whose text is kept as it came", tInfo["answer"] is tPage
+   end if
+   TestAssert "with its status", tInfo["status"] is 403
+   TestAssert "and is not in the words for the user", not (remoteErrorMessage() contains "blocked")
+   put empty into sStatusWith
+   get remoteCall("quoteFor", 1)
+   put remoteErrorInfo() into tInfo
+   TestAssert "one of a 200 has that status", tInfo["code"] is "bad_answer" and tInfo["status"] is 200
+   repeat 12 times
+      put tPage after tPage
+   end repeat
+   put tPage into sAnswerWith
+   get remoteCall("quoteFor", 1)
+   put remoteErrorInfo() into tInfo
+   TestAssert "of a long one the first 2000 characters are kept", tInfo["answer"] is char 1 to 2000 of tPage
+   put empty into sAnswerWith
+   get remoteCall("quoteFor", 1)
+   TestAssert "a call that works leaves nothing of it", remoteErrorInfo() is empty
+   get remoteCall("notThere")
+   TestAssert "nor does one that the server refuses", "answer" is not among the keys of remoteErrorInfo()
+end TestRemoteClientBadAnswerIsKept
 
 -- What the server gives as a token goes out again as a header's value:
 -- one with a line break in it would add lines of the server's choosing

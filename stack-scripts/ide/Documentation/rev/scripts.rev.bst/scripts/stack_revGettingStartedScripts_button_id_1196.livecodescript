@@ -9,8 +9,8 @@ on mouseUp
   if it is empty then beep
   else
     set the defaultStack to the topStack
-    answer "Printing all cards that contain " & it \
-        & " in " & the title of the defaultStack & "." \
+    answer "Printing all cards that contain “" & it \
+        & "” in “" & the title of the defaultStack & "”." \
         with "Cancel" or "OK"
     if it is "OK" then printCardsWith it
   end if

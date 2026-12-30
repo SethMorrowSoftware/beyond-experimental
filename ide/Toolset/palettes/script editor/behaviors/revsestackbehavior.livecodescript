@@ -2331,6 +2331,11 @@ private function shortcutFindAction pKey, pCommandKey, pOptionKey, pShiftKey, pC
       if not tPaused and item 2 of tAction begins with "Debug" then
          next repeat
       end if
+      -- (and while one is, a key of the debugger's is the debugger's:
+      -- Ctrl+' is Send Window to Back's too)
+      if seGetPlatform() is "HTML5" and tFoundAction begins with "Debug" then
+         exit repeat
+      end if
       put sePrefGet(tAction) into tKeys
       
       # tKeys may contain multiple lines if there is more than one key combination associated
@@ -2388,6 +2393,31 @@ private function shortcutFindAction pKey, pCommandKey, pOptionKey, pShiftKey, pC
       return empty
    end if
 end shortcutFindAction
+
+# Parameters
+#   pKey : the key that was pressed with the command / ctrl key
+# Returns
+#   Whether it was one of the debugger's, which is then done
+# Description
+#   OXT-Beyond: revDebuggerKeyDone (revDebuggerLibrary) sends this to the
+#   script editor of a paused script in the web IDE, so that the debugger's
+#   keys work with the keyboard on any window.
+command revSEDebuggerKey pKey
+   local tAction
+   put shortcutFindAction(pKey, true, (the optionKey is "down"), (the shiftKey is "down"), the long id of me) into tAction
+   if not (tAction begins with "actionDebug") then
+      return false
+   end if
+   
+   local tDefaultStack
+   put the defaultStack into tDefaultStack
+   set the defaultStack to the short name of me
+   do tAction
+   if there is a stack tDefaultStack then
+      set the defaultStack to tDefaultStack
+   end if
+   return true
+end revSEDebuggerKey
 
 # Description
 #   Called when the script editor is about to be closed. Saves various things to make sure the script

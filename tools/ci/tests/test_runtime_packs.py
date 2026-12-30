@@ -76,8 +76,9 @@ class PackFolder(unittest.TestCase):
         # the program's: a pack there would be taken over the program's
         # runtime. No version, no pack folder
         self.assertNotIn('return sCustomizationPath & "/Runtime"\n', self.fn)
-        self.assertIn('if tVersion is empty or not matchText(tVersion, "^[0-9A-Za-z][0-9A-Za-z._+-]*$") then\n'
-                      '         return empty', self.fn)
+        # (however far the script is indented)
+        guard = 'if tVersion is empty or not matchText(tVersion, "^[0-9A-Za-z][0-9A-Za-z._+-]*$") then'
+        self.assertRegex(self.fn, re.escape(guard) + r'\n[ \t]*return empty\n')
         pattern = re.compile(r'^[0-9A-Za-z][0-9A-Za-z._+-]*$')
         for good in ('0.2.8-experimental.1', '0.2.8-dp.3', '1.0.0+build.5'):
             self.assertRegex(good, pattern)

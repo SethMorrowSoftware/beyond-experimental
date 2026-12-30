@@ -1881,6 +1881,11 @@ says where to look:
   (a 403 from Cloudflare, say; see "A site you have already"), or the
   page stopped with an error (a 500, often a wrong path in a `start
   using` line; the web server's error log names the line).
+  `put remoteErrorInfo()["answer"]` shows what came, as the server sent
+  it (its first 2000 characters), and `put remoteErrorInfo()["status"]`
+  its HTTP status. In an Android app and on a web page an HTTP error is
+  `network` instead, with no `answer`: the `status` and the words in
+  brackets say which it was (`403 Forbidden`).
 - `redirect`: connect to the address it leads to.
 - `no_such_call`: the page does not name the handler in `remoteExpose`.
 - `internal`: the page ran and the call could not be completed. The

@@ -224,6 +224,19 @@ private command buildDebugMenu pContext
       put "/@F5" into tStopShortcut
       put "/F5" into tRunShortcut
       put "/F9" into tBreakpointShortcut
+      -- OXT-Beyond: in a browser the keys without the function keys, which
+      -- a Chromebook has not, in the item's words (as Step Out's above),
+      -- written as the tool tips of the buttons write them. The script
+      -- editor's preferences have them (sePrefGetDefaults). In a menu's
+      -- text two backslashes are one.
+      if seGetPlatform() is "HTML5" then
+         put " (Ctrl+;)/F11|Step Into" into tStepIntoShortcut
+         put " (Ctrl+')/F10|Step Over" into tStepOverShortcut
+         put " (Ctrl+Shift+:)/|Step Out" into tStepOutShortcut
+         put " (Ctrl+Y)/|Stop" into tStopShortcut
+         put " (Ctrl+Shift+>)/F5|Run" into tRunShortcut
+         put " (Ctrl+\\)/F9|Toggle Breakpoint" into tBreakpointShortcut
+      end if
    end if
    
    local tDebug

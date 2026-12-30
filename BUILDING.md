@@ -3984,7 +3984,9 @@ change is reviewable text that CI checks:
 - write a script, property or clone patch (a clone patch adds a copy of
   a control, such as another check box) in `tools/oxt/ide-stack-patches/`,
   one file per change (the format is in
-  [tools/oxt/README.md](tools/oxt/README.md#binary-ide-stacks));
+  [tools/oxt/README.md](tools/oxt/README.md#binary-ide-stacks)). A patch
+  that changes what an earlier one wrote needs a file name that comes
+  after the earlier one's;
 - apply it with `tools/oxt/ide-stack-patch.sh <development engine>`,
   where the development engine is `LiveCode-Community` of a Linux or
   macOS build (for example from a release's

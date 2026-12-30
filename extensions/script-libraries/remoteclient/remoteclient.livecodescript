@@ -121,6 +121,8 @@ Tags: Networking
 
 constant kProtocol = 1
 constant kMaxParams = 8
+-- how much of an answer that is no server's remoteErrorInfo keeps
+constant kAnswerKept = 2000
 constant kOptionKeys = "timeout,retries,retryWait,retryCalls"
 
 -- Each connection's state, by its name (empty for the default one, the
@@ -138,7 +140,7 @@ constant kOptionKeys = "timeout,retries,retryWait,retryCalls"
 --              answer is sent again (no retries: none)
 local sConn
 local sCurrent    -- the name of the connection calls go to (empty: the default)
-local sError      -- [code], [message], [status], [ref] of the last call
+local sError      -- [code], [message], [status], [ref], [answer] of the last call
 local sBusy       -- true while a call is on its way
 local sQueue      -- [id] = [call], [params], [message], [target], [conn], [key]:
                   -- the calls of remoteCallAsync that wait their turn
@@ -1109,7 +1111,8 @@ function remoteErrorMessage
 end remoteErrorMessage
 
 -- All of it: "code", "message", "status" and, for an error of the
--- server's own, the "ref" it wrote in its log.
+-- server's own, the "ref" it wrote in its log; for an answer that is no
+-- Beyond Remote server's, the "answer" that came.
 /**
 Summary: Returns everything known about the last call's error.
 
@@ -1117,8 +1120,17 @@ Syntax: remoteErrorInfo()
 
 Returns: An array with "code", "message", "status" (the HTTP status the
 server gave) and, for an error of the server's own, "ref": the reference
-under which the server wrote the error in its log. Empty when the last
-call worked.
+under which the server wrote the error in its log. For "bad_answer" it has
+"answer": what came instead of a Beyond Remote server's answer, as it was
+(its first 2000 characters), such as the web server's own page for an
+error. Empty when the last call worked.
+
+Description:
+Use the "answer" while you set a server up: put
+remoteErrorInfo()["answer"] shows what the server sent. It is not for the
+user, whose words are in remoteErrorMessage. On Android and in a web page
+the engine gives a script no page that comes with an HTTP error: that
+error is "network" there, and its "status" says which it was, such as 403.
 
 Related: remoteError (function), remoteErrorMessage (function)
 */
@@ -1514,7 +1526,7 @@ end brcSend
 -- true) the request is the call's length in bytes, a line's end, the
 -- call, and the bytes of pFile.
 private function brcPost pBody, pConn, pUpload, pFile
-   local tBody, tHeaders, tOldHeaders, tAnswer, tResult, tData, tShape, tName, tCookie, tError, tStatus
+   local tBody, tHeaders, tOldHeaders, tAnswer, tResult, tData, tShape, tName, tCookie, tError, tStatus, tHTTPStatus
    local tUrl, tMode, tToken, tSignIn, tCookies, tKeep, tTimeout, tOldTimeout, tFollowed
 
    -- a call made while another waits for its answer (a button pressed
@@ -1603,6 +1615,14 @@ private function brcPost pBody, pConn, pUpload, pFile
       put empty into tData
    end try
    if tData is not an array or tData["v"] is not kProtocol then
+      -- the HTTP status, 0 when none came: a result that is not empty names
+      -- it ("error 403 Forbidden"; on Android and in a web page, whose
+      -- engines give a script none of that page, "403 Forbidden")
+      if tResult is empty then
+         put 200 into tHTTPStatus
+      else if not matchText(line 1 of tResult, "^(?:error )?([1-5][0-9][0-9])\b", tHTTPStatus) then
+         put 0 into tHTTPStatus
+      end if
       if matchText(line 1 of tResult, "^error (30[12378])\b", tStatus) then
          -- (not sent again as a call that got no answer is: the same
          -- address answers the same)
@@ -1619,9 +1639,13 @@ private function brcPost pBody, pConn, pUpload, pFile
          put word 1 to -1 of line 1 of tResult into tResult
          if tResult is among the items of "error,error select error,error socket is not open" \
                or matchText(tResult, "^error Error [0-9]+ on socket\z") then put "no answer from" && brcServerName(tUrl) into tResult
-         brcSetError "network", "The server could not be reached (" & tResult & ").", 0
+         brcSetError "network", "The server could not be reached (" & tResult & ").", tHTTPStatus
       else
-         brcSetError "bad_answer", "The server did not answer as a Beyond Remote server.", 0
+         -- (what came instead says why: the web server's own page, or that
+         -- of a service in front of it. It is kept for whoever sets the
+         -- server up, beside the words for the user)
+         brcSetError "bad_answer", "The server did not answer as a Beyond Remote server.", tHTTPStatus
+         put char 1 to kAnswerKept of textDecode(byte 1 to 4 * kAnswerKept of tAnswer, "UTF-8") into sError["answer"]
       end if
       return empty
    end if

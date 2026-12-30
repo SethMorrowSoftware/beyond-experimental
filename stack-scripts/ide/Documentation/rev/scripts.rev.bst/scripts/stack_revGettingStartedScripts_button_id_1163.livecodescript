@@ -41,7 +41,7 @@ on menuPick theMenuItem
   end switch
 end menuPick
 
-on mouseDown -- goes in the menu buttons script
+on mouseDown -- goes in the menu button’s script
   -- remove old checkmarks:
   replace "!c" with empty in button "Text"
   set the wholeMatches to true

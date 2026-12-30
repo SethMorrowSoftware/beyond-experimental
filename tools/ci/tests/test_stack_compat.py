@@ -22,6 +22,7 @@ write; the real engines run in build-linux.yml.
   python3 -m unittest discover -s tools/ci/tests
 """
 
+import contextlib
 import io
 import os
 import re
@@ -605,6 +606,33 @@ class Made(unittest.TestCase):
                 self.make(code, words)
             self.assertEqual(str(raised.exception),
                              'engine could not make the stacks of stack-compat-make.livecodescript: ' + said)
+
+    def test_an_engine_that_crashes_has_a_second_try(self):
+        # LiveCode 9.6.3's own, once in 21 runs
+        def engine(tries):
+            def run(command, env, timeout, cwd, **_):
+                code, name = tries.pop(0)
+                self.assertEqual(os.listdir(cwd), [])   # nothing is left of the try before
+                with open(os.path.join(cwd, name), 'wb') as f:
+                    f.write(b'REVO8100')
+                return subprocess.CompletedProcess(command, code, b'MAKE format 2.4\n')
+            return run
+        with tempfile.TemporaryDirectory() as temp:
+            folder = os.path.join(temp, 'made')
+            for tries, left in (([(-11, 'half.livecode'), (0, 'whole.livecode')], 0),
+                                ([(-11, 'half.livecode')] * 2 + [(0, 'whole.livecode')], 1),
+                                ([(2, 'half.livecode'), (0, 'whole.livecode')], 1)):
+                said = io.StringIO()
+                with mock.patch.object(subprocess, 'run', engine(tries)), contextlib.redirect_stdout(said):
+                    if left:
+                        with self.assertRaises(SystemExit):
+                            stack_compat.make_stacks(['engine'], folder, 10)
+                    else:
+                        self.assertEqual(stack_compat.make_stacks(['engine'], folder, 10),
+                                         [os.path.join(folder, 'whole.livecode')])
+                        self.assertIn('crashed (signal 11), MAKE format 2.4; once more', said.getvalue())
+                self.assertEqual(len(tries), left)
+                stack_compat.shutil.rmtree(folder)
 
     def test_the_script_has_what_it_uses(self):
         script = read(stack_compat.MAKER)

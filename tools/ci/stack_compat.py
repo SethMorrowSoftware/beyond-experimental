@@ -224,21 +224,28 @@ def environment(engine, **variables):
 
 
 def make_stacks(engine, folder, timeout):
-    """Has an engine (as command() has it) make the stacks of MAKER in a new
-    folder: their paths."""
-    os.makedirs(folder)
+    """Has the older engine (as command() has it) make the stacks of MAKER in
+    a new folder: their paths. It is a released one that no change here can
+    repair, and LiveCode 9.6.3's crashed over this once in 21 runs (signal 11,
+    32-bit Linux, 29 December 2026), so one that crashes has a second try."""
     env = environment(engine, OXT_COMPAT_LIBRARIES=MAKER_LIBRARIES, OXT_COMPAT_MAKE_IN=os.path.abspath(folder),
                       OXT_COMPAT_FORMATS=','.join(form for form in FORMATS if form != 'default'))
-    try:
-        p = subprocess.run(engine + [MAKER.replace('\\', '/')], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                           env=env, timeout=timeout, cwd=folder)
-        ended, said = ending(p), p.stdout.decode('utf-8', 'replace').strip().splitlines()[-1:]
-    except subprocess.TimeoutExpired:
-        ended, said = 'timed out', []
-    if ended != 'exit 0':
-        raise SystemExit('%s could not make the stacks of %s: %s' % (
-            engine[0], os.path.basename(MAKER), ', '.join([ended] + said)))
-    return corpus_stacks(folder)
+    for last in (False, True):
+        os.makedirs(folder)
+        try:
+            p = subprocess.run(engine + [MAKER.replace('\\', '/')], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                               env=env, timeout=timeout, cwd=folder)
+            ended, said = ending(p), p.stdout.decode('utf-8', 'replace').strip().splitlines()[-1:]
+        except subprocess.TimeoutExpired:
+            ended, said = 'timed out', []
+        if ended == 'exit 0':
+            return corpus_stacks(folder)
+        problem = '%s could not make the stacks of %s: %s' % (
+            engine[0], os.path.basename(MAKER), ', '.join([ended] + said))
+        if last or not ended.startswith('crashed'):
+            raise SystemExit(problem)
+        print('%s; once more' % problem, flush=True)
+        shutil.rmtree(folder)   # (what it had made of them by then)
 
 
 def ending(p):

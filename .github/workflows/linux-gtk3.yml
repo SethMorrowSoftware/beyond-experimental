@@ -1359,6 +1359,40 @@ jobs:
           python3 tools/ci/drag_drop_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --log "$RUNNER_TEMP/logs/drag-drop-check.log" --shots "$RUNNER_TEMP/logs/drag-drop-shots"
 
+      # A window opens at the place and size its stack asked for in
+      # preOpenStack, also when the window manager answers late (forum
+      # p27997). The check stands in for the window manager
+      # (tools/ci/slow_window_manager_check.py)
+      - name: Slow window manager check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.part == 'system' }}
+        timeout-minutes: 5
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/slow_window_manager_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/slow-window-manager-check.log"
+
+      # A stack with acceleratedRendering that changed while it was hidden
+      # (another card, another colour) shows what it has now
+      # (forum p27994; tools/ci/hidden_card_check.py)
+      - name: Hidden card check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.part == 'system' }}
+        timeout-minutes: 5
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/hidden_card_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/hidden-card-check.log"
+
+      # Selected text is on the selection's colour, also where it has a
+      # backgroundColor of its own, as text pasted from a web page has
+      # (forum p28020; tools/ci/selected_text_check.py)
+      - name: Selected text check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.part == 'system' }}
+        timeout-minutes: 5
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/selected_text_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/selected-text-check.log"
+
       - name: Palette keyboard check
         if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.part == 'system' }}
         timeout-minutes: 10

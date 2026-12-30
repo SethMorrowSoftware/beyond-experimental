@@ -1,0 +1,1 @@
+- Tests: the xTalk Assistant's tests that press Stop press it once their server has the request, not a set time after Send, so that a slow Mac no longer presses it before there is a request to stop (#860)

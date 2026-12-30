@@ -542,108 +542,108 @@ on revInternal__OpenProjectBrowserAtStart
 end revInternal__OpenProjectBrowserAtStart
 
 on revInternal__setSplashStatus pMessage
-      revInternal__Log "Message", pMessage
-      set the statusMessage of stack "revSplash" to pMessage
-   end revInternal__setSplashStatus
+   revInternal__Log "Message", pMessage
+   set the statusMessage of stack "revSplash" to pMessage
+end revInternal__setSplashStatus
+
+
+local sLicensePlatform
+local sLicenseClass
+local sLicenseVersion
+local sLicenseName
+local sLicenseOrganization
+local sLicenseMultiplicity
+
+-- This is the path to the folder containing the IDE's folders
+local sToolsPath
+-- This is the path to the folder containing user preferences
+local sPreferencesPath
+-- This is the path to the folder containing user support files
+local sCrashLogPath
+local sCachePath
+-- This is the path to the user-specified IDE customization folder
+local sCustomizationPath
+-- This is the path to the folder containing per-user dictionary data
+local sUserDocsPath
+
+
+-- This is the path to the folder containing user preferences for the IDE prior to 4.5
+local sOldPreferencesPath
+-- This is the path to the folder containing support files for the IDE prior to 4.5
+local sOldSupportPath
+
+-- MW-2013-06-10: [[ CloneAndRun ]] This is the path containing all the binaries the IDE should
+--    use. If empty it means use default installed locations, otherwise this is a git repo build
+local sBinariesPath
+-- MW-2013-06-10: [[ CloneAndRun ]] This is the path containing the root of the git repository.
+local sRepositoryPath
+
+//EJB
+local sOverrideRuntimePath, sTestEnvironment
+
+-- Parameterize this so it makes it easier to change.
+-- OXT-Beyond: the product name is used for the preferences stack file
+-- (oxt-beyond7.rev), the tools log and crash dump names. kUserFolderName is
+-- the name of the per-user folders (preferences, cache, logs, documentation
+-- cache), so that OXT-Beyond never shares them with LiveCode ("RunRev")
+-- or OpenXTalk Lite ("xtalk") installs.
+-- beyond-experimental: its folders are its own as well, never a
+-- released OXT-Beyond's, so that the two install side by side and
+-- neither reads or changes the other's preferences, caches, logs,
+-- extensions, plugins or runtime packs: "OXT-Beyond Experimental"
+-- (Linux: ~/.oxt-beyond-experimental, kLinuxUserFolderName), and
+-- Documents/OXT-Beyond Experimental and the like for the user folder
+-- (revInternal__SetupCustomizationPath). The preferences stack keeps
+-- its file name (oxt-beyond7.rev), in that folder.
+-- The web IDE keeps the names it had (kWebUserFolderName,
+-- kWebCustomizationFolderName, revInternal__LinuxUserFolderName): a
+-- browser has nothing to install over, and with them a web user's
+-- preferences and extensions, which the browser keeps in the web
+-- IDE's home folder, are still there after the site is updated.
+constant kProductName = "OXT-Beyond"
+constant kUserFolderName = "OXT-Beyond Experimental"
+constant kLinuxUserFolderName = "oxt-beyond-experimental"
+constant kWebUserFolderName = "oxt-beyond"
+constant kWebCustomizationFolderName = "OXT-Beyond_extensions"
+
+--------------------------------------------------------------------------------
+-- Internal Setup Functions
+--
+
+private command revInternal__SetupLicense 
+   revInternal__Log "Enter", "License Setup"
+   --put line 1 of the revLicenseInfo into sLicenseName
+   --put line 2 of the revLicenseInfo into sLicenseOrganization
+   --put line 3 of the revLicenseInfo into sLicenseClass
+   --put line 4 of the revLicenseInfo into sLicenseMultiplicity
    
+   -- overrides as 'licensing' no longer matters (tperry 20-11-2023)
+   -- this mod at least replaces LC strings with OXT ones.
+   put "OpenXTalk User" into sLicenseName
+   put "OpenXTalk" into sLicenseOrganization
+   put "open-source" into sLicenseClass
+   put 1 into sLicenseMultiplicity
+   put "Windows,Mac OS X,Linux,iOS,Android,HTML5" into sLicensePlatform
    
-   local sLicensePlatform
-   local sLicenseClass
-   local sLicenseVersion
-   local sLicenseName
-   local sLicenseOrganization
-   local sLicenseMultiplicity
-   
-   -- This is the path to the folder containing the IDE's folders
-   local sToolsPath
-   -- This is the path to the folder containing user preferences
-   local sPreferencesPath
-   -- This is the path to the folder containing user support files
-   local sCrashLogPath
-   local sCachePath
-   -- This is the path to the user-specified IDE customization folder
-   local sCustomizationPath
-   -- This is the path to the folder containing per-user dictionary data
-   local sUserDocsPath
-   
-   
-   -- This is the path to the folder containing user preferences for the IDE prior to 4.5
-   local sOldPreferencesPath
-   -- This is the path to the folder containing support files for the IDE prior to 4.5
-   local sOldSupportPath
-   
-   -- MW-2013-06-10: [[ CloneAndRun ]] This is the path containing all the binaries the IDE should
-   --    use. If empty it means use default installed locations, otherwise this is a git repo build
-   local sBinariesPath
-   -- MW-2013-06-10: [[ CloneAndRun ]] This is the path containing the root of the git repository.
-   local sRepositoryPath
-   
-   //EJB
-   local sOverrideRuntimePath, sTestEnvironment
-   
-   -- Parameterize this so it makes it easier to change.
-   -- OXT-Beyond: the product name is used for the preferences stack file
-   -- (oxt-beyond7.rev), the tools log and crash dump names. kUserFolderName is
-   -- the name of the per-user folders (preferences, cache, logs, documentation
-   -- cache), so that OXT-Beyond never shares them with LiveCode ("RunRev")
-   -- or OpenXTalk Lite ("xtalk") installs.
-   -- beyond-experimental: its folders are its own as well, never a
-   -- released OXT-Beyond's, so that the two install side by side and
-   -- neither reads or changes the other's preferences, caches, logs,
-   -- extensions, plugins or runtime packs: "OXT-Beyond Experimental"
-   -- (Linux: ~/.oxt-beyond-experimental, kLinuxUserFolderName), and
-   -- Documents/OXT-Beyond Experimental and the like for the user folder
-   -- (revInternal__SetupCustomizationPath). The preferences stack keeps
-   -- its file name (oxt-beyond7.rev), in that folder.
-   -- The web IDE keeps the names it had (kWebUserFolderName,
-   -- kWebCustomizationFolderName, revInternal__LinuxUserFolderName): a
-   -- browser has nothing to install over, and with them a web user's
-   -- preferences and extensions, which the browser keeps in the web
-   -- IDE's home folder, are still there after the site is updated.
-   constant kProductName = "OXT-Beyond"
-   constant kUserFolderName = "OXT-Beyond Experimental"
-   constant kLinuxUserFolderName = "oxt-beyond-experimental"
-   constant kWebUserFolderName = "oxt-beyond"
-   constant kWebCustomizationFolderName = "OXT-Beyond_extensions"
-   
-   --------------------------------------------------------------------------------
-   -- Internal Setup Functions
-   --
-   
-   private command revInternal__SetupLicense 
-      revInternal__Log "Enter", "License Setup"
-      --put line 1 of the revLicenseInfo into sLicenseName
-      --put line 2 of the revLicenseInfo into sLicenseOrganization
-      --put line 3 of the revLicenseInfo into sLicenseClass
-      --put line 4 of the revLicenseInfo into sLicenseMultiplicity
-      
-      -- overrides as 'licensing' no longer matters (tperry 20-11-2023)
-      -- this mod at least replaces LC strings with OXT ones.
-      put "OpenXTalk User" into sLicenseName
-      put "OpenXTalk" into sLicenseOrganization
-      put "open-source" into sLicenseClass
+   if sLicenseMultiplicity is empty then
       put 1 into sLicenseMultiplicity
-      put "Windows,Mac OS X,Linux,iOS,Android,HTML5" into sLicensePlatform
-      
-      if sLicenseMultiplicity is empty then
-         put 1 into sLicenseMultiplicity
-      end if
-      --put the version && "build" && the buildnumber into sLicenseVersion
-      --put revEnvironmentPlatform() into sLicensePlatform
-      revInternal__Log "Leave", "License Setup"
-   end revInternal__SetupLicense
+   end if
+   --put the version && "build" && the buildnumber into sLicenseVersion
+   --put revEnvironmentPlatform() into sLicensePlatform
+   revInternal__Log "Leave", "License Setup"
+end revInternal__SetupLicense
+
+private command revInternal__SetupPaths
+   revInternal__Log "Enter", "Path Setup"
    
-   private command revInternal__SetupPaths
-      revInternal__Log "Enter", "Path Setup"
-      
-      local tHomePath
-      put the filename of me into tHomePath
-      
-      set the itemDelimiter to "/"
-      put item 1 to -3 of tHomePath into sToolsPath
-      
-      -- MW-2013-06-13: Extract the engine path from 'the address' (needs adjustment per platform).
-      -- adjustments by Paul McClernan (& pasted into here by tperry 3-11-23)
+   local tHomePath
+   put the filename of me into tHomePath
+   
+   set the itemDelimiter to "/"
+   put item 1 to -3 of tHomePath into sToolsPath
+   
+   -- MW-2013-06-13: Extract the engine path from 'the address' (needs adjustment per platform).
+   -- adjustments by Paul McClernan (& pasted into here by tperry 3-11-23)
    local tEnginePath
    set the itemDelimiter to ":"
    put item 2 to -1 of the address into tEnginePath
@@ -711,40 +711,40 @@ on revInternal__setSplashStatus pMessage
    end switch
    -- end pasted section (tperry 3-11-23)
       
-      # The docs cache is per-version and edition
-      local tEdition
-      put tolower(sLicenseClass) into tEdition
+   # The docs cache is per-version and edition
+   local tEdition
+   put tolower(sLicenseClass) into tEdition
+   
+   local tVersion
+   put the version into tVersion
+   put replaceText(tVersion, "[-,\.]", "_") into tVersion
+   put slash & tVersion & "_" & tEdition after sUserDocsPath
+   
+   -- MW-2013-06-13: [[ CloneAndRun ]] Set up the binaries path.
+   local tRepositoryPath
+   put revEnvironmentGuessRepositoryPath(tEnginePath) into tRepositoryPath
+   if tRepositoryPath is not empty then
+      put tRepositoryPath into sRepositoryPath
+      put tEnginePath into sBinariesPath
       
-      local tVersion
-      put the version into tVersion
-      put replaceText(tVersion, "[-,\.]", "_") into tVersion
-      put slash & tVersion & "_" & tEdition after sUserDocsPath
+      global gRevDevelopment
+      put true into gRevDevelopment
       
-      -- MW-2013-06-13: [[ CloneAndRun ]] Set up the binaries path.
-      local tRepositoryPath
-      put revEnvironmentGuessRepositoryPath(tEnginePath) into tRepositoryPath
-      if tRepositoryPath is not empty then
-         put tRepositoryPath into sRepositoryPath
-         put tEnginePath into sBinariesPath
-         
-         global gRevDevelopment
-         put true into gRevDevelopment
-         
-         global gRevPopups
-         put true into gRevPopups
-      else
-         put empty into sRepositoryPath
-      end if
-      
-      revInternal__Log "Message", "Tools Path = " & sToolsPath
-      revInternal__Log "Message", "Old Preferences Path = " & sOldPreferencesPath
-      revInternal__Log "Message", "Preferences Path = " & sPreferencesPath
-      revInternal__Log "Message", "Cache Path = " & sCachePath
-      revInternal__Log "Message", "Crash Log Path = " & sCrashLogPath
-      revInternal__Log "Message", "Binaries Path = " & sBinariesPath
-      
-      revInternal__Log "Leave", "Path Setup"
-   end revInternal__SetupPaths
+      global gRevPopups
+      put true into gRevPopups
+   else
+      put empty into sRepositoryPath
+   end if
+   
+   revInternal__Log "Message", "Tools Path = " & sToolsPath
+   revInternal__Log "Message", "Old Preferences Path = " & sOldPreferencesPath
+   revInternal__Log "Message", "Preferences Path = " & sPreferencesPath
+   revInternal__Log "Message", "Cache Path = " & sCachePath
+   revInternal__Log "Message", "Crash Log Path = " & sCrashLogPath
+   revInternal__Log "Message", "Binaries Path = " & sBinariesPath
+   
+   revInternal__Log "Leave", "Path Setup"
+end revInternal__SetupPaths
    
 -- The dot folder in the home folder that holds the preferences, caches,
 -- logs and documentation cache on Linux, and in the web IDE, whose
@@ -822,109 +822,109 @@ private command revInternal__SetupUserFolders
    end repeat
 end revInternal__SetupUserFolders
    
-   function revInternal__StackFiles
-      local tPaletteFolder, tFolders
-      put revEnvironmentToolsetPath() & slash & "palettes" into tPaletteFolder
-      put tPaletteFolder into tFolders
+function revInternal__StackFiles
+   local tPaletteFolder, tFolders
+   put revEnvironmentToolsetPath() & slash & "palettes" into tPaletteFolder
+   put tPaletteFolder into tFolders
+   
+   repeat for each line tFolder in folders(tPaletteFolder)
+      if char 1 of tFolder is "." then next repeat
+      put return & tPaletteFolder & slash & tFolder after tFolders
+   end repeat
+   
+   put return & revEnvironmentToolsetPath() & slash & "libraries" after tFolders
+   if not revEnvironmentIsInstalled() then
+      put return & revEnvironmentRepositoryPath() & slash & "ide-support" after tFolders
       
+      -- legacy from commercial repo
+      put return & revEnvironmentCommercialRepositoryPath() & "/ide/Toolset/libraries" after tFolders
+      put revEnvironmentCommercialRepositoryPath() & "/ide/Toolset/palettes" into tPaletteFolder
       repeat for each line tFolder in folders(tPaletteFolder)
-         if char 1 of tFolder is "." then next repeat
+         if tFolder begins with "." then next repeat
          put return & tPaletteFolder & slash & tFolder after tFolders
       end repeat
       
-      put return & revEnvironmentToolsetPath() & slash & "libraries" after tFolders
-      if not revEnvironmentIsInstalled() then
-         put return & revEnvironmentRepositoryPath() & slash & "ide-support" after tFolders
-         
-         -- legacy from commercial repo
-         put return & revEnvironmentCommercialRepositoryPath() & "/ide/Toolset/libraries" after tFolders
-         put revEnvironmentCommercialRepositoryPath() & "/ide/Toolset/palettes" into tPaletteFolder
-         repeat for each line tFolder in folders(tPaletteFolder)
-            if tFolder begins with "." then next repeat
-            put return & tPaletteFolder & slash & tFolder after tFolders
-         end repeat
-         
-         -- components
-         local tComponentFolder
-         put revEnvironmentCommercialRepositoryPath() & "/components" into tComponentFolder
-         repeat for each line tFolder in folders(tComponentFolder)
-            if tFolder begins with "." then next repeat
-            put return & tComponentFolder & slash & tFolder after tFolders
-         end repeat
-         
-         -- commercial extensions (ensure they are loaded from the repo)
-         local tExtensionFolder
-         put revEnvironmentCommercialRepositoryPath() & "/extensions/script-libraries" into tExtensionFolder
-         repeat for each line tFolder in folders(tExtensionFolder)
-            if tFolder begins with "." then next repeat
-            put return & tExtensionFolder & slash & tFolder after tFolders
-         end repeat
-         
-         -- extensions (ensure they are loaded from the repo)
-         put revEnvironmentRepositoryPath() & "/extensions/script-libraries" into tExtensionFolder
-         repeat for each line tFolder in folders(tExtensionFolder)
-            if tFolder begins with "." then next repeat
-            put return & tExtensionFolder & slash & tFolder after tFolders
-         end repeat
-      end if	
+      -- components
+      local tComponentFolder
+      put revEnvironmentCommercialRepositoryPath() & "/components" into tComponentFolder
+      repeat for each line tFolder in folders(tComponentFolder)
+         if tFolder begins with "." then next repeat
+         put return & tComponentFolder & slash & tFolder after tFolders
+      end repeat
       
-      local tStackFiles, tStackName
-      local tStackFilesA, tIDEVersion
-      set the itemdel to "."
+      -- commercial extensions (ensure they are loaded from the repo)
+      local tExtensionFolder
+      put revEnvironmentCommercialRepositoryPath() & "/extensions/script-libraries" into tExtensionFolder
+      repeat for each line tFolder in folders(tExtensionFolder)
+         if tFolder begins with "." then next repeat
+         put return & tExtensionFolder & slash & tFolder after tFolders
+      end repeat
       
-      put item 1 of the version into tIDEVersion
-      repeat for each line tPath in tFolders
-         repeat for each line tFile in files(tPath)
-            if the last item of tFile is not among the items of "rev.livecode.livecodescript.stk.oxtstack.oxtscript" then next repeat  -- (nicked this from the RC3 appimage, by Paul McClernan 23-9-2021)
-            
-            put item 1 to -2 of tFile into tStackName
-            
-            local tVersion
-            put empty into tVersion
-            // AL-2015-02-18: [[ Named Stack Versions ]] Check if this stack should be loaded in this version.
-            if not (tFile begins with "revidelibrary") and the number of items in tFile > 2 then
-               get item -2 of tFile 
-               if it is a number then 
-                  put it into tVersion
-                  put item 1 to -3 of tFile into tStackName
-                  if tVersion > tIDEVersion then
-                     next repeat
-                  end if
+      -- extensions (ensure they are loaded from the repo)
+      put revEnvironmentRepositoryPath() & "/extensions/script-libraries" into tExtensionFolder
+      repeat for each line tFolder in folders(tExtensionFolder)
+         if tFolder begins with "." then next repeat
+         put return & tExtensionFolder & slash & tFolder after tFolders
+      end repeat
+   end if	
+   
+   local tStackFiles, tStackName
+   local tStackFilesA, tIDEVersion
+   set the itemdel to "."
+   
+   put item 1 of the version into tIDEVersion
+   repeat for each line tPath in tFolders
+      repeat for each line tFile in files(tPath)
+         if the last item of tFile is not among the items of "rev.livecode.livecodescript.stk.oxtstack.oxtscript" then next repeat  -- (nicked this from the RC3 appimage, by Paul McClernan 23-9-2021)
+         
+         put item 1 to -2 of tFile into tStackName
+         
+         local tVersion
+         put empty into tVersion
+         // AL-2015-02-18: [[ Named Stack Versions ]] Check if this stack should be loaded in this version.
+         if not (tFile begins with "revidelibrary") and the number of items in tFile > 2 then
+            get item -2 of tFile 
+            if it is a number then 
+               put it into tVersion
+               put item 1 to -3 of tFile into tStackName
+               if tVersion > tIDEVersion then
+                  next repeat
                end if
             end if
-            
-            if tStackName is "revpreferences" then next repeat
+         end if
+         
+         if tStackName is "revpreferences" then next repeat
 
-            -- OXT-Beyond: do not register OpenXTalk Lite's updater stack
-            -- (palettes/updates/updates.livecode, stack "updater"), which
-            -- downloads and installs files from openxtalk.net. Update checks
-            -- go through the oxtBeyondUpdater library instead.
-            if tFile is "updates.livecode" then next repeat
+         -- OXT-Beyond: do not register OpenXTalk Lite's updater stack
+         -- (palettes/updates/updates.livecode, stack "updater"), which
+         -- downloads and installs files from openxtalk.net. Update checks
+         -- go through the oxtBeyondUpdater library instead.
+         if tFile is "updates.livecode" then next repeat
 
-            // AL-2015-02-18: [[ Named Stack Versions ]] Choose a versioned stack file name over an unversioned one, and a later version over an earlier one. 
-            local tExistingVersion
-            put tStackFilesA[tStackName]["version"] into tExistingVersion
-            if tExistingVersion is empty or tVersion > tExistingVersion then
-               put tPath & slash & tFile into tStackFilesA[tStackName]["file"]
-               put tVersion into tStackFilesA[tStackName]["version"]
-            end if	
-         end repeat
+         // AL-2015-02-18: [[ Named Stack Versions ]] Choose a versioned stack file name over an unversioned one, and a later version over an earlier one. 
+         local tExistingVersion
+         put tStackFilesA[tStackName]["version"] into tExistingVersion
+         if tExistingVersion is empty or tVersion > tExistingVersion then
+            put tPath & slash & tFile into tStackFilesA[tStackName]["file"]
+            put tVersion into tStackFilesA[tStackName]["version"]
+         end if	
       end repeat
-      
-      lock messages
-      repeat for each key tKey in tStackFilesA
-         try
-            put the short name of stack tStackFilesA[tKey]["file"] into tStackName
-            delete stack tStackName
-            put tStackName & comma & tStackFilesA[tKey]["file"] & return after tStackFiles
-         catch e
-            revInternal__Log "Error", "Could not load stack:" && tStackFilesA[tKey]["file"]
-         end try
-      end repeat
-      unlock messages
-      delete the last char of tStackFiles
-      return tStackFiles
-   end revInternal__StackFiles
+   end repeat
+   
+   lock messages
+   repeat for each key tKey in tStackFilesA
+      try
+         put the short name of stack tStackFilesA[tKey]["file"] into tStackName
+         delete stack tStackName
+         put tStackName & comma & tStackFilesA[tKey]["file"] & return after tStackFiles
+      catch e
+         revInternal__Log "Error", "Could not load stack:" && tStackFilesA[tKey]["file"]
+      end try
+   end repeat
+   unlock messages
+   delete the last char of tStackFiles
+   return tStackFiles
+end revInternal__StackFiles
    
 private command revInternal__SetupPreferences
    revInternal__Log "Enter", "Preferences Setup"
@@ -1006,30 +1006,30 @@ private command revInternal__SetupPreferences
    revInternal__Log "Leave", "Preferences Setup"
 end revInternal__SetupPreferences
    
-   private command revInternal__SetupFolders
-      revInternal__Log "Enter", "Folders Setup"
-      
-      local tPath, tComponent
-      set the itemDelimiter to "/"
-      
-      revInternal__Log "Message", "Setting up Preferences Path"
-      revInternal__EnsureFolder sPreferencesPath
-      
-      revInternal__Log "Message", "Setting up Cache Path"
-      revInternal__EnsureFolder sCachePath
-      
-      revInternal__Log "Message", "Setting up Crash Log Path"
-      revInternal__EnsureFolder sCrashLogPath
-      
-      revInternal__Log "Message", "Setting up Docs Path"
-      revInternal__EnsureFolder sUserDocsPath
-      
-      revInternal__Log "Leave", "Folders Setup"
-   end revInternal__SetupFolders
+private command revInternal__SetupFolders
+   revInternal__Log "Enter", "Folders Setup"
    
-   private command revInternal__SetupSplash
-      palette stack "revSplash"
-   end revInternal__SetupSplash
+   local tPath, tComponent
+   set the itemDelimiter to "/"
+   
+   revInternal__Log "Message", "Setting up Preferences Path"
+   revInternal__EnsureFolder sPreferencesPath
+   
+   revInternal__Log "Message", "Setting up Cache Path"
+   revInternal__EnsureFolder sCachePath
+   
+   revInternal__Log "Message", "Setting up Crash Log Path"
+   revInternal__EnsureFolder sCrashLogPath
+   
+   revInternal__Log "Message", "Setting up Docs Path"
+   revInternal__EnsureFolder sUserDocsPath
+   
+   revInternal__Log "Leave", "Folders Setup"
+end revInternal__SetupFolders
+
+private command revInternal__SetupSplash
+   palette stack "revSplash"
+end revInternal__SetupSplash
    
 command revInternal__ResetPreferences
    -- clear the preferences stack
@@ -1251,57 +1251,57 @@ command revInternal__ResetPreferences
    revInternal__SavePreferences
 end revInternal__ResetPreferences
    
-   --------------------------------------------------------------------------------
-   -- Internal Utility Functions
-   --
-   --
-   local sSavePreferencesMessage
+--------------------------------------------------------------------------------
+-- Internal Utility Functions
+--
+--
+local sSavePreferencesMessage
+
+command revInternal__SavePreferences
+   cancel sSavePreferencesMessage
+   -- OXT-Beyond: a web page can be closed at any moment, and the web
+   -- IDE gets no shutdown then, so it keeps its preferences (the recent
+   -- files, where the palettes are, ...) after 2 seconds, not 30
+   if revEnvironmentIsWeb() then
+      send "__revInternal_SavePreferences" to me in 2 seconds
+   else
+      send "__revInternal_SavePreferences" to me in 30 seconds
+   end if
+   put the result into sSavePreferencesMessage
+end revInternal__SavePreferences
+
+command __revInternal_SavePreferences
+   lock messages
+   -- MM-2014-02-22: [[ Bug 11442 ]] Saving the prefs stack when security permissions is true is not possible.
+   try
+      save stack "revPreferences" with format "7.0"
+   catch tError
+   end try
+   unlock messages
+end __revInternal_SavePreferences
+
+private command revInternal__EnsureFolder pFolder
+   revInternal__Log "Enter", "Ensuring Folder '" & pFolder & "'"
    
-   command revInternal__SavePreferences
-      cancel sSavePreferencesMessage
-      -- OXT-Beyond: a web page can be closed at any moment, and the web
-      -- IDE gets no shutdown then, so it keeps its preferences (the recent
-      -- files, where the palettes are, ...) after 2 seconds, not 30
-      if revEnvironmentIsWeb() then
-         send "__revInternal_SavePreferences" to me in 2 seconds
-      else
-         send "__revInternal_SavePreferences" to me in 30 seconds
-      end if
-      put the result into sSavePreferencesMessage
-   end revInternal__SavePreferences
+   local tPath
+   local tComponent
    
-   command __revInternal_SavePreferences
-      lock messages
-      -- MM-2014-02-22: [[ Bug 11442 ]] Saving the prefs stack when security permissions is true is not possible.
-      try
-         save stack "revPreferences" with format "7.0"
-      catch tError
-      end try
-      unlock messages
-   end __revInternal_SavePreferences
-   
-   private command revInternal__EnsureFolder pFolder
-      revInternal__Log "Enter", "Ensuring Folder '" & pFolder & "'"
-      
-      local tPath
-      local tComponent
-      
-      set the itemDelimiter to "/"
-      put item 1 of pFolder & "/" into tPath
-      repeat for each item tComponent in item 2 to -1 of pFolder
-         put tComponent & "/" after tPath
-         if there is no folder (char 1 to -2 of tPath) then
-            create folder char 1 to -2 of tPath
-            if the result is empty then
-               revInternal__Log "Message", "Creation of folder '" & char 1 to -2 of tPath & "' succeeded"
-            else
-               revInternal__Log "Message", "Creation of folder '" & char 1 to -2 of tPath & "' failed"
-            end if
+   set the itemDelimiter to "/"
+   put item 1 of pFolder & "/" into tPath
+   repeat for each item tComponent in item 2 to -1 of pFolder
+      put tComponent & "/" after tPath
+      if there is no folder (char 1 to -2 of tPath) then
+         create folder char 1 to -2 of tPath
+         if the result is empty then
+            revInternal__Log "Message", "Creation of folder '" & char 1 to -2 of tPath & "' succeeded"
+         else
+            revInternal__Log "Message", "Creation of folder '" & char 1 to -2 of tPath & "' failed"
          end if
-      end repeat
-      
-      revInternal__Log "Leave", "Ensuring Folder '" & pFolder & "'"
-   end revInternal__EnsureFolder
+      end if
+   end repeat
+   
+   revInternal__Log "Leave", "Ensuring Folder '" & pFolder & "'"
+end revInternal__EnsureFolder
    
 function revInternal__CheckFileAssociations 
    local tEnginePath
@@ -1358,673 +1358,673 @@ on delayedLinuxAssoc
 end delayedLinuxAssoc
 
 command revInternal__InstallFileAssociations 
-      local tEnginePath
-      set the itemDelimiter to ":"
-      put item 2 to -1 of the address into tEnginePath
-      
-      if the platform is "win32" then
-         replace slash with backslash in tEnginePath
-         # AL-2015-03-13: [[ Bug 14910 ]] Add .livecodescript to valid stack file extensions on windows 
-         -- tperry 20-11-2023 (added oxtstack checking for Windows)
-         get setRegistry("HKEY_CURRENT_USER\Software\Classes\.oxtstack\", "OXTStack") and \
-               setRegistry("HKEY_CURRENT_USER\Software\Classes\OXTStack\Shell\Open\Command\", quote & tEnginePath & quote && quote & "%1" & quote) and \
-               setRegistry("HKEY_CURRENT_USER\Software\Classes\OXTStack\DefaultIcon\", tEnginePath & comma & "1") and \
-               setRegistry("HKEY_CURRENT_USER\Software\Classes\.rev\", "RevolutionStack") and \
-               setRegistry("HKEY_CURRENT_USER\Software\Classes\RevolutionStack\Shell\Open\Command\", quote & tEnginePath & quote && quote & "%1" & quote) and \
-               setRegistry("HKEY_CURRENT_USER\Software\Classes\RevolutionStack\DefaultIcon\", tEnginePath & comma & "1") and \
-               setRegistry("HKEY_CURRENT_USER\Software\Classes\.livecode\", "LiveCodeStack") and \
-               setRegistry("HKEY_CURRENT_USER\Software\Classes\LiveCodeStack\Shell\Open\Command\", quote & tEnginePath & quote && quote & "%1" & quote) and \
-               setRegistry("HKEY_CURRENT_USER\Software\Classes\LiveCodeStack\DefaultIcon\", tEnginePath & comma & "1") and \
-               setRegistry("HKEY_CURRENT_USER\Software\Classes\.livecodescript\", "LiveCodeScriptOnlyStack") and \
-               setRegistry("HKEY_CURRENT_USER\Software\Classes\LiveCodeScriptOnlyStack\Shell\Open\Command\", quote & tEnginePath & quote && quote & "%1" & quote) and \
-               setRegistry("HKEY_CURRENT_USER\Software\Classes\LiveCodeScriptOnlyStack\DefaultIcon\", tEnginePath & comma & "1")
-         if it is false then
-            answer error "Failed to set file associations."
-         else
-            _internal call "notify_association_changed"
-         end if
-      else
-      end if
-   end revInternal__InstallFileAssociations
+   local tEnginePath
+   set the itemDelimiter to ":"
+   put item 2 to -1 of the address into tEnginePath
    
-   local sLogIndent, sLogPath, sLog
-   private command revInternal__LogToFile pType, pMessage   
-      if sLogPath is empty then
-         exit revInternal__LogToFile
+   if the platform is "win32" then
+      replace slash with backslash in tEnginePath
+      # AL-2015-03-13: [[ Bug 14910 ]] Add .livecodescript to valid stack file extensions on windows 
+      -- tperry 20-11-2023 (added oxtstack checking for Windows)
+      get setRegistry("HKEY_CURRENT_USER\Software\Classes\.oxtstack\", "OXTStack") and \
+            setRegistry("HKEY_CURRENT_USER\Software\Classes\OXTStack\Shell\Open\Command\", quote & tEnginePath & quote && quote & "%1" & quote) and \
+            setRegistry("HKEY_CURRENT_USER\Software\Classes\OXTStack\DefaultIcon\", tEnginePath & comma & "1") and \
+            setRegistry("HKEY_CURRENT_USER\Software\Classes\.rev\", "RevolutionStack") and \
+            setRegistry("HKEY_CURRENT_USER\Software\Classes\RevolutionStack\Shell\Open\Command\", quote & tEnginePath & quote && quote & "%1" & quote) and \
+            setRegistry("HKEY_CURRENT_USER\Software\Classes\RevolutionStack\DefaultIcon\", tEnginePath & comma & "1") and \
+            setRegistry("HKEY_CURRENT_USER\Software\Classes\.livecode\", "LiveCodeStack") and \
+            setRegistry("HKEY_CURRENT_USER\Software\Classes\LiveCodeStack\Shell\Open\Command\", quote & tEnginePath & quote && quote & "%1" & quote) and \
+            setRegistry("HKEY_CURRENT_USER\Software\Classes\LiveCodeStack\DefaultIcon\", tEnginePath & comma & "1") and \
+            setRegistry("HKEY_CURRENT_USER\Software\Classes\.livecodescript\", "LiveCodeScriptOnlyStack") and \
+            setRegistry("HKEY_CURRENT_USER\Software\Classes\LiveCodeScriptOnlyStack\Shell\Open\Command\", quote & tEnginePath & quote && quote & "%1" & quote) and \
+            setRegistry("HKEY_CURRENT_USER\Software\Classes\LiveCodeScriptOnlyStack\DefaultIcon\", tEnginePath & comma & "1")
+      if it is false then
+         answer error "Failed to set file associations."
+      else
+         _internal call "notify_association_changed"
       end if
-      
-      open file sLogPath for text append
-      
-      if pType is not "Message" then
-         put pType && pMessage into pMessage
+   else
+   end if
+end revInternal__InstallFileAssociations
+
+local sLogIndent, sLogPath, sLog
+private command revInternal__LogToFile pType, pMessage   
+   if sLogPath is empty then
+      exit revInternal__LogToFile
+   end if
+   
+   open file sLogPath for text append
+   
+   if pType is not "Message" then
+      put pType && pMessage into pMessage
+   end if
+   
+   repeat for each line tLine in pMessage
+      if sLogIndent > 0 then
+         write char 1 to sLogIndent of "                                " to file sLogPath
       end if
-      
+      write tLine & return to file sLogPath
+   end repeat
+   
+   close file sLogPath
+end revInternal__LogToFile
+
+private command revInternal__LogToVariable pType, pMessage  
+   if pType is "Error" then 
       repeat for each line tLine in pMessage
-         if sLogIndent > 0 then
-            write char 1 to sLogIndent of "                                " to file sLogPath
-         end if
-         write tLine & return to file sLogPath
+         put tLine & return after sLog["Error"]
       end repeat
-      
-      close file sLogPath
-   end revInternal__LogToFile
+   end if
    
-   private command revInternal__LogToVariable pType, pMessage  
-      if pType is "Error" then 
-         repeat for each line tLine in pMessage
-            put tLine & return after sLog["Error"]
-         end repeat
-      end if
-      
-      if pType is not "Message" then
-         put pType && pMessage into pMessage
-      end if
-      
-      repeat for each line tLine in pMessage
-         if sLogIndent > 0 then
-            put char 1 to sLogIndent of "                                " after sLog["Message"]
-         end if
-         put tLine & return after sLog["Message"]
-      end repeat
-      
-   end revInternal__LogToVariable
+   if pType is not "Message" then
+      put pType && pMessage into pMessage
+   end if
    
-   -- For test mode
-   function revEnvironmentGetStartupLog pType
-      if sTestEnvironment is not true then
-         return empty
+   repeat for each line tLine in pMessage
+      if sLogIndent > 0 then
+         put char 1 to sLogIndent of "                                " after sLog["Message"]
       end if
-      
-      return sLog[pType]
-   end revEnvironmentGetStartupLog
+      put tLine & return after sLog["Message"]
+   end repeat
    
-   command revInternal__Log pType, pMessage
-      if pType is "Start" then
-         local tLogPath
-         put 0 into sLogIndent
-         -- OXT-Beyond: logs go in our own folder, not LiveCode's "RunRev" one.
-         switch revEnvironmentPlatform()
-            case "Linux"
-               put "~/." & revInternal__LinuxUserFolderName() & "/logs/" & toLower(kProductName) & "_tools_log.txt" into tLogPath
-               break
-            case "MacOS X"
-               put specialFolderPath("cusr") & "/Library/Logs/" & kUserFolderName & "/" & kProductName & "ToolsLog.txt"  into tLogPath
-               break
-            case "Windows"
-               -- Make sure we put logs in the 'Local' AppData section.
-               put specialFolderPath(0x001c) & "/" & kUserFolderName & "/Logs/" & kProductName & "ToolsLog.txt" into tLogPath
-               break
-         end switch
-         set the itemDelimiter to "/"
-         revInternal__EnsureFolder item 1 to -2 of tLogPath
-         if there is no folder item 1 to -2 of tLogPath then
-            put empty into tLogPath
-         end if
-         set the itemDelimiter to comma
-         if tLogPath is not empty then
-            put tLogPath into sLogPath
-            revInternal__Log "Message", "-------- Startup Started:" && the internet date
-         end if
-         exit revInternal__Log
-      else if pType is "End" then
-         revInternal__Log "Message", "-------- Startup Ended:" && the internet date
-         put empty into sLogPath
-         exit revInternal__Log
-      end if
-      
-      if pType is "Leave" then
-         subtract 2 from sLogIndent
-      else if pType is "Enter" then
-         add 2 to sLogIndent
-      end if
-      
-      if sTestEnvironment is true then
-         revInternal__LogToVariable pType, pMessage
-      else
-         revInternal__LogToFile pType, pMessage
-      end if
-   end revInternal__Log
-   
-   -- OXT-Beyond: an error while the IDE starts (the backscript's
-   -- errorDialog sends it here) goes in the tools log too, so the log says
-   -- why a start-up stopped where it did; once the start-up has ended, or
-   -- in the test environment, it does nothing
-   command revInternal__LogStartupError pError
-      if sLogPath is empty then exit revInternal__LogStartupError
-      revInternal__LogToFile "Error", pError
-   end revInternal__LogStartupError
-   
-   --------------------------------------------------------------------------------
-   -- Internal Initialisation Functions
-   --
-   
-   command revInternal__InitialiseSystem
-      local tSuccess
-      
-      revInternal__Log "Enter", "System Initialisation"
-      
-      put true into tSuccess
-      
-      get the cCrashReportStyle of stack "revPreferences"
-      if it is empty then
-         get "Small"
-      end if
-      if sLicensePlatform is "Windows" and it is not "None" then
-         local tCrashSettings, tVersion
-         put the version into tVersion
-         replace "." with "_" in tVersion
-         replace "-" with "_" in tVersion
-         
-         put it is "Medium" into tCrashSettings["verbose"]
-         
-         convert the seconds to dateItems
-         put format("%s/%s-%s-%04d_%02d_%02d-%02d_%02d_%02d.dmp", \
-               sCrashLogPath, kProductName, tVersion, item 1 of it, item 2 of it, item 3 of it, \
-               item 4 of it, item 5 of it, item 6 of it) into tCrashSettings["filename"]
-         
-         revInternal__Log "Message", "Configuring crash log output to" && tCrashSettings["filename"]
-         do "set the revCrashReportSettings to tCrashSettings"
-      end if
-      
-      revInternal__InitialiseMediaTools
-      revInternal__InitialiseDictionary
-      
-      revInternal__Log "Leave", "System Initialisation"
-      
-      return tSuccess
-   end revInternal__InitialiseSystem
-   
-   -- OXT-Beyond: whether the browser widget and the Player tool are turned
-   -- off (Preferences > Compatibility). OpenXTalk Lite turned both off on
-   -- Linux while its player did not work there; they are on where they can
-   -- work. On Linux that is the browser widget unless the launcher turned
-   -- it off (LIVECODE_USE_CEF=0: CEF is missing or lacks a library, and
-   -- WebKitGTK cannot stand in either; Installer/linux/oxt-beyond), and the Player tool when
-   -- the Linux player can play a movie: mplayer is installed, or GStreamer
-   -- (engine/src/lnxgstplayer.cpp; revInternal__LinuxPlayerCanPlay). Linux profiles that
-   -- have the old defaults get these once (cLinuxMediaToolsDefaults), since
-   -- the old defaults cannot be told apart from a choice. This runs before
-   -- the libraries load the extensions, which leave out the browser widget
-   -- when it is off (__extensionsLoad in revideextensionlibrary).
-   command revInternal__InitialiseMediaTools
-      if the platform is "Linux" and the cLinuxMediaToolsDefaults of stack "revPreferences" is empty then
-         -- (an unset variable is 0 too)
-         set the cDisableBrowserWidget of stack "revPreferences" to ($LIVECODE_USE_CEF is not empty and $LIVECODE_USE_CEF is 0)
-         set the cDisablePlayerTool of stack "revPreferences" to not revInternal__LinuxPlayerCanPlay()
-         set the cLinuxMediaToolsDefaults of stack "revPreferences" to true
-      end if
-      if the cDisableBrowserWidget of stack "revPreferences" is empty then set the cDisableBrowserWidget of stack "revPreferences" to false
-      if the cDisablePlayerTool of stack "revPreferences" is empty then set the cDisablePlayerTool of stack "revPreferences" to false
-   end revInternal__InitialiseMediaTools
-   
-   -- OXT-Beyond: whether the Linux player can play a movie: through
-   -- mplayer (/usr/bin/mplayer, as the engine runs it), or through
-   -- GStreamer 1.x, which the engine loads (libgstreamer-1.0.so.0) when
-   -- mplayer is not there. GStreamer's library is looked for where
-   -- Debian, Ubuntu (multiarch), Fedora (lib64) and Arch (lib) keep it.
-   function revInternal__LinuxPlayerCanPlay
-      local tFolder
-      if there is a file "/usr/bin/mplayer" then return true
-      repeat for each item tFolder in "/usr/lib/x86_64-linux-gnu,/usr/lib/aarch64-linux-gnu,/usr/lib/i386-linux-gnu,/usr/lib/arm-linux-gnueabihf,/usr/lib64,/usr/lib,/lib/x86_64-linux-gnu,/lib/aarch64-linux-gnu,/lib64"
-         if there is a file (tFolder & "/libgstreamer-1.0.so.0") then return true
-      end repeat
-      return false
-   end revInternal__LinuxPlayerCanPlay
-   
-   -- OXT-Beyond: Help > Dictionary opens LiveCode's Dictionary
-   -- (cDictionaryDisplayMethod false) again, as in LiveCode, and OpenXTalk Lite's
-   -- text dictionary (true) when Preferences > Dictionary chooses it.
-   -- Profiles that have OpenXTalk Lite's default (true) get the new one once
-   -- (cLiveCodeDictionaryDefault), since the old default cannot be told
-   -- apart from a choice. This runs before the libraries load the
-   -- extensions, whose docs go into LiveCode's Dictionary only when it is
-   -- the one chosen (revIDEGetExtensionDocsData in revidelibrary).
-   command revInternal__InitialiseDictionary
-      if the cLiveCodeDictionaryDefault of stack "revPreferences" is empty then
-         set the cDictionaryDisplayMethod of stack "revPreferences" to false
-         set the cLiveCodeDictionaryDefault of stack "revPreferences" to true
-      end if
-      if the cDictionaryDisplayMethod of stack "revPreferences" is empty then set the cDictionaryDisplayMethod of stack "revPreferences" to false
-   end revInternal__InitialiseDictionary
-   
-   command revInternal__InitialiseGlobals
-      revInternal__Log "Enter", "Globals Initialisation"
-      
-      global gREVDevelopment
-      if gREVDevelopment is empty then
-         put false into gREVDevelopment
-      end if
-      
-      global gREVAccelerator
-      if the platform is "MacOS" then
-         put "Cmd" into gREVAccelerator
-      else
-         put "Cntrl+" into gREVAccelerator
-      end if
-      
-      revInternal__SetAppIcon 210096
-      revInternal__SetSmallAppIcon 210096
-      
-      revInternal__Log "Leave", "Globals Initialisation"
-      
-      return true
-   end revInternal__InitialiseGlobals
-   
-   private function revInternal__FilterHandlerList pList
-      local tNewList
-      repeat for each line tLine in pList
-         if tLine begins with "P" then
-            next repeat
-         end if
-         put word 2 of tLine & return after tNewList
-      end repeat
-      delete the last char of tNewList
-      return tNewList
-   end revInternal__FilterHandlerList
-   
-   command revInternal__InitialiseLibraries
-      revInternal__Log "Enter", "Libraries Initialisation"
-      	    	 	
-      try 	 	
-         insert script of stack "revInitialisationLibrary" into back 	 
-      catch tError 	 	
-         revInternal__Log "Error", "Error loading initialisation library" & return & tError 	 	
-      end try
-      
-      revInternal_SetJAVA_HOME
-      
-      local tLoadList
-      put "revCommonLibrary" into tLoadList 
-      put return & "revDatabaseLibrary" after tLoadList 
-      put return & "revIDEDocumentationLibrary" after tLoadList
-      put return & "revMetadataLibrary" after tLoadList   
-      put return & "revSBLibrary" after tLoadList
-      put return & "revIDELibrary" after tLoadList
-      put return & "revidemessagehandlerlibrary" after tLoadList
-      put return & "revBackScriptLibrary" after tLoadList 
-      put return & "revDeployLibrary" after tLoadList
-      put return & "revDebuggerLibrary" after tLoadList 
-      put return & "revLibUrl" after tLoadList 
-      put return & "revPrintLibrary" after tLoadList 
-      put return & "revAnimationLibrary" after tLoadList 
-      put return & "revGeometryLibrary" after tLoadList 
-      put return & "revXMLRPCLibrary" after tLoadList 
-      put return & "revProfilesLibrary" after tLoadList 
-      put return & "revTableLibrary" after tLoadList 
-      put return & "revhtml5urllibrary" after tLoadList
-      -- OXT-Beyond: update checks against this project's GitHub Releases
-      put return & "oxtBeyondUpdater" after tLoadList
-      -- OXT-Beyond: HyperCard stacks on Mac disk images (File > Import Stack)
-      put return & "revHyperCardDiskImageLibrary" after tLoadList
-      -- OXT-Beyond: HyperTalk that compiles after File > Import Stack
-      put return & "revHyperCardScriptLibrary" after tLoadList
-      -- OXT-Beyond: MACE sounds of HyperCard stacks, decoded at import
-      -- (LGPL 2.1 or later, the IDE only: see the library's header)
-      put return & "revHyperCardMACELibrary" after tLoadList
-      -- OXT-Beyond: what the IDE does differently in a web browser, loaded
-      -- only there
-      if revEnvironmentIsWeb() then
-         put return & "revWebIDELibrary" after tLoadList
-      end if
+end revInternal__LogToVariable
 
-      -- OXT-Beyond: the script editor's list of completions, from
-      -- HyperXTalk (ideautocompletelibrary), on the desktop. It shows
-      -- nothing until the user turns it on (Edit > Options > Autocomplete
-      -- in the script editor)
-      if not revEnvironmentIsWeb() then
-         put return & "ideAutoCompleteLibrary" after tLoadList
-      end if
-
-      -- OXT-Beyond Experimental: the components a Core download leaves
-      -- out (standalone runtimes, xTalk Suite extensions), which Tools >
-      -- Components... adds, on the desktop
-      if not revEnvironmentIsWeb() then
-         put return & "oxtComponents" after tLoadList
-      end if
-
-      if revEnvironmentEditionProperty("autocomplete_pro") then
-         put return & "autocomplete-pro" after tLoadList
-      end if
-      
-      if revEnvironmentEditionProperty("autocomplete") then
-         put return & "autocomplete" after tLoadList
-      end if
-      
-      local tBackList
-      put "revidedeveloperextensionlibrary" into tBackList
-      put return & "revsaveasstandalone" after tBackList
-      put return & "revsaveasandroidstandalone" after tBackList
-      put return & "revsaveasemscriptenstandalone" after tBackList
-      put return & "revCore" after tBackList
-      
-      # AL-2015-09-02: [[ Bug 15841 ]] Temporarily add project browser library to prevent preference errors
-      put return & "revIDEProjectBrowserLibrary" after tBackList
-      
-      local tLib
-      repeat for each line tLib in tLoadList	 
-         revInternal__Log "Message", "Loading library" && tLib	
-         revInternal__LoadLibrary tLib
-         if the result is not empty then
-            revInternal__Log "Error", the result 
-         end if
-      end repeat
-      
-      try	
-         repeat for each line tLib in tBackList
-            insert script of stack tLib into back 	 
-         end repeat
-      catch tError 	 	
-         revInternal__Log "Error", "Error loading library" && tLib & return & tError 	 	
-      end try
-      
-      # MW-2010-10-13: [[ Bug 8600 ]] Make sure the handler lists of the rev frontscript, backscript and shortcuts script
-      #    are all up to date (used by revNoMessages script).
-      set the cREVGeneral["handlerlist"] of stack "revBackScriptLibrary" to revInternal__FilterHandlerList(the revAvailableHandlers of stack "revBackScriptLibrary")
-      
-      # Now we have the IDE scripts in place, initiaize the deployment platforms
-      try
-         revIDEDeployInitialize
-      end try
-      
-      -- Load libraries in the Ext externals bundle
-      if there is a folder revEnvironmentExtPath() then
-         local tOldFolder
-         put the folder into tOldFolder
-         
-         set the folder to revEnvironmentExtPath()
-         repeat for each line tExternal in the folders
-            if tExternal is empty or tExternal is "." or tExternal is ".." then
-               next repeat
-            end if
-            set the folder to revEnvironmentExtPath() & "/" & tExternal
-            
-            local tFiles
-            put the files into tFiles
-            filter tFiles with "*.livecode*"
-            
-            repeat for each line tFile in tFiles
-               if there is a stack tFile then
-                  revInternal__LoadIfLibrary the short name of stack tFile
-               end if
-            end repeat
-         end repeat
-         
-         set the folder to tOldFolder
-      end if
-      
-      revInternal__Log "Leave", "Libraries Initialisation"
-      
-      return true
-   end revInternal__InitialiseLibraries
+-- For test mode
+function revEnvironmentGetStartupLog pType
+   if sTestEnvironment is not true then
+      return empty
+   end if
    
-   private command revInternal__SetupExternals
-      revInternal__Log "Enter", "Externals Setup"
+   return sLog[pType]
+end revEnvironmentGetStartupLog
 
-      -- OXT-Beyond: a browser loads no libraries; the web engine has the
-      -- four externals it can run linked in, found by these names
-      -- (engine/src/em-externals.cpp), and revDB finds its SQLite driver
-      -- the same way
-      if revEnvironmentIsWeb() then
-         set the externals of stack "Home" to "revxml" & return & "revzip" & \
-               return & "revdb" & return & "revspeech"
-         revInternal__Log "Leave", "Externals Setup"
-         exit revInternal__SetupExternals
-      end if
-
-      local tExtension
+command revInternal__Log pType, pMessage
+   if pType is "Start" then
+      local tLogPath
+      put 0 into sLogIndent
+      -- OXT-Beyond: logs go in our own folder, not LiveCode's "RunRev" one.
       switch revEnvironmentPlatform()
          case "Linux"
-            put "so" into tExtension
+            put "~/." & revInternal__LinuxUserFolderName() & "/logs/" & toLower(kProductName) & "_tools_log.txt" into tLogPath
             break
          case "MacOS X"
-            put "bundle" into tExtension
+            put specialFolderPath("cusr") & "/Library/Logs/" & kUserFolderName & "/" & kProductName & "ToolsLog.txt"  into tLogPath
             break
          case "Windows"
-            put "dll" into tExtension
+            -- Make sure we put logs in the 'Local' AppData section.
+            put specialFolderPath(0x001c) & "/" & kUserFolderName & "/Logs/" & kProductName & "ToolsLog.txt" into tLogPath
             break
       end switch
+      set the itemDelimiter to "/"
+      revInternal__EnsureFolder item 1 to -2 of tLogPath
+      if there is no folder item 1 to -2 of tLogPath then
+         put empty into tLogPath
+      end if
+      set the itemDelimiter to comma
+      if tLogPath is not empty then
+         put tLogPath into sLogPath
+         revInternal__Log "Message", "-------- Startup Started:" && the internet date
+      end if
+      exit revInternal__Log
+   else if pType is "End" then
+      revInternal__Log "Message", "-------- Startup Ended:" && the internet date
+      put empty into sLogPath
+      exit revInternal__Log
+   end if
+   
+   if pType is "Leave" then
+      subtract 2 from sLogIndent
+   else if pType is "Enter" then
+      add 2 to sLogIndent
+   end if
+   
+   if sTestEnvironment is true then
+      revInternal__LogToVariable pType, pMessage
+   else
+      revInternal__LogToFile pType, pMessage
+   end if
+end revInternal__Log
+
+-- OXT-Beyond: an error while the IDE starts (the backscript's
+-- errorDialog sends it here) goes in the tools log too, so the log says
+-- why a start-up stopped where it did; once the start-up has ended, or
+-- in the test environment, it does nothing
+command revInternal__LogStartupError pError
+   if sLogPath is empty then exit revInternal__LogStartupError
+   revInternal__LogToFile "Error", pError
+end revInternal__LogStartupError
+
+--------------------------------------------------------------------------------
+-- Internal Initialisation Functions
+--
+
+command revInternal__InitialiseSystem
+   local tSuccess
+   
+   revInternal__Log "Enter", "System Initialisation"
+   
+   put true into tSuccess
+   
+   get the cCrashReportStyle of stack "revPreferences"
+   if it is empty then
+      get "Small"
+   end if
+   if sLicensePlatform is "Windows" and it is not "None" then
+      local tCrashSettings, tVersion
+      put the version into tVersion
+      replace "." with "_" in tVersion
+      replace "-" with "_" in tVersion
       
-      local tOldFolder, tExternals
+      put it is "Medium" into tCrashSettings["verbose"]
+      
+      convert the seconds to dateItems
+      put format("%s/%s-%s-%04d_%02d_%02d-%02d_%02d_%02d.dmp", \
+            sCrashLogPath, kProductName, tVersion, item 1 of it, item 2 of it, item 3 of it, \
+            item 4 of it, item 5 of it, item 6 of it) into tCrashSettings["filename"]
+      
+      revInternal__Log "Message", "Configuring crash log output to" && tCrashSettings["filename"]
+      do "set the revCrashReportSettings to tCrashSettings"
+   end if
+   
+   revInternal__InitialiseMediaTools
+   revInternal__InitialiseDictionary
+   
+   revInternal__Log "Leave", "System Initialisation"
+   
+   return tSuccess
+end revInternal__InitialiseSystem
+
+-- OXT-Beyond: whether the browser widget and the Player tool are turned
+-- off (Preferences > Compatibility). OpenXTalk Lite turned both off on
+-- Linux while its player did not work there; they are on where they can
+-- work. On Linux that is the browser widget unless the launcher turned
+-- it off (LIVECODE_USE_CEF=0: CEF is missing or lacks a library, and
+-- WebKitGTK cannot stand in either; Installer/linux/oxt-beyond), and the Player tool when
+-- the Linux player can play a movie: mplayer is installed, or GStreamer
+-- (engine/src/lnxgstplayer.cpp; revInternal__LinuxPlayerCanPlay). Linux profiles that
+-- have the old defaults get these once (cLinuxMediaToolsDefaults), since
+-- the old defaults cannot be told apart from a choice. This runs before
+-- the libraries load the extensions, which leave out the browser widget
+-- when it is off (__extensionsLoad in revideextensionlibrary).
+command revInternal__InitialiseMediaTools
+   if the platform is "Linux" and the cLinuxMediaToolsDefaults of stack "revPreferences" is empty then
+      -- (an unset variable is 0 too)
+      set the cDisableBrowserWidget of stack "revPreferences" to ($LIVECODE_USE_CEF is not empty and $LIVECODE_USE_CEF is 0)
+      set the cDisablePlayerTool of stack "revPreferences" to not revInternal__LinuxPlayerCanPlay()
+      set the cLinuxMediaToolsDefaults of stack "revPreferences" to true
+   end if
+   if the cDisableBrowserWidget of stack "revPreferences" is empty then set the cDisableBrowserWidget of stack "revPreferences" to false
+   if the cDisablePlayerTool of stack "revPreferences" is empty then set the cDisablePlayerTool of stack "revPreferences" to false
+end revInternal__InitialiseMediaTools
+
+-- OXT-Beyond: whether the Linux player can play a movie: through
+-- mplayer (/usr/bin/mplayer, as the engine runs it), or through
+-- GStreamer 1.x, which the engine loads (libgstreamer-1.0.so.0) when
+-- mplayer is not there. GStreamer's library is looked for where
+-- Debian, Ubuntu (multiarch), Fedora (lib64) and Arch (lib) keep it.
+function revInternal__LinuxPlayerCanPlay
+   local tFolder
+   if there is a file "/usr/bin/mplayer" then return true
+   repeat for each item tFolder in "/usr/lib/x86_64-linux-gnu,/usr/lib/aarch64-linux-gnu,/usr/lib/i386-linux-gnu,/usr/lib/arm-linux-gnueabihf,/usr/lib64,/usr/lib,/lib/x86_64-linux-gnu,/lib/aarch64-linux-gnu,/lib64"
+      if there is a file (tFolder & "/libgstreamer-1.0.so.0") then return true
+   end repeat
+   return false
+end revInternal__LinuxPlayerCanPlay
+
+-- OXT-Beyond: Help > Dictionary opens LiveCode's Dictionary
+-- (cDictionaryDisplayMethod false) again, as in LiveCode, and OpenXTalk Lite's
+-- text dictionary (true) when Preferences > Dictionary chooses it.
+-- Profiles that have OpenXTalk Lite's default (true) get the new one once
+-- (cLiveCodeDictionaryDefault), since the old default cannot be told
+-- apart from a choice. This runs before the libraries load the
+-- extensions, whose docs go into LiveCode's Dictionary only when it is
+-- the one chosen (revIDEGetExtensionDocsData in revidelibrary).
+command revInternal__InitialiseDictionary
+   if the cLiveCodeDictionaryDefault of stack "revPreferences" is empty then
+      set the cDictionaryDisplayMethod of stack "revPreferences" to false
+      set the cLiveCodeDictionaryDefault of stack "revPreferences" to true
+   end if
+   if the cDictionaryDisplayMethod of stack "revPreferences" is empty then set the cDictionaryDisplayMethod of stack "revPreferences" to false
+end revInternal__InitialiseDictionary
+
+command revInternal__InitialiseGlobals
+   revInternal__Log "Enter", "Globals Initialisation"
+   
+   global gREVDevelopment
+   if gREVDevelopment is empty then
+      put false into gREVDevelopment
+   end if
+   
+   global gREVAccelerator
+   if the platform is "MacOS" then
+      put "Cmd" into gREVAccelerator
+   else
+      put "Cntrl+" into gREVAccelerator
+   end if
+   
+   revInternal__SetAppIcon 210096
+   revInternal__SetSmallAppIcon 210096
+   
+   revInternal__Log "Leave", "Globals Initialisation"
+   
+   return true
+end revInternal__InitialiseGlobals
+
+private function revInternal__FilterHandlerList pList
+   local tNewList
+   repeat for each line tLine in pList
+      if tLine begins with "P" then
+         next repeat
+      end if
+      put word 2 of tLine & return after tNewList
+   end repeat
+   delete the last char of tNewList
+   return tNewList
+end revInternal__FilterHandlerList
+
+command revInternal__InitialiseLibraries
+   revInternal__Log "Enter", "Libraries Initialisation"
+               
+   try 	 	
+      insert script of stack "revInitialisationLibrary" into back 	 
+   catch tError 	 	
+      revInternal__Log "Error", "Error loading initialisation library" & return & tError 	 	
+   end try
+   
+   revInternal_SetJAVA_HOME
+   
+   local tLoadList
+   put "revCommonLibrary" into tLoadList 
+   put return & "revDatabaseLibrary" after tLoadList 
+   put return & "revIDEDocumentationLibrary" after tLoadList
+   put return & "revMetadataLibrary" after tLoadList   
+   put return & "revSBLibrary" after tLoadList
+   put return & "revIDELibrary" after tLoadList
+   put return & "revidemessagehandlerlibrary" after tLoadList
+   put return & "revBackScriptLibrary" after tLoadList 
+   put return & "revDeployLibrary" after tLoadList
+   put return & "revDebuggerLibrary" after tLoadList 
+   put return & "revLibUrl" after tLoadList 
+   put return & "revPrintLibrary" after tLoadList 
+   put return & "revAnimationLibrary" after tLoadList 
+   put return & "revGeometryLibrary" after tLoadList 
+   put return & "revXMLRPCLibrary" after tLoadList 
+   put return & "revProfilesLibrary" after tLoadList 
+   put return & "revTableLibrary" after tLoadList 
+   put return & "revhtml5urllibrary" after tLoadList
+   -- OXT-Beyond: update checks against this project's GitHub Releases
+   put return & "oxtBeyondUpdater" after tLoadList
+   -- OXT-Beyond: HyperCard stacks on Mac disk images (File > Import Stack)
+   put return & "revHyperCardDiskImageLibrary" after tLoadList
+   -- OXT-Beyond: HyperTalk that compiles after File > Import Stack
+   put return & "revHyperCardScriptLibrary" after tLoadList
+   -- OXT-Beyond: MACE sounds of HyperCard stacks, decoded at import
+   -- (LGPL 2.1 or later, the IDE only: see the library's header)
+   put return & "revHyperCardMACELibrary" after tLoadList
+   -- OXT-Beyond: what the IDE does differently in a web browser, loaded
+   -- only there
+   if revEnvironmentIsWeb() then
+      put return & "revWebIDELibrary" after tLoadList
+   end if
+
+   -- OXT-Beyond: the script editor's list of completions, from
+   -- HyperXTalk (ideautocompletelibrary), on the desktop. It shows
+   -- nothing until the user turns it on (Edit > Options > Autocomplete
+   -- in the script editor)
+   if not revEnvironmentIsWeb() then
+      put return & "ideAutoCompleteLibrary" after tLoadList
+   end if
+
+   -- OXT-Beyond Experimental: the components a Core download leaves
+   -- out (standalone runtimes, xTalk Suite extensions), which Tools >
+   -- Components... adds, on the desktop
+   if not revEnvironmentIsWeb() then
+      put return & "oxtComponents" after tLoadList
+   end if
+
+   if revEnvironmentEditionProperty("autocomplete_pro") then
+      put return & "autocomplete-pro" after tLoadList
+   end if
+   
+   if revEnvironmentEditionProperty("autocomplete") then
+      put return & "autocomplete" after tLoadList
+   end if
+   
+   local tBackList
+   put "revidedeveloperextensionlibrary" into tBackList
+   put return & "revsaveasstandalone" after tBackList
+   put return & "revsaveasandroidstandalone" after tBackList
+   put return & "revsaveasemscriptenstandalone" after tBackList
+   put return & "revCore" after tBackList
+   
+   # AL-2015-09-02: [[ Bug 15841 ]] Temporarily add project browser library to prevent preference errors
+   put return & "revIDEProjectBrowserLibrary" after tBackList
+   
+   local tLib
+   repeat for each line tLib in tLoadList	 
+      revInternal__Log "Message", "Loading library" && tLib	
+      revInternal__LoadLibrary tLib
+      if the result is not empty then
+         revInternal__Log "Error", the result 
+      end if
+   end repeat
+   
+   try	
+      repeat for each line tLib in tBackList
+         insert script of stack tLib into back 	 
+      end repeat
+   catch tError 	 	
+      revInternal__Log "Error", "Error loading library" && tLib & return & tError 	 	
+   end try
+   
+   # MW-2010-10-13: [[ Bug 8600 ]] Make sure the handler lists of the rev frontscript, backscript and shortcuts script
+   #    are all up to date (used by revNoMessages script).
+   set the cREVGeneral["handlerlist"] of stack "revBackScriptLibrary" to revInternal__FilterHandlerList(the revAvailableHandlers of stack "revBackScriptLibrary")
+   
+   # Now we have the IDE scripts in place, initiaize the deployment platforms
+   try
+      revIDEDeployInitialize
+   end try
+   
+   -- Load libraries in the Ext externals bundle
+   if there is a folder revEnvironmentExtPath() then
+      local tOldFolder
       put the folder into tOldFolder
       
-      -- MW-2013-06-13: [[ CloneAndRun ]] If this is an installed build, load all externals in the
-      --    (installed) Externals folder. Otherwise, use the binaries path.
-      if revEnvironmentIsInstalled() then
-         set the folder to revEnvironmentExternalsPath()
-      else
-         set the folder to revEnvironmentBinariesPath()
+      set the folder to revEnvironmentExtPath()
+      repeat for each line tExternal in the folders
+         if tExternal is empty or tExternal is "." or tExternal is ".." then
+            next repeat
+         end if
+         set the folder to revEnvironmentExtPath() & "/" & tExternal
+         
+         local tFiles
+         put the files into tFiles
+         filter tFiles with "*.livecode*"
+         
+         repeat for each line tFile in tFiles
+            if there is a stack tFile then
+               revInternal__LoadIfLibrary the short name of stack tFile
+            end if
+         end repeat
+      end repeat
+      
+      set the folder to tOldFolder
+   end if
+   
+   revInternal__Log "Leave", "Libraries Initialisation"
+   
+   return true
+end revInternal__InitialiseLibraries
+
+private command revInternal__SetupExternals
+   revInternal__Log "Enter", "Externals Setup"
+
+   -- OXT-Beyond: a browser loads no libraries; the web engine has the
+   -- four externals it can run linked in, found by these names
+   -- (engine/src/em-externals.cpp), and revDB finds its SQLite driver
+   -- the same way
+   if revEnvironmentIsWeb() then
+      set the externals of stack "Home" to "revxml" & return & "revzip" & \
+            return & "revdb" & return & "revspeech"
+      revInternal__Log "Leave", "Externals Setup"
+      exit revInternal__SetupExternals
+   end if
+
+   local tExtension
+   switch revEnvironmentPlatform()
+      case "Linux"
+         put "so" into tExtension
+         break
+      case "MacOS X"
+         put "bundle" into tExtension
+         break
+      case "Windows"
+         put "dll" into tExtension
+         break
+   end switch
+   
+   local tOldFolder, tExternals
+   put the folder into tOldFolder
+   
+   -- MW-2013-06-13: [[ CloneAndRun ]] If this is an installed build, load all externals in the
+   --    (installed) Externals folder. Otherwise, use the binaries path.
+   if revEnvironmentIsInstalled() then
+      set the folder to revEnvironmentExternalsPath()
+   else
+      set the folder to revEnvironmentBinariesPath()
+   end if
+   repeat for each line tExternal in the folders & return & the files
+      if tExternal is empty or tExternal is "." or tExternal is ".." then
+         next repeat
       end if
+      put the folder & "/" & tExternal & return after tExternals
+   end repeat
+   
+   -- Load the Ext externals bundle
+   if there is a folder revEnvironmentExtPath() then
+      set the folder to revEnvironmentExtPath()
+      repeat for each line tExternal in the folders
+         if tExternal is empty or tExternal is "." or tExternal is ".." then
+            next repeat
+         end if
+         set the folder to revEnvironmentExtPath() & "/" & tExternal
+         
+         -- The folder contains externals for multiple platforms, potentially
+         -- Remember: .bundle "files" are really folders
+         local tFiles
+         put the files & return & the folders into tFiles
+         filter tFiles with ("*." & tExtension)
+         
+         repeat for each line tFile in tFiles
+            put revEnvironmentExtPath() & "/" & tExternal & "/" & tFile & return after tExternals
+         end repeat
+      end repeat
+   end if
+   
+   if there is a folder revEnvironmentUserExternalsPath() then
+      set the folder to revEnvironmentUserExternalsPath()
       repeat for each line tExternal in the folders & return & the files
          if tExternal is empty or tExternal is "." or tExternal is ".." then
             next repeat
          end if
-         put the folder & "/" & tExternal & return after tExternals
+         put revEnvironmentUserExternalsPath() & "/" & tExternal & return after tExternals
       end repeat
-      
-      -- Load the Ext externals bundle
-      if there is a folder revEnvironmentExtPath() then
-         set the folder to revEnvironmentExtPath()
-         repeat for each line tExternal in the folders
-            if tExternal is empty or tExternal is "." or tExternal is ".." then
-               next repeat
-            end if
-            set the folder to revEnvironmentExtPath() & "/" & tExternal
-            
-            -- The folder contains externals for multiple platforms, potentially
-            -- Remember: .bundle "files" are really folders
-            local tFiles
-            put the files & return & the folders into tFiles
-            filter tFiles with ("*." & tExtension)
-            
-            repeat for each line tFile in tFiles
-               put revEnvironmentExtPath() & "/" & tExternal & "/" & tFile & return after tExternals
-            end repeat
-         end repeat
-      end if
-      
-      if there is a folder revEnvironmentUserExternalsPath() then
-         set the folder to revEnvironmentUserExternalsPath()
-         repeat for each line tExternal in the folders & return & the files
-            if tExternal is empty or tExternal is "." or tExternal is ".." then
-               next repeat
-            end if
-            put revEnvironmentUserExternalsPath() & "/" & tExternal & return after tExternals
-         end repeat
-      end if
-      
-      -- OXT-Beyond: and the externals in folders of their own
-      put revInternal__FolderExternals(tExtension, tExternals) after tExternals
-      
-      set the folder to tOldFolder
-      
-      filter tExternals with ("*." & tExtension)
-      
-      # OK-2007-09-24 : Support for legacy drivers. If the legacy drivers are in use, then the revdb
-      # external should come from the user legacy externals folder rather than the main externals folder.
-      if the cREVUseLegacyDrivers of stack "revPreferences" then
-         local tOffset
-         put lineOffset("/revdb.", tExternals) into tOffset
-         if tOffset is not 0 then
-            put revEnvironmentUserExternalsPath() & "/Legacy/revdb." & tExtension into line tOffset of tExternals
-         end if
-      end if
-      
-      set the externals of stack "Home" to tExternals
-      
-      repeat for each line tExternal in the externals of stack "Home"
-         revInternal__Log "Message", "Registering External '" & tExternal & "'"
-      end repeat
-      
-      revInternal__Log "Leave", "Externals Setup"
-   end revInternal__SetupExternals
+   end if
    
-   -- OXT-Beyond: an external may live in a folder of its own, with its docs
-   -- beside it (an api.lcdoc, which the Dictionary already reads:
-   -- ideDocsUserExternalsDocs), as Externals/blur/blur.so or, laid out as
-   -- an extension's code is, Externals/blur/code/x86_64-linux/blur.so (a
-   -- universal-mac folder serves a Mac with none for its processor). Before,
-   -- such a folder was passed over and its external never loaded. Adapted
-   -- from HyperXTalk (Stam Kapetanakis, HyperXTalk #575), with one change:
-   -- only a binary named after its folder is loaded, so a folder of other
-   -- libraries (the browser's CEF folder in the IDE's Externals folder, or
-   -- a folder of the libraries an external needs) is never loaded as
-   -- externals, as it never was. The folders of the IDE's Externals folder
-   -- (the binaries folder when running from source) and of the user's are
-   -- read. A .bundle is a loose external, already in pLoaded, and a name
-   -- pLoaded has already (a loose blur.so beside a folder blur/) is not
-   -- loaded twice. Returns one path per line, each ending in a return.
-   private function revInternal__FolderExternals pExtension, pLoaded
-      local tLoadedA, tParents, tFound, tName, tBinary
-      set the itemDelimiter to slash
-      repeat for each line tPath in pLoaded
-         if tPath is not empty then
-            put true into tLoadedA[item -1 of tPath]
-         end if
-      end repeat
-      
-      if revEnvironmentIsInstalled() then
-         put revEnvironmentExternalsPath() into tParents
-      else
-         put revEnvironmentBinariesPath() into tParents
+   -- OXT-Beyond: and the externals in folders of their own
+   put revInternal__FolderExternals(tExtension, tExternals) after tExternals
+   
+   set the folder to tOldFolder
+   
+   filter tExternals with ("*." & tExtension)
+   
+   # OK-2007-09-24 : Support for legacy drivers. If the legacy drivers are in use, then the revdb
+   # external should come from the user legacy externals folder rather than the main externals folder.
+   if the cREVUseLegacyDrivers of stack "revPreferences" then
+      local tOffset
+      put lineOffset("/revdb.", tExternals) into tOffset
+      if tOffset is not 0 then
+         put revEnvironmentUserExternalsPath() & "/Legacy/revdb." & tExtension into line tOffset of tExternals
       end if
-      put return & revEnvironmentUserExternalsPath() after tParents
-      
-      repeat for each line tParent in tParents
-         if tParent is empty or there is no folder tParent then
+   end if
+   
+   set the externals of stack "Home" to tExternals
+   
+   repeat for each line tExternal in the externals of stack "Home"
+      revInternal__Log "Message", "Registering External '" & tExternal & "'"
+   end repeat
+   
+   revInternal__Log "Leave", "Externals Setup"
+end revInternal__SetupExternals
+
+-- OXT-Beyond: an external may live in a folder of its own, with its docs
+-- beside it (an api.lcdoc, which the Dictionary already reads:
+-- ideDocsUserExternalsDocs), as Externals/blur/blur.so or, laid out as
+-- an extension's code is, Externals/blur/code/x86_64-linux/blur.so (a
+-- universal-mac folder serves a Mac with none for its processor). Before,
+-- such a folder was passed over and its external never loaded. Adapted
+-- from HyperXTalk (Stam Kapetanakis, HyperXTalk #575), with one change:
+-- only a binary named after its folder is loaded, so a folder of other
+-- libraries (the browser's CEF folder in the IDE's Externals folder, or
+-- a folder of the libraries an external needs) is never loaded as
+-- externals, as it never was. The folders of the IDE's Externals folder
+-- (the binaries folder when running from source) and of the user's are
+-- read. A .bundle is a loose external, already in pLoaded, and a name
+-- pLoaded has already (a loose blur.so beside a folder blur/) is not
+-- loaded twice. Returns one path per line, each ending in a return.
+private function revInternal__FolderExternals pExtension, pLoaded
+   local tLoadedA, tParents, tFound, tName, tBinary
+   set the itemDelimiter to slash
+   repeat for each line tPath in pLoaded
+      if tPath is not empty then
+         put true into tLoadedA[item -1 of tPath]
+      end if
+   end repeat
+   
+   if revEnvironmentIsInstalled() then
+      put revEnvironmentExternalsPath() into tParents
+   else
+      put revEnvironmentBinariesPath() into tParents
+   end if
+   put return & revEnvironmentUserExternalsPath() after tParents
+   
+   repeat for each line tParent in tParents
+      if tParent is empty or there is no folder tParent then
+         next repeat
+      end if
+      repeat for each line tFolder in folders(tParent)
+         if tFolder is empty or tFolder begins with "." or \
+               tFolder ends with ".bundle" then
             next repeat
          end if
-         repeat for each line tFolder in folders(tParent)
-            if tFolder is empty or tFolder begins with "." or \
-                  tFolder ends with ".bundle" then
-               next repeat
-            end if
-            put tFolder & "." & pExtension into tName
-            if tLoadedA[tName] then
-               next repeat
-            end if
-            put revInternal__FolderExternalBinary(tParent & slash & tFolder, tName) \
-                  into tBinary
-            if tBinary is not empty then
-               put tBinary & return after tFound
-               put true into tLoadedA[tName]
-            end if
-         end repeat
-      end repeat
-      return tFound
-   end revInternal__FolderExternals
-   
-   -- The external pName in the folder pFolder, directly or in the code
-   -- folder for this processor and platform, or empty. Names are compared
-   -- without regard to case, on every platform.
-   private function revInternal__FolderExternalBinary pFolder, pName
-      local tBinary, tCodeFolder, tPlatform, tUniversal
-      put revInternal__FolderEntryNamed(pFolder, pName) into tBinary
-      if tBinary is not empty then
-         return tBinary
-      end if
-      
-      put pFolder & "/code" into tCodeFolder
-      if there is no folder tCodeFolder then
-         return empty
-      end if
-      switch the platform
-         case "MacOS"
-            put "mac" into tPlatform
-            break
-         case "Win32"
-            put "win32" into tPlatform
-            break
-         default
-            put toLower(the platform) into tPlatform
-            break
-      end switch
-      
-      set the itemDelimiter to "-"
-      repeat for each line tFolder in folders(tCodeFolder)
-         if item 2 of tFolder is not tPlatform then
+         put tFolder & "." & pExtension into tName
+         if tLoadedA[tName] then
             next repeat
          end if
-         if item 1 of tFolder is the processor then
-            put revInternal__FolderEntryNamed(tCodeFolder & "/" & tFolder, pName) \
-                  into tBinary
-            if tBinary is not empty then
-               return tBinary
-            end if
-         else if item 1 of tFolder is "universal" and the platform is "MacOS" then
-            put tCodeFolder & "/" & tFolder into tUniversal
+         put revInternal__FolderExternalBinary(tParent & slash & tFolder, tName) \
+               into tBinary
+         if tBinary is not empty then
+            put tBinary & return after tFound
+            put true into tLoadedA[tName]
          end if
       end repeat
-      if tUniversal is not empty then
-         return revInternal__FolderEntryNamed(tUniversal, pName)
+   end repeat
+   return tFound
+end revInternal__FolderExternals
+
+-- The external pName in the folder pFolder, directly or in the code
+-- folder for this processor and platform, or empty. Names are compared
+-- without regard to case, on every platform.
+private function revInternal__FolderExternalBinary pFolder, pName
+   local tBinary, tCodeFolder, tPlatform, tUniversal
+   put revInternal__FolderEntryNamed(pFolder, pName) into tBinary
+   if tBinary is not empty then
+      return tBinary
+   end if
+   
+   put pFolder & "/code" into tCodeFolder
+   if there is no folder tCodeFolder then
+      return empty
+   end if
+   switch the platform
+      case "MacOS"
+         put "mac" into tPlatform
+         break
+      case "Win32"
+         put "win32" into tPlatform
+         break
+      default
+         put toLower(the platform) into tPlatform
+         break
+   end switch
+   
+   set the itemDelimiter to "-"
+   repeat for each line tFolder in folders(tCodeFolder)
+      if item 2 of tFolder is not tPlatform then
+         next repeat
       end if
-      return empty
-   end revInternal__FolderExternalBinary
-   
-   -- The path of the file or folder (a .bundle is a folder) in pFolder
-   -- named pName, or empty
-   private function revInternal__FolderEntryNamed pFolder, pName
-      repeat for each line tEntry in files(pFolder) & return & folders(pFolder)
-         if tEntry is pName then
-            return pFolder & "/" & tEntry
+      if item 1 of tFolder is the processor then
+         put revInternal__FolderEntryNamed(tCodeFolder & "/" & tFolder, pName) \
+               into tBinary
+         if tBinary is not empty then
+            return tBinary
          end if
-      end repeat
-      return empty
-   end revInternal__FolderEntryNamed
+      else if item 1 of tFolder is "universal" and the platform is "MacOS" then
+         put tCodeFolder & "/" & tFolder into tUniversal
+      end if
+   end repeat
+   if tUniversal is not empty then
+      return revInternal__FolderEntryNamed(tUniversal, pName)
+   end if
+   return empty
+end revInternal__FolderExternalBinary
+
+-- The path of the file or folder (a .bundle is a folder) in pFolder
+-- named pName, or empty
+private function revInternal__FolderEntryNamed pFolder, pName
+   repeat for each line tEntry in files(pFolder) & return & folders(pFolder)
+      if tEntry is pName then
+         return pFolder & "/" & tEntry
+      end if
+   end repeat
+   return empty
+end revInternal__FolderEntryNamed
+
+private command revInternal__SetupStackFiles
+   revInternal__Log "Enter", "Stack Files Setup"
    
-   private command revInternal__SetupStackFiles
-      revInternal__Log "Enter", "Stack Files Setup"
-      
-      set the stackFiles of stack "Home" to revInternal__StackFiles()
-      
-      local tStackFile
-      set the itemDelimiter to comma
-      repeat for each line tStackFile in the stackFiles of stack "Home"
-         revInternal__Log "Message", "Mapping Stack '" & item 1 of tStackFile & "' to stackfile '" & item 2 of tStackFile & "'"
-      end repeat
-      
-      revInternal__Log "Leave", "Stack Files Setup"
-   end revInternal__SetupStackFiles
+   set the stackFiles of stack "Home" to revInternal__StackFiles()
    
-   command revInternal__InitialiseDefaults
-      revInternal__Log "Enter", "Defaults Initialisation"
-      
-      set the _ideoverride of stack "home" to true
-      
-      switch sLicensePlatform
-         case "MacOS X"
-            set the stackFileType to "RevoRSTK"
-            set the hidePalettes to true
-            set the dontUseNS to false
-            set the itemdelimiter to "."
-            revInternal__Log "message", "Trying to set the default text of stack home"
-            
-            hide stack "revMacCursors"    
-            break
-         case "Windows"
-            set the hidePalettes to false
-            set the shellCommand to "cmd.exe"
-            hide stack "revCursors"
-            break
-         case "Linux"
-            set the hidePalettes to false
-            
-            hide stack "revLinuxCursors"
-            hide stack "revCursors"
-            break
-         default
-            set the hidePalettes to false
-            
-            hide stack "revLinuxCursors"
-            hide stack "revCursors"
-            break
-      end switch
-      
-      set the traceDelay to the cTraceDelay of stack "revPreferences"
-      
-      revInternal__Log "Leave", "Defaults Initialisation"
-      
-      return true
-   end revInternal__InitialiseDefaults
+   local tStackFile
+   set the itemDelimiter to comma
+   repeat for each line tStackFile in the stackFiles of stack "Home"
+      revInternal__Log "Message", "Mapping Stack '" & item 1 of tStackFile & "' to stackfile '" & item 2 of tStackFile & "'"
+   end repeat
+   
+   revInternal__Log "Leave", "Stack Files Setup"
+end revInternal__SetupStackFiles
+
+command revInternal__InitialiseDefaults
+   revInternal__Log "Enter", "Defaults Initialisation"
+   
+   set the _ideoverride of stack "home" to true
+   
+   switch sLicensePlatform
+      case "MacOS X"
+         set the stackFileType to "RevoRSTK"
+         set the hidePalettes to true
+         set the dontUseNS to false
+         set the itemdelimiter to "."
+         revInternal__Log "message", "Trying to set the default text of stack home"
+         
+         hide stack "revMacCursors"    
+         break
+      case "Windows"
+         set the hidePalettes to false
+         set the shellCommand to "cmd.exe"
+         hide stack "revCursors"
+         break
+      case "Linux"
+         set the hidePalettes to false
+         
+         hide stack "revLinuxCursors"
+         hide stack "revCursors"
+         break
+      default
+         set the hidePalettes to false
+         
+         hide stack "revLinuxCursors"
+         hide stack "revCursors"
+         break
+   end switch
+   
+   set the traceDelay to the cTraceDelay of stack "revPreferences"
+   
+   revInternal__Log "Leave", "Defaults Initialisation"
+   
+   return true
+end revInternal__InitialiseDefaults
    
 command revInternal__InitialiseOptions
    revInternal__Log "Enter", "Options Initialisation"
@@ -2100,54 +2100,54 @@ command revInternal__InitialiseOptions
    return true
 end revInternal__InitialiseOptions
    
-   command revInternal__InitialiseUserLibraries
-      local tEnvironmentIcons, tUserIcons, tList
-      
-      revInternal__Log "Enter", "User Libraries Initialisation"
-      put revAbsoluteFolderListing(revEnvironmentResourcesPath("Icon Libraries")) into tEnvironmentIcons
-      put revAbsoluteFolderListing(revEnvironmentUserResourcesPath("Icon Libraries")) into tUserIcons
-      put revCombineFilePaths(tUserIcons,tEnvironmentIcons) into tList
-      
-      lock messages
-      
-      repeat for each line l in tList 
-         if there is a stack l then
-            hide stack l
-         end if
-      end repeat
-      
-      unlock messages
-      
-      revInternal__Log "Leave", "User Libraries Initialisation"
-      
-      return true
-   end revInternal__InitialiseUserLibraries
+command revInternal__InitialiseUserLibraries
+   local tEnvironmentIcons, tUserIcons, tList
    
-   command revInternal__InitialiseScriptEditor
-      revInternal__Log "Enter", "Script Editor Initialisation"
-      
-      set the behavior of stack revScriptEditorMain() to the long id of stack revIDEScriptEditorBehavior("utilities")
-      
-      # IM-2016-03-01: [[ Bug 16244 ]] IDE stacks should always hide invisible objects
-      set the showInvisibles of stack revScriptEditorMain() to false
-      set the _ideoverride of stack revScriptEditorMain() to true
-      
-      revInternal__Log "Leave", "Script Editor Initialisation"
-      
-      return true
-   end revInternal__InitialiseScriptEditor
+   revInternal__Log "Enter", "User Libraries Initialisation"
+   put revAbsoluteFolderListing(revEnvironmentResourcesPath("Icon Libraries")) into tEnvironmentIcons
+   put revAbsoluteFolderListing(revEnvironmentUserResourcesPath("Icon Libraries")) into tUserIcons
+   put revCombineFilePaths(tUserIcons,tEnvironmentIcons) into tList
    
-   command revInternal__InitialiseErrors
-      revInternal__Log "Enter", "Errors Initialisation"
-      
-      # IM-2016-03-01: [[ Bug 16244 ]] IDE stacks should always hide invisible objects
-      set the showInvisibles of stack "revErrorDisplay" to false
-      set the _ideoverride of stack "revErrorDisplay" to true
-      
-      revInternal__Log "Leave", "Errors Initialisation"
-      
-      return true
-   end revInternal__InitialiseErrors
+   lock messages
+   
+   repeat for each line l in tList 
+      if there is a stack l then
+         hide stack l
+      end if
+   end repeat
+   
+   unlock messages
+   
+   revInternal__Log "Leave", "User Libraries Initialisation"
+   
+   return true
+end revInternal__InitialiseUserLibraries
+
+command revInternal__InitialiseScriptEditor
+   revInternal__Log "Enter", "Script Editor Initialisation"
+   
+   set the behavior of stack revScriptEditorMain() to the long id of stack revIDEScriptEditorBehavior("utilities")
+   
+   # IM-2016-03-01: [[ Bug 16244 ]] IDE stacks should always hide invisible objects
+   set the showInvisibles of stack revScriptEditorMain() to false
+   set the _ideoverride of stack revScriptEditorMain() to true
+   
+   revInternal__Log "Leave", "Script Editor Initialisation"
+   
+   return true
+end revInternal__InitialiseScriptEditor
+
+command revInternal__InitialiseErrors
+   revInternal__Log "Enter", "Errors Initialisation"
+   
+   # IM-2016-03-01: [[ Bug 16244 ]] IDE stacks should always hide invisible objects
+   set the showInvisibles of stack "revErrorDisplay" to false
+   set the _ideoverride of stack "revErrorDisplay" to true
+   
+   revInternal__Log "Leave", "Errors Initialisation"
+   
+   return true
+end revInternal__InitialiseErrors
    
 command revInternal__InitialiseTools
    revInternal__Log "Enter", "Tools Initialisation"
@@ -2199,66 +2199,66 @@ command revInternal__InitialiseTools
    return true
 end revInternal__InitialiseTools
    
-   command revInternal__InitialiseIcons
-      revInternal__Log "Enter", "Icons Initialisation"
-      
-      lock screen
-      hide stack "revicons"
-      
-      # IM-2016-03-01: [[ Bug 16244 ]] IDE stacks should always hide invisible objects
-      set the showInvisibles of stack "revicons" to false
-      set the _ideoverride of stack "revicons" to true
-      
-      unlock screen
-      
-      revInternal__Log "Leave", "Icons Initialisation"
-      
-      return true
-   end revInternal__InitialiseIcons
+command revInternal__InitialiseIcons
+   revInternal__Log "Enter", "Icons Initialisation"
    
-   command revInternal__InitialiseMenus
-      revInternal__Log "Enter", "Menus Initialisation"
-      
-      revInternal__Log "message", "Trying to get the platform"
-      revInternal__Log "message", the platform
-      
-      local tMenuBar
-      put revIDEPaletteToStackName("menubar") into tMenuBar
-      
-      if the platform is "MacOS" then
-         lock messages
-         modeless stack tMenuBar
-         unlock messages
-      else
-         toplevel stack tMenuBar
-      end if
-      set the defaultMenuBar to the long id of group "revMenuBar" of stack tMenuBar
-      
-      revInternal__ConstrainStack tMenuBar
-      
-      local tToolsRight
-      put the right of stack revIDEPaletteToStackName("tools") into tToolsRight
-      
-      local tWindowRect
-      put line (the screen of stack tMenuBar) of the working screenRects into tWindowRect
-      if tWindowRect is not empty then
-         if tToolsRight < 100 then put tToolsRight + 5 into item 1 of tWindowRect
-         put the bottom of stack tMenuBar + 5 into item 2 of tWindowRect
-         set the windowBoundingRect to tWindowRect
-      end if
-      
-      # IM-2016-03-01: [[ Bug 16244 ]] IDE stacks should always hide invisible objects
-      set the showInvisibles of stack tMenuBar to false
-      set the _ideoverride of stack tMenubar to true
-      
-      revInternal__Log "Leave", "Menus Initialisation"
-      
-      if the platform is not "macos" or revIDEGetPreference("cToolbarText") or revIDEGetPreference("cToolbarIcons") then
-         show stack tMenuBar
-      end if
-      
-      return true
-   end revInternal__InitialiseMenus
+   lock screen
+   hide stack "revicons"
+   
+   # IM-2016-03-01: [[ Bug 16244 ]] IDE stacks should always hide invisible objects
+   set the showInvisibles of stack "revicons" to false
+   set the _ideoverride of stack "revicons" to true
+   
+   unlock screen
+   
+   revInternal__Log "Leave", "Icons Initialisation"
+   
+   return true
+end revInternal__InitialiseIcons
+
+command revInternal__InitialiseMenus
+   revInternal__Log "Enter", "Menus Initialisation"
+   
+   revInternal__Log "message", "Trying to get the platform"
+   revInternal__Log "message", the platform
+   
+   local tMenuBar
+   put revIDEPaletteToStackName("menubar") into tMenuBar
+   
+   if the platform is "MacOS" then
+      lock messages
+      modeless stack tMenuBar
+      unlock messages
+   else
+      toplevel stack tMenuBar
+   end if
+   set the defaultMenuBar to the long id of group "revMenuBar" of stack tMenuBar
+   
+   revInternal__ConstrainStack tMenuBar
+   
+   local tToolsRight
+   put the right of stack revIDEPaletteToStackName("tools") into tToolsRight
+   
+   local tWindowRect
+   put line (the screen of stack tMenuBar) of the working screenRects into tWindowRect
+   if tWindowRect is not empty then
+      if tToolsRight < 100 then put tToolsRight + 5 into item 1 of tWindowRect
+      put the bottom of stack tMenuBar + 5 into item 2 of tWindowRect
+      set the windowBoundingRect to tWindowRect
+   end if
+   
+   # IM-2016-03-01: [[ Bug 16244 ]] IDE stacks should always hide invisible objects
+   set the showInvisibles of stack tMenuBar to false
+   set the _ideoverride of stack tMenubar to true
+   
+   revInternal__Log "Leave", "Menus Initialisation"
+   
+   if the platform is not "macos" or revIDEGetPreference("cToolbarText") or revIDEGetPreference("cToolbarIcons") then
+      show stack tMenuBar
+   end if
+   
+   return true
+end revInternal__InitialiseMenus
    
 command revInternal__InitialiseProjectBrowser
    revInternal__Log "Enter", "Project Browser Initialisation"
@@ -2321,173 +2321,173 @@ command revInternal__InitialisePlugIns
    return true
 end revInternal__InitialisePlugIns
    
-   command revInternal__InitialiseFinalSteps
-      revInternal__Log "Enter", "Final Initialisation"
-      
-      --the following *MUST* be the last item to avoid excess sending to overview as environment loads
-      revInternal__Log "Message", "Installing Remaining Libraries"
-      
-      revInternal__LoadLibrary "revFrontScriptLibrary"
-      if the result is not empty then
-         revInternal__Log "Error", the result  
-      end if
-      
-      set the cREVGeneral["handlerlist"] of stack "revFrontScriptLibrary" to revInternal__FilterHandlerList(the revAvailableHandlers of stack "revFrontScriptLibrary")
-      
-      revInternal__LoadLibrary "revShortCutsLibrary"
-      if the result is not empty then
-         revInternal__Log "Error", the result  
-      end if
-      
-      set the cREVGeneral["handlerlist"] of stack "revShortCutsLibrary" to revInternal__FilterHandlerList(the revAvailableHandlers of stack "revShortCutsLibrary")
-      
-      revInternal__Log "Message", "Setting up verbose debugging"
-      send "revVerboseDebug" && the cVerboseDebug of stack "revPreferences" to stack "revFrontScriptLibrary"
-      
-      if the cBackDrop of stack "revPreferences" is not "none" then
-         revInternal__Log "Message", "Setting up backdrop"
-         set the backdrop to the cBackDropColor of stack "revPreferences"
-      end if
-      
-      revInternal__Log "Message", "Closing Splash"
-      /* get rid of wait (tperry)
-      if the milliseconds - sSplashStartTime < 500 then
-         wait 500 - (the milliseconds - sSplashStartTime) milliseconds
-      end if
-      */
-      close stack "home"
-      
-      revInternal__Log "Message", "Resetting Cursors"
-      reset cursors
-      
-      revInternal__Log "Message", "Initialising revFrontScript"
-      
-      revInternal__Log "Leave", "Final Initialisation"
-      
-      return true
-   end revInternal__InitialiseFinalSteps
+command revInternal__InitialiseFinalSteps
+   revInternal__Log "Enter", "Final Initialisation"
    
-   command revInternal__BuildDictionary
-      revInternal__Log "Enter", "Building Dictionary"
-      revIDEGenerateDistributedDocs
-      revInternal__Log "Leave", "Building Dictionary"
-      return true
-   end revInternal__BuildDictionary
+   --the following *MUST* be the last item to avoid excess sending to overview as environment loads
+   revInternal__Log "Message", "Installing Remaining Libraries"
    
-   command revInternal__CleanDocsCache
-      revInternal__Log "Enter", "Cleaning Docs Cache"
-      # Clean up old non-versioned docs
-      -- OXT-Beyond: LiveCode deleted its old documentation cache in the
-      -- "RunRev" folder here. That folder belongs to LiveCode installs, and
-      -- OXT-Beyond never wrote to it, so leave it alone.
-      revInternal__Log "Leave", "Cleaning Docs Cache"
-      return true
-   end revInternal__CleanDocsCache
+   revInternal__LoadLibrary "revFrontScriptLibrary"
+   if the result is not empty then
+      revInternal__Log "Error", the result  
+   end if
    
-   command revInternal__ConstrainStack pStack
-      local tStackTitleBarRect
-      local tTitleBarHeight, tBorderWidth, tTitleBarBuffer
-      local tScreenNo, tWorkingScreenRect
-      if the decorations of stack pStack is empty then
-         put 0 into tTitleBarHeight
+   set the cREVGeneral["handlerlist"] of stack "revFrontScriptLibrary" to revInternal__FilterHandlerList(the revAvailableHandlers of stack "revFrontScriptLibrary")
+   
+   revInternal__LoadLibrary "revShortCutsLibrary"
+   if the result is not empty then
+      revInternal__Log "Error", the result  
+   end if
+   
+   set the cREVGeneral["handlerlist"] of stack "revShortCutsLibrary" to revInternal__FilterHandlerList(the revAvailableHandlers of stack "revShortCutsLibrary")
+   
+   revInternal__Log "Message", "Setting up verbose debugging"
+   send "revVerboseDebug" && the cVerboseDebug of stack "revPreferences" to stack "revFrontScriptLibrary"
+   
+   if the cBackDrop of stack "revPreferences" is not "none" then
+      revInternal__Log "Message", "Setting up backdrop"
+      set the backdrop to the cBackDropColor of stack "revPreferences"
+   end if
+   
+   revInternal__Log "Message", "Closing Splash"
+   /* get rid of wait (tperry)
+   if the milliseconds - sSplashStartTime < 500 then
+      wait 500 - (the milliseconds - sSplashStartTime) milliseconds
+   end if
+   */
+   close stack "home"
+   
+   revInternal__Log "Message", "Resetting Cursors"
+   reset cursors
+   
+   revInternal__Log "Message", "Initialising revFrontScript"
+   
+   revInternal__Log "Leave", "Final Initialisation"
+   
+   return true
+end revInternal__InitialiseFinalSteps
+
+command revInternal__BuildDictionary
+   revInternal__Log "Enter", "Building Dictionary"
+   revIDEGenerateDistributedDocs
+   revInternal__Log "Leave", "Building Dictionary"
+   return true
+end revInternal__BuildDictionary
+
+command revInternal__CleanDocsCache
+   revInternal__Log "Enter", "Cleaning Docs Cache"
+   # Clean up old non-versioned docs
+   -- OXT-Beyond: LiveCode deleted its old documentation cache in the
+   -- "RunRev" folder here. That folder belongs to LiveCode installs, and
+   -- OXT-Beyond never wrote to it, so leave it alone.
+   revInternal__Log "Leave", "Cleaning Docs Cache"
+   return true
+end revInternal__CleanDocsCache
+
+command revInternal__ConstrainStack pStack
+   local tStackTitleBarRect
+   local tTitleBarHeight, tBorderWidth, tTitleBarBuffer
+   local tScreenNo, tWorkingScreenRect
+   if the decorations of stack pStack is empty then
+      put 0 into tTitleBarHeight
+      put 0 into tBorderWidth
+   else
+      -- We assume this is about 30 pixels
+      put 30 into tTitleBarHeight
+      if the platform is "macos" then
          put 0 into tBorderWidth
       else
-         -- We assume this is about 30 pixels
-         put 30 into tTitleBarHeight
-         if the platform is "macos" then
-            put 0 into tBorderWidth
-         else
-            put 5 into tBorderWidth
-         end if
+         put 5 into tBorderWidth
       end if
-      
-      put 30 into tTitleBarBuffer
-      
-      put the rect of stack pStack into tStackTitleBarRect
-      subtract tTitleBarHeight from item 2 of tStackTitleBarRect -- the "real" stack rect
-      put item 2 of tStackTitleBarRect + tTitleBarHeight into item 4 of tStackTitleBarRect
-      
-      -- We calculate the intersection with its current screen..
-      put the screen of stack pStack into tScreenNo
-      put line tScreenNo of the working screenRects into tWorkingScreenRect
-      
-      -- Simply check top, bottom, left and right
-      #top
-      if item 4 of tStackTitleBarRect < item 2 of tWorkingScreenRect + tTitleBarHeight then
-         -- move the stack down, into view
-         set the top of stack pStack to item 2 of tWorkingScreenRect + tTitleBarHeight
-      end if
-      #bottom
-      if item 2 of tStackTitleBarRect > item 4 of tWorkingScreenRect then
-         set the bottom of stack pStack to item 4 of tWorkingScreenRect
-      end if
-      #left
-      if item 3 of tStackTitleBarRect < item 1 of tWorkingScreenRect + tTitleBarBuffer then -- allow a tiny "buffer"
-         set the left of stack pStack to item 1 of tWorkingScreenRect + tBorderWidth -- allowing for a window border
-      end if
-      #right
-      if item 1 of tStackTitleBarRect > item 3 of tWorkingScreenRect - tTitleBarBuffer then
-         set the right of stack pStack to item 3 of tWorkingScreenRect - tBorderWidth -- allowing for a window border
-      end if
-      
-   end revInternal__ConstrainStack
+   end if
    
-   --------------------------------------------------------------------------------
-   -- Global Environment Functions - Installation Structure
-   --
-   -- <Installation>/
-   --   Third Party/
-   --     TechSmiths EnSharpen Codec/
-   --   Supporting Materials/
-   --     Made With Logos/
-   --     Sample Icons/
-   --   Installation Data/
-   --   <Distribution>/
-   --     Documentation/
-   --       xml/
-   --       pdf/
-   --       html/
-   --       rev/
-   --     Externals/
-   --     Plugins/
-   --     Resources/
-   --       Icon Libraries/
-   --       Object Libraries/
-   --       Sample Projects/
-   --       Tutorials/
-   --       Examples/
-   --     Runtime/
-   --       <platform>/
-   --         <architecture>/
-   --         <externals>/
-   --         <support>/
-   --     Toolset/
-   --     Unsupported/
-   --
+   put 30 into tTitleBarBuffer
    
-   function revEnvironmentToolsPath
-      return sToolsPath
-   end revEnvironmentToolsPath
+   put the rect of stack pStack into tStackTitleBarRect
+   subtract tTitleBarHeight from item 2 of tStackTitleBarRect -- the "real" stack rect
+   put item 2 of tStackTitleBarRect + tTitleBarHeight into item 4 of tStackTitleBarRect
    
-   function revEnvironmentResourcesPath pType
-      local tFolder
-      
-      put hookToolsPath("resources", sToolsPath & "/Resources") into tFolder
-      
-      if pType is not empty then
-         put slash & pType after tFolder
-      end if
-      
-      return tFolder
-   end revEnvironmentResourcesPath
+   -- We calculate the intersection with its current screen..
+   put the screen of stack pStack into tScreenNo
+   put line tScreenNo of the working screenRects into tWorkingScreenRect
    
-   function revEnvironmentDocumentationPath
-      return hookToolsPath("documentation", sToolsPath & "/Documentation")
-   end revEnvironmentDocumentationPath
+   -- Simply check top, bottom, left and right
+   #top
+   if item 4 of tStackTitleBarRect < item 2 of tWorkingScreenRect + tTitleBarHeight then
+      -- move the stack down, into view
+      set the top of stack pStack to item 2 of tWorkingScreenRect + tTitleBarHeight
+   end if
+   #bottom
+   if item 2 of tStackTitleBarRect > item 4 of tWorkingScreenRect then
+      set the bottom of stack pStack to item 4 of tWorkingScreenRect
+   end if
+   #left
+   if item 3 of tStackTitleBarRect < item 1 of tWorkingScreenRect + tTitleBarBuffer then -- allow a tiny "buffer"
+      set the left of stack pStack to item 1 of tWorkingScreenRect + tBorderWidth -- allowing for a window border
+   end if
+   #right
+   if item 1 of tStackTitleBarRect > item 3 of tWorkingScreenRect - tTitleBarBuffer then
+      set the right of stack pStack to item 3 of tWorkingScreenRect - tBorderWidth -- allowing for a window border
+   end if
    
-   function revEnvironmentToolsetPath
-      return hookToolsPath("toolset", sToolsPath & "/Toolset")
-   end revEnvironmentToolsetPath
+end revInternal__ConstrainStack
+
+--------------------------------------------------------------------------------
+-- Global Environment Functions - Installation Structure
+--
+-- <Installation>/
+--   Third Party/
+--     TechSmiths EnSharpen Codec/
+--   Supporting Materials/
+--     Made With Logos/
+--     Sample Icons/
+--   Installation Data/
+--   <Distribution>/
+--     Documentation/
+--       xml/
+--       pdf/
+--       html/
+--       rev/
+--     Externals/
+--     Plugins/
+--     Resources/
+--       Icon Libraries/
+--       Object Libraries/
+--       Sample Projects/
+--       Tutorials/
+--       Examples/
+--     Runtime/
+--       <platform>/
+--         <architecture>/
+--         <externals>/
+--         <support>/
+--     Toolset/
+--     Unsupported/
+--
+
+function revEnvironmentToolsPath
+   return sToolsPath
+end revEnvironmentToolsPath
+
+function revEnvironmentResourcesPath pType
+   local tFolder
+   
+   put hookToolsPath("resources", sToolsPath & "/Resources") into tFolder
+   
+   if pType is not empty then
+      put slash & pType after tFolder
+   end if
+   
+   return tFolder
+end revEnvironmentResourcesPath
+
+function revEnvironmentDocumentationPath
+   return hookToolsPath("documentation", sToolsPath & "/Documentation")
+end revEnvironmentDocumentationPath
+
+function revEnvironmentToolsetPath
+   return hookToolsPath("toolset", sToolsPath & "/Toolset")
+end revEnvironmentToolsetPath
    
 function revEnvironmentEditionProperty pProp, pEdition
    if pEdition is empty then
@@ -2662,400 +2662,400 @@ function revEnvironmentEditionProperty pProp, pEdition
    throw "Unknown edition property"
 end revEnvironmentEditionProperty
    
-   function revEnvironmentPluginsPath
-      return hookToolsPath("plugins", sToolsPath & "/Plugins")
-   end revEnvironmentPluginsPath
-   
-   function revEnvironmentDevelopmentPluginsPath
-      if not revEnvironmentIsInstalled() then
-         -- check for private repo plugins
-         set the itemDelimiter to slash
-         local tPath
-         put item 1 to -3 of sToolsPath & "/ide/Plugins" into tPath
-         if there is a folder tPath then
-            return tPath
-         end if
-      end if
-      return empty
-   end revEnvironmentDevelopmentPluginsPath
-   
-   function revEnvironmentExternalsPath
-      return hookToolsPath("externals", sToolsPath & "/Externals")
-   end revEnvironmentExternalsPath
-   
-   function revEnvironmentExtensionsPath
-      return line 1 of revEnvironmentExtensionsPaths()
-   end revEnvironmentExtensionsPath
-   
-   function revEnvironmentExtensionsPaths
-      if revEnvironmentIsInstalled() then
-         return hookToolsPath("extensions", sToolsPath & "/Extensions")
-      else
-         -- OXT-Beyond: run from a clone, the IDE also loads the extensions
-         -- kept in ide/Extensions (OXT Lite functions, DevGuides, Calendar,
-         -- Pie Chart, ...), which an installed OXT-Beyond has in its own
-         -- Extensions folder. Without them the menu bar's osVersion() and
-         -- the rest of OXTLiteFunctions were missing (bwmilby, forum
-         -- p=27330). The build's folder stays line 1, so the standalone
-         -- builder's revEnvironmentExtensionsPath() is what it was. An
-         -- installed IDE never comes here.
-         local tPaths
-         put sBinariesPath & slash & "packaged_extensions" into tPaths
-         if there is a folder (sToolsPath & "/Extensions") then
-            put return & sToolsPath & "/Extensions" after tPaths
-         end if
-         return tPaths
-      end if
-   end revEnvironmentExtensionsPaths
-   
-   function revEnvironmentRuntimePath
-      return hookToolsPath("runtime", sToolsPath & "/Runtime")
-   end revEnvironmentRuntimePath
-   
-   function revEnvironmentUserRuntimePath
-      return sCustomizationPath & "/Runtime"
-   end revEnvironmentUserRuntimePath
+function revEnvironmentPluginsPath
+   return hookToolsPath("plugins", sToolsPath & "/Plugins")
+end revEnvironmentPluginsPath
 
-   -- OXT-Beyond: the folder of the runtime packs installed for this
-   -- version of the IDE (a standalone runtime must match the IDE's own
-   -- engine), "<user Runtime folder>/<version>", with the version from
-   -- the .version file in the tools folder. The standalone builders look
-   -- here only after every folder they looked in before, so a runtime
-   -- they found before is the one they still find. A subfolder of its
-   -- own, not the user Runtime folder itself, which the Android and Web
-   -- builders read before the program's Runtime folder. Empty when the
-   -- version cannot be read (a pack of no known version is never used)
-   function revEnvironmentUserRuntimePackPath
-      local tFile, tVersion
-      if sCustomizationPath is empty then
-         return empty
-      end if
-      put sToolsPath & "/.version" into tFile
-      if there is no file tFile then
-         return empty
-      end if
-      put url ("binfile:" & tFile) into tVersion
-      try
-         put textDecode(tVersion, "utf-8") into tVersion
-      end try
-      if tVersion is not empty and codepointToNum(codepoint 1 of tVersion) is 0xFEFF then
-         delete codepoint 1 of tVersion
-      end if
-      replace numToCodepoint(13) with empty in tVersion
-      put word 1 of line 1 of tVersion into tVersion
-      -- (only the characters a version has: never a path of its own)
-      if tVersion is empty or not matchText(tVersion, "^[0-9A-Za-z][0-9A-Za-z._+-]*$") then
-         return empty
-      end if
-      return sCustomizationPath & "/Runtime/" & tVersion
-   end revEnvironmentUserRuntimePackPath
-   
-   function revEnvironmentExtPath
-      return hookToolsPath("ext", sToolsPath & "/Ext")
-   end revEnvironmentExtPath
-   
-   //EJB for Testing System
-   function revOverrideRuntimePath
-      return sOverrideRuntimePath
-   end revOverrideRuntimePath
-   
-   command revSetOverrideRuntimePath pPath
-      put pPath into sOverrideRuntimePath
-   end revSetOverrideRuntimePath
-   
-   command revSetTestEnvironment pValue
-      put pValue into sTestEnvironment
-   end revSetTestEnvironment
-   
-   function revTestEnvironment
-      return sTestEnvironment
-   end revTestEnvironment
-   
-   //
-   
-   function revEnvironmentCustomizationPath
-      return sCustomizationPath
-   end revEnvironmentCustomizationPath
-   
-   function revEnvironmentUserResourcesPath pType, pCreate
-      local tFolder
-      
-      put sCustomizationPath & "/Resources" into tFolder
-      if pType is not empty then
-         put "/" & pType after tFolder
-      end if
-      
-      if pCreate then
-         revInternal__EnsureFolder tFolder
-      end if
-      
-      if there is no folder tFolder then
-         return empty
-      end if
-      
-      return tFolder
-   end revEnvironmentUserResourcesPath
-   
-   function revEnvironmentUserToolsetPath
-      return sCustomizationPath & "/Toolset"
-   end revEnvironmentUserToolsetPath
-   
-   function revEnvironmentUserPluginsPath
-      return sCustomizationPath & "/Plugins"
-   end revEnvironmentUserPluginsPath
-   
-   function revEnvironmentUserExternalsPath
-      return sCustomizationPath & "/Externals"
-   end revEnvironmentUserExternalsPath
-   
-   function revEnvironmentUserExtensionsPath
-      return sCustomizationPath & "/Extensions"
-   end revEnvironmentUserExtensionsPath
-   
-   function revEnvironmentUserPreferencesPath
-      return sPreferencesPath
-   end revEnvironmentUserPreferencesPath
-   
-   function revEnvironmentUserCachePath
-      return sCachePath
-   end revEnvironmentUserCachePath
-   
-   function revEnvironmentUserDocsPath
-      return sUserDocsPath
-   end revEnvironmentUserDocsPath
-   
-   function revEnvironmentIsUpdateable
-      return true
-   end revEnvironmentIsUpdateable
-   
-   function revEnvironmentIsMultiVersion
-      return false
-   end revEnvironmentIsMultiVersion
-   
-   function revEnvironmentIsPortable
-      return false
-   end revEnvironmentIsPortable
-   
-   -- MW-2013-06-13: [[ CloneAndRun ]] Returns true if this is an installed IDE (as opposed
-   --   to being run from a repo build).
-   function revEnvironmentIsInstalled
-      return sBinariesPath is empty
-   end revEnvironmentIsInstalled
-   
-   -- MW-2013-06-13: [[ CloneAndRun ]] Returns the path to the binaries for a repo build.
-   function revEnvironmentBinariesPath
-      return sBinariesPath
-   end revEnvironmentBinariesPath
-   
-   // SN-2015-05-15: [[ DeployAllPlatforms ]] Allow the deployment to happen for any
-   //  platform, from any repository platform
-   function revEnvironmentNonNativeBinariesPath pPlatform, pSDK
-      local tNonNativeBinariesPath
-      put sRepositoryPath into tNonNativeBinariesPath
-      
-      switch pPlatform
-         case "Windows"
-            put slash & "win-x86-bin" after tNonNativeBinariesPath
-            break
-         case "Windows x86-64"
-         case "Windows x64"
-         case "Windows x86_64"
-            put slash & "win-x86_64-bin" after tNonNativeBinariesPath
-            break
-         case "Linux"
-            put slash & "linux-x86-bin" after tNonNativeBinariesPath
-            break
-         case "Linux x86-64"
-         case "Linux x64"
-         case "Linux x86_64"
-            put slash & "linux-x86_64-bin" after tNonNativeBinariesPath
-            break
-         case "Linux armv6_hf"
-            put slash & "linux-armv6_hf-bin" after tNonNativeBinariesPath
-            break
-         case "Linux arm64"
-         case "Linux aarch64"
-            put slash & "linux-arm64-bin" after tNonNativeBinariesPath
-            break
-         case "MacOS"
-         case "MacOSX x86-32"
-         case "MacOSX x86_32"
-         case "MacOSX x86-64"
-         case "MacOSX x64"
-         case "MacOSX x86_64"
-            put slash & "mac-bin" after tNonNativeBinariesPath
-            break
-         case "Android"
-         case "Android armv6"
-            put slash & "android-armv6-bin" after tNonNativeBinariesPath
-            break
-         case "Android armv7"
-            put slash & "android-armv7-bin" after tNonNativeBinariesPath
-            break
-         case "Android arm64"
-            put slash & "android-arm64-bin" after tNonNativeBinariesPath
-            break
-         case "Android x86"
-            put slash & "android-x86-bin" after tNonNativeBinariesPath
-            break
-         case "Android x86_64"
-            put slash & "android-x86_64-bin" after tNonNativeBinariesPath
-            break
-         case "Emscripten"
-         case "HTML5"
-            put slash & "emscripten-bin" after tNonNativeBinariesPath
-            break
-         case "iOS"
-            put slash & "ios-bin" & slash & pSDK after tNonNativeBinariesPath
-            break
-         default 
-            return empty
-      end switch
-      
-      return tNonNativeBinariesPath
-   end revEnvironmentNonNativeBinariesPath
-   
-   -- MW-2013-06-13: [[ CloneAndRun ]] Returns the path to the repo.
-   function revEnvironmentRepositoryPath
-      return sRepositoryPath
-   end revEnvironmentRepositoryPath
-   
-   function revEnvironmentCommercialRepositoryPath
+function revEnvironmentDevelopmentPluginsPath
+   if not revEnvironmentIsInstalled() then
+      -- check for private repo plugins
       set the itemDelimiter to slash
-      return item 1 to -2 of sRepositoryPath
-   end revEnvironmentCommercialRepositoryPath
-   
-   -- Deprecated Path Functions
-   
-   function revEnvironmentPreferencePath
-      return revEnvironmentUserPreferencesPath()
-   end revEnvironmentPreferencePath
-   
-   function revEnvironmentPreferencesPath
-      return revEnvironmentUserPreferencesPath()
-   end revEnvironmentPreferencesPath
-   
-   function revEnvironmentCachePath
-      throw "Component has attempted to use a non-existant environment path function: revEnvironmentCachePath"
-   end revEnvironmentCachePath
-   
-   function revEnvironmentSupportPath
-      throw "Component has attempted to use a non-existant environment path function: revEnvironmentSupportPath"
-   end revEnvironmentSupportPath 
-   
-   function revEnvironmentInstallationPath
-      throw "Component has attempted to use a non-existant environment path function: revEnvironmentInstallationPath"
-   end revEnvironmentInstallationPath
-   
-   function revEnvironmentDistributionPath
-      throw "Component has attempted to use a non-existant environment path function: revEnvironmentDistributionPath"
-   end revEnvironmentDistributionPath
-   
-   private function hookToolsPath pPath, pDefault
-      dispatch function "revHookGetToolsPath" to me with pPath
-      if it is "handled" then
-         return the result
+      local tPath
+      put item 1 to -3 of sToolsPath & "/ide/Plugins" into tPath
+      if there is a folder tPath then
+         return tPath
       end if
-      return pDefault
-   end hookToolsPath
-   
-   
-   -- Works out the source repository path for the engine (if any)
-   private function revEnvironmentGuessRepositoryPath pEnginePath
-      -- Build and package directories
-      local tPlatform
-      local tProcessor
-      local tBuildDir
-      local tPackageDir
-      local tAltPackageDir
-      local tRepositoryPath
-      
-      switch the platform
-         case "win32"
-            put "win" into tPlatform
-            break
-         case "macos"
-            put "mac" into tPlatform
-            break
-         default
-            put the platform into tPlatform
-            break
-      end switch
-      
-      switch the processor
-         case "i386"
-            put "x86" into tProcessor
-            break
-         default
-            put the processor into tProcessor
-            break
-      end switch
-      
-      put "build-" & tPlatform & "-" & tProcessor into tBuildDir
-      put tPlatform & "-" & tProcessor & "-bin" into tPackageDir
-      put tPlatform & "-bin" into tAltPackageDir
-      
-      -- OXT-Beyond: the Linux build with GTK 3 is made beside the GTK 2 one,
-      -- in folders of its own (config.py, "linux-x86_64-gtk3")
-      local tGtk3BuildDir, tGtk3PackageDir
-      put tBuildDir & "-gtk3" into tGtk3BuildDir
-      put tPlatform & "-" & tProcessor & "-gtk3-bin" into tGtk3PackageDir
-      
-      set the itemDelimiter to "/"
-      if tBuildDir is among the items of pEnginePath then
-         put item 1 to (itemOffset(tBuildDir,pEnginePath) - 1) of pEnginePath into tRepositoryPath
-      else if tPackageDir is among the items of pEnginePath then
-         put item 1 to (itemOffset(tPackageDir,pEnginePath) - 1) of pEnginePath into tRepositoryPath
-      else if tAltPackageDir is among the items of pEnginePath then
-         put item 1 to (itemOffset(tAltPackageDir,pEnginePath) -1) of pEnginePath into tRepositoryPath
-      else if tGtk3BuildDir is among the items of pEnginePath then
-         put item 1 to (itemOffset(tGtk3BuildDir,pEnginePath) - 1) of pEnginePath into tRepositoryPath
-      else if tGtk3PackageDir is among the items of pEnginePath then
-         put item 1 to (itemOffset(tGtk3PackageDir,pEnginePath) - 1) of pEnginePath into tRepositoryPath
-      else if "_build" is among the items of pEnginePath then
-         put item 1 to (itemOffset("_build",pEnginePath) - 1) of pEnginePath into tRepositoryPath
+   end if
+   return empty
+end revEnvironmentDevelopmentPluginsPath
+
+function revEnvironmentExternalsPath
+   return hookToolsPath("externals", sToolsPath & "/Externals")
+end revEnvironmentExternalsPath
+
+function revEnvironmentExtensionsPath
+   return line 1 of revEnvironmentExtensionsPaths()
+end revEnvironmentExtensionsPath
+
+function revEnvironmentExtensionsPaths
+   if revEnvironmentIsInstalled() then
+      return hookToolsPath("extensions", sToolsPath & "/Extensions")
+   else
+      -- OXT-Beyond: run from a clone, the IDE also loads the extensions
+      -- kept in ide/Extensions (OXT Lite functions, DevGuides, Calendar,
+      -- Pie Chart, ...), which an installed OXT-Beyond has in its own
+      -- Extensions folder. Without them the menu bar's osVersion() and
+      -- the rest of OXTLiteFunctions were missing (bwmilby, forum
+      -- p=27330). The build's folder stays line 1, so the standalone
+      -- builder's revEnvironmentExtensionsPath() is what it was. An
+      -- installed IDE never comes here.
+      local tPaths
+      put sBinariesPath & slash & "packaged_extensions" into tPaths
+      if there is a folder (sToolsPath & "/Extensions") then
+         put return & sToolsPath & "/Extensions" after tPaths
       end if
-      
-      return tRepositoryPath
-   end revEnvironmentGuessRepositoryPath
-   
-   --------------------------------------------------------------------------------
-   -- Global Environment Functions - General Support
-   --
-   
-   -- OXT-Beyond: true when the IDE runs in a web browser, on the web IDE's
-   -- engine (the development engine built for the web, whose platform is
-   -- "HTML5"); never on the desktop. Everything the IDE does differently
-   -- on the web asks this.
-   function revEnvironmentIsWeb
-      return the platform is "HTML5"
-   end revEnvironmentIsWeb
+      return tPaths
+   end if
+end revEnvironmentExtensionsPaths
 
-   function revEnvironmentPlatform
-      local tPlatform
+function revEnvironmentRuntimePath
+   return hookToolsPath("runtime", sToolsPath & "/Runtime")
+end revEnvironmentRuntimePath
 
-      switch the platform
-         -- OXT-Beyond: the web IDE's folders are laid out as on Linux, and
-         -- the web engine's file system has a Linux-like home folder ("~",
-         -- which the browser keeps between visits), so its paths are
-         -- Linux's
-         case "HTML5"
-         case "Linux"
-            put "Linux" into tPlatform
-            break
-         case "MacOS"
-            put "MacOS X" into tPlatform
-            break
-         case "Win32"
-            put "Windows" into tPlatform
-            break
-         default
-            put "Unsupported" into tPlatform
-            break
-      end switch
-      
-      return tPlatform
-   end revEnvironmentPlatform
+function revEnvironmentUserRuntimePath
+   return sCustomizationPath & "/Runtime"
+end revEnvironmentUserRuntimePath
+
+-- OXT-Beyond: the folder of the runtime packs installed for this
+-- version of the IDE (a standalone runtime must match the IDE's own
+-- engine), "<user Runtime folder>/<version>", with the version from
+-- the .version file in the tools folder. The standalone builders look
+-- here only after every folder they looked in before, so a runtime
+-- they found before is the one they still find. A subfolder of its
+-- own, not the user Runtime folder itself, which the Android and Web
+-- builders read before the program's Runtime folder. Empty when the
+-- version cannot be read (a pack of no known version is never used)
+function revEnvironmentUserRuntimePackPath
+   local tFile, tVersion
+   if sCustomizationPath is empty then
+      return empty
+   end if
+   put sToolsPath & "/.version" into tFile
+   if there is no file tFile then
+      return empty
+   end if
+   put url ("binfile:" & tFile) into tVersion
+   try
+      put textDecode(tVersion, "utf-8") into tVersion
+   end try
+   if tVersion is not empty and codepointToNum(codepoint 1 of tVersion) is 0xFEFF then
+      delete codepoint 1 of tVersion
+   end if
+   replace numToCodepoint(13) with empty in tVersion
+   put word 1 of line 1 of tVersion into tVersion
+   -- (only the characters a version has: never a path of its own)
+   if tVersion is empty or not matchText(tVersion, "^[0-9A-Za-z][0-9A-Za-z._+-]*$") then
+      return empty
+   end if
+   return sCustomizationPath & "/Runtime/" & tVersion
+end revEnvironmentUserRuntimePackPath
+
+function revEnvironmentExtPath
+   return hookToolsPath("ext", sToolsPath & "/Ext")
+end revEnvironmentExtPath
+
+//EJB for Testing System
+function revOverrideRuntimePath
+   return sOverrideRuntimePath
+end revOverrideRuntimePath
+
+command revSetOverrideRuntimePath pPath
+   put pPath into sOverrideRuntimePath
+end revSetOverrideRuntimePath
+
+command revSetTestEnvironment pValue
+   put pValue into sTestEnvironment
+end revSetTestEnvironment
+
+function revTestEnvironment
+   return sTestEnvironment
+end revTestEnvironment
+
+//
+
+function revEnvironmentCustomizationPath
+   return sCustomizationPath
+end revEnvironmentCustomizationPath
+
+function revEnvironmentUserResourcesPath pType, pCreate
+   local tFolder
+   
+   put sCustomizationPath & "/Resources" into tFolder
+   if pType is not empty then
+      put "/" & pType after tFolder
+   end if
+   
+   if pCreate then
+      revInternal__EnsureFolder tFolder
+   end if
+   
+   if there is no folder tFolder then
+      return empty
+   end if
+   
+   return tFolder
+end revEnvironmentUserResourcesPath
+
+function revEnvironmentUserToolsetPath
+   return sCustomizationPath & "/Toolset"
+end revEnvironmentUserToolsetPath
+
+function revEnvironmentUserPluginsPath
+   return sCustomizationPath & "/Plugins"
+end revEnvironmentUserPluginsPath
+
+function revEnvironmentUserExternalsPath
+   return sCustomizationPath & "/Externals"
+end revEnvironmentUserExternalsPath
+
+function revEnvironmentUserExtensionsPath
+   return sCustomizationPath & "/Extensions"
+end revEnvironmentUserExtensionsPath
+
+function revEnvironmentUserPreferencesPath
+   return sPreferencesPath
+end revEnvironmentUserPreferencesPath
+
+function revEnvironmentUserCachePath
+   return sCachePath
+end revEnvironmentUserCachePath
+
+function revEnvironmentUserDocsPath
+   return sUserDocsPath
+end revEnvironmentUserDocsPath
+
+function revEnvironmentIsUpdateable
+   return true
+end revEnvironmentIsUpdateable
+
+function revEnvironmentIsMultiVersion
+   return false
+end revEnvironmentIsMultiVersion
+
+function revEnvironmentIsPortable
+   return false
+end revEnvironmentIsPortable
+
+-- MW-2013-06-13: [[ CloneAndRun ]] Returns true if this is an installed IDE (as opposed
+--   to being run from a repo build).
+function revEnvironmentIsInstalled
+   return sBinariesPath is empty
+end revEnvironmentIsInstalled
+
+-- MW-2013-06-13: [[ CloneAndRun ]] Returns the path to the binaries for a repo build.
+function revEnvironmentBinariesPath
+   return sBinariesPath
+end revEnvironmentBinariesPath
+
+// SN-2015-05-15: [[ DeployAllPlatforms ]] Allow the deployment to happen for any
+//  platform, from any repository platform
+function revEnvironmentNonNativeBinariesPath pPlatform, pSDK
+   local tNonNativeBinariesPath
+   put sRepositoryPath into tNonNativeBinariesPath
+   
+   switch pPlatform
+      case "Windows"
+         put slash & "win-x86-bin" after tNonNativeBinariesPath
+         break
+      case "Windows x86-64"
+      case "Windows x64"
+      case "Windows x86_64"
+         put slash & "win-x86_64-bin" after tNonNativeBinariesPath
+         break
+      case "Linux"
+         put slash & "linux-x86-bin" after tNonNativeBinariesPath
+         break
+      case "Linux x86-64"
+      case "Linux x64"
+      case "Linux x86_64"
+         put slash & "linux-x86_64-bin" after tNonNativeBinariesPath
+         break
+      case "Linux armv6_hf"
+         put slash & "linux-armv6_hf-bin" after tNonNativeBinariesPath
+         break
+      case "Linux arm64"
+      case "Linux aarch64"
+         put slash & "linux-arm64-bin" after tNonNativeBinariesPath
+         break
+      case "MacOS"
+      case "MacOSX x86-32"
+      case "MacOSX x86_32"
+      case "MacOSX x86-64"
+      case "MacOSX x64"
+      case "MacOSX x86_64"
+         put slash & "mac-bin" after tNonNativeBinariesPath
+         break
+      case "Android"
+      case "Android armv6"
+         put slash & "android-armv6-bin" after tNonNativeBinariesPath
+         break
+      case "Android armv7"
+         put slash & "android-armv7-bin" after tNonNativeBinariesPath
+         break
+      case "Android arm64"
+         put slash & "android-arm64-bin" after tNonNativeBinariesPath
+         break
+      case "Android x86"
+         put slash & "android-x86-bin" after tNonNativeBinariesPath
+         break
+      case "Android x86_64"
+         put slash & "android-x86_64-bin" after tNonNativeBinariesPath
+         break
+      case "Emscripten"
+      case "HTML5"
+         put slash & "emscripten-bin" after tNonNativeBinariesPath
+         break
+      case "iOS"
+         put slash & "ios-bin" & slash & pSDK after tNonNativeBinariesPath
+         break
+      default 
+         return empty
+   end switch
+   
+   return tNonNativeBinariesPath
+end revEnvironmentNonNativeBinariesPath
+
+-- MW-2013-06-13: [[ CloneAndRun ]] Returns the path to the repo.
+function revEnvironmentRepositoryPath
+   return sRepositoryPath
+end revEnvironmentRepositoryPath
+
+function revEnvironmentCommercialRepositoryPath
+   set the itemDelimiter to slash
+   return item 1 to -2 of sRepositoryPath
+end revEnvironmentCommercialRepositoryPath
+
+-- Deprecated Path Functions
+
+function revEnvironmentPreferencePath
+   return revEnvironmentUserPreferencesPath()
+end revEnvironmentPreferencePath
+
+function revEnvironmentPreferencesPath
+   return revEnvironmentUserPreferencesPath()
+end revEnvironmentPreferencesPath
+
+function revEnvironmentCachePath
+   throw "Component has attempted to use a non-existant environment path function: revEnvironmentCachePath"
+end revEnvironmentCachePath
+
+function revEnvironmentSupportPath
+   throw "Component has attempted to use a non-existant environment path function: revEnvironmentSupportPath"
+end revEnvironmentSupportPath 
+
+function revEnvironmentInstallationPath
+   throw "Component has attempted to use a non-existant environment path function: revEnvironmentInstallationPath"
+end revEnvironmentInstallationPath
+
+function revEnvironmentDistributionPath
+   throw "Component has attempted to use a non-existant environment path function: revEnvironmentDistributionPath"
+end revEnvironmentDistributionPath
+
+private function hookToolsPath pPath, pDefault
+   dispatch function "revHookGetToolsPath" to me with pPath
+   if it is "handled" then
+      return the result
+   end if
+   return pDefault
+end hookToolsPath
+
+
+-- Works out the source repository path for the engine (if any)
+private function revEnvironmentGuessRepositoryPath pEnginePath
+   -- Build and package directories
+   local tPlatform
+   local tProcessor
+   local tBuildDir
+   local tPackageDir
+   local tAltPackageDir
+   local tRepositoryPath
+   
+   switch the platform
+      case "win32"
+         put "win" into tPlatform
+         break
+      case "macos"
+         put "mac" into tPlatform
+         break
+      default
+         put the platform into tPlatform
+         break
+   end switch
+   
+   switch the processor
+      case "i386"
+         put "x86" into tProcessor
+         break
+      default
+         put the processor into tProcessor
+         break
+   end switch
+   
+   put "build-" & tPlatform & "-" & tProcessor into tBuildDir
+   put tPlatform & "-" & tProcessor & "-bin" into tPackageDir
+   put tPlatform & "-bin" into tAltPackageDir
+   
+   -- OXT-Beyond: the Linux build with GTK 3 is made beside the GTK 2 one,
+   -- in folders of its own (config.py, "linux-x86_64-gtk3")
+   local tGtk3BuildDir, tGtk3PackageDir
+   put tBuildDir & "-gtk3" into tGtk3BuildDir
+   put tPlatform & "-" & tProcessor & "-gtk3-bin" into tGtk3PackageDir
+   
+   set the itemDelimiter to "/"
+   if tBuildDir is among the items of pEnginePath then
+      put item 1 to (itemOffset(tBuildDir,pEnginePath) - 1) of pEnginePath into tRepositoryPath
+   else if tPackageDir is among the items of pEnginePath then
+      put item 1 to (itemOffset(tPackageDir,pEnginePath) - 1) of pEnginePath into tRepositoryPath
+   else if tAltPackageDir is among the items of pEnginePath then
+      put item 1 to (itemOffset(tAltPackageDir,pEnginePath) -1) of pEnginePath into tRepositoryPath
+   else if tGtk3BuildDir is among the items of pEnginePath then
+      put item 1 to (itemOffset(tGtk3BuildDir,pEnginePath) - 1) of pEnginePath into tRepositoryPath
+   else if tGtk3PackageDir is among the items of pEnginePath then
+      put item 1 to (itemOffset(tGtk3PackageDir,pEnginePath) - 1) of pEnginePath into tRepositoryPath
+   else if "_build" is among the items of pEnginePath then
+      put item 1 to (itemOffset("_build",pEnginePath) - 1) of pEnginePath into tRepositoryPath
+   end if
+   
+   return tRepositoryPath
+end revEnvironmentGuessRepositoryPath
+
+--------------------------------------------------------------------------------
+-- Global Environment Functions - General Support
+--
+
+-- OXT-Beyond: true when the IDE runs in a web browser, on the web IDE's
+-- engine (the development engine built for the web, whose platform is
+-- "HTML5"); never on the desktop. Everything the IDE does differently
+-- on the web asks this.
+function revEnvironmentIsWeb
+   return the platform is "HTML5"
+end revEnvironmentIsWeb
+
+function revEnvironmentPlatform
+   local tPlatform
+
+   switch the platform
+      -- OXT-Beyond: the web IDE's folders are laid out as on Linux, and
+      -- the web engine's file system has a Linux-like home folder ("~",
+      -- which the browser keeps between visits), so its paths are
+      -- Linux's
+      case "HTML5"
+      case "Linux"
+         put "Linux" into tPlatform
+         break
+      case "MacOS"
+         put "MacOS X" into tPlatform
+         break
+      case "Win32"
+         put "Windows" into tPlatform
+         break
+      default
+         put "Unsupported" into tPlatform
+         break
+   end switch
+   
+   return tPlatform
+end revEnvironmentPlatform
    
 on hToggleScreenSharedMemory
    if the platform contains "linux" then
