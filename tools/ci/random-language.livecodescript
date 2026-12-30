@@ -22,7 +22,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- value, with its type before it. With $RANDOM_PROGRAMS_FORMS that says of a text also
 -- how it is held.
 
-local sOut, sTurns
+local sOut, sTurns, sHeld
 
 on startup
    local tAll, tProgram, tError
@@ -155,12 +155,28 @@ end asOneLine
 -- What the programs call
 
 -- Each turn of a loop asks for this. So none goes on for ever, and a text that is
--- doubled in each turn does not fill the memory
-function turns pAll
+-- doubled in each turn does not fill the memory, also where it is held in an array
+function turns pA, pB, pC, pD, pE
    add 1 to sTurns
-   if the length of pAll > 20000 then return 100000
+   put 0 into sHeld
+   repeat with i = 1 to the paramCount
+      addWhatIsHeldBy param(i)
+   end repeat
+   if sHeld > 20000 then return 100000
    return sTurns
 end turns
+
+private command addWhatIsHeldBy pValue
+   if pValue is not an array then
+      add 1 + the length of pValue to sHeld
+      exit addWhatIsHeldBy
+   end if
+   repeat for each element tElement in pValue
+      -- (An array can hold itself twice, over and over: more than enough is not counted)
+      if sHeld > 20000 then exit repeat
+      addWhatIsHeldBy tElement
+   end repeat
+end addWhatIsHeldBy
 
 function twice pNumber
    return pNumber * 2

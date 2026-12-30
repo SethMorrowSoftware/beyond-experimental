@@ -104,6 +104,25 @@ class Programs(unittest.TestCase):
                     self.assertEqual(behind, random_language.HELD_BACK, number)
         self.assertGreater(loops, 500)
 
+    def test_what_ends_a_loop_sees_into_arrays(self):
+        """A text that doubles in each turn fills the memory, also where an array holds it: there is
+        nothing of an array in a text that is made of the variables"""
+        self.assertEqual(random_language.HELD_BACK, 'if turns(tA, tB, tC, tD, tE) > 200 then exit repeat')
+        with open(os.path.join(CI, random_language.RUNNER), encoding='utf-8') as f:
+            script = f.read()
+        turns = re.search(r'(?ms)^function turns .*?^end turns$', script).group(0)
+        self.assertIn('addWhatIsHeldBy param(i)', turns)
+        held = re.search(r'(?ms)^private command addWhatIsHeldBy .*?^end addWhatIsHeldBy$', script).group(0)
+        self.assertRegex(held, r'(?s)repeat for each element tElement in pValue\n.*addWhatIsHeldBy tElement\n')
+
+    @mock.patch.object(random_language, 'DAMAGED', 0)
+    def test_whether_every_loop_ends(self):
+        for number in range(300):
+            lines = random_language.program('loops', number)[1]
+            self.assertTrue(random_language.every_loop_ends(lines), number)
+            without = [line for line in lines if line.strip() != random_language.HELD_BACK]
+            self.assertEqual(random_language.every_loop_ends(without), len(without) == len(lines), number)
+
     def test_no_line_far_away_is_written_into(self):
         """All lines before it are made then: with thousands of millions of them, a program
         seems to have no end"""
@@ -216,6 +235,10 @@ class Kind:
         return 'how', self.programs.get(number, 'one two three').split()
 
     @staticmethod
+    def every_loop_ends(lines):
+        return 'loop' not in lines or 'held' in lines
+
+    @staticmethod
     def text_of(how, lines):
         return '\n'.join(lines)
 
@@ -286,6 +309,31 @@ class Findings(unittest.TestCase):
         self.assertEqual(status, 1, printed)
         self.assertTrue(self.found(12).startswith('does not end\n\nProgram s:12, of the kind "language" (how):\n\n'
                                                   'sleep\n'))
+
+    def test_a_loop_keeps_what_ends_it(self):
+        """Without it, a loop that goes on for ever would be taken for what was found"""
+        with mock.patch.object(random_programs.Finding, 'still',
+                               lambda self, kind, before, program, args: 'loop' in program[2]):
+            status, printed = self.run_with({12: 'a loop held b crash c'})
+        self.assertEqual(status, 1, printed)
+        self.assertIn('(how):\n\nloop\nheld\n\n', self.found(12))
+
+    def test_what_is_found_is_told_at_once(self):
+        """The time of a workflow's step can be up before it is made shorter"""
+        told = []
+
+        def shorten(*_):
+            told.append(sys.stdout.getvalue())
+            return True
+        with mock.patch.object(random_programs.Finding, 'shorten', shorten):
+            self.run_with({14: 'a crash b'})
+        self.assertEqual(told, ['Run seed s: programs of the kind "language"\n'
+                                'Found in s:14: exit status 255: engine: the end\n'])
+
+    def test_it_is_not_made_shorter_for_ever(self):
+        status, printed = self.run_with({14: 'a b crash c d'}, '--programs', '20', '--shorten-minutes', '0')
+        self.assertEqual(status, 1, printed)
+        self.assertIn('(how):\n\na\nb\ncrash\nc\nd\n', self.found(14))
 
     def test_what_another_engine_gives(self):
         status, printed = self.run_with({12: 'a differs b', 13: 'crash', 25: 'c differs', 26: 'differs d fails'},
