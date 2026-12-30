@@ -140,7 +140,7 @@ on preOpenCard
    
    -- update the appearance of the arrow tool icon
    set the icon of btn "tArrowBtn" of cd "Appearance" of stack "revPreferencesGUI" to (the id of image "com.livecode.tool.Browse.icon.png" of stack "revTools")
-   send "tUpdBrowseCursors" to stack "home"
+   send "revUpdBrowseCursors" to stack "home"
    
    -- update the middle mouse btn tool toggle 20-6-24
    if the cMiddleBtnToggle of stack "revPreferences" is true then

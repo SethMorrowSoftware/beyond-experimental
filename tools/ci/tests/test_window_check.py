@@ -388,12 +388,21 @@ class Looks(unittest.TestCase):
 
     def test_a_window_that_comes_a_moment_later(self):
         class Slow(StandIn):
+            after = 2
+
             def windows(self):
-                return self.shown if len(self.told) > 2 else self.told.append('windows') or []
-        with mock.patch.object(wc.time, 'sleep'):
+                return self.shown if len(self.told) > self.after else self.told.append('windows') or []
+        with mock.patch.object(wc.time, 'sleep') as sleep:
             self.assertEqual(Slow(window()).named('Main'), window())
-            with self.assertRaisesRegex(Wrong, 'there is no window "Other"'):
+            # (ten seconds, where the window manager had to wait for its turn)
+            slower = Slow(window())
+            slower.after = 200
+            self.assertEqual(slower.named('Main'), window())
+            self.assertGreaterEqual(sum(call.args[0] for call in sleep.call_args_list), 10)
+            with self.assertRaisesRegex(Wrong, 'there is no window "Other", but "Main"$'):
                 Slow(window()).named('Other')
+            with self.assertRaisesRegex(Wrong, 'there is no window "Other", but none at all$'):
+                Slow().named('Other')
 
 
 class Begins(unittest.TestCase):

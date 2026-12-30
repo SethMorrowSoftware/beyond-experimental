@@ -1,0 +1,15 @@
+# Rename handler to standard prefix. Source file (home.livecodescript)
+# mainly uses "rev" so that standard was used. Message in this stack
+# is now the new handler name.
+file: Toolset/palettes/tools/toolsPopupOptions.oxtstack
+object: button id 1010 of card id 1002
+replace:
+|on mouseup|
+|   send "tSaveToolViews" to this card|
+|   |
+|   send "tUpdBrowseCursors" to stack "home" in 1 second|
+with:
+|on mouseup|
+|   send "tSaveToolViews" to this card|
+|   |
+|   send "revUpdBrowseCursors" to stack "home" in 1 second|
