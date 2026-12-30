@@ -1095,6 +1095,18 @@ a script is busy meanwhile
   rawKeyUp(97) push
   keyUp(a) push
 
+two scripts send themselves messages and are always late
+  mouseMove(250,25) push at 250,25, down
+  focusIn() push
+  mouseDown(1) push at 250,25, down
+  mouseUp(1) push at 250,25
+  mouseMove(250,25) push at 250,25
+  rawKeyDown(97) push
+  keyDown(a) push
+  rawKeyUp(97) push
+  keyUp(a) push
+  no more turns
+
 a script waits meanwhile
   waits
   waits no longer

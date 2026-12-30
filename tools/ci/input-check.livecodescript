@@ -26,6 +26,9 @@ constant kMessages = "rawKeyDown,rawKeyUp,keyDown,keyUp,returnKey,enterKey,retur
 -- What has come, and when the last of it did
 local sGot, sLast
 
+-- Whether the two scripts of inputCheckTurns go on
+local sTurns
+
 on inputCheckStart
    local tScript, tMessage
    close stack "Exchange"
@@ -166,6 +169,28 @@ on inputCheckBusy
    end repeat
    inputCheckSay "no longer busy"
 end inputCheckBusy
+
+-- Two scripts that send themselves the next message each time, as animations do, and take
+-- longer than they leave in between
+on inputCheckTurns
+   put true into sTurns
+   send "inputCheckTurn 1" to me in 1 millisecond
+   send "inputCheckTurn 2" to me in 1 millisecond
+end inputCheckTurns
+
+on inputCheckTurn pWhich
+   local tEnd
+   if not sTurns then exit inputCheckTurn
+   put the milliseconds + 20 into tEnd
+   repeat until the milliseconds > tEnd
+   end repeat
+   send "inputCheckTurn" && pWhich to me in 1 millisecond
+end inputCheckTurn
+
+on inputCheckNoTurns
+   put false into sTurns
+   inputCheckSay "no more turns"
+end inputCheckNoTurns
 
 on inputCheckHold
    inputCheckSay "waits"

@@ -48,8 +48,9 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //       "move X Y" (on the screen), "press N", "release N", "tap X Y" (all three in one
 //       go, for many clicks: theme_check.py), "wheel DIRECTION", "wait MILLISECONDS",
 //       "layout NAME" (of the keyboard, for the program in front), "focus TITLE" (that
-//       window lies over all others), "leave" (a window of this program is in front)
-//       and "come back". input_check.py has the names of the keys. At "end" it writes
+//       window lies over all others), "painted TITLE" (that window has to be painted
+//       anew, and is before this goes on, or the program ends), "leave" (a window of this
+//       program is in front) and "come back". input_check.py has the names of the keys. At "end" it writes
 //       "DONE" and the longest time, in milliseconds, from one "press" to the next with
 //       no "wait" between them.
 //       "program TITLE" is about the program that has a window with this title:
@@ -1172,6 +1173,18 @@ static void InputLine(const std::string& p_word, const std::string& p_rest)
 	}
 	else if (p_word == "focus")
 		FindWindowOf(std::wstring(p_rest.begin(), p_rest.end()));
+	else if (p_word == "painted")
+	{
+		// (Windows asks for it only when nothing else waits in the queue of the program)
+		HWND t_window = FindWindowOf(std::wstring(p_rest.begin(), p_rest.end()));
+		InvalidateRect(t_window, NULL, FALSE);
+		for (int i = 0; GetUpdateRect(t_window, NULL, FALSE); i++)
+		{
+			if (i == 300)
+				Fail("seeing " + p_rest + " painted");
+			Sleep(10);
+		}
+	}
 	else if (p_word == "leave")
 	{
 		s_before = GetForegroundWindow();

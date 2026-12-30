@@ -948,6 +948,16 @@ a script is busy meanwhile
   rawKeyUp(97) card
   keyUp(a) card
 
+two scripts send themselves messages and are always late
+  mouseDown(1) push at 250,25, down
+  mouseUp(1) push at 250,25
+  mouseMove(250,25) push at 250,25
+  rawKeyDown(97) card
+  keyDown(a) card
+  rawKeyUp(97) card
+  keyUp(a) card
+  no more turns
+
 a script waits meanwhile
   waits
   waits no longer
