@@ -460,6 +460,14 @@ def scenarios(kind):
         quits = opened('Main') + ['do set the backdrop to "blue"', 'look']
         out += [('the app quits with the backdrop', quits + ['quit']),
                 ('the app takes the backdrop away and quits', quits + ['quit set the backdrop to "none"'])]
+    if kind == 'windows':
+        # (as the IDE opens a palette. A browser in it takes the keyboard before it is shown)
+        hidden = opened('Other') + make('Main') + ['do set the backdrop to "blue"', 'look'] + after([
+            'hide %s\ntopLevel %s' % (MAIN, MAIN)])
+        shown = after(['show ' + MAIN]) + ['click Other 250,150', 'look']
+        out += [('a stack is opened hidden and then shown over the backdrop', hidden + shown),
+                ('a hidden stack has the keyboard and is then shown over the backdrop',
+                 hidden + ['keyboard Main', 'look'] + shown)]
     slow = ', and the window manager is slow'
     if kind in ('linux-mutter', 'linux-openbox', 'linux-xfwm4'):
         # (as on a computer that has much to do. The one of a Wayland session is its X server, too)
