@@ -227,7 +227,8 @@ def scenarios(platform):
                                                                'key b', TEXT]),
         ('a script is busy meanwhile', at(PUSH), later('inputCheckBusy') + ['click 1', 'key a', 'wait 1600']),
         # (Windows hands out what a program has posted to itself first, as the engine does for each
-        # message that a script sends: up to 0.2.10 none of this came before the two stopped)
+        # message that a script sends: up to 0.2.10 nothing was painted, and the press came when
+        # the button was up again, or not before the two stopped)
         ('two scripts send themselves messages and are always late', at(PUSH), [
             'do inputCheckTurns', 'wait 500'] + (['painted Input'] if is_windows else []) + [
                 'press 1', 'wait 500', 'release 1', 'wait 500', 'key a', 'wait 500', 'do inputCheckNoTurns']),
