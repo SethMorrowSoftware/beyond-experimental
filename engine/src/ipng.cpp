@@ -91,6 +91,8 @@ private:
 	
 	int m_bit_depth;
 	int m_color_type;
+	
+	OXTColorTransformRef m_color_xform;
 };
 
 OXTPNGImageLoader::OXTPNGImageLoader(IO_handle p_stream) : OXTImageLoader(p_stream)
@@ -98,12 +100,15 @@ OXTPNGImageLoader::OXTPNGImageLoader(IO_handle p_stream) : OXTImageLoader(p_stre
 	m_png = nil;
 	m_info = nil;
 	m_end_info = nil;
+	m_color_xform = nil;
 }
 
 OXTPNGImageLoader::~OXTPNGImageLoader()
 {
 	if (m_png != nil)
 		png_destroy_read_struct(&m_png, &m_info, &m_end_info);
+	if (m_color_xform != nil)
+		OXTscreen -> destroycolortransform(m_color_xform);
 }
 
 bool OXTPNGImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, OXTStringRef &r_name, uint32_t &r_frame_count, OXTImageMetadata &r_metadata)
@@ -178,11 +183,11 @@ bool OXTPNGImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count)
 {
 	bool t_success = true;
 	
-	OXTBitmapFrame *t_frame;
-	t_frame = nil;
-	
-	OXTColorTransformRef t_color_xform;
-	t_color_xform = nil;
+	// OXT-Beyond: a fault in the file jumps back to the setjmp below, and C++
+	// does not promise what a local variable set after it holds by then. So
+	// what must be freed is not kept in one: the frame is made where the
+	// caller keeps it, and the colour transform belongs to the loader.
+	r_frames = nil;
 	
 	if (setjmp(png_jmpbuf(m_png)))
 	{
@@ -197,10 +202,10 @@ bool OXTPNGImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count)
 		t_success = GetGeometry(t_width, t_height);
 	
 	if (t_success)
-		t_success = OXTMemoryNew(t_frame);
+		t_success = OXTMemoryNew(r_frames);
 
 	if (t_success)
-		t_success = OXTImageBitmapCreate(t_width, t_height, t_frame->image);
+		t_success = OXTImageBitmapCreate(t_width, t_height, r_frames->image);
 
 	if (t_success)
 	{
@@ -218,14 +223,14 @@ bool OXTPNGImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count)
 			png_set_tRNS_to_alpha(m_png);
 			t_need_alpha = true;
 			/* OVERHAUL - REVISIT - assume image has transparent pixels if tRNS is present */
-			t_frame->image->has_transparency = true;
+			r_frames->image->has_transparency = true;
 		}
 
 		if (m_color_type & PNG_COLOR_MASK_ALPHA)
 		{
 			t_need_alpha = true;
 			/* OVERHAUL - REVISIT - assume image has alpha if color type allows it */
-			t_frame->image->has_alpha = t_frame->image->has_transparency = true;
+			r_frames->image->has_alpha = r_frames->image->has_transparency = true;
 		}
 		else if (!t_need_alpha)
 			png_set_add_alpha(m_png, 0xFF, OXTPNG_FILLER_POSITION);
@@ -238,7 +243,7 @@ bool OXTPNGImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count)
 
 	// MW-2009-12-10: Support for color profiles
 	// Try to get an embedded ICC profile...
-	if (t_success && t_color_xform == nil && png_get_valid(m_png, m_info, PNG_INFO_iCCP))
+	if (t_success && m_color_xform == nil && png_get_valid(m_png, m_info, PNG_INFO_iCCP))
 	{
 		png_charp t_ccp_name;
 		png_bytep t_ccp_profile;
@@ -250,11 +255,11 @@ bool OXTPNGImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count)
 		t_csinfo . type = kOXTColorSpaceEmbedded;
 		t_csinfo . embedded . data = t_ccp_profile;
 		t_csinfo . embedded . data_size = t_ccp_profile_length;
-		t_color_xform = OXTscreen -> createcolortransform(t_csinfo);
+		m_color_xform = OXTscreen -> createcolortransform(t_csinfo);
 	}
 
 	// Next try an sRGB style profile...
-	if (t_success && t_color_xform == nil && png_get_valid(m_png, m_info, PNG_INFO_sRGB))
+	if (t_success && m_color_xform == nil && png_get_valid(m_png, m_info, PNG_INFO_sRGB))
 	{
 		int t_intent;
 		png_get_sRGB(m_png, m_info, &t_intent);
@@ -262,11 +267,11 @@ bool OXTPNGImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count)
 		OXTColorSpaceInfo t_csinfo;
 		t_csinfo . type = kOXTColorSpaceStandardRGB;
 		t_csinfo . standard . intent = (OXTColorSpaceIntent)t_intent;
-		t_color_xform = OXTscreen -> createcolortransform(t_csinfo);
+		m_color_xform = OXTscreen -> createcolortransform(t_csinfo);
 	}
 
 	// Finally try for cHRM + gAMA...
-	if (t_success && t_color_xform == nil && png_get_valid(m_png, m_info, PNG_INFO_cHRM) &&
+	if (t_success && m_color_xform == nil && png_get_valid(m_png, m_info, PNG_INFO_cHRM) &&
 		png_get_valid(m_png, m_info, PNG_INFO_gAMA))
 	{
 		OXTColorSpaceInfo t_csinfo;
@@ -277,11 +282,11 @@ bool OXTPNGImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count)
 			&t_csinfo . calibrated . green_x, &t_csinfo . calibrated . green_y,
 			&t_csinfo . calibrated . blue_x, &t_csinfo . calibrated . blue_y);
 		png_get_gAMA(m_png, m_info, &t_csinfo . calibrated . gamma);
-		t_color_xform = OXTscreen -> createcolortransform(t_csinfo);
+		m_color_xform = OXTscreen -> createcolortransform(t_csinfo);
 	}
 
 	// Could not create any kind, so fallback to gamma transform.
-	if (t_success && t_color_xform == nil)
+	if (t_success && m_color_xform == nil)
 	{
 		double image_gamma;
 		if (png_get_gAMA(m_png, m_info, &image_gamma))
@@ -294,11 +299,11 @@ bool OXTPNGImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count)
 	{
 		for (uindex_t t_pass = 0; t_pass < t_interlace_passes; t_pass++)
 		{
-			png_bytep t_data_ptr = (png_bytep)t_frame->image->data;
+			png_bytep t_data_ptr = (png_bytep)r_frames->image->data;
 			for (uindex_t i = 0; i < t_height; i++)
 			{
 				png_read_row(m_png, t_data_ptr, nil);
-				t_data_ptr += t_frame->image->stride;
+				t_data_ptr += r_frames->image->stride;
 			}
 		}
 	}
@@ -307,19 +312,16 @@ bool OXTPNGImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count)
 		png_read_end(m_png, m_end_info);
 
 	// transform colours using extracted colour profile
-	if (t_success && t_color_xform != nil)
-		OXTImageBitmapApplyColorTransform(t_frame->image,  t_color_xform);
-
-	if (t_color_xform != nil)
-		OXTscreen -> destroycolortransform(t_color_xform);
+	if (t_success && m_color_xform != nil)
+		OXTImageBitmapApplyColorTransform(r_frames->image,  m_color_xform);
 
 	if (t_success)
-	{
-		r_frames = t_frame;
 		r_count = 1;
-	}
 	else
-		OXTImageFreeFrames(t_frame, 1);
+	{
+		OXTImageFreeFrames(r_frames, 1);
+		r_frames = nil;
+	}
 
 	return t_success;
 }
@@ -399,9 +401,39 @@ bool OXTImageEncodePNG(OXTImageIndexedBitmap *p_indexed, OXTImageMetadata *p_met
 	if (t_success)
 		t_success = nil != (t_info_ptr = png_create_info_struct(t_png_ptr));
 
+	// OXT-Beyond: the palette and its transparency are made before the setjmp,
+	// as a local variable set after it may have lost its value when a fault
+	// jumps back, and with it the memory to free.
+	if (t_success)
+		t_success = OXTMemoryNewArray(p_indexed->palette_size, t_png_palette);
+
+	/*create palette for 8 bit*/
+	if (t_success)
+	{
+		for (uindex_t i = 0; i < p_indexed->palette_size ; i++)
+		{
+			t_png_palette[i].red   = p_indexed->palette[i].red >> 8;
+			t_png_palette[i].green = p_indexed->palette[i].green >> 8;
+			t_png_palette[i].blue  = p_indexed->palette[i].blue >> 8;
+		}
+	}
+
+	if (t_success && OXTImageIndexedBitmapHasTransparency(p_indexed))
+	{
+		t_success = OXTMemoryAllocate(p_indexed->palette_size, t_png_transparency);
+		if (t_success)
+		{
+			memset(t_png_transparency, 0xFF, p_indexed->palette_size);
+			t_png_transparency[p_indexed->transparent_index] = 0x00;
+		}
+	}
+
 	/*in case of png error*/
-	if (setjmp(png_jmpbuf(t_png_ptr)))
-		t_success = false;
+	if (t_success)
+	{
+		if (setjmp(png_jmpbuf(t_png_ptr)))
+			t_success = false;
+	}
 
 	if (t_success)
 		png_set_write_fn(t_png_ptr,(png_voidp)&t_context,fakewrite,fakeflush);
@@ -419,32 +451,11 @@ bool OXTImageEncodePNG(OXTImageIndexedBitmap *p_indexed, OXTImageMetadata *p_met
         parsemetadata(t_png_ptr, t_info_ptr, p_metadata);
     
 	if (t_success)
-		t_success = OXTMemoryNewArray(p_indexed->palette_size, t_png_palette);
-
-	/*create palette for 8 bit*/
-	if (t_success)
-	{
-		for (uindex_t i = 0; i < p_indexed->palette_size ; i++)
-		{
-			t_png_palette[i].red   = p_indexed->palette[i].red >> 8;
-			t_png_palette[i].green = p_indexed->palette[i].green >> 8;
-			t_png_palette[i].blue  = p_indexed->palette[i].blue >> 8;
-		}
-
 		png_set_PLTE(t_png_ptr, t_info_ptr, t_png_palette, p_indexed->palette_size);
-	}
 
-	if (OXTImageIndexedBitmapHasTransparency(p_indexed))
-	{
-		if (t_success)
-			t_success = OXTMemoryAllocate(p_indexed->palette_size, t_png_transparency);
-		if (t_success)
-		{
-			memset(t_png_transparency, 0xFF, p_indexed->palette_size);
-			t_png_transparency[p_indexed->transparent_index] = 0x00;
-			png_set_tRNS(t_png_ptr, t_info_ptr, t_png_transparency, p_indexed->palette_size, NULL);
-		}
-	}
+	if (t_success && t_png_transparency != nil)
+		png_set_tRNS(t_png_ptr, t_info_ptr, t_png_transparency, p_indexed->palette_size, NULL);
+
 	if (t_success)
 		png_write_info(t_png_ptr, t_info_ptr);
 
@@ -489,9 +500,6 @@ bool OXTImageEncodePNG(OXTImageBitmap *p_bitmap, OXTImageMetadata *p_metadata, I
 
 	png_structp t_png_ptr = nil;
 	png_infop t_info_ptr = nil;
-	png_color *t_png_palette = nil;
-	png_byte *t_png_transparency = nil;
-
 	png_bytep t_data_ptr = nil;
 	uindex_t t_stride = 0;
 
@@ -515,8 +523,11 @@ bool OXTImageEncodePNG(OXTImageBitmap *p_bitmap, OXTImageMetadata *p_metadata, I
 		t_success = nil != (t_info_ptr = png_create_info_struct(t_png_ptr));
 
 	/*in case of png error*/
-	if (setjmp(png_jmpbuf(t_png_ptr)))
-		t_success = false;
+	if (t_success)
+	{
+		if (setjmp(png_jmpbuf(t_png_ptr)))
+			t_success = false;
+	}
 
 	if (t_success)
 		png_set_write_fn(t_png_ptr,(png_voidp)&t_context,fakewrite,fakeflush);
@@ -566,10 +577,6 @@ bool OXTImageEncodePNG(OXTImageBitmap *p_bitmap, OXTImageMetadata *p_metadata, I
 
 	if (t_png_ptr != nil)
 		png_destroy_write_struct(&t_png_ptr, &t_info_ptr);
-	if (t_png_palette != nil)
-		OXTMemoryDeleteArray(t_png_palette);
-	if (t_png_transparency != nil)
-		OXTMemoryDeallocate(t_png_transparency);
 
 	if (t_success)
 		r_bytes_written = t_context.byte_count;

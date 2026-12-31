@@ -526,6 +526,7 @@ private:
 	JOCTET *m_icc;
 	uint32_t m_icc_length;
 	uint32_t m_orientation;
+	JSAMPROW m_row_buffer;
 };
 
 OXTJPEGImageLoader::OXTJPEGImageLoader(IO_handle p_stream) : OXTImageLoader(p_stream)
@@ -534,6 +535,7 @@ OXTJPEGImageLoader::OXTJPEGImageLoader(IO_handle p_stream) : OXTImageLoader(p_st
 	m_icc = nil;
 	m_icc_length = 0;
 	m_orientation = 0;
+	m_row_buffer = nil;
 	
 	OXTMemoryClear(&m_jpeg, sizeof(m_jpeg));
 }
@@ -547,6 +549,9 @@ OXTJPEGImageLoader::~OXTJPEGImageLoader()
 
 	if (m_icc != nil)
 		OXTMemoryDeallocate(m_icc);
+
+	if (m_row_buffer != nil)
+		OXTMemoryDeallocate(m_row_buffer);
 }
 
 bool OXTJPEGImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, OXTStringRef &r_name, uint32_t &r_frame_count, OXTImageMetadata &r_metadata)
@@ -647,10 +652,9 @@ bool OXTJPEGImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count
 {
 	bool t_success = true;
 	
-	OXTBitmapFrame *t_frame;
-	t_frame = nil;
-	
-	JSAMPROW t_row_buffer = nil;
+	// OXT-Beyond: as in OXTPNGImageLoader::LoadFrames, what must be freed after
+	// a fault in the file is not kept in a local variable.
+	r_frames = nil;
 	
 	if (setjmp(m_error.setjmp_buffer))
 	{
@@ -661,13 +665,13 @@ bool OXTJPEGImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count
 		jpeg_start_decompress(&m_jpeg);
 
 	if (t_success)
-		t_success = OXTMemoryNew(t_frame);
+		t_success = OXTMemoryNew(r_frames);
 
 	if (t_success)
-		t_success = OXTImageBitmapCreate(m_jpeg.output_width, m_jpeg.output_height, t_frame->image);
+		t_success = OXTImageBitmapCreate(m_jpeg.output_width, m_jpeg.output_height, r_frames->image);
 
 	if (t_success)
-		t_success = OXTMemoryAllocate(m_jpeg.output_width * m_jpeg.output_components, t_row_buffer);
+		t_success = OXTMemoryAllocate(m_jpeg.output_width * m_jpeg.output_components, m_row_buffer);
 
 	// Read the input data scanline by scanline and convert into the bit format
 	// we need. This is ARGB or KYMC order (as bytes in a 32-bit word).
@@ -675,10 +679,10 @@ bool OXTJPEGImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count
 	{
 		while (m_jpeg.output_scanline < m_jpeg.output_height)
 		{
-			uint32_t *t_dst_ptr = (uint32_t*) (((uint8_t*)t_frame->image->data) + m_jpeg.output_scanline * t_frame->image->stride);
+			uint32_t *t_dst_ptr = (uint32_t*) (((uint8_t*)r_frames->image->data) + m_jpeg.output_scanline * r_frames->image->stride);
 
-			jpeg_read_scanlines(&m_jpeg, &t_row_buffer, 1);
-			JSAMPROW t_src_ptr = t_row_buffer;
+			jpeg_read_scanlines(&m_jpeg, &m_row_buffer, 1);
+			JSAMPROW t_src_ptr = m_row_buffer;
 
 			if (m_jpeg.out_color_space != JCS_CMYK)
 			{
@@ -723,14 +727,14 @@ bool OXTJPEGImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count
 		}
 
 		if ((t_transform == nil ||
-			 !OXTImageBitmapApplyColorTransform(t_frame->image, t_transform)) &&
+			 !OXTImageBitmapApplyColorTransform(r_frames->image, t_transform)) &&
 			m_jpeg . out_color_space == JCS_CMYK)
 		{
-			uint8_t *t_img_ptr = (uint8_t*)t_frame->image->data;
-			for(uint32_t y = 0; y < t_frame->image -> height; y++)
+			uint8_t *t_img_ptr = (uint8_t*)r_frames->image->data;
+			for(uint32_t y = 0; y < r_frames->image -> height; y++)
 			{
 				uint4 *dptr = (uint4 *)t_img_ptr;
-				for(uint32_t x = 0; x < t_frame->image -> width; x++)
+				for(uint32_t x = 0; x < r_frames->image -> width; x++)
 				{
 					uint32_t p, k;
 					p = *dptr;
@@ -741,7 +745,7 @@ bool OXTJPEGImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count
 					t_b = ((255 - ((p >> 16) & 0xff)) * k / 255);
 					*dptr++ = OXTGPixelPackNative(t_r, t_g, t_b, 255);
 				}
-				t_img_ptr += t_frame->image->stride;
+				t_img_ptr += r_frames->image->stride;
 			}
 		}
 
@@ -752,21 +756,18 @@ bool OXTJPEGImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count
 	if (t_success)
 		jpeg_finish_decompress(&m_jpeg);
 
-	if (t_row_buffer != nil)
-		OXTMemoryDeallocate(t_row_buffer);
-
     // SN-2015-07-07: [[ Bug 15569 ]] Ensure that we do not touch the image if
     //  an error occurred on decompression.
     if (t_success && m_orientation != 0)
-		apply_exif_orientation(m_orientation, t_frame->image);
+		apply_exif_orientation(m_orientation, r_frames->image);
 
 	if (t_success)
-	{
-		r_frames = t_frame;
 		r_count = 1;
-	}
 	else
-		OXTImageFreeFrames(t_frame, 1);
+	{
+		OXTImageFreeFrames(r_frames, 1);
+		r_frames = nil;
+	}
 
 	return t_success;
 }
@@ -866,21 +867,30 @@ bool OXTImageEncodeJPEG(OXTImageBitmap *p_image, OXTImageMetadata *p_metadata, I
 	OXTJPEGDestManager *t_dest_mgr = nil;
 	JSAMPROW t_row_buffer = nil;
 
+	OXTMemoryClear(&t_jpeg, sizeof(t_jpeg));
 	t_jpeg.err = jpeg_std_error((jpeg_error_mgr*) &t_err);
 	t_err.pub.error_exit = jpg_OXTerr_exit;
 
-	if (setjmp(t_err.setjmp_buffer))
-	{
-		t_success = false;
-	}
-
-	jpeg_create_compress(&t_jpeg);
-
+	// OXT-Beyond: both are made before the setjmp, as a local variable set
+	// after it may have lost its value when a fault jumps back, and with it
+	// the memory to free.
 	if (t_success)
 		t_success = OXTJPEGCreateDestManager(p_stream, t_dest_mgr);
 
+	//Allocate array of pixel RGB values
+	if (t_success)
+		t_success = OXTMemoryAllocate(p_image->width * 3, t_row_buffer);
+
 	if (t_success)
 	{
+		if (setjmp(t_err.setjmp_buffer))
+			t_success = false;
+	}
+
+	if (t_success)
+	{
+		jpeg_create_compress(&t_jpeg);
+
 		t_jpeg.dest = (jpeg_destination_mgr*)t_dest_mgr;
 		t_jpeg.image_width = p_image->width;
 		t_jpeg.image_height = p_image->height;
@@ -906,10 +916,6 @@ bool OXTImageEncodeJPEG(OXTImageBitmap *p_image, OXTImageMetadata *p_metadata, I
 
 		jpeg_start_compress(&t_jpeg, TRUE);
 	}
-
-	//Allocate array of pixel RGB values
-	if (t_success)
-		t_success = OXTMemoryAllocate(p_image->width * 3, t_row_buffer);
 
 	if (t_success)
 	{
