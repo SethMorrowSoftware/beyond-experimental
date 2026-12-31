@@ -241,14 +241,17 @@ end TestSettingsMoveSpeed
 
 -- How long the engine waits before the next step of what goes on, which is
 -- one step here. (Anything that comes for the engine ends that wait early, so
--- the longest of a few counts. A server's does not wait)
+-- the longest of a few counts, each after a pause that lets what is due go
+-- by: on an Android emulator five in a row took 3 ms or less, all within what
+-- came at one moment. A server's does not wait)
 on TestSettingsSyncRate
    local tStart, tLongest
    TestSkipIf "environment", "server"
    _MakeStack
    set the dragSpeed to 10000
    set the syncRate to 300
-   repeat 5
+   repeat 10
+      wait 100 milliseconds with messages
       put the long milliseconds into tStart
       drag from 200,200 to 210,200
       put max(tLongest, the long milliseconds - tStart) into tLongest
