@@ -473,7 +473,9 @@ def readable(names, cxxfilt='c++filt'):
         return dict(((n, n) for n in names), **theirs)
     names = sorted(names)
     try:
-        done = subprocess.run([cxxfilt], input='\n'.join(names).encode(), stdout=subprocess.PIPE, check=True)
+        # -n: the names have lost the underscore that the Mac's begin with, and
+        # its c++filt would take another away
+        done = subprocess.run([cxxfilt, '-n'], input='\n'.join(names).encode(), stdout=subprocess.PIPE, check=True)
         return dict(zip(names, done.stdout.decode('utf-8', 'replace').splitlines()))
     except (OSError, subprocess.CalledProcessError):
         return dict((n, n) for n in names)
