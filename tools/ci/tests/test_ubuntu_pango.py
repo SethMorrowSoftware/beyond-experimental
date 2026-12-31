@@ -24,7 +24,10 @@ class Fetch(unittest.TestCase):
     def fetch(self, answers):
         asked = []
 
-        def urlopen(url, timeout):
+        def urlopen(request, timeout):
+            url = request.full_url
+            # (the archive refuses "Python-urllib/3.12")
+            self.assertEqual(request.get_header('User-agent'), ubuntu_pango.USER_AGENT)
             asked.append(url)
             answer = answers[len(asked) - 1]
             if answer is None:
