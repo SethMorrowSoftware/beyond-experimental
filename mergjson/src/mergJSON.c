@@ -26,6 +26,9 @@
 #define LIVECODE_FUNCTION(x) void x(char *p_arguments[], int p_argument_count, char **r_result, Bool *r_pass, Bool *r_err)
 #define LIVECODE_ERROR(x) { *r_err = True; 		*r_pass = False; 		*r_result = strdup(x); 		return; }
 
+// The same with a string that was made for it (and that the engine frees)
+#define LIVECODE_ERROR_MADE(x) { *r_err = True; *r_pass = False; *r_result = x; return; }
+
 #define LIVECODE_WRITEVARIABLE(var,number) { \
 SetVariable(p_arguments[ number ],var, &success); \
 if (success == EXTERNAL_FAILURE) { \
@@ -169,7 +172,7 @@ LIVECODE_FUNCTION(mergJSONEncode)
                         tErrorString = malloc(strlen("could not decode JSON: ")+strlen(tError.text)+1);
                         sprintf(tErrorString,"could not decode JSON: %s",tError.text);
                         free(tString);
-                        LIVECODE_ERROR(tErrorString);
+                        LIVECODE_ERROR_MADE(tErrorString);
                     }
                 } else {
                     tJSON = getPrimitiveJSON(tString,tForceType);
@@ -275,6 +278,7 @@ LIVECODE_FUNCTION(mergJSONEncode)
                             }
                             free(tArray);
                             free(tKeys);
+                            json_decref(tJSON);
                             LIVECODE_ERROR("could not encode value in array element");
                         }
                     } else {
@@ -282,6 +286,7 @@ LIVECODE_FUNCTION(mergJSONEncode)
                         tKeyJSON = json_loadb(tArray[tKeyIndex].buffer+1, tArray[tKeyIndex].length-1, JSON_DECODE_ANY, &tError);
                         if (!tKeyJSON) {
                             tErrorString = malloc(strlen("could not decode JSON in array element: ")+strlen(tError.text)+1);
+                            sprintf(tErrorString,"could not decode JSON in array element: %s",tError.text);
                             json_decref(tJSON);
                             if (tKeyMap != NULL)
                             {
@@ -290,7 +295,7 @@ LIVECODE_FUNCTION(mergJSONEncode)
                             free(tArray);
                             free(tKeys);
 
-                            LIVECODE_ERROR(tErrorString);
+                            LIVECODE_ERROR_MADE(tErrorString);
                         }
                     }
                 } else {
@@ -307,6 +312,7 @@ LIVECODE_FUNCTION(mergJSONEncode)
                         }
                         free(tArray);
                         free(tKeys);
+                        json_decref(tJSON);
                         LIVECODE_ERROR("could not encode value in array element");
                     }
                 }
@@ -355,7 +361,7 @@ LIVECODE_FUNCTION(mergJSONDecode)
         char * tErrorString = malloc(strlen("could not decode JSON: ")+strlen(tError.text)+1);
         sprintf(tErrorString,"could not decode JSON: %s",tError.text);
         
-        LIVECODE_ERROR(tErrorString);
+        LIVECODE_ERROR_MADE(tErrorString);
     }
     char *tExpandableKeys;
 	tExpandableKeys = (char *) malloc(sizeof(""));
@@ -402,6 +408,8 @@ LIVECODE_FUNCTION(mergJSONDecode)
 				free(tArray);
 
 				if (success == EXTERNAL_FAILURE) {
+					free(tExpandableKeys);
+					json_decref(tJSON);
 					LIVECODE_ERROR("could not set array");
 				}
             }
