@@ -109,13 +109,7 @@ public:
         : m_span(other.m_span), m_index(other.m_index) {}
 
     /* ---------- Assignment ops */
-    /* TODO[C++11] OXTSpanIterator& operator=(const OXTSpanIterator& other) = default; */
-    OXTSpanIterator& operator=(const OXTSpanIterator& other)
-    {
-        m_span = other.m_span;
-        m_index = other.m_index;
-        return *this;
-    }
+    OXTSpanIterator& operator=(const OXTSpanIterator& other) = default;
 
     /* ---------- Element access */
     constexpr reference operator*() const
