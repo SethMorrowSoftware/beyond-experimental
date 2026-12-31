@@ -1,0 +1,25 @@
+# name	group	what it does	ms on the computer that is 100
+adds	Script	1.5 million additions	30
+comparisons	Script	120,000 comparisons of numbers and text	42
+calls	Script	100,000 calls of a function	26
+joining	Script	150,000 lines joined into one text	82
+words	Script	the words of 220 KB of text counted 20 times	23
+items	Script	the items of 20,000 lines	25
+arrays	Script	40,000 elements put into an array and read	65
+sorting	Script	20,000 lines sorted by number and by text	60
+replacing	Script	60 replacements all through 220 KB of text	36
+patterns	Script	15,000 lines matched with a pattern	15
+digests	Script	40 digests and base64 texts of 220 KB	53
+numbers	Script	60,000 divisions turned into text	67
+redraw	Drawing	a card of 100 controls drawn 6 times	30
+manyObjects	Drawing	100 controls moved 12 times	30
+scrolling	Drawing	a field of 3,000 lines scrolled and drawn 6 times	30
+bigPicture	Drawing	a picture of a million pixels drawn at 3 sizes	30
+longField	Drawing	4,000 lines put into a field and measured	26
+bigFile	Files	a file of 28 MB written and read	80
+smallFiles	Files	60 small files written, read and deleted	150
+saveStack	Files	a stack of 400 buttons saved	36
+openStack	Files	that stack opened 15 times	30
+databaseWrite	Database	5,000 rows put into SQLite	60
+databaseRead	Database	5,000 rows read from SQLite and sorted 5 times	60
+startEngine	Start	an engine started, up to its first line of script	200
