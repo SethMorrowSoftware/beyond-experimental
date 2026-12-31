@@ -686,6 +686,11 @@ public:
     // TD-2013-05-29: [[ DynamicFonts ]]
 	virtual bool loadfont(OXTStringRef p_path, bool p_globally, void*& r_loaded_font_handle);
     virtual bool unloadfont(OXTStringRef p_path, bool p_globally, void *r_loaded_font_handle);
+
+	// Takes the fonts that were put on the computer, or taken off it, while the engine ran. True
+	// if there were any: every font has to be looked for again then (OXTFontFollowSystem). Only
+	// Linux needs to be asked
+	virtual bool takechangedfonts(void);
     
     //
 	

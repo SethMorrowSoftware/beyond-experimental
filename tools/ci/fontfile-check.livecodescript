@@ -163,6 +163,46 @@ command caseCheck
    logLine "CASE unloaded" && caseProbe() && tResult
 end caseCheck
 
+-- A font that is installed while the engine runs: the check gives this
+-- script a font file ($OXT_FONTFILE_NEW_FILE) and its family
+-- ($OXT_FONTFILE_NEW_FAMILY), which no font has yet. The script puts the
+-- file into the user's font folder ($XDG_DATA_HOME/fonts), as somebody who
+-- installs a font does, and takes it away again:
+--
+--   NEW <state> <listed>,<narrow>,<wide>
+--
+-- <listed> is whether the family is among the fontNames, the widths are of
+-- ten i and ten M in a field that had the family before there was a font for
+-- it, alike only in the new font (it is monospaced). fontconfig tells the
+-- time of a folder to the second, so a second goes by before each change.
+function newProbe
+   local tListed
+   put $OXT_FONTFILE_NEW_FAMILY is among the lines of the fontNames into tListed
+   return tListed & comma & the formattedWidth of line 1 of field "New" of stack kProbe & \
+         comma & the formattedWidth of line 2 of field "New" of stack kProbe
+end newProbe
+
+command newCheck
+   local tFile, tInstalled
+   put $OXT_FONTFILE_NEW_FILE into tFile
+   if tFile is empty then exit newCheck
+   put $XDG_DATA_HOME & "/fonts/new.ttf" into tInstalled
+   create field "New"
+   set the width of field "New" to 2000
+   set the dontWrap of field "New" to true
+   set the textFont of field "New" to $OXT_FONTFILE_NEW_FAMILY
+   set the textSize of field "New" to 13
+   set the text of field "New" to "iiiiiiiiii" & return & "MMMMMMMMMM"
+   logLine "INFO new font file" && tFile && "exists=" & (there is a file tFile)
+   logLine "NEW before" && newProbe()
+   wait 1100 milliseconds
+   put URL ("binfile:" & tFile) into URL ("binfile:" & tInstalled)
+   logLine "NEW installed" && newProbe()
+   wait 1100 milliseconds
+   delete file tInstalled
+   logLine "NEW removed" && newProbe()
+end newCheck
+
 on runCheck
    local tFile, tResult, tCode, tIcons
    logLine "INFO platform=" & the platform & " version=" & the version & " processor=" & the processor
@@ -205,6 +245,7 @@ on runCheck
       codeStep "after", "unload", tFile, tIcons
       
       caseCheck
+      newCheck
    catch tError
       logLine "ERROR" && line 1 of tError
    end try

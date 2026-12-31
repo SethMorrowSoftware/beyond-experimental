@@ -37,6 +37,14 @@ If a field's <dontWrap> <property> is false, the text in the
 the right edge of the <field(keyword)>, so all the text is visible in
 the <field(object)|field's> width.
 
+A line wraps at a space, or beside a Chinese or Japanese character. A
+word that is wider than the <field(keyword)> goes on over its edge, as
+it has no place to wrap at. To give it one, put a zero width space
+(`numToCodepoint(0x200B)`) where it may go on in the next line. The mark
+that Ethiopic has between its words (U+1361) is such a place too. Both
+count only in a word that is too wide for a line. This is new in
+OXT-Beyond.
+
 If the <dontWrap> is true, lines that are too long to fit in the width
 of the <field(keyword)> disappear off the right edge of the
 <field(keyword)>. (The excess text is still in the <field(keyword)>--it

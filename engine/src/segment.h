@@ -166,6 +166,10 @@ public:
     // blocks as possible will be retained by the segment and those that do not
     // fit will be returned in a new line. If all fit, NULL is returned.
     OXTLine *Fit(coord_t p_available_width);
+
+    // Where the word that the segment begins with can go on in the next line,
+    // if it is too wide for this one. False if it can do so nowhere.
+    bool FindBreakInWord(coord_t p_available_width, OXTBlock*& r_block, findex_t& r_index) const;
     
     // Horizontal and vertical alignment
     void SetHorizontalAlignment(uint8_t p_halign)
