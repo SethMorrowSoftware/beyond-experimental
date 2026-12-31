@@ -20,7 +20,7 @@ there from beginning to end, and read its report.
 
   python3 tools/ci/checkup_check.py --install DIR --out DIR
       [--platform PLATFORM] [--engine ENGINE] [--stack FILE]
-      [--timeout SECONDS]
+      [--timeout SECONDS] [--appearance light|dark]
 
 The installation's own engine makes the stack (--engine names another: on
 Windows, a copy of it when an IDE is open), and its standalone engine opens
@@ -28,10 +28,15 @@ it. That needs a screen: on Linux, run this under xvfb-run. The stack finds
 the engine for its tests in the installation by itself, as it does for a
 user. --stack takes a stack that is made already.
 
+--appearance sets the computer light or dark first (macOS and Windows), and
+puts it back at the end: the engines without windows, which run the tests,
+take the system's colours on a Mac.
+
 The check fails when the stack does not come to its end, when a part of the
 report is missing or says "bad", when fewer than 95 of 100 tests were run,
 when a benchmark could not be timed (SQLite's can not: no IDE has loaded
-revDB here), or when the report has this user's name, home folder or
+revDB here), when the report names another appearance than --appearance, or
+when the report has this user's name, home folder or
 computer's name in it. What it writes stays in --out: the stack, report.txt,
 summary.txt, progress.txt, and pictures of the text sample and the window.
 
@@ -40,6 +45,7 @@ is an annotation too.
 """
 
 import argparse
+import atexit
 import getpass
 import os
 import re
@@ -57,6 +63,7 @@ sys.path.insert(0, os.path.join(REPO, 'tools', 'oxt'))
 import media_check  # noqa: E402
 import package  # noqa: E402
 import run_livecode_check as rlc  # noqa: E402
+import ui_tour  # noqa: E402
 
 PARTS = ('install', 'engine', 'text', 'response', 'speed')
 NEED_THE_IDE = ('databaseWrite', 'databaseRead')
@@ -89,7 +96,7 @@ def names_here():
     return sorted(x for x in found if len(x) > 3)
 
 
-def judge(text, private):
+def judge(text, private, appearance=None):
     """What is wrong with a report, a line each."""
     wrong, sections = [], parse(text)
     for part in ('computer',) + PARTS:
@@ -108,6 +115,9 @@ def judge(text, private):
     for key, value in sections.get('speed', ('', []))[1]:
         if 'could not be timed' in value and key not in NEED_THE_IDE:
             wrong.append('the benchmark %s could not be timed' % key)
+    seen = dict(sections.get('computer', ('', []))[1]).get('appearance', '')
+    if appearance and seen != appearance:
+        wrong.append('the computer was to be %s, and the report says %s' % (appearance, seen or 'nothing of it'))
     for name in private:
         if name.lower() in text.lower():
             wrong.append('the report has a name of this computer or its user in it')
@@ -123,12 +133,15 @@ def main(argv=None):
     p.add_argument('--out', required=True)
     p.add_argument('--stack')
     p.add_argument('--timeout', type=float, default=600)
+    p.add_argument('--appearance', choices=('light', 'dark'))
     args = p.parse_args(argv)
     if hasattr(sys.stdout, 'reconfigure'):
         sys.stdout.reconfigure(errors='replace')
     out = os.path.abspath(args.out)
     os.makedirs(out, exist_ok=True)
     platform = package.PLATFORMS[args.platform]
+    if args.appearance and platform.family not in ('mac', 'windows'):
+        p.error('--appearance is for macOS and Windows')
     args.bin_dir = args.package = None
     layout = rlc.find_layout(args, platform, [])
     stack = args.stack and os.path.abspath(args.stack)
@@ -144,6 +157,8 @@ def main(argv=None):
     env = dict(os.environ, OXT_CHECKUP_OUT=out.replace('\\', '/'),
                OXT_CHECKUP_ROOT=layout.tools.replace('\\', '/'),
                OXT_CHECKUP_IDE_ENGINE=os.path.abspath(layout.engine).replace('\\', '/'))
+    if args.appearance:
+        atexit.register((ui_tour.set_mac if platform.family == 'mac' else ui_tour.set_windows)(args.appearance))
     began = time.time()
     log = os.path.join(out, 'engine.log')
     base = os.environ.get('RUNNER_TEMP') or tempfile.gettempdir()
@@ -172,7 +187,7 @@ def main(argv=None):
         with open(report, encoding='utf-8') as f:
             text = f.read()
         print(text)
-        wrong += judge(text, names_here())
+        wrong += judge(text, names_here(), args.appearance)
     else:
         wrong.append('there is no report')
     for line in wrong:

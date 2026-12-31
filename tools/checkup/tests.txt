@@ -9,10 +9,8 @@
 # needs the IDE's files, an extension or an external: it would only skip.
 #
 # After "|-", the tests of a file that do not run, with commas between them:
-# those that take longer than ten seconds, one after which the engine may start
-# no program, which the tests after it need to clear up, and one that needs the
-# library of encryption, which the engine does not find on a Mac: there it runs
-# where it is installed, and the library is in another folder.
+# those that take longer than ten seconds, and one after which the engine may
+# start no program, which the tests after it need to clear up.
 #
 core/array/array.livecodescript
 core/array/combine.livecodescript
@@ -248,7 +246,7 @@ core/math/errors.livecodescript
 core/math/infinity.livecodescript
 core/math/math.livecodescript
 core/math/mod-whole-numbers.livecodescript
-core/math/random.livecodescript|-TestEncryptionLeavesTheSeedAlone
+core/math/random.livecodescript
 core/math/stats.livecodescript
 core/math/unary_plus.livecodescript
 core/math/whole-number-text.livecodescript

@@ -93,7 +93,7 @@ somebody, on how many computers and on which systems.
 - `tools/ci/checkup_check.py` makes the stack and runs it from beginning to
   end, as the Windows, macOS and Linux builds do with the package they made.
   With a folder in `OXT_CHECKUP_OUT` the stack starts by itself, writes its
-  report there and quits.
+  report there and quits. Of the two Macs one is light and one is dark.
 
 The checkup's scripts are plain LiveCode 9 script: the stack opens in LiveCode
 Community 9 and OpenXTalk Lite too.

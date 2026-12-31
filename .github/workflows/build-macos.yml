@@ -1992,13 +1992,18 @@ jobs:
       # their own computers (tools/checkup/README.md): made for this version
       # by the package's engine, and run in it from its beginning to its
       # report. It fails when a part finds a problem here, or when the report
-      # has a name of this machine in it
+      # has a name of this machine in it. One appearance a Mac, as for the
+      # everyday tasks below: the engine's tests run in engines without
+      # windows, which take the Mac's colours, and two of them failed on a
+      # dark Mac only
       - name: Beyond Checkup
         if: ${{ !cancelled() }}
         timeout-minutes: 15
+        env:
+          APPEARANCE: ${{ matrix.arch == 'arm64' && 'light' || 'dark' }}
         run: |
           python3 tools/ci/checkup_check.py --install "$RUNNER_TEMP/oxt-test" --platform mac-universal \
-            --out "$LOGS/checkup"
+            --appearance "$APPEARANCE" --out "$LOGS/checkup"
 
       # Everyday tasks a person does in the IDE, through its own windows
       # with the system's mouse and keyboard (CGEvent): a new stack, the

@@ -179,6 +179,12 @@ class TestReports(unittest.TestCase):
                 text = text.replace(old, new)
             self.assertTrue(any(said in w for w in checkup_check.judge(text, ['/home/ada'])), said)
 
+    def test_the_appearance_is_the_one_asked_for(self):
+        dark = REPORT.replace('processor\tx86_64', 'processor\tx86_64\nappearance\tdark')
+        self.assertEqual(checkup_check.judge(dark, [], 'dark'), [])
+        self.assertEqual(len(checkup_check.judge(dark, [], 'light')), 1)
+        self.assertEqual(len(checkup_check.judge(REPORT, [], 'dark')), 1)
+
     def test_the_table(self):
         with tempfile.TemporaryDirectory() as folder:
             for name, text in (('a.txt', REPORT), ('b.txt', REPORT.replace('[engine] good', '[engine] bad')

@@ -72,6 +72,7 @@ private command runnerTests pList
    put url ("binfile:" & pList) into tItems
    replace numToChar(13) with empty in tItems
    set the behavior of me to the long id of stack (sHere & "/tests/_testrunnerbehavior.livecodescript")
+   runnerFindEncryption
    TestRunnerInvokeLoadLibraries
    TestOutputToVariable
    start using stack (sHere & "/tests/_testerlib.livecodescript")
@@ -98,6 +99,30 @@ private command runnerTests pList
       end repeat
    end repeat
 end runnerTests
+
+-- The engine looks for its library of encryption beside itself. The checkup
+-- puts one there on Windows and Linux, where it runs a copy of the engine. On
+-- a Mac the engine runs where it is installed (a copy would lose its
+-- signature), and nothing is put into the installation: the engine is told
+-- where its library is. In a package that is the Support folder of its
+-- runtime, and in a build's own folder it is beside the engine's app.
+private command runnerFindEncryption
+   local tFolder, tLibrary
+   if the platform is not "MacOS" then
+      exit runnerFindEncryption
+   end if
+   put specialFolderPath("engine") into tFolder
+   set the itemDelimiter to "/"
+   -- (from <app>/Contents/MacOS to the folder that the app is in)
+   delete item -3 to -1 of tFolder
+   put tFolder & "/Support/revsecurity" into tLibrary
+   if there is not a file (tLibrary & ".dylib") then
+      put tFolder & "/revsecurity" into tLibrary
+   end if
+   if there is a file (tLibrary & ".dylib") then
+      set the revLibraryMapping["revsecurity"] to tLibrary
+   end if
+end runnerFindEncryption
 
 -- Whether the checkup that started this engine is gone: it writes the time
 -- into alive.txt every few seconds
