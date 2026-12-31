@@ -20,6 +20,24 @@ described in [HISTORY.md](HISTORY.md). What each release adds, in
 words, is in the [README](README.md#the-ide) and on the
 [Releases page](https://github.com/SethMorrowSoftware/OpenXTalk-Beyond/releases).
 
+## 0.2.10-experimental.4 (2026-12-31, pre-release)
+
+- Engine: `put` into, before or after a byte of a button's, image's or URL's text (`put "x" into byte 1 of line 2 of button 1`) no longer reads past the end of the text in memory, which could end the engine; what comes out is the same (#63)
+- Engine: `is a a`, `is an an` and `is a among`, which name no type, are an error of the script when they run instead of ending the engine (#63)
+- Releases: a build run that was cancelled no longer keeps a commit from being tagged; the last run of that build that was not cancelled counts (#66)
+- Windows: the mouse, the keyboard and the repainting of windows no longer stop while two stacks are busy with animations at the same time, as with a game and the Render3D Tour open together (oxt-beyond/beyond-experimental-dev#65)
+- Cards, groups and buttons need nothing any more of stacks and their windows, on Linux, macOS and Windows, and each build checks that it stays so. 368 of the 445 source files of the Linux engine can now be built and tested by themselves (352 of 440 before). Nothing changes for scripts by it (oxt-beyond/beyond-experimental-dev#62)
+- macOS 15: `the system weekdayNames`, `monthNames`, `date`, `time` and `dateFormat` follow the language and the region of the Mac again, as the Dictionary says. They were always the English of the United States. A Mac that is set to United States English gives what it gave (oxt-beyond/beyond-experimental-dev#64)
+- macOS: they also have the user's language where the texts of OXT-Beyond itself do not have it, such as Polish and Czech, and in Finnish and in Chinese in Taiwan (oxt-beyond/beyond-experimental-dev#64)
+- macOS: with the `twelveHourTime` false, `the system time` has 24 hours in every language, as on Linux (oxt-beyond/beyond-experimental-dev#64)
+- macOS: in a language that has full stops in its dates and its times, such as Danish, `convert` reads a `long system time` without the name of its form as a date, as it always did in such a language: `14.07.09` is 14 July 2009. `convert it from long system time to dateItems` reads the time (oxt-beyond/beyond-experimental-dev#64)
+- Dictionary: `weekdayNames` says that its first line is Sunday in every language and region, also where the week begins on Monday, and how to put Monday first (oxt-beyond/beyond-experimental-dev#64)
+- Fields: letters between U+202E and U+202C (or U+202D and U+202C) go the way that those characters say on Windows again, as up to 0.2.9: in 0.2.10-experimental.3 the words were in the right order, and the letters in each of them were not (#67)
+- Printing and PDFs: letters that such an override turns are on paper and in a PDF as they are in the field. They went their own way there, on every system (#67)
+- Tests: the programs made at random for the memory check no longer double a text without end where an array holds it, and what they find is printed at once, before it is made shorter (#69)
+- RTF: the `rtfText` of Ethiopic, Hebrew, Arabic, Thai, Hindi and similar text has the codes that such scripts have for the font, the size, bold and italic, so that LibreOffice shows it as the field does and no longer in a font of its own at 12 points (#68)
+- The engine's source files no longer all need each other. Most of them were one knot, and the last of it, stacks with their windows and widgets, is undone: the script language, what all objects are, fields, cards, stacks and widgets stand in layers, each of which needs only what is below it, on Linux, macOS, Windows and in a web page. 402 of the 450 source files of the Linux engine need nothing of the commands that work on objects from above (368 of 445 before). Each build checks that it stays so, and the Linux build also refuses files that come to need each other. Nothing changes for scripts by it (oxt-beyond/beyond-experimental-dev#72)
+
 ## 0.2.10-experimental.3 (2026-12-30, pre-release)
 
 - Windows: what is printed of a filled box, round box or oval is as large as on the screen. On a printer that is sent dots, a box was one too small, which left a fine white line between two that touch, and everywhere an oval without a border was a point too large (oxt-beyond/beyond-experimental-dev#45)
