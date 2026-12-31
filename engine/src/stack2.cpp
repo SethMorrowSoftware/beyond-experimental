@@ -490,6 +490,11 @@ Boolean MCStack::takewindow(MCStack *sptr)
 	//   to perform any shared window initialisation.
     window = (Window)this;
 	openwindow(False);
+
+	// The other stack has no window any more, so nothing says later that its
+	// window closes. It must leave the list of windows here: it stayed, and
+	// came to the front, closed or deleted, when this one's window closed.
+	MCscreen -> closewindow((Window)sptr);
 #endif
     
 	// IM-2016-08-16: [[ Bug 18153 ]] send OnAttach to this stack

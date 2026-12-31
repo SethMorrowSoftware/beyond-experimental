@@ -1,0 +1,98 @@
+script "CoreInterfaceWindowOfAnotherStack"
+/*
+Copyright (C) 2026 OXT-Beyond contributors.
+
+This file is part of OXT-Beyond.
+
+OXT-Beyond is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License v3 as published by the Free
+Software Foundation.
+
+OXT-Beyond is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
+
+-- "go stack ... in window of stack ...": the other stack closes, and the one
+-- that goes there has its window. On a phone, where one stack at a time is on
+-- the screen, the other one stayed in the list of those below it. When the one
+-- that took its window closed, the closed one came to the front, not the stack
+-- below, and one that was deleted by then ended the app (as in 9.6.3).
+
+constant kBelow = "WindowOfAnotherBelow"
+constant kFirst = "WindowOfAnotherFirst"
+constant kSecond = "WindowOfAnotherSecond"
+constant kRect = "200,150,500,350"
+-- (how long a system may take to do what it is asked for)
+constant kMoment = 200
+
+on TestSetup
+   TestSkipIfNot "ui"
+   TestSkipIf "environment", "server"
+end TestSetup
+
+on TestTearDown
+   local tName
+   repeat for each item tName in kSecond, kFirst, kBelow
+      if there is a stack tName then
+         delete stack tName
+      end if
+   end repeat
+end TestTearDown
+
+private command _Open
+   local tName
+   repeat for each item tName in kBelow, kFirst, kSecond
+      create stack tName
+      set the rect of stack tName to kRect
+      go stack tName
+   end repeat
+   wait kMoment milliseconds with messages
+end _Open
+
+private function _IsOpen pName
+   return pName is among the lines of the openStacks
+end _IsOpen
+
+on TestTheStackBelowComesBack
+   local tScript
+   _Open
+   put "on mouseEnter" & return into tScript
+   put "set the cMouseCame of this stack to true" & return after tScript
+   put "end mouseEnter" after tScript
+   set the script of card 1 of stack kFirst to tScript
+   go stack kSecond in window of stack kFirst
+   wait kMoment milliseconds with messages
+   TestAssertIs "the stack that took the window is open, the other is not", \
+         _IsOpen(kSecond) & comma & _IsOpen(kFirst) & comma & _IsOpen(kBelow), "true,false,true"
+
+   set the cMouseCame of stack kFirst to false
+   close stack kSecond
+   wait kMoment milliseconds with messages
+   TestAssertIs "the stack below is the only one left", \
+         _IsOpen(kSecond) & comma & _IsOpen(kFirst) & comma & _IsOpen(kBelow), "false,false,true"
+   TestAssert "the closed stack does not have the mouse", the mouseStack is not kFirst
+   TestAssertIs "and no mouse enters it", the cMouseCame of stack kFirst, false
+end TestTheStackBelowComesBack
+
+-- (each delete leaves a stack that is gone in the list, or none)
+on TestStacksThatTookAWindowAreDeleted
+   local tStacks
+   repeat for each line tStacks in kFirst & comma & kSecond & return & kSecond & comma & kFirst
+      _Open
+      go stack kSecond in window of stack kFirst
+      go stack kFirst in window of stack kSecond
+      delete stack (item 1 of tStacks)
+      wait kMoment milliseconds with messages
+      delete stack (item 2 of tStacks)
+      wait kMoment milliseconds with messages
+      go stack kBelow
+      wait kMoment milliseconds with messages
+      TestAssertIs "the stack below is open", _IsOpen(kBelow), true
+      TestAssertIs "and at the front", the short name of the topStack, kBelow
+      delete stack kBelow
+   end repeat
+end TestStacksThatTookAWindowAreDeleted
