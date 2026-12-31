@@ -92,6 +92,20 @@ class Objects(unittest.TestCase):
         self.assertEqual(sorted(found), ['src/chunk.cpp', 'src/mac-core.mm', 'src/made-by-the-build'])
         self.assertEqual(found['src/chunk.cpp'], os.path.join(folder, 'chunk.o'))
 
+    def test_a_file_that_moved_to_another_target(self):
+        # The folder of an earlier build still has the object it had there
+        for old, new in (('kernel', 'kernel-language'), ('kernel-language', 'kernel')):
+            with tempfile.TemporaryDirectory() as build:
+                made = {}
+                for time, target in enumerate((old, new), 1000):
+                    folder = os.path.join(build, 'out', 'Release', 'obj.target', target, 'engine', 'src')
+                    os.makedirs(folder)
+                    made[target] = os.path.join(folder, 'funcsm.o')
+                    open(made[target], 'w').close()
+                    os.utime(made[target], (time, time))
+                self.assertEqual(engine_links.objects(build, ['kernel-language', 'kernel']),
+                                 {'src/funcsm.cpp': made[new]})
+
     def test_the_folders_of_windows_and_the_mac(self):
         # What the build has written itself has its objects among the engine's
         for parts, ending in ((('engine', 'Release', 'obj', 'kernel'), '.obj'),

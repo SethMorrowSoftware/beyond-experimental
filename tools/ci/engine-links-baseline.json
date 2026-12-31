@@ -596,6 +596,7 @@
    "src/exec-strings.cpp",
    "src/exec.cpp",
    "src/express.cpp",
+   "src/funcsm.cpp",
    "src/handler.cpp",
    "src/hndlrlst.cpp",
    "src/keywords.cpp",
@@ -613,7 +614,9 @@
    "src/stacksecurity.cpp",
    "src/statemnt.cpp",
    "src/syntaxfactory.cpp",
+   "src/urlresult.cpp",
    "src/util.cpp",
+   "src/valuefuncs.cpp",
    "src/variable.cpp"
   ],
   [
