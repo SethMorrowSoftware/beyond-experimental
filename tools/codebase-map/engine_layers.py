@@ -244,7 +244,7 @@ def own_words(text, most=330):
         at += 1
     said = re.sub(r'^OXT-Beyond: ', '', ' '.join(said))
     said = said[:1].upper() + said[1:]
-    if not re.match(r'^[A-Z"].*[a-z]\w* .*[.:)]( |$)', said) or re.match(r'^(Private |INTERNAL|TODO|[A-Z]{2}-\d{4}|MC\w+,)', said):
+    if not re.match(r'^[A-Z"].*[a-z]\w* .*[.:)]( |$)', said) or re.match(r'^(Private |INTERNAL|TODO|[A-Z]{2}-\d{4}|(?:MC|OXT)\w+,)', said):
         return ''
     return sentences(said, most)
 
@@ -263,7 +263,7 @@ def sentences(text, most):
     return out if re.search(r'[.)?!]$', out) else out + '.'
 
 
-CLASS = re.compile(r'^(?P<said>(?:[ \t]*//(?!/)[^\n]*\n)*)(?:class|struct)\s+(?P<name>MC\w+)\s*(?::\s*public\s+(?P<base>\w+)\s*)?\{(?P<body>.*?)^\};',
+CLASS = re.compile(r'^(?P<said>(?:[ \t]*//(?!/)[^\n]*\n)*)(?:class|struct)\s+(?P<name>\w+)\s*(?::\s*public\s+(?P<base>\w+)\s*)?\{(?P<body>.*?)^\};',
                    re.M | re.S)
 
 
@@ -287,7 +287,7 @@ def interfaces(sources, tests):
             questions += re.findall(r'^\s*[\w ]+\(\*(\w+)\)\(', body, re.M)
             if not questions:
                 continue
-            given = re.search(r'^void\s+(MC\w*Set\w+)\s*\(\s*(?:const\s+)?%s\s*\*' % name, text, re.M)
+            given = re.search(r'^void\s+(\w*Set\w+)\s*\(\s*(?:const\s+)?%s\s*\*' % name, text, re.M)
             answers = re.compile(r':\s*public\s+%s\b|\bconst\s+%s\s+\w+\s*=' % (name, name))
             # Its own comment, or the header's where that one says only who answers
             said = OWN.sub('', ' '.join(line.strip().lstrip('/').strip() for line in at.group('said').splitlines()))
