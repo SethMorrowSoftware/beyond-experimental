@@ -1615,7 +1615,9 @@ jobs:
           persist-credentials: false
           # (ide-support and the two script libraries: what the Beyond
           # Remote check reads outside tools; without them its first run
-          # here, 2026-12-11, stopped at "missing ... jsoncodec")
+          # here, 2026-12-11, stopped at "missing ... jsoncodec"; tests/lcs/core,
+          # and of engine/src the names of the errors: what Beyond Checkup
+          # takes to people's computers)
           sparse-checkout: |
             tools
             ide-support
@@ -1625,6 +1627,9 @@ jobs:
             tests/lcs-input-files/hypercard/forks
             tests/lcs-input-files/colour
             ide/Documentation/html_viewer/fonts
+            tests/lcs-input-files
+            tests/lcs/core
+            engine/src
 
       # A download stalled for 22 minutes once: a time limit, and one more try
       - name: Download the disk image
@@ -1982,6 +1987,18 @@ jobs:
         run: |
           python3 tools/ci/ui_tour.py --install "$RUNNER_TEMP/oxt-test" --platform mac-universal \
             --appearance dark --out "$LOGS/ui-tour/dark"
+
+      # Beyond Checkup, the stack that people run to see how OXT-Beyond does on
+      # their own computers (tools/checkup/README.md): made for this version
+      # by the package's engine, and run in it from its beginning to its
+      # report. It fails when a part finds a problem here, or when the report
+      # has a name of this machine in it
+      - name: Beyond Checkup
+        if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        run: |
+          python3 tools/ci/checkup_check.py --install "$RUNNER_TEMP/oxt-test" --platform mac-universal \
+            --out "$LOGS/checkup"
 
       # Everyday tasks a person does in the IDE, through its own windows
       # with the system's mouse and keyboard (CGEvent): a new stack, the

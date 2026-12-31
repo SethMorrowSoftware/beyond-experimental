@@ -1529,6 +1529,18 @@ jobs:
           VERSION: ${{ steps.product.outputs.version }}
         run: python tools/ci/ui_tour.py --install "dist/stage/OXT-Beyond-$env:VERSION" --platform win-x86_64 --script tools/ci/everyday-tasks.livecodescript --timeout 900 --appearance dark --out "$env:RUNNER_TEMP\build-logs\ui-tour\everyday-dark"
 
+      # Beyond Checkup, the stack that people run to see how OXT-Beyond does on
+      # their own computers (tools/checkup/README.md): made for this version
+      # by the package's engine, and run in it from its beginning to its
+      # report. It fails when a part finds a problem here, or when the report
+      # has a name of this machine in it
+      - name: Beyond Checkup
+        if: ${{ !cancelled() && steps.everyday_light.conclusion != 'skipped' }}
+        timeout-minutes: 15
+        env:
+          VERSION: ${{ steps.product.outputs.version }}
+        run: python tools/ci/checkup_check.py --install "dist/stage/OXT-Beyond-$env:VERSION" --platform win-x86_64 --out "$env:RUNNER_TEMP\build-logs\checkup"
+
       # The IDE as a user starts it, with no document, watched from before
       # it starts for windows that showed and were taken away again: "ghost
       # windows" (LittleNemo, openxtalk.org p=25967; the splash is meant to
