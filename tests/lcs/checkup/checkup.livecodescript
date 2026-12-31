@@ -120,6 +120,6 @@ on TestTheDayIsRight
    put line 3 of tReport into tMade
    put the seconds into tDate
    convert tDate from seconds to dateItems
-   TestAssert "made at a time in UTC", tMade matches regex "^made\t20[0-9]{2}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} UTC$"
+   TestAssert "made at a time in UTC", matchText(tMade, "^made\t20[0-9]{2}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} UTC$")
    TestAssert "in this year, or the one beside it", abs(char 6 to 9 of tMade - item 1 of tDate) <= 1
 end TestTheDayIsRight
