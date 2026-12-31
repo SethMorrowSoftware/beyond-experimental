@@ -157,7 +157,7 @@ uint32_t OXTCStringLength(const char *p_string)
 {
 	if (p_string == nil)
 		return 0;
-	return strlen(p_string);
+	return (uint32_t)strlen(p_string);
 }
 
 bool OXTCStringEqual(const char *p_left, const char *p_right)
@@ -195,7 +195,7 @@ bool OXTCStringBeginsWith(const char *p_string, const char *p_prefix)
 
 bool OXTCStringBeginsWithCaseless(const char *p_string, const char *p_prefix)
 {
-	return strlen(p_string) >= strlen(p_prefix) && OXTCStringEqualSubstringCaseless(p_string, p_prefix, strlen(p_prefix));
+	return (uindex_t)strlen(p_string) >= (uindex_t)strlen(p_prefix) && OXTCStringEqualSubstringCaseless(p_string, p_prefix, (uindex_t)strlen(p_prefix));
 }
 
 bool OXTCStringEndsWith(const char *p_string, const char *p_suffix)

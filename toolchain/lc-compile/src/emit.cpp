@@ -2468,7 +2468,7 @@ int BytecodeEnumerate(intptr_t index, intptr_t *r_name)
     if (s_bytecode_names == nil)
         OXTScriptCopyBytecodeNames(s_bytecode_names);
     
-    if (index >= OXTProperListGetLength(s_bytecode_names))
+    if ((uindex_t)index >= OXTProperListGetLength(s_bytecode_names))
     {
         OXTValueRelease(s_bytecode_names);
         s_bytecode_names = nil;

@@ -637,7 +637,7 @@ void SplitNamespace(NameRef p_source, NameRef *r_left, NameRef *r_right)
 	
 	GetStringOfNameLiteral(p_source, &t_source);
 	
-	t_source_length = strlen(t_source);
+	t_source_length = (int)strlen(t_source);
 	
 	t_source_copy = malloc(t_source_length + 1);
 	

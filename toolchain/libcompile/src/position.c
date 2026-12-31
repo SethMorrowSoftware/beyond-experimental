@@ -381,7 +381,7 @@ int GetFileWithIndex(intptr_t p_index, FileRef *r_file)
     FileRef t_file;
 
 	for(t_file = s_files; t_file != NULL; t_file = t_file -> next)
-        if (t_file -> index == p_index)
+        if ((intptr_t)t_file -> index == p_index)
         {
             *r_file = t_file;
             return 1;
