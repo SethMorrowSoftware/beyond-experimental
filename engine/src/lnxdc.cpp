@@ -369,6 +369,24 @@ bool OXTScreenDC::unloadfont(OXTStringRef p_path, bool p_globally, void *r_loade
     return OXTLinuxFontConfigLoad(nil, p_path);
 }
 
+// OXT-Beyond: a font that was installed while the engine ran was in none of
+// its lists, and text in it was drawn in the fallback face, until the engine
+// was started again (or a script loaded a font file, which reads all of them
+// anew). fontconfig itself never looks again. It can tell, though: it compares
+// the time of each font folder, and of its own settings, with the time that it
+// read them, which costs a look at each folder and not at the fonts in them.
+bool OXTScreenDC::takechangedfonts(void)
+{
+	// An older Pango would keep the fonts that it has
+	if (pango_fc_font_map_set_config_ptr == nil)
+		return false;
+
+	if (!FcInit() || FcConfigUptoDate(nil) != FcFalse)
+		return false;
+
+	return OXTLinuxFontConfigLoad(nil, nil);
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 OXTUIDC *OXTCreateScreenDC(void)

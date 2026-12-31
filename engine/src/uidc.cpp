@@ -1138,6 +1138,11 @@ bool OXTUIDC::unloadfont(OXTStringRef p_path, bool p_globally, void *r_loaded_fo
 	return false;
 }
 
+bool OXTUIDC::takechangedfonts(void)
+{
+	return false;
+}
+
 //
 
 OXTDragAction OXTUIDC::dodragdrop(Window w, OXTDragActionSet p_allowed_actions, OXTImage *p_image, const OXTPoint *p_image_offset)

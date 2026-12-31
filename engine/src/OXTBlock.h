@@ -116,6 +116,12 @@ public:
 	Boolean sameatts(OXTBlock *bptr, bool p_persistent_only);
 
 	bool fit(coord_t x, coord_t width, findex_t& r_break_index, bool& r_break_fits);
+
+	// OXT-Beyond: where a word that is too wide for a line can go on in the
+	// next one (OXTSegment::FindBreakInWord): behind the last zero width space or
+	// Ethiopic wordspace up to which the block's text is no wider than width.
+	// One that ends the block counts only if at_end. False if there is none
+	bool fitinword(coord_t width, bool at_end, findex_t& r_break_index);
 	void split(findex_t p_index);
     // SN-2014-08-13: [[ Bug 13016 ]] Added a parameter for the left of the cell
 	void drawstring(OXTDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t start, findex_t length, Boolean image, uint32_t style);

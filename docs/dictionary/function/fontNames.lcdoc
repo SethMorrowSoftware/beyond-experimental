@@ -50,6 +50,10 @@ that the fonts you're using are available on the printer.
 If you do not specify 'printer', the fonts installed on the system and
 available to the application for screen display are listed.
 
+On Linux, asking for the <fontNames> also finds the fonts that were
+installed or removed since the application was started. This is new in
+OXT-Beyond: up to 0.2.10 the application had to be started again.
+
 The fontNames ("faces") form lists every font family and, as well, every
 face of each family by a name the <textFont> property takes, sorted,
 with no name twice: "Arial Black", "Segoe UI Light", "Bahnschrift

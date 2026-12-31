@@ -173,6 +173,10 @@ class OXTParagraph : public OXTDLlist
 	//   gives its blocks F_HAS_TAB from that while it is not laid out, as it
 	//   did from the freed segments before.
 	bool had_several_segments : 1;
+
+	// OXT-Beyond: whether one of the lines has a word that is wider than the
+	//   width the text wraps at (see computelineinneroffset)
+	bool has_word_too_wide : 1;
 	// MW-2012-01-25: [[ ParaStyles ]] This paragraphs collection of attrs.
 	OXTParagraphAttrs *attrs;
     OXTTextDirection base_direction;

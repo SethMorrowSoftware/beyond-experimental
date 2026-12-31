@@ -149,6 +149,16 @@ bool OXTFontUnload(OXTStringRef p_path)
     return true;
 }
 
+void OXTFontFollowSystem(void)
+{
+	if (OXTscreen == nil || !OXTscreen -> takechangedfonts())
+		return;
+
+	// As after a font file is loaded: text may name a font that is there now
+	OXTFontRemap();
+	OXTOpenStacksPurgeFonts();
+}
+
 bool OXTFontListLoaded(uindex_t& r_count, OXTStringRef*& r_list)
 {
     OXTAutoStringRefArray t_list;

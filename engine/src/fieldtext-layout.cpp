@@ -567,6 +567,8 @@ void OXTParagraph::flow(void)
 	int32_t pwidth, twidth;
     computelayoutwidths(pwidth, twidth);
 
+    has_word_too_wide = false;
+
     // SN-2015-01-21: [[ Bug 14229 ]] We want to keep the former lines, to be able
     //  to update the dirtywidth of a newly empty line with the former line length.
     OXTLine *t_old_line;
@@ -593,6 +595,8 @@ void OXTParagraph::flow(void)
         // the new line with the former line.
         OXTLine* t_leftover;
         t_leftover = lptr->Fit(twidth);
+        if (lptr->HasWordTooWide())
+            has_word_too_wide = true;
         
         if (t_old_line != NULL)
         {
@@ -1259,6 +1263,25 @@ int32_t OXTParagraph::computelineinneroffset(int32_t p_layout_width, OXTLine *p_
     else
     {
            t_offset += p_line->GetLineOffset(); 
+
+		// OXT-Beyond: the line's own offset is from the left of the width that
+		// the text wraps at. A word that is wider than that makes the box of
+		// the paragraph wider, and computerects moves the box to the left with
+		// all the lines in it (centred text by half of what is too much). So
+		// every line went that way twice: right-aligned text left the right
+		// edge as soon as a word was too long, and went out of sight.
+		// (Spaces at the end of a line can make it a little too wide as well,
+		// in any text. Those lines stand where they always did.)
+		if (has_word_too_wide && !getvgrid())
+		{
+			int32_t t_normal_width, t_first_width, t_excess;
+			computelayoutwidths(t_normal_width, t_first_width);
+			t_excess = OXTMax(p_layout_width - (p_line == lines ? t_first_width : t_normal_width), 0);
+			if (gettextalign() == kOXTParagraphTextAlignCenter)
+				t_offset += t_excess / 2;
+			else if (gettextalign() == kOXTParagraphTextAlignRight)
+				t_offset += t_excess;
+		}
     }
 
 	return t_offset;
@@ -1612,6 +1635,37 @@ bool OXTBlock::fit(coord_t x, coord_t maxwidth, findex_t& r_break_index, bool& r
 	
     // If we found a break, was it before the end of the block?
     return t_whole_block;
+}
+
+bool OXTBlock::fitinword(coord_t p_max_width, bool p_at_end, findex_t& r_break_index)
+{
+	if ((flags & F_HAS_IMAGE) && atts -> image != NULL)
+		return false;
+
+	bool t_found;
+	t_found = false;
+
+	findex_t t_index, t_end;
+	t_index = m_index;
+	t_end = m_index + m_size;
+	while(t_index < t_end)
+	{
+		codepoint_t t_char;
+		t_char = parent -> GetCodepointAtIndex(t_index);
+		t_index = parent -> IncrementIndex(t_index);
+		if ((t_char != 0x200B && t_char != 0x1361) || (t_index >= t_end && !p_at_end))
+			continue;
+
+		coord_t t_width;
+		t_width = OXTFontMeasureTextSubstringFloat(m_font, parent -> GetInternalStringRef(), OXTRangeMakeMinMax(m_index, t_index), parent -> getparent() -> getstack() -> getdevicetransform());
+		if (t_width > p_max_width)
+			break;
+
+		r_break_index = t_index;
+		t_found = true;
+	}
+
+	return t_found;
 }
 
 static int32_t OXTBlockGetJoining(codepoint_t p_codepoint)
