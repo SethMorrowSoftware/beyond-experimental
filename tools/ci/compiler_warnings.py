@@ -33,6 +33,9 @@ update    writes the list of one system anew, and only makes it shorter: what is
           new is named, and not written. Code that moves to another file takes
           its warnings along: a file may get more of a kind when others have
           lost as many.
+          The log of a job on GitHub does, but for the Mac's: that one leaves
+          the warnings out, and the whole log is xcodebuild.log in the artifact
+          build-logs-mac-arm64 or build-logs-mac-x86_64.
 shrinks   fails when the list allows more of a kind on a system than the list of
           REF does. CI runs it on every pull request, with the main it finds.
 
