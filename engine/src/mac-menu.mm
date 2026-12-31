@@ -1501,7 +1501,6 @@ void OXTMacPlatformUnlockMenuSelect(void)
     
     // SN-2014-11-06: [[ Bug 13510 ]] Ensure that we don't get further, if a shadow item was selected
     //  and that Cocoa will stop looking for key equivalent amongst the application's menus
-    //  Calling OXTMacPlatformWasShadowItemSelected here ensure that the state is reset for each event.
     // SN-2014-12-16; [[ Bug 14185 ]] Name changed as we only check whether a 'Quit' item was selected.
     if (OXTMacPlatformIsInQuittingState())
     {
@@ -1753,14 +1752,6 @@ void OXTPlatformAddMenuSeparatorItem(OXTPlatformMenuRef p_menu, uindex_t p_where
     [p_menu -> menu insertItem: [NSMenuItem separatorItem] atIndex: p_where];
 }
  
-void OXTPlatformRemoveMenuItem(OXTPlatformMenuRef p_menu, uindex_t p_where)
-{
-	OXTPlatformMapMenuItemIndex(p_menu, p_where);
-	
-	OXTPlatformDestroyMenuItem(p_menu, p_where);
-	[p_menu -> menu removeItemAtIndex: p_where];
-}
-
 void OXTPlatformRemoveAllMenuItems(OXTPlatformMenuRef p_menu)
 {
 	for(uindex_t i = 0; i < [p_menu -> menu numberOfItems]; i++)
@@ -2222,11 +2213,6 @@ void OXTPlatformSetMenubar(OXTPlatformMenuRef p_menu)
 		OXTPlatformStopUsingMenuAsMenubar(t_old_menubar);
 		OXTPlatformReleaseMenu(t_old_menubar);
 	}
-}
-
-void OXTPlatformGetMenubar(OXTPlatformMenuRef& r_menu)
-{
-	r_menu = s_menubar;
 }
 
 //////////

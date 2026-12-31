@@ -46,47 +46,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define OXTPNG_FILLER_POSITION PNG_FILLER_AFTER
 #endif
 
-extern "C" void fakeread(png_structp png_ptr, png_bytep data, png_size_t length)
-{
-	uint8_t **t_data_ptr = (uint8_t**)png_get_io_ptr(png_ptr);
-	memcpy(data, *t_data_ptr, length);
-	*t_data_ptr += length;
-}
-
 extern "C" void fakeflush(png_structp png_ptr)
 {}
-
-bool OXTImageValidatePng(const void *p_data, uint32_t p_length, uint16_t& r_width, uint16_t& r_height)
-{
-	png_structp png_ptr;
-	png_ptr = png_create_read_struct((char *)PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
-
-	png_infop info_ptr;
-	info_ptr = png_create_info_struct(png_ptr);
-
-	png_infop end_info_ptr;
-	end_info_ptr = png_create_info_struct(png_ptr);
-
-	// If we return to this point, its an error.
-	if (setjmp(png_jmpbuf(png_ptr)))
-	{
-		png_destroy_read_struct(&png_ptr, &info_ptr, &end_info_ptr);
-		return false;
-	}
-
-	png_set_read_fn(png_ptr, &p_data, fakeread);
-	png_read_info(png_ptr, info_ptr);
-
-	png_uint_32 width, height;
-	int interlace_type, compression_type, filter_type, bit_depth, color_type;
-	png_get_IHDR(png_ptr, info_ptr, &width, &height, &bit_depth, &color_type, &interlace_type, &compression_type, &filter_type);
-	png_destroy_read_struct(&png_ptr, &info_ptr, &end_info_ptr);
-
-	r_width = (uint16_t)width;
-	r_height = (uint16_t)height;
-
-	return true;
-}
 
 ////////////////////////////////////////////////////////////////////////////////
 

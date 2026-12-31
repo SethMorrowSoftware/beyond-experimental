@@ -59,8 +59,6 @@ public:
 	virtual bool GetFrameCount(uint32_t &r_frame_count);
     // Returns the metadata for the image
     bool GetMetadata(OXTImageMetadata &r_metadata);
-	// Returns the decoded image bitmap frames
-	bool GetFrames(OXTBitmapFrame *&r_frames, uint32_t &r_frame_count);
 	
 	// Returns the image bitmap frames, transferring ownership to the caller
 	bool TakeFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count);

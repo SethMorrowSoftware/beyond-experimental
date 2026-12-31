@@ -230,28 +230,6 @@ bool OXTS_lnx_is_link(OXTStringRef p_path)
     return (lstat64(*t_path, &buf) == 0 && S_ISLNK(buf.st_mode));
 }
 
-bool OXTS_lnx_readlink(OXTStringRef p_path, OXTStringRef& r_link)
-{
-    struct stat64 t_stat;
-    ssize_t t_size;
-    OXTAutoArray<char> t_buffer;
-
-    OXTAutoStringRefAsSysString t_path;
-    /* UNCHECKED */ t_path.Lock(p_path);
-    if (lstat64(*t_path, &t_stat) == -1 ||
-        // SN-2014-09-02: [[ Bug 13323 ]] The size needs be 1 bigger to allow
-        // a final NIL-byte.
-        !t_buffer.New(t_stat.st_size + 1))
-        return false;
-
-    t_size = readlink(*t_path, (char*)t_buffer.Ptr(), t_stat.st_size);
-
-    if (t_size != t_stat.st_size)
-        return false;
-
-    return OXTStringCreateWithSysString(t_buffer.Ptr(), r_link);
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 class OXTStdioFileHandle: public OXTSystemFileHandle

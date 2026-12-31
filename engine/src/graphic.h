@@ -154,7 +154,6 @@ public:
 	OXTStringRef getlabeltext();
 	void drawlabel(OXTDC *dc, int2 sx, int sy, uint2 twidth, const OXTRectangle &srect, const OXTStringRef& s, uint2 fstyle);
 
-	OXTGradientFill *getgradient();
 	// OXT-Beyond: the gradient that an editMode edits, or NULL when the graphic
 	// has none
 	OXTGradientFill *geteditedgradient(OXTEditMode p_mode);

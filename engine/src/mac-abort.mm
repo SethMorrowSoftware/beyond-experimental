@@ -316,16 +316,6 @@ static void abort_key_timer_callback(CFRunLoopTimerRef p_timer, void *p_info)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void OXTPlatformDisableAbortKey(void)
-{
-    s_abort_key_disabled += 1;
-}
-
-void OXTPlatformEnableAbortKey(void)
-{
-    s_abort_key_disabled -= 1;
-}
-
 bool OXTPlatformGetAbortKeyPressed(void)
 {
     // MW-2014-04-23: [[ Bug 12163 ]] If the abortKey hasn't been checked

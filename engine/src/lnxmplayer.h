@@ -54,8 +54,6 @@ class MPlayer
 		void pause ( void ); 
 		void seek ( int4 p_amount ) ;
 		void seek (void);
-		void osd ( uint4 p_level );
-		void osd ( void );
 		void quit (void) ;
 		void setspeed(double p_speed);
 		void setlooping(bool p_loop);

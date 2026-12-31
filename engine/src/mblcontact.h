@@ -73,9 +73,6 @@ typedef enum
 	kOXTContactKeyCountryCode,	// iOS
 } OXTContactEntryKey;
 
-bool OXTContactAddProperty(OXTArrayRef p_contact, OXTNameRef p_property, OXTStringRef p_value);
-bool OXTContactAddPropertyWithLabel(OXTArrayRef p_contact, OXTNameRef p_property, OXTNameRef p_label, OXTValueRef p_value);
-
 bool OXTSystemPickContact(int32_t& r_result);
 bool OXTSystemShowContact(int32_t p_contact_id, int32_t& r_result);
 bool OXTSystemCreateContact(int32_t& r_result);

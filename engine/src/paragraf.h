@@ -295,8 +295,6 @@ public:
     
     void resolvetextdirections();
     
-    uint8_t firststrongisolate(uindex_t p_offset) const;
-    
     //////////
 	
 	bool visit(OXTObjectVisitorOptions p_options, uint32_t p_part, OXTObjectVisitor* p_visitor);
@@ -393,14 +391,6 @@ public:
     void split();
     void split(findex_t p_position);
 
-    // Replace the text from p_start to p_finish
-    // with the paragraphs list provided.
-    // Called by:
-    //   OXTField::SetRtfTextOfCharChunk
-    //   OXTField::SetHtmlTextOfCharChunk
-    //   OXTField::SetStyledTextOfCharChunk
-    void replacetextwithparagraphs(findex_t p_start, findex_t p_finish, OXTParagraph *p_pglist);
-
 	// Delete the text from si to ei in the paragraph.
 	// The 'styling_mode' determines what block is left at si.
 	// If it is 'frombefore' then no block is left so any text inserted at si will
@@ -495,14 +485,6 @@ public:
 	//   OXTField::settext
 	//   OXTHctext::settext
 	void settext(OXTStringRef p_string);
-
-	// Set the backing store to the given text and length, then adjust
-	// the final block (creating one if necessary) so it finishes at the
-	// end of the paragraph.
-	// Called by:
-	//   OXTField::texttoparagraphs
-	//   OXTField::htmltoparagraphs
-	void resettext(OXTStringRef p_string);
 
 	// Calculate the maximum of the width, ascender and descender of all
 	// lines that make up the paragraph.
@@ -610,33 +592,6 @@ public:
 	//   OXTField::cloneselection
 	Boolean gethilite();
 
-	// Get the link text (if any) in the block containing index si
-	// Called by:
-	//   OXTField::gettextatts
-	OXTStringRef getlinktext(findex_t si);
-
-	// Get the image source (if any) in the block contaning index si
-	// Called by:
-	//   OXTField::gettextatts
-	OXTStringRef getimagesource(findex_t si);
-
-	// Get the metadata (if any) in the block containing index si
-	OXTStringRef getmetadataatindex(findex_t si);
-
-	// Return true if the link (if any) in the block containing index si
-	// has been visited.
-	// Called by:
-	//   OXTField::gettextatts
-	Boolean getvisited(findex_t si);
-
-	// Set the visited status of the blocks between si and ei to v.
-	// Called by:
-	//   OXTField::settextatts
-	void setvisited(findex_t si, findex_t ei, Boolean v);
-	
-	// Returns the state of a given block flag in the specified range.
-	bool getflagstate(uint32_t flag, findex_t si, findex_t ei, bool& r_state);
-
 	// MW-2012-02-08: [[ FlaggedRanges ]] Get the ranges of indices which have the
 	//   flagged status set to true - these are then adjusted by delta.
 	// MW-2012-02-24: [[ FieldChars ]] Pass in the part_id so the paragraph can map
@@ -665,10 +620,6 @@ public:
     // Clear attrs if they are not needed
 	void cleanattrs(void);
     
-	// Sets the given paragraph attribute to the value in ep.
-	// Gets the given paragraph attribute into the given ep.
-	// Copies the given attribute from the given paragraph.
-	void copysingleattr(Properties which, OXTParagraph *other);
 	// Copies all the attributes from the given paragraph.
 	void copyattrs(const OXTParagraph& other);
 	// Fetches the paragraph attributes from the src array.
@@ -943,11 +894,9 @@ public:
     void SetListStyle(OXTExecContext& ctxt, intenum_t p_style);
 
     void GetListDepth(OXTExecContext& ctxt, uinteger_t*& r_depth);
-    void GetEffectiveListDepth(OXTExecContext& ctxt, uinteger_t& r_depth);
     void SetListDepth(OXTExecContext &ctxt, uinteger_t *p_depth);
 
     void GetListIndent(OXTExecContext& ctxt, integer_t *&r_indent);
-    void GetEffectiveListIndent(OXTExecContext& ctxt, integer_t& r_indent);
     void SetListIndent(OXTExecContext& ctxt, integer_t *p_indent);
 
     void GetListIndex(OXTExecContext& ctxt, uinteger_t*& r_list_index);
@@ -1017,12 +966,10 @@ public:
     void GetEffectiveDontWrap(OXTExecContext& ctxt, bool& r_dont_wrap);
     void SetDontWrap(OXTExecContext& ctxt, bool *p_dont_wrap);
 
-    void GetInvisible(OXTExecContext& ctxt, bool *&r_invisible);
     void GetEffectiveInvisible(OXTExecContext& ctxt, bool &r_invisible);
     void SetInvisible(OXTExecContext& ctxt, bool p_invisible);
 
     void GetMetadata(OXTExecContext& ctxt, OXTStringRef &r_metadata);
-    void GetEffectiveMetadata(OXTExecContext& ctxt, OXTStringRef &r_metadata);
     void SetMetadata(OXTExecContext& ctxt, OXTStringRef p_metadata);
 
 

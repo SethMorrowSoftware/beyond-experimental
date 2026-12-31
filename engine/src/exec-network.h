@@ -89,9 +89,6 @@ void OXTNetworkGetNetworkInterfaces(OXTExecContext& ctxt, OXTStringRef& r_value)
 void OXTNetworkGetAllowDatagramBroadcasts(OXTExecContext& ctxt, bool& r_value);
 void OXTNetworkSetAllowDatagramBroadcasts(OXTExecContext& ctxt, bool p_value);
 
-void OXTNetworkExecSetUrl(OXTExecContext& ctxt, OXTValueRef p_value, OXTStringRef p_url);
-void OXTNetworkExecPutIntoUrl(OXTExecContext& ctxt, OXTStringRef p_value, int p_where, OXTStringRef p_url);
-
 void OXTNetworkMarkUrl(OXTExecContext& ctxt, OXTStringRef p_url, OXTMarkedText& r_mark);
 
 ////////////////////////////////////////////////////////////////////////////////

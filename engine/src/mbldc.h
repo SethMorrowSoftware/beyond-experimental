@@ -45,8 +45,6 @@ struct OXTMobileBitmap
 	void *data;
 };
 
-OXTMobileBitmap *OXTMobileBitmapCreate(uint32_t width, uint32_t height, bool mono);
-
 class OXTWindowStack;
 class OXTActiveTouch;
 
@@ -173,13 +171,7 @@ public:
 	OXTPrinter *createprinter(void);
 	//
 
-	bool ownsselection(void);
 	bool setselection(OXTPasteboard *p_pasteboard);
-	OXTPasteboard *getselection(void);
-	void flushclipboard(void);
-	bool ownsclipboard(void);
-	bool setclipboard(OXTPasteboard *p_pasteboard);
-	OXTPasteboard *getclipboard(void);
 
 	//
 
@@ -213,15 +205,8 @@ public:
 	void focus_window(Window p_window);
 	void refresh_window(Window p_window);
 	
-	// Redraw the current main window in entirety
-	void redraw_current_window(void);
-	// Unfocus the current main window.
-	void unfocus_current_window(void);
-	
 	// Do the leg work of processing a touch, including active touch tracking.
 	void process_touch(OXTEventTouchPhase phase, void *touch, int32_t p_timestamp, int32_t p_x, int32_t p_y);
-	// Cancel all active touches (causes 'cancel' events to be sent).
-	void cancel_touches(void);
 	// Clear all active touches (causes no events to be sent).
 	void clear_touches(void);
 	
@@ -233,9 +218,6 @@ public:
 	// MW-2012-03-05: [[ ViewStack ]] Platform specific method for changing the visible
 	//   stack in the app's view.
 	void do_show_stack_in_window(OXTStack *stack);
-	
-	// MW-2012-11-14: [[ Bug 10514 ]] Returns the current window on display.
-	Window get_current_window(void);
 	
     void refresh_current_window(void);
 	

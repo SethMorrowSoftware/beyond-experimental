@@ -60,25 +60,6 @@ bool OXTHookRegister(OXTHookType p_type, void *p_descriptor)
     return true;
 }
 
-void OXTHookUnregister(OXTHookType p_type, void *p_descriptor)
-{
-    OXTHook *t_hook, *t_previous;
-    for(t_previous = nil, t_hook = OXThooks; t_hook != nil; t_previous = t_hook, t_hook = t_hook -> next)
-        if (t_hook -> type == p_type &&
-            t_hook -> descriptor == p_descriptor)
-            break;
-    
-    if (t_hook != nil)
-    {
-        if (t_previous != nil)
-            t_previous -> next = t_hook -> next;
-        else
-            OXThooks = t_hook -> next;
-        
-        OXTMemoryDelete(t_hook);
-    }
-}
-
 bool OXTHookForEach(OXTHookType p_type, OXTHookForEachCallback p_callback, void *p_context)
 {
     for(OXTHook *t_hook = OXThooks; t_hook != nil; t_hook = t_hook -> next)

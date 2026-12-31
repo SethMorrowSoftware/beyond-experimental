@@ -67,7 +67,6 @@ struct OXTMenuItem
 		OXTValueRelease(tag);
 	}
 	
-	void assignFrom(OXTMenuItem *p_from);
 };
 
 class IParseMenuCallback

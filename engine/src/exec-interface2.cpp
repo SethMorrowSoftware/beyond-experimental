@@ -1967,36 +1967,6 @@ void OXTInterfaceGetScreenRects(OXTExecContext& ctxt, bool p_working, bool p_eff
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void OXTInterfaceEvalHelpStackAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object)
-{
-    OXTStack *t_stack;
-    t_stack = OXTDefaultStackGet()->findstackname(OXTM_help);
-    
-    if (t_stack != nil)
-    {
-        r_object . object = t_stack;
-        r_object . part_id = 0;
-		return;
-    }
-    
-    ctxt . LegacyThrow(EE_CHUNK_NOTARGET);
-}
-
-void OXTInterfaceEvalHomeStackAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object)
-{
-    OXTStack *t_stack;
-    t_stack = OXTdispatcher -> gethome();
-    
-    if (t_stack != nil)
-    {
-        r_object . object = t_stack;
-        r_object . part_id = 0;
-		return;
-    }
-    
-    ctxt . LegacyThrow(EE_CHUNK_NOTARGET);
-}
-
 void OXTInterfaceEvalSelectedObjectAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object)
 {
     OXTObject *t_object;
@@ -2233,39 +2203,6 @@ bool OXTInterfaceStringCouldBeStack(OXTStringRef p_string)
     // Parse end of line.
     Parse_stat t_stat = sp . next(t_type);
     return (t_stat == PS_EOL || t_stat == PS_EOF);
-}
-
-void OXTInterfaceEvalStackByValue(OXTExecContext& ctxt, OXTValueRef p_value, OXTObjectPtr& r_stack)
-{
-    if (OXTInterfaceStringCouldBeStack((OXTStringRef)p_value))
-    {
-        OXTInterfaceEvalBinaryStackAsObject(ctxt, (OXTStringRef)p_value, r_stack);
-        return;
-    }
-    
-    OXTStack *t_stack;
-    
-    integer_t t_id;                            
-    if (OXTU_stoi4((OXTStringRef)p_value, t_id))
-    {
-        t_stack = OXTDefaultStackGet() -> findstackid(t_id);
-        if (t_stack != nil)
-        {
-            r_stack . object = t_stack;
-            r_stack . part_id = 0;
-            return;
-        }
-    }
-    
-	t_stack = OXTDefaultStackGet() -> findstackname((OXTNameRef)p_value);
-	if (t_stack != nil)
-    {
-        r_stack . object = t_stack;
-        r_stack . part_id = 0;
-        return;
-    }
-
-    OXTEngineEvalValueAsObject(ctxt, p_value, r_stack);
 }
 
 void OXTInterfaceEvalSubstackOfStackByName(OXTExecContext& ctxt, OXTObjectPtr p_parent, OXTNameRef p_name, OXTObjectPtr& r_stack)
@@ -3093,21 +3030,6 @@ void OXTInterfaceMarkFunction(OXTExecContext& ctxt, OXTObjectPtr p_object, Funct
     
     r_mark . start = start;
     r_mark . finish = end;
-}
-
-void OXTInterfaceEvalTextOfContainer(OXTExecContext& ctxt, OXTObjectPtr p_container, OXTStringRef &r_text)
-{
-    switch (p_container . object -> gettype())
-    {
-        case CT_BUTTON:
-        case CT_IMAGE:
-        case CT_AUDIO_CLIP:
-        case CT_VIDEO_CLIP:
-            p_container . object -> getstringprop(ctxt, p_container . part_id, P_TEXT, False, r_text);
-            return;
-        default:
-            ctxt . LegacyThrow(EE_CHUNK_OBJECTNOTCONTAINER);
-    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////

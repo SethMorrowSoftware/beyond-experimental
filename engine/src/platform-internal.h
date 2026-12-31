@@ -48,14 +48,6 @@ public:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef void (*OXTPlatformWindowAttachmentCallback)(void *object, bool realized);
-
-struct OXTPlatformWindowAttachment
-{
-	void *object;
-	OXTPlatformWindowAttachmentCallback callback;
-};
-
 class OXTPlatformWindow
 {
 public:
@@ -112,10 +104,6 @@ public:
 	void MapPointFromScreenToWindow(OXTPoint screen_point, OXTPoint& r_window_point);
 	void MapPointFromWindowToScreen(OXTPoint window_point, OXTPoint& r_screen_point);
 	
-	// Attach an object that needs to be notified when the window is realized / unrealized.
-	void AttachObject(void *object, OXTPlatformWindowAttachmentCallback callback);
-	void DetachObject(void *object);
-	
 public:
 	
 	void HandleCloseRequest(void);
@@ -165,10 +153,6 @@ protected:
 	
 	// The window's reference count.
 	uint32_t m_references;
-	
-	// Any attachments the window has.
-	OXTPlatformWindowAttachment *m_attachments;
-	uindex_t m_attachment_count;
 	
 	// Universal property values.
 	struct 

@@ -46,7 +46,6 @@ enum OXTMiniZipError
 };
 
 bool OXTMiniZipThrow(OXTMiniZipError status);
-OXTMiniZipError OXTMiniZipCatch(void);
 
 const char *OXTMiniZipErrorToString(OXTMiniZipError p_error);
 

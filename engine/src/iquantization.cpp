@@ -418,11 +418,6 @@ bool OXTImageGenerateWebsafePalette(uint32_t &r_palette_size, OXTColor *&r_colou
 	return t_success;
 }
 
-int32_t int_cmp(const void *a, const void *b)
-{
-	return *(uint32_t*)a - *(uint32_t*)b;
-}
-
 bool OXTImageParseColourList(OXTStringRef p_input, uint32_t &r_ncolours, OXTColor *&r_colours)
 {
 	bool t_success = true;

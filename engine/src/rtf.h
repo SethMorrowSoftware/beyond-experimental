@@ -1006,7 +1006,6 @@ private:
 	RTFStatus ParseListTableLevelText(RTFToken p_token, int4 p_value);
 	RTFStatus ParseListOverrideTable(RTFToken p_token, int4 p_value);
 	RTFStatus ParseListText(RTFToken p_token, int4 p_value);
-	RTFStatus ParseField(RTFToken p_token, int4 p_value);
 	RTFStatus ParseFldInst(RTFToken p_token, int4 p_value);
 	
 	void ProcessField(void);

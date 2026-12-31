@@ -525,17 +525,11 @@ public:
 	void getboolprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, bool& r_value);
 	void getintprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, integer_t& r_value);
 	void getuintprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, uinteger_t& r_value);
-	void getdoubleprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, double& r_value);
-	void getnumberprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, OXTNumberRef& r_value);
 	void getstringprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, OXTStringRef& r_value);
-	void getarrayprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, OXTArrayRef& r_value);
 	void getvariantprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, OXTValueRef& r_value);
     void getdataprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, OXTDataRef& r_value);
-    void getpointprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, OXTPoint& r_point);
 	//
 	void setboolprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, bool r_value);
-	void setintprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, integer_t r_value);
-	void setuintprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, uinteger_t r_value);
 	void setdoubleprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, double r_value);
 	void setnumberprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, OXTNumberRef r_value);
 	void setstringprop(OXTExecContext& ctxt, uint32_t parid, Properties which, Boolean effective, OXTStringRef r_value);
@@ -640,7 +634,6 @@ public:
 	uint32_t getink(void) { return ink; }
 
 	bool changeflag(bool setting, uint32_t mask);
-	bool changeextraflag(bool setting, uint32_t mask);
 	bool changestate(bool setting, uint32_t mask);
 
 	void setflag(uint4 on, uint4 flag);
@@ -762,8 +755,6 @@ public:
 	void setforeground(OXTDC *dc, uint2 di, Boolean rev, Boolean hilite = False, bool selected = false);
 	Boolean setcolor(uint2 index, const OXTString &eptr);
 	Boolean setcolors(const OXTString &data);
-	Boolean setpattern(uint2 newpixmap, OXTStringRef);
-	Boolean setpatterns(OXTStringRef data);
 	Boolean getcindex(uint2 di, uint2 &i);
 	uint2 createcindex(uint2 di);
 	void destroycindex(uint2 di, uint2 i);
@@ -786,8 +777,6 @@ public:
 	uint32_t getfontattsnew(OXTNameRef& fname, uint2& fsize, uint2& fstyle);
 	//void getfontattsnew(OXTStringRef& fname, uint2& fsize, uint2& fstyle);
 
-	// MW-2012-02-16: [[ LogFonts ]] Return the (effective) textFont setting. 
-	OXTNameRef gettextfont(void);
 	// MW-2012-02-16: [[ LogFonts ]] Return the (effective) textHeight setting.
 	uint2 gettextheight(void);
 	// MW-2012-02-16: [[ LogFonts ]] Return the (effective) textSize setting.
@@ -1123,12 +1112,8 @@ public:
 
 	void GetPenBackColor(OXTExecContext& ctxt, OXTValueRef& r_value);
 	void SetPenBackColor(OXTExecContext& ctxt, OXTValueRef r_value);
-	void GetBrushBackColor(OXTExecContext& ctxt, OXTValueRef& r_value);
-	void SetBrushBackColor(OXTExecContext& ctxt, OXTValueRef r_value);
 	void GetPenPattern(OXTExecContext& ctxt, uinteger_t*& r_pattern);
 	void SetPenPattern(OXTExecContext& ctxt, uinteger_t* pattern);
-	void GetBrushPattern(OXTExecContext& ctxt, uinteger_t*& r_pattern);
-	void SetBrushPattern(OXTExecContext& ctxt, uinteger_t* pattern);
 
 	void GetForeColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
 	virtual void SetForeColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);

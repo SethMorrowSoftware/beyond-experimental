@@ -635,34 +635,6 @@ bool OXTS_sockaddr_to_string(struct sockaddr *p_addr, int p_addrlen, bool p_look
 	return t_success;
 }
 
-struct _sockaddr_to_string_context
-{
-	bool success;
-	char *name;
-};
-
-void sockaddr_to_string_callback(void *p_context, bool p_resolved, const char *p_name)
-{
-	struct _sockaddr_to_string_context* t_info = (_sockaddr_to_string_context*) p_context;
-
-	t_info->success = p_resolved && OXTCStringClone(p_name, t_info->name);
-}
-
-bool OXTS_sockaddr_to_string(struct sockaddr *p_addr, int p_addrlen, bool p_lookup_hostname, char *&r_string)
-{
-	struct _sockaddr_to_string_context t_info;
-	t_info.success = true;
-	t_info.name = nil;
-	if (OXTS_sockaddr_to_string(p_addr, p_addrlen, p_lookup_hostname, true, sockaddr_to_string_callback, &t_info) &&
-		t_info.success)
-	{
-		r_string = t_info.name;
-		return true;
-	}
-
-	return false;
-}
-
 struct _sockaddr_to_stringref_context
 {
 	bool success;

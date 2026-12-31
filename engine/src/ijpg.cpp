@@ -70,92 +70,11 @@ typedef OXT_jpegsrc *OXT_jpegsrc_ptr;
 typedef struct OXT_jpegerr *OXT_jpegerr_ptr;
 typedef OXT_jpegdest *OXT_jpegdest_ptr;
 
-//extended source manager
-extern "C" void init_source(j_decompress_ptr cinfo)
-{
-}
-
-/* Fill the input buffer --- called whenever buffer is emptied.*/
-extern "C" boolean fill_input_buffer(j_decompress_ptr cinfo)
-{
-	OXT_jpegsrc_ptr src = (OXT_jpegsrc_ptr) cinfo->src;
-	src->pub.next_input_byte = src->buffer;
-	src->pub.bytes_in_buffer = src->buffersize;
-	return TRUE;
-}
-
-extern "C" void skip_input_data(j_decompress_ptr cinfo, long num_bytes)
-{
-	OXT_jpegsrc_ptr src = (OXT_jpegsrc_ptr) cinfo->src;
-	if (num_bytes > 0)
-	{
-		while (num_bytes > (long) src->pub.bytes_in_buffer)
-		{
-			num_bytes -= (long) src->pub.bytes_in_buffer;
-			(void) fill_input_buffer(cinfo);
-		}
-		src->pub.next_input_byte += (size_t) num_bytes;
-		src->pub.bytes_in_buffer -= (size_t) num_bytes;
-	}
-}
-
-extern "C" void term_source(j_decompress_ptr cinfo)
-{
-}
-
-void jpg_OXTsetsource(j_decompress_ptr cinfo, uint1 *data,uint4 datasize)
-{
-	OXT_jpegsrc_ptr src;
-	if (cinfo->src == NULL)
-	{	/* first time for this JPEG object? */
-		cinfo->src = (struct jpeg_source_mgr *)
-		             (*cinfo->mem->alloc_small) ((j_common_ptr) cinfo, JPOOL_PERMANENT,
-		                                         sizeof(OXT_jpegsrc));
-		src = (OXT_jpegsrc_ptr) cinfo->src;
-	}
-	src = (OXT_jpegsrc_ptr) cinfo->src;
-	src->buffer = (JOCTET *)data;
-	src->buffersize = datasize;
-	src->pub.init_source = init_source;
-	src->pub.fill_input_buffer = fill_input_buffer;
-	src->pub.skip_input_data = skip_input_data;
-	src->pub.resync_to_restart = jpeg_resync_to_restart; /* use default method */
-	src->pub.term_source = term_source;
-	src->pub.bytes_in_buffer = 0; /* forces fill_input_buffer on first read */
-	src->pub.next_input_byte = NULL; /* until buffer loaded */
-}
-
 extern "C" void jpg_OXTerr_exit(j_common_ptr cinfo)
 {
 	OXT_jpegerr_ptr myerr = (OXT_jpegerr_ptr) cinfo->err;
 	/* Return control to the setjmp point */
 	longjmp(myerr->setjmp_buffer, 1);
-}
-
-bool OXTImageValidateJpeg(const void *p_data, uint32_t p_length, uint16_t& r_width, uint16_t& r_height)
-{
-	uint4 height,width;
-	struct jpeg_decompress_struct cinfo;
-	struct OXT_jpegerr jerr;
-	cinfo.err = jpeg_std_error(&jerr.pub);
-	jerr.pub.error_exit = jpg_OXTerr_exit;
-	if (setjmp(jerr.setjmp_buffer))
-	{
-		jpeg_destroy_decompress(&cinfo);
-		return false;
-	}
-	jpeg_create_decompress(&cinfo);
-	jpg_OXTsetsource(&cinfo, (uint1 *)p_data, p_length);
-	(void) jpeg_read_header(&cinfo, TRUE);
-	cinfo.out_color_space = JCS_RGB;
-	(void) jpeg_start_decompress(&cinfo);
-	width = cinfo.output_width;
-	height = cinfo.output_height;
-
-	r_width = (uint16_t)width;
-	r_height = (uint16_t)height;
-
-	return true;
 }
 
 static boolean read_icc_profile(j_decompress_ptr cinfo, JOCTET **icc_data_ptr, unsigned int *icc_data_len);

@@ -102,31 +102,6 @@ bool OXTWin32IsProcessDPIAware(BOOL &r_result)
 
 //////////
 
-// IM-2014-01-28: [[ HiDPI ]] Weak-linked GetProcessDPIAwareness function
-typedef HRESULT (WINAPI *GetProcessDpiAwarenessPTR)(HANDLE hprocess,
-													OXTWin32ProcessDpiAwareness *value);
-bool OXTWin32GetProcessDpiAwareness(HRESULT &r_result, HANDLE p_hprocess,
-								   OXTWin32ProcessDpiAwareness *r_awareness)
-{
-	static GetProcessDpiAwarenessPTR s_GetProcessDpiAwareness = NULL;
-	static bool s_init = true;
-
-	if (s_init)
-	{
-		s_GetProcessDpiAwareness = (GetProcessDpiAwarenessPTR)GetProcAddress(GetModuleHandleA("shcore.dll"), "GetProcessDpiAwareness");
-		s_init = false;
-	}
-
-	if (s_GetProcessDpiAwareness == NULL)
-		return false;
-
-	r_result = s_GetProcessDpiAwareness(NULL, r_awareness);
-
-	return true;
-}
-
-//////////
-
 // IM-2014-01-28: [[ HiDPI ]] Weak-linked GetDPIForMonitor function
 typedef HRESULT (WINAPI *GetDpiForMonitorPTR)(HMONITOR hmonitor,
 											  OXTWin32MonitorDpiType dpiType,

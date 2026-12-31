@@ -193,16 +193,6 @@ static void handle_fp_exception(int p_signal)
 	p_signal = p_signal;
 }
 
-static bool handle_is_pipe(OXTWinSysHandle p_handle)
-{
-	DWORD t_flags;
-
-	int t_result;
-	t_result = GetNamedPipeInfo((HANDLE)p_handle, &t_flags, NULL, NULL, NULL);
-
-	return t_result != 0;
-}
-
 ///////////////////////////////////////////////////////////////////////////////
 static MMRESULT tid;
 
@@ -793,34 +783,6 @@ struct OXTWindowsDesktop: public OXTWindowsProcesses, public OXTWindowsSystemSer
         MessageBoxW(HWND_DESKTOP, *t_message_w, *t_title_w, MB_APPLMODAL | MB_OK);
     }
 };
-
-void OXTS_multibytetounicode(const char *s, uint4 len, char *d,
-                            uint4 destbufferlength, uint4 &destlen,
-                            uint1 charset)
-{
-	char szLocaleData[6];
-	uint2 codepage = 0;
-	GetLocaleInfoA(MAKELCID(OXTS_charsettolangid(charset), SORT_DEFAULT) ,
-	               LOCALE_IDEFAULTANSICODEPAGE, szLocaleData, 6);
-	codepage = (uint2)strtoul(szLocaleData, NULL, 10);
-	uint4 dsize = MultiByteToWideChar( codepage, 0, s, len, (LPWSTR)d,
-	                                   destbufferlength >> 1);
-	destlen = dsize << 1;
-}
-
-void OXTS_unicodetomultibyte(const char *s, uint4 len, char *d,
-                            uint4 destbufferlength, uint4 &destlen,
-                            uint1 charset)
-{
-	char szLocaleData[6];
-	uint2 codepage = 0;
-	GetLocaleInfoA(MAKELCID(OXTS_charsettolangid(charset), SORT_DEFAULT)
-	               , LOCALE_IDEFAULTANSICODEPAGE, szLocaleData, 6);
-	codepage = (uint2)strtoul(szLocaleData, NULL, 10);
-	uint4 dsize = WideCharToMultiByte( codepage, 0, (LPCWSTR)s, len >> 1,
-	                                   d, destbufferlength, NULL, NULL);
-	destlen = dsize;
-}
 
 OXTSystemInterface *OXTDesktopCreateWindowsSystem(void)
 {

@@ -39,7 +39,6 @@ char *strclone(const char *one, uint4 length);
 
 int4 OXTU_strcasecmp(const char *a, const char *b);
 int4 OXTU_strncasecmp(const char *one, const char *two, size_t n);
-bool OXTU_strcaseequal(const char *a, const char *b);
 Boolean OXTU_strchr(const char *&sptr, uint4 &l, char target, Boolean isunicode);
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -167,7 +166,6 @@ public:
 	
 	Boolean operator==(const OXTString &two) const;
 	Boolean operator!=(const OXTString &two) const;
-	Boolean equalexactly(const OXTString& other) const;
 };
 
 // The lines of a text, in an array that is made anew

@@ -156,21 +156,6 @@ static bool ensure_folder(const char *p_folder)
 	return t_error;
 }
 
-static char *get_executable_folder(void)
-{
-	char t_executable_path[4096];
-
-	if (GetModuleFileNameA(NULL, t_executable_path, 4096) == 4096)
-		return NULL;
-	
-	char *t_last_separator;
-	t_last_separator = strrchr(t_executable_path, '\\');
-	if (t_last_separator != NULL)
-		*t_last_separator = '\0';
-
-	return strdup(t_executable_path);
-}
-
 static char *get_special_folder(DWORD t_id, bool p_ensure)
 {
 	char t_path[MAX_PATH];
@@ -592,11 +577,6 @@ LRESULT relaunch_receive(const COPYDATASTRUCT *p_data)
 	}
 
 	return t_result;
-}
-
-void relaunch_shutdown(void)
-{
-	relaunch_end_instance();
 }
 
 #endif

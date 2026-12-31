@@ -396,12 +396,6 @@ static HMENU create_icon_menu(OXTStringRef p_menu)
 	return t_menu;
 }
 
-static void destroy_icon_menu(HMENU p_menu)
-{
-	clear_menu(p_menu);
-	DestroyMenu(p_menu);
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 void OXTScreenDC::configurestatusicon(uint32_t p_icon_id, OXTStringRef p_menu, OXTStringRef p_tooltip)

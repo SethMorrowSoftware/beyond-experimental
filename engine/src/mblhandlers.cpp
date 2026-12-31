@@ -472,27 +472,6 @@ Exec_stat OXTHandleRequestProductDetails(void *context, OXTParameter *p_paramete
     return ES_ERROR;
 }
 
-Exec_stat OXTHandleReceiveProductDetails(void *context, OXTParameter *p_parameters)
-{
-    OXTAutoStringRef t_product;
-    bool t_success = true;
-    if (t_success)
-        t_success = OXTParseParameters(p_parameters, "x", &(&t_product));
-    
-    OXTExecContext ctxt(nil, nil, nil);
-    OXTAutoStringRef t_result;
-    
-    if (t_success)
-        OXTStoreExecReceiveProductDetails(ctxt, *t_product, &t_result);
-    
-    ctxt . SetTheResultToValue(*t_result);
-    
-    if (!ctxt.HasError())
-        return ES_NORMAL;
-    
-    return ES_ERROR;
-}
-
 Exec_stat OXTHandleConsumePurchase(void *context, OXTParameter *p_parameters)
 {
     OXTAutoStringRef t_product;
@@ -568,24 +547,6 @@ Exec_stat OXTHandleGetPurchaseProperty(void *context, OXTParameter *p_parameters
     }
     
     return ES_ERROR;
-}
-
-Exec_stat OXTHandleSetPurchaseProperty(void *context, OXTParameter *p_parameters)
-{
-    bool t_success = true;
-    OXTAutoStringRef t_product_id, t_prop_name, t_prop_value;
-    OXTExecContext ctxt(nil,nil,nil);
-    
-    if (t_success)
-        t_success = OXTParseParameters(p_parameters, "xxx", &(&t_product_id), &(&t_prop_name), &(&t_prop_value));
-    if (t_success)
-        OXTStoreSetPurchaseProperty(ctxt, *t_product_id, *t_prop_name, *t_prop_value);
-    
-    if (ctxt.HasError())
-        return ES_ERROR;
-    
-    return ES_NORMAL;
-    
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -841,12 +802,6 @@ Exec_stat OXTHandleUnlockOrientation(void *context, OXTParameter *p_parameters)
 	return ES_ERROR;
 }
 
-Exec_stat OXTHandleRotateInterface(void *context, OXTParameter *p_parameters)
-{
-	return ES_NORMAL;
-}
-
-
 ////////////////////////////////////////////////////////////////////////////////
 
 Exec_stat OXTHandleRevMail(void *context, OXTParameter *p_parameters)
@@ -889,28 +844,6 @@ Exec_stat OXTHandleRevMail(void *context, OXTParameter *p_parameters)
 
 	OXTMailExecSendEmail(ctxt, *t_address, *t_cc_address, *t_subject, *t_message_body);
 	
-	if (!ctxt . HasError())
-		return ES_NORMAL;
-
-	return ES_ERROR;
-}
-
-Exec_stat OXTHandleComposeMail(void *context, OXTParameter *p_parameters)
-{
-	bool t_success;
-	t_success = true;
-	
-	OXTAutoStringRef t_to, t_cc, t_bcc, t_subject, t_body;
-	OXTAutoArrayRef t_attachments;
-
-	if (t_success)
-		t_success = OXTParseParameters(p_parameters, "|xxxxxa", &(&t_subject), &(&t_to), &(&t_cc), &(&t_bcc), &(&t_body), &(&t_attachments));
-
-	OXTExecContext ctxt(nil, nil, nil);
-
-	if (t_success)
-		OXTMailExecComposeMail(ctxt, *t_to, *t_cc, *t_bcc, *t_subject, *t_body, *t_attachments);
-
 	if (!ctxt . HasError())
 		return ES_NORMAL;
 
@@ -1212,24 +1145,6 @@ Exec_stat OXTHandleSensorReading(void *p_context, OXTParameter *p_parameters)
 	return ES_ERROR;
 }
 
-// SN-2014-12-11: [[ Merge-6.7.1-rc-4 ]]
-// PM-2014-12-08: [[ Bug 13659 ]] New function to detect if Voice Over is turned on (iOS only)
-Exec_stat OXTHandleIsVoiceOverRunning(void *context, OXTParameter *p_parameters)
-{
-    OXTExecContext ctxt(nil, nil, nil);
-
-    bool t_is_vo_running;
-    OXTMiscGetIsVoiceOverRunning(ctxt, t_is_vo_running);
-
-    if (!ctxt . HasError())
-    {
-        ctxt . SetTheResultToBool(t_is_vo_running);
-        return ES_NORMAL;
-    }
-
-    return ES_ERROR;
-}
-
 // MM-2012-02-11: Added support old style sensor syntax (iPhoneGetCurrentLocation etc)
 Exec_stat OXTHandleCurrentLocation(void *p_context, OXTParameter *p_parameters)
 {
@@ -1440,32 +1355,6 @@ Exec_stat OXTHandleGetLocationHistory(void *p_context, OXTParameter *p_parameter
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-bool OXTContactParseParams(OXTParameter *p_params, OXTArrayRef &r_contact, char *&r_title, char *&r_message, char *&r_alternate_name)
-{
-	bool t_success = true;
-	
-	char *t_title = nil;
-	char *t_message = nil;
-	char *t_alternate_name = nil;
-	
-	t_success = OXTParseParameters(p_params, "a|sss", r_contact, &t_title, &t_message, &t_alternate_name);
-	
-	if (t_success)
-	{
-		r_title = t_title;
-		r_message = t_message;
-		r_alternate_name = t_alternate_name;
-	}
-	else
-	{
-		OXTCStringFree(t_title);
-		OXTCStringFree(t_message);
-		OXTCStringFree(t_alternate_name);
-	}
-	
-	return t_success;
-}
 
 Exec_stat OXTHandlePickContact(void *context, OXTParameter *p_parameters) // ABPeoplePickerNavigationController
 {
@@ -2200,23 +2089,6 @@ static OXTBusyIndicatorType OXTBusyIndicatorTypeFromString(OXTStringRef p_string
     return kOXTBusyIndicatorSquare;
 }
 
-static bool OXTBusyIndicatorTypeToString(OXTSensorType p_indicator, OXTStringRef& r_string)
-{
-    switch (p_indicator)
-    {
-        case kOXTBusyIndicatorInLine:
-            return OXTStringCreateWithCString("in line", r_string);
-        case kOXTBusyIndicatorSquare:
-            return OXTStringCreateWithCString("square", r_string);
-        case kOXTBusyIndicatorKeyboard:
-            return OXTStringCreateWithCString("keyboard", r_string);
-        default:
-            return OXTStringCreateWithCString("unknown", r_string);
-    }
-    return false;
-}
-
-
 // MM-2013-02-04: [[ Bug 10642 ]] Added new optional opacity parameter to busy indicator.
 Exec_stat OXTHandleStartBusyIndicator(void *p_context, OXTParameter *p_parameters)
 {
@@ -2279,22 +2151,6 @@ static OXTActivityIndicatorType OXTActivityIndicatorTypeFromString(OXTStringRef 
         return kOXTActivityIndicatorGray;
     
     return kOXTActivityIndicatorWhite;
-}
-
-static bool OXTActivityIndicatorTypeToString(OXTSensorType p_indicator, OXTStringRef& r_string)
-{
-    switch (p_indicator)
-    {
-        case kOXTActivityIndicatorWhite:
-            return OXTStringCreateWithCString("white", r_string);
-        case kOXTActivityIndicatorWhiteLarge:
-            return OXTStringCreateWithCString("large white", r_string);
-        case kOXTActivityIndicatorGray:
-            return OXTStringCreateWithCString("gray", r_string);
-        default:
-            return OXTStringCreateWithCString("unknown", r_string);
-    }
-    return false;
 }
 
 Exec_stat OXTHandleStartActivityIndicator(void *p_context, OXTParameter *p_parameters)
@@ -2380,37 +2236,6 @@ static OXTSoundAudioCategory OXTSoundAudioCategoryFromString(OXTStringRef p_stri
     return kOXTSoundAudioCategoryUnknown;
 }
 
-static bool OXTSoundAudioCategoryTypeToString(OXTSoundAudioCategory p_indicator, OXTStringRef& r_string)
-{
-    switch (p_indicator)
-    {
-        case kOXTSoundAudioCategoryAmbient:
-            return OXTStringCreateWithCString("ambient", r_string);
-        case kOXTSoundAudioCategorySoloAmbient:
-            return OXTStringCreateWithCString("solo ambient", r_string);
-        case kOXTSoundAudioCategoryPlayback:
-            return OXTStringCreateWithCString("playback", r_string);
-        case kOXTSoundAudioCategoryRecord:
-            return OXTStringCreateWithCString("record", r_string);
-        case kOXTSoundAudioCategoryPlayAndRecord:
-            return OXTStringCreateWithCString("play and record", r_string);
-        case kOXTSoundAudioCategoryAudioProcessing:
-            return OXTStringCreateWithCString("audio processing", r_string);
-        default:
-            return false;
-    }
-}
-
-static OXTSoundChannelStatus OXTSoundChannelStatusFromString(OXTStringRef p_string)
-{
-    if (OXTStringIsEqualToCString(p_string, "playing", kOXTCompareCaseless))
-        return kOXTSoundChannelStatusPlaying;
-    else if (OXTStringIsEqualToCString(p_string, "paused", kOXTCompareCaseless))
-        return kOXTSoundChannelStatusPaused;
-    else //if (OXTStringIsEqualToCString(p_string, "stopped", kOXTCompareCaseless))
-        return kOXTSoundChannelStatusStopped;
-}
-
 static bool OXTSoundChannelStatusTypeToString(OXTSoundChannelStatus p_status, OXTStringRef& r_string)
 {
     switch(p_status)
@@ -2435,20 +2260,6 @@ static OXTSoundChannelPlayType OXTSoundChannelPlayTypeFromString(OXTStringRef p_
     else
         return kOXTSoundChannelPlayNow;
 }
-
-static bool OXTSoundChannelPlayTypeToString(OXTSoundChannelPlayType p_type, OXTStringRef& r_string)
-{
-    switch(p_type)
-    {
-        case kOXTSoundChannelPlayLooping:
-            return OXTStringCreateWithCString("play looping", r_string);
-        case kOXTSoundChannelPlayNext:
-            return OXTStringCreateWithCString("play next", r_string);
-        default:
-            return OXTStringCreateWithCString("play now", r_string);
-    }
-}
-
 
 Exec_stat OXTHandlePlaySoundOnChannel(void *context, OXTParameter *p_parameters)
 {

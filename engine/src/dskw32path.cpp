@@ -177,23 +177,6 @@ bool OXTS_path_exists(OXTStringRef p_path, bool p_is_file)
     return OXTS_native_path_exists(p_path, p_is_file);
 }
 
-bool OXTS_path_append(OXTStringRef p_base, unichar_t p_separator, OXTStringRef p_component, OXTStringRef& r_path)
-{
-	OXTAutoStringRef t_path;
-	if (!OXTStringMutableCopy(p_base, &t_path))
-		return false;
-    
-	if (OXTStringGetCharAtIndex(p_base, OXTStringGetLength(p_base) - 1) != p_separator &&
-		!OXTStringAppendChars(*t_path, &p_separator, 1))
-		return false;
-    
-	if (!OXTStringAppend(*t_path, p_component))
-		return false;
-	
-	r_path = OXTValueRetain(*t_path);
-	return true;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 bool OXTWindowsPathToNative(OXTStringRef p_path, OXTStringRef& r_native)

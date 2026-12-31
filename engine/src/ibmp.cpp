@@ -1200,39 +1200,6 @@ bool OXTBitmapStructImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t 
 	return t_success;
 }
 
-bool OXTImageDecodeBMPStruct(IO_handle p_stream, uindex_t &x_bytes_read, OXTImageBitmap *&r_bitmap)
-{
-	bool t_success;
-	t_success = true;
-
-	OXTBitmapStructImageLoader *t_loader;
-    t_loader = NULL;
-	if (t_success)
-		t_success = nil != (t_loader = new (nothrow) OXTBitmapStructImageLoader(p_stream));
-
-	OXTBitmapFrame *t_frames;
-	t_frames = nil;
-
-	uint32_t t_count;
-	t_count = 0;
-
-	if (t_success)
-		t_success = t_loader->TakeFrames(t_frames, t_count);
-
-	if (t_success)
-	{
-		r_bitmap = t_frames->image;
-		t_frames->image = nil;
-	}
-
-	if (t_loader != nil)
-		delete t_loader;
-
-	OXTImageFreeFrames(t_frames, t_count);
-
-	return t_success;
-}
-
 class OXTBitmapImageLoader : public OXTBitmapStructImageLoader
 {
 public:

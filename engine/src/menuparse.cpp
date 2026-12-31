@@ -208,24 +208,6 @@ static ModKeyToken modifier_tokens[] =
 		{0, 0, NULL}
 	};
 
-void OXTMenuItem::assignFrom(OXTMenuItem *p_other)
-{
-	depth = p_other->depth;
-	OXTValueAssign(label, p_other->label);
-	is_disabled = p_other->is_disabled;
-	is_radio = p_other->is_radio;
-	is_hilited = p_other->is_hilited;
-	accelerator = p_other->accelerator;
-	OXTValueAssign(accelerator_name, p_other->accelerator_name);
-	modifiers = p_other->modifiers;
-	mnemonic = p_other->mnemonic;
-	OXTValueAssign(tag, p_other->tag);
-	menumode = p_other->menumode;
-    // SN-2014-07-29: [[ Bug 12998 ]] has_tag member put back
-    has_tag = p_other->has_tag;
-	has_mark = p_other->has_mark;
-}
-
 uint4 OXTLookupAcceleratorKeysym(OXTStringRef p_name)
 {
 	for (int i = 0; accelerator_keys[i].keysym != 0; i++)

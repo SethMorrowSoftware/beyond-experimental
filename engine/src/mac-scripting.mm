@@ -605,11 +605,6 @@ void OXTPlatformScriptEnvironmentCreate(OXTStringRef language, OXTPlatformScript
 	r_env = new OXTPlatformScriptEnvironment();
 }
 
-void OXTPlatformScriptEnvironmentRetain(OXTPlatformScriptEnvironmentRef env)
-{
-	env -> Retain();
-}
-
 void OXTPlatformScriptEnvironmentRelease(OXTPlatformScriptEnvironmentRef env)
 {
 	env -> Release();

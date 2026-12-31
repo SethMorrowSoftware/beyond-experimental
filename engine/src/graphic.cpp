@@ -1497,11 +1497,6 @@ void OXTGraphic::dirtyhandles(void)
 		getcard()->dirtyselection(m_edit_tool->drawrect());
 }
 
-OXTGradientFill *OXTGraphic::getgradient()
-{
-	return m_fill_gradient;
-}
-
 OXTGradientFill *OXTGraphic::geteditedgradient(OXTEditMode p_mode)
 {
 	return p_mode == kOXTEditModeStrokeGradient ? m_stroke_gradient : m_fill_gradient;

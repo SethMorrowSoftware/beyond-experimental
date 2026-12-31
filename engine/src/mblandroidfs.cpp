@@ -603,34 +603,4 @@ bool OXTAndroidGetLibraryPath(OXTStringRef &r_path)
 	return true;
 }
 
-// IM-2016-03-04: [[ Bug 16917 ]] Return full path to the given library
-bool OXTAndroidResolveLibraryPath(OXTStringRef p_library, OXTStringRef &r_path)
-{
-	// if the path is absolute then just return a copy.
-	if (OXTStringBeginsWithCString(p_library, (const char_t*)"/", kOXTStringOptionCompareExact))
-		return OXTStringCopy(p_library, r_path);
-	
-	OXTAutoStringRef t_path;
-	if (!OXTAndroidGetLibraryPath(&t_path))
-		return false;
-	
-	if (!t_path.MakeMutable())
-		return false;
-	
-	if (!OXTStringEndsWithCString(*t_path, (const char_t*)"/", kOXTStringOptionCompareExact))
-	{
-		if (!OXTStringAppendNativeChar(*t_path, '/'))
-			return false;
-	}
-	
-	if (!OXTStringAppend(*t_path, p_library))
-		return false;
-	
-	if (!t_path.MakeImmutable())
-		return false;
-	
-	r_path = t_path.Take();
-	return true;
-}
-
 ////////////////////////////////////////////////////////////////////////////////

@@ -562,11 +562,6 @@ bool OXTMiniZipThrow(OXTMiniZipError p_error)
 	return true;
 }
 
-OXTMiniZipError OXTMiniZipCatch(void)
-{
-	return s_error;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 static inline uint32_t swap_to_le(uint32_t v)

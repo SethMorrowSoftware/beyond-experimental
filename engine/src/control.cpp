@@ -802,17 +802,6 @@ void OXTControl::attach(Object_pos p, bool invisible)
 	newmessage();
 }
 
-inline OXTRectangle OXTGRectangleGetPixelRect(const OXTGRectangle &p_rect)
-{
-	int32_t t_left, t_right, t_top, t_bottom;
-	t_left = floorf(p_rect.origin.x);
-	t_top = floorf(p_rect.origin.y);
-	t_right = floorf(p_rect.origin.x + p_rect.size.width);
-	t_bottom = floorf(p_rect.origin.y + p_rect.size.height);
-	
-	return OXTRectangleMake(t_left, t_top, t_right - t_left, t_bottom - t_top);
-}
-
 void OXTControl::drawsnapshot(OXTDC *dc, const OXTRectangle& p_rect)
 {
 	// MW-2011-09-06: [[ Redraw ]] Render the control isolated, but not as a sprite.

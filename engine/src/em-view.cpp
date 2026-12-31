@@ -41,32 +41,3 @@ void
 OXTEmscriptenViewFinalize()
 {
 }
-
-/* Resize the canvas and update the SDL video mode */
-bool
-OXTEmscriptenViewSetBounds(const OXTRectangle & p_rect)
-{
-	int t_canvas_width = p_rect.width;
-	int t_canvas_height = p_rect.height;
-
-	/* Attempt to resize the canvas */
-	emscripten_set_canvas_size(t_canvas_width, t_canvas_height);
-
-    return true;
-}
-
-/* Return the size of the Emscripten view as a rectangle. */
-OXTRectangle
-OXTEmscriptenViewGetBounds()
-{
-	int t_canvas_width, t_canvas_height, t_is_fullscreen;
-	emscripten_get_canvas_size(&t_canvas_width,
-	                           &t_canvas_height,
-	                           &t_is_fullscreen);
-
-	OXTRectangle t_result;
-	OXTU_set_rect(t_result, 0, 0, t_canvas_width, t_canvas_height);
-
-	return t_result;
-}
-

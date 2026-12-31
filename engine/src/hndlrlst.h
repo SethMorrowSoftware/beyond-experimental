@@ -130,8 +130,6 @@ public:
 	Parse_stat newconstant(OXTNameRef name, OXTValueRef value);
 	bool getlocalnames(OXTListRef& r_list);
 	bool getglobalnames(OXTListRef& r_list);
-    bool getconstantnames(OXTListRef& r_list);
-    void appendglobalnames(OXTStringRef& r_string, bool first);
 	void newglobal(OXTNameRef name);
 	// OXT-Beyond: the counts of the script's variables, constants and
 	// globals, and taking back those declared since they were got
@@ -178,6 +176,5 @@ public:
 	{
 		return vars != NULL;
 	}
-	uint4 linecount();
 };
 #endif
