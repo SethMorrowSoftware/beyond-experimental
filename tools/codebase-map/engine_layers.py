@@ -65,7 +65,7 @@ SUBJECTS = [
     ('deploy', 'Standalone builder', r'^(deploy|bsdiff|capsule|minizip)'),
     ('stackfile', 'Stack files', r'^(stackfile|objectstream|pickle|dump_stack|stacksecurity|stackcache|hc)'),
     ('interpreter', 'Script language',
-     r'^(handler|hndlrlst|express|operator|variable|scriptpt|keywords|lextable|statemnt|literal|param\.|mcerror|callstack|syntaxfactory'
+     r'^(handler|hndlrlst|express|operator|variable|scriptpt|keywords|lextable|statemnt|literal|param\.|oxterror|callstack|syntaxfactory'
      r'|script(result|contexts|debugger|object|calls)|debug|uncaughterror|engine-(settings|stop)|language-host|newobj|parentscript'
      r'|randomnumbers|regex|patternmatcher|date|array-legacy|numbertext|actions|fiber|urlencoding|nativechars|diagnostics'
      r'|exec\.|exec-(array|datetime|keywords|logic|math|strings|filters|scripting|debugging|property)[.-])'),
@@ -84,13 +84,13 @@ SUBJECTS = [
      r'|image_rep|imagebitmap|imageloader|i(bmp|con|draw|file|gif|import|jpg|png|quant|rle|transform|util)|glcontext|resolution|visual|dropper'
      r'|eps|cpalette|magnify)'),
     ('screen', 'Screen, windows and themes',
-     r'^(uidc|screen|currentscreen|cursors|tooltip|areachoice|mctheme|theme-|choosetheme|native-layer|interface-settings|layers|openstackwindows)'),
+     r'^(uidc|screen|currentscreen|cursors|tooltip|areachoice|oxttheme|theme-|choosetheme|native-layer|interface-settings|layers|openstackwindows)'),
     ('objects', 'Stacks, cards and controls',
      r'^(object|button|card|control|stack|group|graphic|image|scrol|sel(lst|ected)|undolst|edittool|objptr|templateobjects|currentstacks'
      r'|closedstacks|deletedobjects|recentcards|attachedmenu|dskstack)'),
-    ('network', 'Sockets and security', r'^(socket|opensslsocket|mcssl|network-settings|md5|sha|uuid|mcmessagedigest)'),
+    ('network', 'Sockets and security', r'^(socket|opensslsocket|oxtssl|network-settings|md5|sha|uuid|oxtmessagedigest)'),
     ('os-services', 'Files, programs and the system',
-     r'^(sys|dskspec|dskunx|mcio|filepath|files-settings|process|util|mcutility|mcstring|dllst|osspec)'),
+     r'^(sys|dskspec|dskunx|oxtio|filepath|files-settings|process|util|oxtutility|oxtstring|dllst|osspec)'),
     ('printing', 'Printing', r'^(printer|customprinter)'),
 ]
 SUBJECTS = [(i, title, re.compile(rule)) for i, title, rule in SUBJECTS]

@@ -114,7 +114,7 @@ SYSTEM_HEADERS = (
 LANGUAGE = re.compile(
     r'^(actions|scriptpt|lextable|hndlrlst|handler|statemnt|keywords'
     r'|syntaxfactory|express|operator|operatorchain|literal'
-    r'|variable|param|mcerror|callstack|engine-settings|clipboard-keys'
+    r'|variable|param|oxterror|callstack|engine-settings|clipboard-keys'
     r'|scriptresult|scriptcontexts|scriptflow|scriptdebugger|scriptobject'
     r'|executionerrors|parseerrors'
     r'|randomnumbers|regex|patternmatcher|date|dateformat|calendardays'
@@ -124,7 +124,7 @@ LANGUAGE = re.compile(
     r'|^(newobj|scriptcalls)\.h$')
 # and what every part of the engine may include
 SHARED = re.compile(r'^(prefix|globdefs|filedefs|objdefs|parsedef|typedefs'
-                    r'|sysdefs|util|mcutility|osspec|mcio|mcstring|mcsemaphore'
+                    r'|sysdefs|util|oxtutility|osspec|oxtio|oxtstring|oxtsemaphore'
                     r'|diagnostics|securemode|objecthandle|engine-stop'
                     r'|urlencoding)\.h$')
 

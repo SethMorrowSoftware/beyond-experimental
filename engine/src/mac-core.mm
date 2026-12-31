@@ -61,6 +61,14 @@ static NSWindow *s_pseudo_modal_for = nil;
 
 @end
 
+// The Info.plist of an application says which class it is (NSPrincipalClass). One from before
+// has the class's name from then, and finds it still.
+@interface com_runrev_livecode_MCApplication: OXTApplication // an old name, kept
+@end
+
+@implementation com_runrev_livecode_MCApplication // an old name, kept
+@end
+
 bool OXTMacPlatformApplicationSendEvent(NSEvent *p_event)
 {
     if ([p_event type] == NSApplicationDefined &&

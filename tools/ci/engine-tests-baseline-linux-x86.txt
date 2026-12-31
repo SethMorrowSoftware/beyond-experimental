@@ -8,7 +8,7 @@
 
 # (Dates before December 1901 and after January 2038 converted wrongly on
 # i386, whose time_t has 32 bits, until the engine's dates went to 64 bits
-# there: engine/src/mctime64.h. TestConvertDatesBefore1970 and
+# there: engine/src/oxttime64.h. TestConvertDatesBefore1970 and
 # TestConvertDatesAfter2038 hold it.)
 
 # GCC's 32-bit x86 code computes with the x87 unit's 80-bit registers, in

@@ -33,6 +33,6 @@
 	<key>LSBackgroundOnly</key>
 	<true/>
 	<key>NSPrincipalClass</key>
-	<string>com_runrev_livecode_MCApplication</string>
+	<string>OXTApplication</string>
 </dict>
 </plist>

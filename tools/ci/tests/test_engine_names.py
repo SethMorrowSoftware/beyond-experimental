@@ -124,6 +124,23 @@ class ASourceTest(unittest.TestCase):
         self.assertEqual(code, 0, printed.getvalue()[:2000])
 
 
+class MacApplicationTest(unittest.TestCase):
+    """The class of an application on a Mac, which its Info.plist names."""
+
+    def test_each_info_plist_names_the_class_there_is(self):
+        source = read('engine', 'src', 'mac-core.mm')
+        self.assertIn('@implementation OXTApplication\n', source)
+        for path in (('builder', 'mac_info.plist'), ('engine', 'Test-Info.plist'),
+                     ('engine', 'rsrc', 'Installer-Info.plist'), ('engine', 'rsrc', 'LiveCode-Info.plist'),
+                     ('engine', 'rsrc', 'Standalone-Info.plist')):
+            self.assertRegex(read(*path), r'<key>NSPrincipalClass</key>\s*<string>OXTApplication</string>', path)
+
+    def test_the_class_that_an_older_one_names_is_there(self):
+        self.assertRegex(read('engine', 'src', 'mac-core.mm'),
+                         r'@interface com_runrev_livecode_MCApplication: OXTApplication .*\n@end\n\n'
+                         r'@implementation com_runrev_livecode_MCApplication ')
+
+
 class MergeTest(unittest.TestCase):
     """--merge, in a repository of three commits."""
 

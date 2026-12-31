@@ -9,6 +9,8 @@ engine this was in the 1990s:
 | `MCStack`, `MCStringRef`, `MCStringCopy()` | `OXTStack`, `OXTStringRef`, `OXTStringCopy()` |
 | `kMCTrue`, `__MCString`, `MC_DLLEXPORT` | `kOXTTrue`, `__OXTString`, `OXT_DLLEXPORT` |
 | `MCscreen`, `MCS_open()`, `MCU_strtol()` | `OXTscreen`, `OXTS_open()`, `OXTU_strtol()` |
+| the files `mcstring.h`, `mcio.cpp`, `MCBlock.h`, `revbuild.h` | `oxtstring.h`, `oxtio.cpp`, `OXTBlock.h`, `oxtbuild.h` |
+| the Mac's Objective-C classes `com_runrev_livecode_MCWindow`, `com_livecode_MCObjcDelegate` | `OXTWindow`, `OXTObjcDelegate` |
 
 The rule has no exceptions but those below, so a name in an old bug
 report, a crash report or LiveCode Community's source is found by reading
@@ -42,8 +44,12 @@ Other people's work knows some of the names, and it goes on working.
   libraries.
 - **Three types in `libexternal/include/revolution/external.h`**, which
   has both names of them.
-- **The Mac's Objective-C classes** `com_runrev_livecode_MC...`: an
-  application's Info.plist names one.
+- **The Mac's class of an application**, `com_runrev_livecode_MCApplication`,
+  beside the new `OXTApplication`: the Info.plist of an application that was
+  built before names it.
+- **`com_runrev_livecode_nativeViewId`** and the three methods like it, by
+  which an external's view and the window that it is in know each other on a
+  Mac (`engine/src/mac-window.mm`, `revbrowser/src/osxbrowser.mm`).
 - **Text that something outside the engine sees**: the names of the
   windows' classes on Windows, `MCPATH` and `MCNOFILES` in the
   environment, and what scripts can read.
