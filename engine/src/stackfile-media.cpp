@@ -177,7 +177,8 @@ IO_stat OXTImage::extendedload(OXTObjectInputStream& p_stream, uint32_t p_versio
 		{
 			s_have_control_colors = true;
 			t_stat = checkloadstat(p_stream . ReadU16(s_control_color_count));
-			t_stat = checkloadstat(p_stream . ReadU16(s_control_color_flags));
+			if (t_stat == IO_NORMAL)
+				t_stat = checkloadstat(p_stream . ReadU16(s_control_color_flags));
 
             if (t_stat == IO_NORMAL)
 			{

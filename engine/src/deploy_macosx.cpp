@@ -2004,7 +2004,7 @@ static bool OXTDeployToMacOSXFat(const OXTDeployParameters& p_params, bool p_emb
 		}
 	}
 	
-	return true;
+	return t_success;
 }
 
 // This method verifies that the given engine is for Mac. It checks the CPU is
