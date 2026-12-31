@@ -181,9 +181,10 @@ class TestReports(unittest.TestCase):
 
     def test_the_appearance_is_the_one_asked_for(self):
         dark = REPORT.replace('processor\tx86_64', 'processor\tx86_64\nappearance\tdark')
-        self.assertEqual(checkup_check.judge(dark, [], 'dark'), [])
-        self.assertEqual(len(checkup_check.judge(dark, [], 'light')), 1)
-        self.assertEqual(len(checkup_check.judge(REPORT, [], 'dark')), 1)
+        self.assertEqual(checkup_check.judge_appearance(dark, 'dark'), [])
+        self.assertEqual(checkup_check.judge_appearance(REPORT, None), [])
+        self.assertEqual(len(checkup_check.judge_appearance(dark, 'light')), 1)
+        self.assertEqual(len(checkup_check.judge_appearance(REPORT, 'dark')), 1)
 
     def test_the_table(self):
         with tempfile.TemporaryDirectory() as folder:

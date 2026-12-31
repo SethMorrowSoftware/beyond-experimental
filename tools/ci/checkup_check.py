@@ -96,7 +96,7 @@ def names_here():
     return sorted(x for x in found if len(x) > 3)
 
 
-def judge(text, private, appearance=None):
+def judge(text, private):
     """What is wrong with a report, a line each."""
     wrong, sections = [], parse(text)
     for part in ('computer',) + PARTS:
@@ -115,14 +115,19 @@ def judge(text, private, appearance=None):
     for key, value in sections.get('speed', ('', []))[1]:
         if 'could not be timed' in value and key not in NEED_THE_IDE:
             wrong.append('the benchmark %s could not be timed' % key)
-    seen = dict(sections.get('computer', ('', []))[1]).get('appearance', '')
-    if appearance and seen != appearance:
-        wrong.append('the computer was to be %s, and the report says %s' % (appearance, seen or 'nothing of it'))
     for name in private:
         if name.lower() in text.lower():
             wrong.append('the report has a name of this computer or its user in it')
             break
     return wrong
+
+
+def judge_appearance(text, appearance):
+    """The same, of the appearance that the computer was to have."""
+    seen = dict(parse(text).get('computer', ('', []))[1]).get('appearance', '')
+    if appearance and seen != appearance:
+        return ['the computer was to be %s, and the report says %s' % (appearance, seen or 'nothing of it')]
+    return []
 
 
 def main(argv=None):
@@ -187,7 +192,7 @@ def main(argv=None):
         with open(report, encoding='utf-8') as f:
             text = f.read()
         print(text)
-        wrong += judge(text, names_here(), args.appearance)
+        wrong += judge(text, names_here()) + judge_appearance(text, args.appearance)
     else:
         wrong.append('there is no report')
     for line in wrong:
