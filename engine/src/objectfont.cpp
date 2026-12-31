@@ -238,14 +238,6 @@ uint32_t OXTObject::getfontattsnew(OXTNameRef& fname, uint2 &size, uint2 &style)
     return t_explicit_flags;
 }
 
-OXTNameRef OXTObject::gettextfont(void)
-{
-	OXTNameRef fname;
-	uint2 fsize, fstyle;
-	getfontattsnew(fname, fsize, fstyle);
-	return fname;
-}
-
 uint2 OXTObject::gettextsize(void)
 {
 	OXTNameRef fname;

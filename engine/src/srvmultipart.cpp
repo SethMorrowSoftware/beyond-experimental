@@ -701,30 +701,6 @@ static bool temp_file_name(const char *p_temp_folder, const char *p_prefix, char
 	return t_success;
 }
 
-static bool open_file_locked(const char *p_filename, const char *p_mode, IO_handle &r_file_handle, bool &r_locked)
-{
-	bool t_success = true;
-
-	IO_handle t_file_handle;
-
-	r_locked = false;
-	t_success = NULL != (t_file_handle = OXTS_open(p_filename, p_mode, false, false, 0));
-	
-	if (t_success)
-	{
-		t_success = lock_file(t_file_handle);
-		if (!t_success)
-			r_locked = true;
-	}
-	
-	if (t_success)
-		r_file_handle = t_file_handle;
-	else
-		OXTS_close(t_file_handle);
-	
-	return t_success;
-}
-
 static bool create_temp_file_with_lock(const char *p_temp_folder, IO_handle &r_temp_file, IO_handle &r_lock_file, char *&r_temp_name, char *&r_lock_name, bool &r_blocked)
 {
 	bool t_success = true;
@@ -851,62 +827,6 @@ void OXTMultiPartRemoveTempFiles()
 	}
 }
 
-void OXTMultiPartCleanTempFolder(const char *p_temp_folder)
-{
-	bool t_success = true;
-	OXTExecPoint ep;
-	
-	char **t_files = NULL;
-	uint32_t t_file_count = 0;
-	
-	OXTS_getentries(ep, true, false);
-	
-	OXTString t_filelist = ep.getsvalue0();
-	
-	t_success = OXTCStringSplit(t_filelist.getstring(), '\n', t_files, t_file_count);
-	
-	if (t_success)
-	{
-		for (uint32_t i = 0; i < t_file_count; i++)
-		{
-			if (OXTCStringBeginsWith(t_files[i], LOCK_PREFIX))
-			{
-				char *t_lockpath = NULL;
-				char *t_filepath = NULL;
-				bool t_blocked = false;
-				
-				IO_handle t_lock_file = NULL;
-				t_success = OXTCStringFormat(t_lockpath, "%s/%s", p_temp_folder, t_files[i]);
-				if (t_success)
-					t_success = open_file_locked(t_lockpath, IO_READ_MODE, t_lock_file, t_blocked);
-				
-				if (t_success)
-				{
-					t_success = OXTCStringFormat(t_filepath, "%s/"TEMP_PREFIX"%s", p_temp_folder, t_files + strlen(LOCK_PREFIX));
-				}
-				
-				if (t_success)
-					t_success = (!OXTS_exists(t_filepath, True)) || OXTS_unlink(t_filepath);
-
-				if (t_success)
-					OXTS_unlink(t_lockpath);
-				
-				if (t_lock_file)
-					OXTS_close(t_lock_file);
-				
-				OXTCStringFree(t_filepath);
-				OXTCStringFree(t_lockpath);
-			}
-		}
-	}
-	
-	if (t_files != NULL)
-	{
-		for (uint32_t i = 0; i < t_file_count; i++)
-			OXTCStringFree(t_files[i]);
-		OXTMemoryDeleteArray(t_files);
-	}
-}
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////

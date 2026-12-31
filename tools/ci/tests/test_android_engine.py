@@ -1818,7 +1818,7 @@ class Workflow(unittest.TestCase):
         self.assertEqual(self.steps['Build the libraries']['run'].strip(),
                          'tools/ci/build-android.sh "$ARCH" --libraries')
         self.assertEqual(self.steps['Build the engine and the externals']['run'].strip(),
-                         'tools/ci/build-android.sh "$ARCH" android-runtime')
+                         'tools/ci/build-android.sh "$ARCH" android-runtime 2>&1 | tee "$RUNNER_TEMP/build-output.log"')
         self.assertEqual(self.steps['Check what Android and the builder ask of them']['run'].strip(),
                          'python3 tools/ci/android_engine.py check android-runtime --abi "$ABI"')
         jni = ' '.join(self.steps['Check the engine against its Java layer (JNI)']['run'].replace('\\\n', '').split())

@@ -35,10 +35,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern bool create_temporary_mono_dib(HDC p_dc, uint4 p_width, uint4 p_height, HBITMAP& r_bitmap, void*& r_bits);
-
-////////////////////////////////////////////////////////////////////////////////
-
 bool OXTWin32RegionCreate(HRGN &r_region)
 {
 	HRGN t_rgn;

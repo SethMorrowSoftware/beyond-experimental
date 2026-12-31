@@ -21,9 +21,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef __OXT_EM_FONT_H__
 #define __OXT_EM_FONT_H__
 
-bool OXTEmscriptenCustomFontsInitialize();
-void OXTEmscriptenCustomFontsFinalize();
-
 bool OXTEmscriptenCustomFontsLoad();
 
 /* OXT-Beyond: "start using font file" and "stop using font file"
@@ -37,6 +34,5 @@ bool OXTEmscriptenListFontsForFamily(OXTStringRef p_family, uint32_t p_fsize, OX
 void* OXTEmscriptenFontCreate(OXTStringRef p_name, uint32_t p_size, bool p_bold, bool p_italic);
 void OXTEmscriptenFontDestroy(void *p_font);
 void OXTEmscriptenFontGetMetrics(void *p_font, float &r_ascent, float &r_descent, float &r_leading, float &r_xheight);
-float OXTEmscriptenFontMeasureText(void *p_font, const char *p_text, uint32_t p_text_length, bool p_is_unicode);
 
 #endif // __OXT_EM_FONT_H__

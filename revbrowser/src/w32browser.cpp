@@ -513,7 +513,7 @@ char *CWebBrowser::CallScript(const char *p_function_name, char **p_arguments, u
 		for(unsigned int i = 0; i < p_argument_count; ++i)
 			VariantClear(&t_ole_arguments[i]);
 
-		delete t_ole_arguments;
+		delete[] t_ole_arguments;
 	}
 
 	if (t_ole_method != NULL)

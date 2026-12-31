@@ -33,8 +33,6 @@ bool OXTRegionIsEmpty(OXTRegionRef region);
 bool OXTRegionIsRect(OXTRegionRef region);
 bool OXTRegionIsComplex(OXTRegionRef region);
 
-OXTRectangle OXTRegionGetBoundingBox(OXTRegionRef region);
-
 bool OXTRegionSetEmpty(OXTRegionRef region);
 bool OXTRegionSetRect(OXTRegionRef region, const OXTRectangle& rect);
 
@@ -48,9 +46,5 @@ bool OXTRegionTransform(OXTRegionRef p_region, const OXTGAffineTransform &p_tran
 
 typedef bool (*OXTRegionForEachRectCallback)(void *context, const OXTRectangle& rect);
 bool OXTRegionForEachRect(OXTRegionRef region, OXTRegionForEachRectCallback callback, void *context);
-
-#ifdef _MAC_DESKTOP
-bool OXTRegionConvertToCGRects(OXTRegionRef region, void*& r_cgrects, uint32_t& r_cgrect_count);
-#endif
 
 #endif

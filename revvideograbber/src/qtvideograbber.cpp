@@ -143,7 +143,7 @@ static OSErr path2FSSpec(const char *fname, FSSpec *fspec)
 	Path2Native(nativepath);
 	OSErr err = noErr;
 	err = NativePathNameToFSSpec(nativepath, fspec, 0);
-	delete nativepath;
+	delete[] nativepath;
 	return err;
 }
 

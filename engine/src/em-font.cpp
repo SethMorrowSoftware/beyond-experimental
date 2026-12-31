@@ -39,16 +39,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #define OXTEMSCRIPTEN_FONT_FOLDER "/boot/standalone"
 
-bool OXTEmscriptenCustomFontsInitialize()
-{
-	return OXTCustomFontListInitialize();
-}
-
-void OXTEmscriptenCustomFontsFinalize()
-{
-	OXTCustomFontListFinalize();
-}
-
 static bool OXTEmscriptenCreateCustomFontFromPath(OXTStringRef p_path, FT_Library p_library, OXTCustomFont *&r_custom_font)
 {
 	bool t_success;
@@ -386,28 +376,6 @@ void OXTEmscriptenFontGetMetrics(void *p_font, float &r_ascent, float &r_descent
 	OXTSkiaFont *t_font = (OXTSkiaFont*)p_font;
 	
 	/* UNCHECKED */ OXTSkiaTypefaceGetMetrics(t_font->typeface, t_font->size, r_ascent, r_descent, r_leading, r_xheight);
-}
-
-float OXTEmscriptenFontMeasureText(void *p_font, const char *p_text, uint32_t p_text_length, bool p_is_unicode)
-{
-	OXTSkiaFont *t_font = (OXTSkiaFont*)p_font;
-	
-	float t_length;
-	if (p_is_unicode)
-	{
-		/* UNCHECKED */ OXTSkiaTypefaceMeasureText(t_font->typeface, t_font->size, p_text, p_text_length, true, t_length);
-	}
-	else
-	{
-		OXTAutoStringRef t_string;
-		OXTStringCreateWithCString(p_text, &t_string);
-		OXTAutoStringRefAsUTF8String t_utf8_string;
-		/* UNCHECKED */ t_utf8_string . Lock(*t_string);
-		
-		/* UNCHECKED */ OXTSkiaTypefaceMeasureText(t_font->typeface, t_font->size, *t_utf8_string, t_utf8_string.Size(), false, t_length);
-	}
-	
-	return t_length;
 }
 
 /* ================================================================

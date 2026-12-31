@@ -254,8 +254,6 @@ static OXTMiniZipItem *OXTMiniZipFindItem(OXTMiniZipRef self, OXTStringRef p_ite
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static OXTMiniZipError s_error = kOXTMiniZipErrorNone;
-
 bool OXTMiniZipOpen(const void *p_data, uint32_t p_data_size, OXTMiniZipRef& r_minizip)
 {
 	bool t_success;
@@ -331,6 +329,10 @@ bool OXTMiniZipDescribeItem(OXTMiniZipRef self, OXTStringRef p_item_name, OXTMin
 
 static bool extract_item_to_memory(void *context, const void *data, uint32_t data_length, uint32_t data_offset, uint32_t data_total)
 {
+	// OXT-Beyond: damaged data can be longer than the archive says, and the
+	// memory is as long as the archive says
+	if (data_length > data_total - data_offset)
+		return false;
 	OXTMemoryCopy((char *)context + data_offset, data, data_length);
 	return true;
 }
@@ -397,13 +399,19 @@ bool OXTMiniZipExtractItem(OXTMiniZipRef self, OXTStringRef p_item_name, OXTMini
 	// 'Store' corresponds to no compression - the trivial case
 	case kZipCompressionStore:
 		{
-			// First check the crc
+			// OXT-Beyond: a damaged size could go on past the archive's end
+			if (t_item -> uncompressed_size > self -> data_size - t_data_offset)
+				return OXTMiniZipThrow(kOXTMiniZipErrorIncompleteItem);
+
+			// OXT-Beyond: the data goes out before the crc is checked, as that
+			// of a 'Deflate' item does: whoever asked has the damaged data, as
+			// they always had, and is now told that it is damaged.
+			t_success = p_callback(p_context, self -> data + t_data_offset, t_item -> uncompressed_size, 0, t_item -> uncompressed_size);
+
 			uint32_t t_checksum;
 			t_checksum = crc32(0, self -> data + t_data_offset, t_item -> uncompressed_size);
-			if (t_checksum != t_item -> checksum)
+			if (t_success && t_checksum != t_item -> checksum)
 				t_success = OXTMiniZipThrow(kOXTMiniZipErrorChecksumFailed);
-			if (t_success)
-				t_success = p_callback(p_context, self -> data + t_data_offset, t_item -> uncompressed_size, 0, t_item -> uncompressed_size);
 		}
 		break;
 
@@ -556,15 +564,13 @@ static OXTMiniZipItem *OXTMiniZipFindItem(OXTMiniZipRef self, OXTStringRef p_ite
 
 //////////
 
-bool OXTMiniZipThrow(OXTMiniZipError p_error)
+// OXT-Beyond: this gave true, so that each error below counted as success: a
+// damaged item was used as it was, one that the archive does not have was there
+// with whatever its size happened to be, and compressed data that cannot be read
+// was read again and again without an end.
+bool OXTMiniZipThrow(OXTMiniZipError)
 {
-	s_error = p_error;
-	return true;
-}
-
-OXTMiniZipError OXTMiniZipCatch(void)
-{
-	return s_error;
+	return false;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -633,7 +639,7 @@ static bool OXTMiniZipReadCentralDir(OXTMiniZipRef self)
 	// Note that we assume the first footer we find which has integrity is the
 	// real footer (we need do no more, since we control the input archives).
 
-	if (self -> data_size == 0)
+	if (self -> data_size < kZipFileFooterSize)
 		return OXTMiniZipThrow(kOXTMiniZipErrorNoArchive);
 
 	// The footer cannot start after 'data-length' - sizeof(ZipFileFooter), thus
@@ -659,10 +665,10 @@ static bool OXTMiniZipReadCentralDir(OXTMiniZipRef self)
 			//   4) The total_length is greater or equal to the current_length
 			//   5) The current_length is sensible
 			if (t_footer_offset + kZipFileFooterSize + t_footer . comment_length <= self -> data_size &&
-				t_footer . offset < t_footer_offset &&
+				t_footer . offset <= t_footer_offset &&
 				t_footer . size < self -> data_size &&
 				t_footer . current_length <= t_footer . total_length &&
-				t_footer . current_length * sizeof(ZipFileHeader) <= t_footer . size)
+				t_footer . current_length * kZipFileHeaderSize <= t_footer . size)
 			{
 				t_footer_found = true;
 				break;

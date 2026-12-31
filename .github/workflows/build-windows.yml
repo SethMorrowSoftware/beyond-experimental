@@ -1247,6 +1247,10 @@ jobs:
         id: engine_links
         run: python tools/ci/engine_links.py check --build build-win-x86_64/livecode
 
+      # Seconds. What to do about a new warning is at the top of the script.
+      - name: No new compiler warnings
+        run: python tools/ci/compiler_warnings.py check --system windows --log build-win-x86_64/msbuild.log
+
       # The C++ unit tests, as the Linux build runs them: livecode.gyp's
       # "check" target builds every test program on googletest (libcpptest's,
       # libFoundation's and the engine's, linked into each kind of engine)

@@ -599,11 +599,6 @@ void OXTMultimediaExecPlayAudioClip(OXTExecContext& ctxt, OXTStack *p_target, in
 		OXTscreen->addtimer(OXTAudioClip::getplaying(), OXTM_internal, PLAY_RATE);
 }
 
-void OXTMultimediaExecPlayStopAudio(OXTExecContext& ctxt)
-{
-	OXTU_play_stop(); 
-}
-
 void OXTMultimediaExecPlayOperation(OXTExecContext& ctxt, OXTPlayer *p_player, int p_operation)
 {
 	if (p_player != nil)

@@ -204,15 +204,6 @@ bool OXTParagraph::hasextraflag(void)
     return (attrs -> flags > UINT16_MAX);
 }
 
-void OXTParagraph::copysingleattr(Properties which, OXTParagraph *other)
-{
-	if (attrs == nil)
-		return;
-
-	if (attrs -> flags == 0)
-		clearattrs();
-}
-
 void OXTParagraph::copyattrs(const OXTParagraph& other)
 {
 	// Get rid of any attrs we have.

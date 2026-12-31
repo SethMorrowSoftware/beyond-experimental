@@ -1669,6 +1669,25 @@ when they come to use another one, and `update` takes away those that they use
 no more. It takes `next` away when all of them are free. (What all objects
 derive from came free that way.)
 
+[`tools/ci/compiler_warnings.py`](tools/ci/compiler_warnings.py) keeps new
+compiler warnings out. The build prints many old ones. They have been read, and
+[`compiler-warnings-baseline.json`](tools/ci/compiler-warnings-baseline.json)
+has how many of which kind each file has on Linux (x86-64), macOS, Windows
+(x86-64), Android (arm64) and the web. A build there fails when a file has more,
+and says which lines have that kind of warning. The top of the script says what
+to do then. To ask it at home, keep what the build prints:
+
+```bash
+make -C build-linux-x86_64/livecode LiveCode-all BUILDTYPE=Release -Otarget -j"$(nproc)" 2>&1 | tee build.log
+python3 tools/ci/compiler_warnings.py check --system linux --log build.log
+```
+
+It counts what that build compiled, so after a small change only the files that
+were compiled again are looked at. `update` in place of `check` makes the list
+shorter by what is gone, from the log of a whole build. The log of a build on
+GitHub will do as well. The list only gets shorter: `CI checks` fails when a pull
+request lets more through than `main` does.
+
 ### Standalone check
 
 [`tools/ci/standalone_check.py`](tools/ci/standalone_check.py) builds a

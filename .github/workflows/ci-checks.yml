@@ -30,6 +30,8 @@
 #   - tools/ci/changelog.py check: the changelog fragments of changelog
 #     are CHANGELOG.md's "- " lines, ready to fold into it, and no pull
 #     request's lines are lost from them;
+#   - tools/ci/compiler_warnings.py shrinks: a pull request does not let more
+#     compiler warnings through than main does;
 #   - tools/ci/doc_branding.py check: the docs (Markdown and .lcdoc) say
 #     xTalk Script, xTalk Builder and OXT-Beyond, and name LiveCode no more
 #     often than doc-branding-baseline.txt allows (history, compatibility,
@@ -170,6 +172,11 @@ jobs:
         env:
           PUSHED_OVER: ${{ github.event_name == 'push' && github.event.before || '' }}
         run: python3 tools/ci/changelog.py check --base HEAD^1 --pushed-over "$PUSHED_OVER"
+
+      # The platform builds fail on a warning that the list does not have;
+      # here the list itself may only get shorter
+      - name: Check that the list of compiler warnings does not grow
+        run: python3 tools/ci/compiler_warnings.py shrinks --base HEAD^1
 
       # The LiveCode name stays out of the docs (0.2.8's debranding): a
       # new mention fails with its line, a removed one asks for the

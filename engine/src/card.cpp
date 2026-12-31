@@ -2147,27 +2147,6 @@ void OXTCard::geometrychanged(const OXTRectangle &p_rect)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Exec_stat OXTCard::groupmessage(OXTNameRef gmessage, OXTCard *other)
-{
-	if (objptrs != NULL)
-	{
-		OXTObjptr *optr = objptrs;
-		do
-		{
-			// MW-2011-08-08: [[ Groups ]] Use 'getrefasgroup()' to test for groupness.
-			OXTGroup *t_group;
-			t_group = optr -> getrefasgroup();
-			// MW-2011-08-08: [[ Groups ]] Use 'isbackground()' rather than !F_GROUP_ONLY.
-			if (t_group != nil && t_group -> isbackground() && (other == NULL || !other->getchildid(optr->getid())))
-				if (message_with_args(gmessage, t_group->getid()) == ES_ERROR)
-					return ES_ERROR;
-			optr = optr->next();
-		}
-		while (optr != objptrs);
-	}
-	return ES_NORMAL;
-}
-
 void OXTCard::installaccels(OXTStack *stack)
 {
 	clean();
@@ -2557,18 +2536,6 @@ void OXTCard::updateselection(OXTControl *cptr, const OXTRectangle &oldrect,
 			}
 		}
 	}
-}
-
-int2 OXTCard::getborderwidth(void)
-{
-	if (!getflag(F_SHOW_BORDER))
-		return 0;
-
-	if (IsMacLF() && getstack() -> getmode() >= WM_PULLDOWN
-								&& getstack() -> getmode() <= WM_CASCADE)
-		return 3;
-
-	return borderwidth;
 }
 
 void OXTCard::drawcardborder(OXTDC *dc, const OXTRectangle &dirty)

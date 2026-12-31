@@ -131,7 +131,6 @@ static void OXTB_done(OXTExecContext &ctxt)
 
 static void OXTB_setvalue(OXTExecContext &ctxt, const OXTExecValue& p_value, OXTNameRef name)
 {
-	OXTServerDebugVariableChanged(ctxt, name);
 }
 
 #else

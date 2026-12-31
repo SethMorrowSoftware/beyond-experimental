@@ -81,13 +81,6 @@ void OXTParameter::setn_argument(real8 p_number)
     value . double_value = p_number;
 }
 
-void OXTParameter::setrect_argument(OXTRectangle p_rect)
-{
-    OXTExecTypeRelease(value);
-    value . type  = kOXTExecValueTypeRectangle;
-    value . rectangle_value = p_rect;
-}
-
 void OXTParameter::clear_argument(void)
 {
     container = nil;
@@ -204,14 +197,6 @@ void OXTParameter::set_argument(OXTExecContext& ctxt, OXTValueRef p_value)
     t_new_value = OXTValueRetain(p_value);
     OXTExecTypeRelease(value);
     OXTExecTypeSetValueRef(value, t_new_value);
-}
-
-void OXTParameter::set_exec_argument(OXTExecContext& ctxt, OXTExecValue p_value)
-{
-	OXTExecValue t_old_value;
-	t_old_value = value;
-    OXTExecTypeCopy(p_value, value);
-	OXTExecTypeRelease(t_old_value);
 }
 
 void OXTParameter::set_argument_container(OXTContainer* p_container)

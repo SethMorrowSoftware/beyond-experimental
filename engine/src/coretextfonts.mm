@@ -39,11 +39,6 @@ static void* coretext_font_create_system(uint32_t p_size)
     return [[NSFont systemFontOfSize: p_size] retain];
 }
 
-static void* coretext_font_create_system_bold(uint32_t p_size)
-{
-    return [[NSFont boldSystemFontOfSize: p_size] retain];
-}
-
 static void* coretext_font_create_content(uint32_t p_size)
 {
     return [[NSFont controlContentFontOfSize: p_size] retain];

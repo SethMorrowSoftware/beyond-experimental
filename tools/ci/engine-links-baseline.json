@@ -461,7 +461,6 @@
   "src/player-popups.cpp",
   "src/syscfdate.cpp",
   "src/sysosxnetwork.cpp",
-  "src/sysosxregion.cpp",
   "src/tilecachecg.cpp"
  ],
  "web": [

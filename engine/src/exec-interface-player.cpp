@@ -269,38 +269,6 @@ OXTExecCustomTypeInfo *kOXTMultimediaQTVRConstraintsTypeInfo = &_kOXTMultimediaQ
 OXTExecCustomTypeInfo *kOXTMultimediaQTVRNodeTypeInfo = &_kOXTMultimediaQTVRNodeTypeInfo;
 OXTExecCustomTypeInfo *kOXTMultimediaQTVRHotSpotTypeInfo = &_kOXTMultimediaQTVRHotSpotTypeInfo;
 
-void copy_custom_list_as_string_and_release(OXTExecContext& ctxt, OXTExecCustomTypeInfo *p_type, void *p_elements, uindex_t p_count, char_t p_delimiter, OXTStringRef& r_string)
-{
-	OXTAutoListRef t_list;
-	if (!OXTListCreateMutable(p_delimiter, &t_list))
-		goto throw_error;
-
-	for(uindex_t i = 0; i < p_count; i++)
-	{
-		OXTAutoStringRef t_element_as_string;
-		((void(*)(OXTExecContext&, void *, OXTStringRef&))p_type -> format)(ctxt, (byte_t *)p_elements + p_type -> size * i, &t_element_as_string);
-		if (ctxt . HasError())
-			return;
-
-		if (!OXTListAppend(*t_list, *t_element_as_string))
-			goto throw_error;
-
-		((void(*)(OXTExecContext&, void *))p_type -> free)(ctxt,(byte_t*)p_elements + p_type -> size * i);
-
-		if (ctxt . HasError())
-			return;
-	}
-
-	if (!OXTListCopyAsString(*t_list, r_string))
-		goto throw_error;
-	
-	return;
-
-throw_error:
-	ctxt . Throw();
-	return;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 void OXTPlayer::Redraw(void)

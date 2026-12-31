@@ -67,7 +67,6 @@ public:
 	void setvalueref_argument(OXTValueRef name);
 	void give_exec_argument(OXTExecValue name);
 	void setn_argument(real8 n);
-    void setrect_argument(OXTRectangle rect);
 	void clear_argument(void);
 	
 	// MW-2014-01-22: [[ CompatV1 ]] Used by the V1 interface to get the arg value.
@@ -82,7 +81,6 @@ public:
 
 	// Set the value of the parameter to be used by the callee.
     void set_argument(OXTExecContext &ctxt, OXTValueRef p_value);
-    void set_exec_argument(OXTExecContext& ctxt, OXTExecValue p_value);
     void set_argument_container(OXTContainer* container);
 
 	// OXT-Beyond: exchanges the argument that is stored here with another

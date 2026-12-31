@@ -891,7 +891,6 @@ extern Exec_stat OXTHandleConsumePurchase(void *context, OXTParameter *p_paramet
 extern Exec_stat OXTHandleProductSetType(void *context, OXTParameter *p_parameters);
 extern Exec_stat OXTHandleGetPurchaseProperty(void *context, OXTParameter *p_parameters);
 extern Exec_stat OXTHandleGetPurchases(void *context, OXTParameter *p_parameters);
-extern Exec_stat OXTHandleSetPurchaseProperty(void *context, OXTParameter *p_parameters);
 extern Exec_stat OXTHandleRequestProductDetails(void *context, OXTParameter *p_parameters);
 extern Exec_stat OXTHandlePurchaseCreate(void *context, OXTParameter *p_parameters);
 extern Exec_stat OXTHandlePurchaseState(void *context, OXTParameter *p_parameters);
@@ -1355,14 +1354,6 @@ extern Exec_stat OXTHandlePurchaseVerify(void *context, OXTParameter *p_paramete
 //}
 
 ////////////////////////////////////////////////////////////////////////////////
-
-// AL-2013-14-07 [[ Bug 10445 ]] Sort international on Android
-int OXTSystemCompareInternational(OXTStringRef p_left, OXTStringRef p_right)
-{
-    int32_t t_compare;
-    OXTAndroidEngineCall("compareInternational", "ixx", &t_compare, p_left, p_right);
-    return t_compare;
-}
 
 ////////////////////////////////////////////////////////////////////////////////
 

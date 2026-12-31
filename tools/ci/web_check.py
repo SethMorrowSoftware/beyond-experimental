@@ -325,11 +325,15 @@ PROBE_EXTENSIONS = ('com.livecode.library.widgetutils', 'com.livecode.widget.bro
 # many/, each holding its own name, every other one deflated; Case.txt and
 # case.txt, whose names only differ in case, of which the engine writes
 # the first one's data into both (OXTMiniZipExtractItem finds an item by
-# its name ignoring case, and has always taken the first); and big.txt,
-# deflated, many times the 64 KB that the engine inflates at a time
+# its name ignoring case, and has always taken the first); big.txt,
+# deflated, many times the 64 KB that the engine inflates at a time; and
+# two that damage_files damages in the archive, of which the engine writes
+# what it can read, names them in the console (DAMAGED_SAID) and goes on
 UNPACK_FOLDER = 'boot/standalone/probe-unpack'
 UNPACK_MANY = 300
 UNPACK_BIG_LINES = 20000
+UNPACK_DAMAGED = ('damaged.txt', 'damaged-packed.txt')
+DAMAGED_SAID = 'A file in standalone.zip is damaged: '
 
 
 # The drawing library, which the IDE's build names (web-deploy's webBuild)
@@ -1325,7 +1329,25 @@ def unpack_files(folder):
     put('case.txt', b'second', disk='second/case.txt')
     put('big.txt', ''.join('line %d\n' % n for n in range(1, UNPACK_BIG_LINES + 1)).encode('ascii'),
         zipfile.ZIP_DEFLATED)
+    put(UNPACK_DAMAGED[0], b'Whole')
+    put(UNPACK_DAMAGED[1], b'packed ' * 100, zipfile.ZIP_DEFLATED)
     return files
+
+
+def damage_files(site):
+    """Damages UNPACK_DAMAGED in the standalone.zip of site: the first byte
+    of the stored one is another one ("whole" for "Whole"), and the deflated
+    one starts with a block of a kind that there is none of. The engine read
+    such a block again and again, without an end."""
+    path = os.path.join(site, 'standalone.zip')
+    with zipfile.ZipFile(path) as z:
+        starts = [z.getinfo('%s/%s' % (UNPACK_FOLDER, name)).header_offset for name in UNPACK_DAMAGED]
+    with open(path, 'r+b') as f:
+        for start, byte in zip(starts, (b'w', b'\x07')):
+            f.seek(start + 26)
+            name, extra = struct.unpack('<HH', f.read(4))
+            f.seek(start + 30 + name + extra)
+            f.write(byte)
 
 
 # The probe's page as a page that follows the browser's colour scheme, as
@@ -3666,6 +3688,14 @@ def run_browser(url, version, work, timeout, url_path=None, browser_widget=None,
     if 'wait=refused' not in info.get('js-call', ''):
         problems.append('a wait in a handler called from the page did not fail as it must: %r'
                         % info.get('js-call'))
+    if 'unpack' in checks:
+        # (once for each start of the page, which a crash may have been the end of)
+        said = sorted({text[len(DAMAGED_SAID):] for _, text in console if text.startswith(DAMAGED_SAID)})
+        if unpack and said != sorted('%s/%s' % (UNPACK_FOLDER, name) for name in UNPACK_DAMAGED):
+            problems.append('the console named %s as the damaged files, expected %s of %s'
+                            % (' and '.join(said) or 'none', ' and '.join(UNPACK_DAMAGED), UNPACK_FOLDER))
+        elif unpack:
+            lines.append('two damaged files in standalone.zip were named in the console, and the app started')
     if crashed:
         problems.append('the page crashed (the browser\'s "Target crashed")')
     for error in page_errors:
@@ -3778,6 +3808,7 @@ def main(argv=None):
             unpack_folder = os.path.join(work, 'unpack')
             shutil.rmtree(unpack_folder, ignore_errors=True)
             make_standalone(runtime, js, wasm, html, startup, site, files=unpack_files(unpack_folder))
+            damage_files(site)
             lines.append(lean_engine(runtime, version, wasm))
             url_path = 'engine'
             browser_widget = True

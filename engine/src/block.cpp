@@ -489,20 +489,6 @@ bool OXTBlock::gettextfont(OXTNameRef& r_textfont) const
 	return false;
 }
 
-// MW-2012-02-17: [[ SplitTextAttrs ]] Fetch the textFont setting of the block, returning true
-//   if there is one or false if there is not.
-bool OXTBlock::gettextfont(const char *& r_textfont) const
-{
-	if (getflag(F_HAS_FNAME))
-	{
-        char *t_font;
-        /* UNCHECKED */ OXTStringConvertToCString(OXTNameGetString(atts -> fontname), t_font);
-		r_textfont = t_font;
-		return true;
-	}
-	return false;
-}
-
 // MW-2012-02-17: [[ SplitTextAttrs ]] Fetch the textSize setting of the block, returning true
 //   if there is one or false if there is not.
 bool OXTBlock::gettextsize(uint2& r_textsize) const

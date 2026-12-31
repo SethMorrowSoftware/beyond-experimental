@@ -93,7 +93,6 @@ bool OXTJavaInitList(JNIEnv *env, jobject&);
 bool OXTJavaFreeList(JNIEnv *env, jobject);
 bool OXTJavaListAppendObject(JNIEnv *env, jobject, jobject);
 bool OXTJavaListAppendStringRef(JNIEnv *env, jobject p_list, OXTStringRef p_string);
-bool OXTJavaListAppendInt(JNIEnv *env, jobject p_list, jint p_int);
 
 bool OXTJavaInitMap(JNIEnv *env, jobject &r_map);
 bool OXTJavaFreeMap(JNIEnv *env, jobject p_map);
@@ -105,8 +104,6 @@ bool OXTJavaMapToArrayRef(JNIEnv *p_env, jobject p_map, OXTArrayRef &r_array);
 
 typedef bool (*OXTJavaMapCallback)(JNIEnv *env, OXTNameRef p_key, jobject p_value, void *p_context);
 bool OXTJavaIterateMap(JNIEnv *env, jobject p_map, OXTJavaMapCallback p_callback, void *p_context);
-
-bool OXTJavaObjectGetField(JNIEnv *env, jobject p_object, const char *p_fieldname, OXTJavaType p_fieldtype, void *r_value);
 
 bool OXTJavaConvertParameters(JNIEnv *env, const char *p_signature, va_list p_args, OXTJavaMethodParams *&r_params, bool p_global_refs = false);
 void OXTJavaMethodParamsFree(JNIEnv *env, OXTJavaMethodParams *p_params, bool p_global_refs);

@@ -35,11 +35,6 @@ void OXTPlatformSetHost(OXTPlatformHost *p_host)
 	s_platform_host = p_host;
 }
 
-OXTPlatformHost *OXTPlatformGetHost(void)
-{
-	return s_platform_host;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 #if defined(FEATURE_PLATFORM_APPLICATION)

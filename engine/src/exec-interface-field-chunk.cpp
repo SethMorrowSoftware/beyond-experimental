@@ -2635,11 +2635,6 @@ void OXTParagraph::GetListDepth(OXTExecContext& ctxt, uinteger_t*& r_depth)
         *r_depth = getlistdepth() + 1;
 }
 
-void OXTParagraph::GetEffectiveListDepth(OXTExecContext& ctxt, uinteger_t& r_depth)
-{
-    r_depth = getlistdepth();
-}
-
 void OXTParagraph::SetListDepth(OXTExecContext& ctxt, uinteger_t* p_depth)
 {
     uinteger_t t_depth;
@@ -2674,11 +2669,6 @@ void OXTParagraph::GetListIndent(OXTExecContext& ctxt, integer_t*& r_indent)
         r_indent = nil;
     else
         *r_indent = getlistindent();
-}
-
-void OXTParagraph::GetEffectiveListIndent(OXTExecContext& ctxt, integer_t &r_indent)
-{
-    r_indent = getlistindent();
 }
 
 void OXTParagraph::SetListIndent(OXTExecContext& ctxt, integer_t* p_indent)
@@ -3105,14 +3095,6 @@ void OXTParagraph::SetDontWrap(OXTExecContext& ctxt, bool* p_dont_wrap)
         attrs -> dont_wrap = t_new_value;
 }
 
-void OXTParagraph::GetInvisible(OXTExecContext &ctxt, bool *&r_invisible)
-{
-    if (attrs == nil)
-        r_invisible = nil;
-    else
-        *r_invisible = attrs -> hidden;
-}
-
 void OXTParagraph::GetEffectiveInvisible(OXTExecContext &ctxt, bool &r_invisible)
 {
     r_invisible = (attrs != nil) ? attrs -> hidden : false;
@@ -3135,11 +3117,6 @@ void OXTParagraph::SetInvisible(OXTExecContext &ctxt, bool p_invisible)
 }
 
 void OXTParagraph::GetMetadata(OXTExecContext& ctxt, OXTStringRef &r_metadata)
-{
-    r_metadata = OXTValueRetain(getmetadata());
-}
-
-void OXTParagraph::GetEffectiveMetadata(OXTExecContext& ctxt, OXTStringRef &r_metadata)
 {
     r_metadata = OXTValueRetain(getmetadata());
 }

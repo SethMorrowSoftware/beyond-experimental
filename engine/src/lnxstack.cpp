@@ -107,11 +107,6 @@ void OXTStack::clearscroll(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static inline OXTRectangle OXTGRectangleToOXTRectangle(const OXTGRectangle &p_rect)
-{
-	return OXTU_make_rect(p_rect.origin.x, p_rect.origin.y, p_rect.size.width, p_rect.size.height);
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 void OXTX11PutImage(GdkDisplay *p_dpy, GdkDrawable* d, GdkRegion* p_clip_region, GdkPixbuf *source, int2 sx, int2 sy,

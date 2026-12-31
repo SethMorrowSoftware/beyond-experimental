@@ -1671,37 +1671,6 @@ void OXTEngineGetStacksInUse(OXTExecContext& ctxt, OXTStringRef &r_value)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool OXTEngineEvalValueAsObject(OXTValueRef p_value, bool p_strict, OXTObjectPtr& r_object, bool& r_parse_error)
-{
-    OXTExecContext ctxt(nil, nil, nil);
-    OXTAutoStringRef t_string;
-    ctxt . ConvertToString(p_value, &t_string);
-    OXTScriptPoint sp(ctxt, *t_string);
-
-    OXTChunk *tchunk = new (nothrow) OXTChunk(False);
-    bool t_parse_error;
-    bool t_success;
-    {
-        OXTErrorsLocked t_locked;
-        Symbol_type type;
-        t_parse_error = tchunk->parse(sp, False) == PS_NORMAL;
-        t_success = (!t_parse_error && (!p_strict || sp.next(type) == PS_EOF));
-    }
-    if (t_success)
-        t_success = tchunk->getobj(ctxt, r_object, False);
-    delete tchunk;
-    
-    r_parse_error = t_parse_error;
-    return t_success;
-}
-
-void OXTEngineEvalValueAsObject(OXTExecContext& ctxt, OXTValueRef p_value, OXTObjectPtr& r_object)
-{
-    bool t_parse_error;
-    if (!OXTEngineEvalValueAsObject(p_value, true, r_object, t_parse_error))
-        ctxt . LegacyThrow(EE_CHUNK_BADOBJECTEXP);
-}
-
 void OXTEngineEvalOwnerAsObject(OXTExecContext& ctxt, OXTObjectPtr p_object, OXTObjectPtr& r_owner)
 {
     if (!(p_object . object -> gettype() == CT_STACK && OXTdispatcher -> ismainstack(static_cast<OXTStack *>(p_object . object))))
@@ -1770,20 +1739,6 @@ void OXTEngineEvalTemplateAsObject(OXTExecContext& ctxt, uinteger_t p_template_t
     }
     
     ctxt . LegacyThrow(EE_CHUNK_NOTARGET);
-}
-
-void OXTEngineEvalMeAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object)
-{
-    // MW-2009-01-28: [[ Inherited parentScripts ]]
-    // If we are executing in the context of a parent-handle invocation
-    // (indicated by getparentscript() of the EP being non-NULL) 'me'
-    // refers to the derived object context, otherwise it is the object
-    // we were compiled in.
-    
-    if (ctxt . GetParentScript() == NULL)
-        r_object . object = nil; // destobj!
-    else
-        r_object = ctxt . GetObjectPtr();
 }
 
 void OXTEngineEvalMenuObjectAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object)
