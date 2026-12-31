@@ -3153,9 +3153,6 @@ void OXTParagraph::SetTextStyleOfCharChunk(OXTExecContext &ctxt, findex_t si, fi
 {
     SetCharPropOfCharChunkOfParagraph<PodFieldPropType<OXTInterfaceTextStyle> >(ctxt, this, si, ei, &OXTBlock::SetTextStyle, p_text);
 }
-#if defined(_MACOSX) /* OXT-TOM: macOS */
-
-#else /* OXT-TOM: Windows */
 
 // Combined IDE setter: sets both foreground colour and text style in a single
 // defrag + indextoblock + block-traversal pass, avoiding the overhead of two
@@ -3222,7 +3219,6 @@ void OXTParagraph::SetForeColorAndTextStyleOfCharChunk(OXTExecContext &ctxt, fin
     layoutchanged();
 }
 
-#endif /* OXT-TOM */
 void OXTParagraph::SetTextFontOfCharChunk(OXTExecContext &ctxt, findex_t si, findex_t ei, OXTStringRef p_fontname)
 {
     SetCharPropOfCharChunkOfParagraph<PodFieldPropType<OXTStringRef> >(ctxt, this, si, ei, &OXTBlock::SetTextFont, p_fontname);

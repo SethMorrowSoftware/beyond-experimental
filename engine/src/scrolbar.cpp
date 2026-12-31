@@ -951,31 +951,21 @@ void OXTScrollbar::redrawarrow(uint2 oldmode)
 }
 
 bool OXTScrollbar::issbdisabled(void) const
-#if defined(_MACOSX) /* OXT-TOM: macOS */
 {
-	// Scrollbar is disabled if:
-	// 1. Explicitly disabled via F_DISABLED flag, OR
-	// 2. Content doesn't need scrolling (range <= thumbsize)
-	// Note: For scales and progress bars (F_SB_STYLE), only check F_DISABLED
 	if (getflag(F_DISABLED))
 		return true;
-	
-	// For regular scrollbars (not scales/progress bars), check if content fits
-	if (!(flags & F_SB_STYLE))
-	{
-		// Content fits when the scrollable range equals or is less than the visible area
-		real8 range = fabs(endvalue - startvalue);
-		if (range <= thumbsize + 0.5)
-			return true;
-	}
-	
-	return false;
-#else /* OXT-TOM: Windows */
-{
-	bool ret; 
-	ret = getflag(F_DISABLED) || (OXTThemeGetLook() != LF_MOTIF && !(flags & F_SB_STYLE) && fabs(endvalue - startvalue) == thumbsize);
-	return ret;
-#endif /* OXT-TOM */
+
+	// (A scale or a progress bar has nothing that could fit)
+	if (flags & F_SB_STYLE)
+		return false;
+
+	// There is nothing to scroll when all of it is in sight
+	real8 t_range = fabs(endvalue - startvalue);
+#if defined(_MACOSX)
+	return t_range <= thumbsize + 0.5;
+#else
+	return OXTThemeGetLook() != LF_MOTIF && t_range == thumbsize;
+#endif
 }
 
 // OXT-Beyond: the engine draws a horizontal scale in the Windows look with

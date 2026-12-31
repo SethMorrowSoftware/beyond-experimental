@@ -1503,7 +1503,6 @@ void OXTButton::drawpulldown(OXTDC *dc, OXTRectangle &srect)
 				OXTWidgetInfo widgetinfo;
 				widgetinfo.type = WTHEME_TYPE_PULLDOWN;
 				getwidgetthemeinfo(widgetinfo);
-#if defined(_MACOSX) /* OXT-TOM: macOS */
 #ifdef _MACOSX
 				uint2 i;
 				if (!getcindex(DI_BACK, i) && !getpindex(DI_BACK, i))
@@ -1513,17 +1512,6 @@ void OXTButton::drawpulldown(OXTDC *dc, OXTRectangle &srect)
 #else
 				OXTThemeGetCurrent()->drawwidget(dc, widgetinfo, srect);
 #endif
-#else /* OXT-TOM: Windows */
-#ifdef _MACOSX
-				uint2 i;
-				if (!getcindex(DI_BACK, i) && !getpindex(DI_BACK, i))
-					OXTThemeGetCurrent()->drawwidget(dc, widgetinfo, srect);
-				else
-					draw3d(dc, srect, ETCH_RAISED, borderwidth);
-#else
-				OXTThemeGetCurrent()->drawwidget(dc, widgetinfo, srect);
-#endif
-#endif /* OXT-TOM */
 
 			}
 			else

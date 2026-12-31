@@ -2246,13 +2246,8 @@ Boolean OXTObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
                 o -> getlegacywords(p_di, dc_type, c);
             return True;
         }
-#if defined(_MACOSX) /* OXT-TOM: macOS */
-    }
-
-#else /* OXT-TOM: Windows */
     }
     
-#endif /* OXT-TOM */
 	switch (di)
 	{
 

@@ -438,6 +438,7 @@ public:
 	void gettabs(uint2 *&t, uint2 &n, Boolean &fixed);
     void gettabaligns(intenum_t *&t, uint16_t &n);
 
+	bool showsvscrollbar() const;
 	uint2 getfwidth() const;
 	uint2 getfheight() const;
 	OXTRectangle getfrect() const;

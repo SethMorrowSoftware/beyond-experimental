@@ -111,14 +111,8 @@ void OXTField::draw(OXTDC *dc, const OXTRectangle& p_dirty, bool p_isolated, boo
 		trect = OXTU_reduce_rect(trect, -borderwidth);
 		int2 offset = OXTThemeGetLook() == LF_MOTIF ? 0 : -1;
 		if (flags & F_HSCROLLBAR && trect.height > scrollbarwidth)
-#if defined(_MACOSX) /* OXT-TOM: macOS */
 			trect.height += scrollbarwidth + offset;
-		// tperry 17-1-2026: Only expand border for scrollbar area when scrollbar is visible
-		if (flags & F_VSCROLLBAR && trect.width > scrollbarwidth && !vscrollbar->issbdisabled())
-#else /* OXT-TOM: Windows */
-			trect.height += scrollbarwidth + offset;
-		if (flags & F_VSCROLLBAR && trect.width > scrollbarwidth)
-#endif /* OXT-TOM */
+		if (showsvscrollbar() && trect.width > scrollbarwidth)
 			trect.width += scrollbarwidth + offset;
 		if (flags & F_3D)
 		{
@@ -669,14 +663,8 @@ void OXTField::drawrect(OXTDC *dc, const OXTRectangle &dirty)
 			
 			dc->restore();
 		}
-#if defined(_MACOSX) /* OXT-TOM: macOS */
 	}
-	// tperry 17-1-2026: Only draw scrollbar if it's not disabled (track visible)
-	if (flags & F_VSCROLLBAR && !vscrollbar->issbdisabled())
-#else /* OXT-TOM: Windows */
-	}
-	if (flags & F_VSCROLLBAR)
-#endif /* OXT-TOM */
+	if (showsvscrollbar())
 	{
 		OXTRectangle vrect = OXTU_intersect_rect(vscrollbar->getrect(), trect);
 		if (vrect.width != 0 && vrect.height != 0)

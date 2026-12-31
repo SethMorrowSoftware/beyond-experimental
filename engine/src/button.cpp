@@ -1617,17 +1617,10 @@ Boolean OXTButton::mup(uint2 which, bool p_release)
 				}
 				else
 				{
-#if defined(_MACOSX) /* OXT-TOM: macOS */
-					if (OXTThemeGetLook() != LF_MOTIF && flags & F_AUTO_HILITE
-				        && !(flags & F_SHOW_ICON) && !(flags & F_AUTO_ARM)
-				        && (getstyleint(flags) == F_RADIO
-				            || getstyleint(flags) == F_CHECK))
-#else /* OXT-TOM: Windows */
 					if (OXTThemeGetLook() != LF_MOTIF && flags & F_AUTO_HILITE
 					        && !(flags & F_SHOW_ICON) && !(flags & F_AUTO_ARM)
 					        && (getstyleint(flags) == F_RADIO
 					            || getstyleint(flags) == F_CHECK))
-#endif /* OXT-TOM */
 					{
 						if (OXTU_point_in_rect(rect, mx, my))
 						{
