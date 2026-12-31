@@ -62,7 +62,6 @@ bool OXTCStringEndsWithCaseless(const char *string, const char *suffix);
 uint32_t OXTCStringLength(const char *s);
 
 bool OXTCStringSplit(const char *string, char p_separator, char**& r_elements, uint32_t& r_element_count);
-bool OXTCStringCombine(const char * const *p_elements, uint32_t p_element_count, char p_separator, char*& r_string);
 
 void OXTCStringArrayFree(char **cstrings, uint32_t count);
 

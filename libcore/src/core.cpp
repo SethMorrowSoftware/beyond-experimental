@@ -442,36 +442,6 @@ bool OXTCStringSplit(const char *p_string, char p_split_char, char**& r_elements
 	return t_success;
 }
 
-bool OXTCStringCombine(const char * const *p_elements, uint32_t p_element_count, char p_separator, char*& r_string)
-{
-	uint32_t t_length;
-	t_length = 0;
-	for(uint32_t i = 0; i < p_element_count; i++)
-		t_length += OXTCStringLength(p_elements[i]) + 1;
-	
-	char *t_string;
-	if (!OXTMemoryNewArray(t_length, t_string))
-		return false;
-	
-	char *t_ptr;
-	t_ptr = t_string;
-	for(uint32_t i = 0; i < p_element_count; i++)
-	{
-		if (i > 0)
-			*t_ptr++ = p_separator;
-		
-		uint32_t t_element_length;
-		t_element_length = OXTCStringLength(p_elements[i]);
-		OXTMemoryCopy(t_ptr, p_elements[i], t_element_length);
-		t_ptr += t_element_length;
-	}
-	*t_ptr = '\0';
-	
-	r_string = t_string;
-
-	return true;
-}
-
 bool OXTCStringFormat(char*& r_string, const char *p_format, ...)
 {
 	va_list t_args;
