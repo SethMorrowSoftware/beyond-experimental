@@ -352,8 +352,8 @@ static JSValueRef InvokeHostFunction(JSContextRef p_context, JSObjectRef p_funct
 	if (t_arguments != NULL)
 	{
 		for(uint4 i = 0; i < p_argument_count; ++i)
-			delete t_arguments[i];
-		delete t_arguments;
+			delete[] t_arguments[i];
+		delete[] t_arguments;
 	}
 	
 	return t_result;
