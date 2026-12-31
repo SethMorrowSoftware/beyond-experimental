@@ -1708,7 +1708,7 @@ void OXTExecStoreProperty(OXTExecContext& ctxt, const OXTPropertyInfo *prop, voi
         case kOXTPropertyTypeMixedItemsOfLooseUInt:
         {
             OXTAutoStringRef t_input;
-            uinteger_t* t_value;
+            uinteger_t* t_value = nil;
             uindex_t t_count;
             // SN-2014-07-25: [[ Bug 12945 ]] Make sure not to deallocate un-allocated memory
             t_count = 0;
@@ -1732,7 +1732,7 @@ void OXTExecStoreProperty(OXTExecContext& ctxt, const OXTPropertyInfo *prop, voi
         case kOXTPropertyTypeLinesOfLooseDouble:
         {
             OXTAutoStringRef t_input;
-            double* t_value;
+            double* t_value = nil;
             uindex_t t_count;
             // SN-2014-07-25: [[ Bug 12945 ]] Make sure not to deallocate un-allocated memory
             t_count = 0;
@@ -1756,7 +1756,7 @@ void OXTExecStoreProperty(OXTExecContext& ctxt, const OXTPropertyInfo *prop, voi
         case kOXTPropertyTypeLinesOfPoint:
         {
             OXTAutoStringRef t_input;
-            OXTPoint *t_value;
+            OXTPoint *t_value = nil;
             uindex_t t_count = 0;
         
             OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeStringRef, &(&t_input));

@@ -326,11 +326,6 @@ bool OXTNativeLayerX11::GetNativeView(void *&r_view)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-x11::Window OXTNativeLayerX11::getStackX11Window()
-{
-    return x11::gdk_x11_drawable_get_xid(getStackGdkWindow());
-}
-
 GdkWindow* OXTNativeLayerX11::getStackGdkWindow()
 {
     return m_object->getstack()->getwindow();

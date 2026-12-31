@@ -91,11 +91,6 @@ static bool logfont_for_control(OXTPlatformControlType p_type, LOGFONTW& r_lf)
 #endif
 }
 
-bool OXTPlatformGetControlThemePropBool(OXTPlatformControlType, OXTPlatformControlPart, OXTPlatformControlState, OXTPlatformThemeProperty, bool&)
-{
-    return false;
-}
-
 // Density used by default for the Win32 UI
 #define NORMAL_DENSITY  96
 

@@ -70,10 +70,6 @@ void OXTFrameDeallocate(void *p_block, size_t p_size);
 // memory (OXTMemoryIsWatched) no block is kept.
 void OXTFrameInitialize(void);
 
-// Return the blocks cached by the calling thread to the heap. A worker thread
-// calls this as it exits.
-void OXTFrameDrainForThread(void);
-
 ////////////////////////////////////////////////////////////////////////////////
 
 typedef enum
@@ -201,7 +197,6 @@ public:
     bool setvalueref(OXTValueRef value);
 	OXTValueRef getvalueref(void);
 	bool copyasvalueref(OXTValueRef& r_value);
-    bool copyasexecvalue(OXTExecValue &r_value);
 	// Return the content of the variable as an exec value. This does not copy the value.
 	OXTExecValue getexecvalue(void);
 
@@ -216,7 +211,6 @@ public:
     bool replace_string(OXTExecContext& ctxt, OXTStringRef p_replacement, OXTRange p_range, OXTSpan<OXTNameRef> p_path);
     bool replace_data(OXTExecContext& ctxt, OXTDataRef p_replacement, OXTRange p_range, OXTSpan<OXTNameRef> p_path);
     
-	bool deleterange(OXTExecContext& ctxt, OXTRange p_range);
     bool deleterange(OXTExecContext& ctxt, OXTRange p_range, OXTSpan<OXTNameRef> p_path);
     
     bool eval_ctxt(OXTExecContext& ctxt, OXTExecValue& r_value);
@@ -224,8 +218,6 @@ public:
     
     bool remove(OXTExecContext& ctxt);
     
-	// Converts the value in the variable to an array of strings.
-    bool converttoarrayofstrings(OXTExecContext& ctxt);
 	// Converts the value to a (mutable) string.
     bool converttomutablestring(OXTExecContext& ctxt);
     bool converttomutabledata(OXTExecContext& ctxt);
@@ -238,11 +230,6 @@ public:
 	// Return whether the variable has been assigned a value. i.e. whether the
 	// value is 'UNDEFINED'.
 	Boolean isclear(void) const;
-	
-	// Return whether the variable has been 'deleted'. At the moment we use the
-	// 'UNDEFINED' state to determine this, but this is not strictly correct.
-	// TODO: Make 'freed' a state of the variable.
-	Boolean isfree(void) const;
 	
 	// Returns True if the variable currently holds an array.
 	Boolean isarray(void) const;
@@ -483,7 +470,6 @@ public:
 	bool deleterange(OXTExecContext& ctxt, OXTRange p_range);
 
 	bool clear(void);
-	bool set_real(double real);
 
 	bool set_valueref(OXTValueRef value);
     OXTValueRef get_valueref(void);

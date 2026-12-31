@@ -92,51 +92,6 @@ void OXTServerScript::ListFiles(OXTStringRef &r_string)
 	/* UNCHECKED */ OXTListCopyAsStringAndRelease(t_list, r_string);
 }
 
-uint4 OXTServerScript::GetFileIndexForContext(OXTExecContext &ctxt)
-{
-	uint32_t t_file_index;
-	if (ctxt.GetHandler() != NULL)
-		t_file_index = ctxt.GetHandler() -> getfileindex();
-	else
-		t_file_index = m_current_file == nil ? 0 : m_current_file -> index;
-	
-	return t_file_index;
-}
-
-bool OXTServerScript::GetFileForContext(OXTExecContext &ctxt, OXTStringRef &r_file)
-{
-	uint32_t t_file_index;
-	if (ctxt.GetHandler() != NULL)
-		t_file_index = ctxt.GetHandler() -> getfileindex();
-	else
-		t_file_index = m_current_file == nil ? 0 : m_current_file -> index;
-	
-	for(File *t_file = m_files; t_file != NULL; t_file = t_file -> next)
-		if (t_file -> index == t_file_index)
-            return OXTStringCopy(*t_file -> filename, r_file);
-	
-    return false;
-}
-
-uint4 OXTServerScript::FindFileIndex(OXTStringRef p_filename, bool p_add)
-{
-	File *t_file;
-	t_file = FindFile(p_filename, p_add);
-
-	if (t_file == NULL)
-		return 0;
-
-    /* If the file was newly-created, link it into the OXTServerScript
-     * instance's list of files so that it doesn't get leaked. */
-    /* TODO[2017-02-06] This is fragile; FindFile() should be
-     * refactored so that it's not necessary to guess whether the
-     * caller owns the returned pointer or not. */
-    if (t_file->next == m_files)
-        m_files = t_file;
-
-	return t_file -> index;
-}
-
 // SN-2014-09-05: [[ Bug 13378 ]] Added forgotten function GetIt
 OXTVarref* OXTServerScript::GetIt()
 {

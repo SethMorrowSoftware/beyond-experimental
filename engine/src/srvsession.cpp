@@ -521,7 +521,7 @@ bool OXTSessionCopySession(OXTSession *p_src, OXTSession *&r_dst)
 {
 	bool t_success = true;
 	
-	OXTSession *t_session;
+	OXTSession *t_session = nil;
 	t_success = OXTMemoryNew(t_session);
 	
 	if (t_success)

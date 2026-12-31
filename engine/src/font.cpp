@@ -790,15 +790,6 @@ Boolean OXTF_setexpandstring(uint2 &style, OXTStringRef data)
 	return False;
 }
 
-const char *OXTF_getslantshortstring(uint2 style)
-{
-	if (style & FA_ITALIC)
-		return "i";
-	if (style & FA_OBLIQUE)
-		return "o";
-	return "r";
-}
-
 const char *OXTF_getslantlongstring(uint2 style)
 {
 	if (style & FA_ITALIC)

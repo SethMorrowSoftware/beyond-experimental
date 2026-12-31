@@ -515,12 +515,6 @@ bool OXTPlatformLightAppearanceIsForced(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef bool (*OXTPlatformPreWaitForEventCallback)(double duration, bool blocking);
-typedef bool (*OXTPlatformPostWaitForEventCallback)(bool found_event);
-
-// Set the callbacks to call before and after waitforevent has been executed.
-void OXTPlatformSetWaitForEventCallbacks(OXTPlatformPreWaitForEventCallback p_pre, OXTPlatformPostWaitForEventCallback p_post);
-
 // Break the current WaitForEvent which is progress.
 void OXTPlatformBreakWait(void);
 
@@ -531,12 +525,6 @@ void OXTPlatformBringProgramToFront(void);
 // no events which cause a dispatch should be processed. If an event is processed
 // during duration, true is returned; otherwise false is.
 bool OXTPlatformWaitForEvent(double duration, bool blocking);
-
-// Disables abort key checks
-void OXTPlatformDisableAbortKey(void);
-
-// Enables abort key checks
-void OXTPlatformEnableAbortKey(void);
 
 // Return true if the abort key has been pressed since the last check.
 bool OXTPlatformGetAbortKeyPressed(void);
@@ -603,7 +591,6 @@ bool OXTPlatformUnloadFont(OXTStringRef p_path, bool globally, OXTPlatformLoaded
 typedef class OXTPlatformColorTransform *OXTPlatformColorTransformRef;
 
 void OXTPlatformCreateColorTransform(const OXTColorSpaceInfo& info, OXTPlatformColorTransformRef& r_transform);
-void OXTPlatformRetainColorTransform(OXTPlatformColorTransformRef transform);
 void OXTPlatformReleaseColorTransform(OXTPlatformColorTransformRef transform);
 
 bool OXTPlatformApplyColorTransform(OXTPlatformColorTransformRef transform, OXTImageBitmap *image);
@@ -669,7 +656,6 @@ void OXTPlatformCountMenuItems(OXTPlatformMenuRef menu, uindex_t& r_count);
 
 void OXTPlatformAddMenuItem(OXTPlatformMenuRef menu, uindex_t where);
 void OXTPlatformAddMenuSeparatorItem(OXTPlatformMenuRef menu, uindex_t where);
-void OXTPlatformRemoveMenuItem(OXTPlatformMenuRef menu, uindex_t where);
 void OXTPlatformRemoveAllMenuItems(OXTPlatformMenuRef menu);
 
 void OXTPlatformGetMenuParent(OXTPlatformMenuRef menu, OXTPlatformMenuRef& r_parent, uindex_t& r_index);
@@ -691,7 +677,6 @@ void OXTPlatformShowMenubar(void);
 void OXTPlatformHideMenubar(void);
 
 void OXTPlatformSetMenubar(OXTPlatformMenuRef menu);
-void OXTPlatformGetMenubar(OXTPlatformMenuRef menu);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -788,7 +773,6 @@ bool OXTPlatformIsWindowVisible(OXTPlatformWindowRef window);
 void OXTPlatformSetWindowContentRect(OXTPlatformWindowRef window, OXTRectangle content_rect);
 void OXTPlatformGetWindowContentRect(OXTPlatformWindowRef window, OXTRectangle& r_content_rect);
 
-void OXTPlatformSetWindowFrameRect(OXTPlatformWindowRef window, OXTRectangle frame_rect);
 void OXTPlatformGetWindowFrameRect(OXTPlatformWindowRef window, OXTRectangle& r_frame_rect);
 
 enum OXTPlatformWindowProperty
@@ -1157,7 +1141,6 @@ typedef char *(*OXTPlatformScriptEnvironmentCallback)(const char * const *argume
 // SN-2014-07-23: [[ Bug 12907 ]]
 //  Update as well OXTSreenDC::createscriptenvironment (and callees)
 void OXTPlatformScriptEnvironmentCreate(OXTStringRef language, OXTPlatformScriptEnvironmentRef& r_env);
-void OXTPlatformScriptEnvironmentRetain(OXTPlatformScriptEnvironmentRef env);
 void OXTPlatformScriptEnvironmentRelease(OXTPlatformScriptEnvironmentRef env);
 bool OXTPlatformScriptEnvironmentDefine(OXTPlatformScriptEnvironmentRef env, const char *function, OXTPlatformScriptEnvironmentCallback callback);
 void OXTPlatformScriptEnvironmentRun(OXTPlatformScriptEnvironmentRef env, OXTStringRef script, OXTStringRef& r_result);
@@ -1247,7 +1230,6 @@ enum OXTPlatformThemePropertyType
     kOXTPlatformThemePropertyTypeInteger
 };
 
-bool OXTPlatformGetControlThemePropBool(OXTPlatformControlType, OXTPlatformControlPart, OXTPlatformControlState, OXTPlatformThemeProperty, bool&);
 bool OXTPlatformGetControlThemePropInteger(OXTPlatformControlType, OXTPlatformControlPart, OXTPlatformControlState, OXTPlatformThemeProperty, int&);
 bool OXTPlatformGetControlThemePropColor(OXTPlatformControlType, OXTPlatformControlPart, OXTPlatformControlState, OXTPlatformThemeProperty, OXTColor&);
 bool OXTPlatformGetControlThemePropFont(OXTPlatformControlType, OXTPlatformControlPart, OXTPlatformControlState, OXTPlatformThemeProperty, OXTFontRef&);

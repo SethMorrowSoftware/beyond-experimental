@@ -520,13 +520,6 @@ static void scaleimage_bicubic(void *p_src_ptr, uint4 p_src_stride, void *p_dst_
 	delete[] tmp_data;
 }
 
-inline double maxd(double a, double b)
-{
-	if (a > b)
-		return a;
-	return b;
-}
-
 bool OXTImageScaleBitmap(OXTImageBitmap *p_src_bitmap, uindex_t p_width, uindex_t p_height, uint8_t p_quality, OXTImageBitmap *&r_scaled)
 {
 	if (!OXTImageBitmapCreate(p_width, p_height, r_scaled))

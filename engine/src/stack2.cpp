@@ -251,15 +251,6 @@ void OXTStack::uniconify()
 	}
 }
 
-void OXTStack::hidecursor()
-{
-	if (OXTInputGetMouseStack() == this)
-	{
-		cursor = OXTCursorsGetStandard(PI_NONE);
-		OXTscreen->setcursor(window, cursor);
-	}
-}
-
 void OXTStack::setcursor(OXTCursorRef newcursor, Boolean force)
 {
 	if (window == NULL)
@@ -503,17 +494,6 @@ Boolean OXTStack::takewindow(OXTStack *sptr)
 	return True;
 }
 
-Boolean OXTStack::setwindow(Window w)
-{
-	OXTRectangle t_rect;
-	if (!OXTscreen->getwindowgeometry(window, t_rect))
-		return False;
-	rect = t_rect;
-	window = w;
-	state |= CS_FOREIGN_WINDOW;
-	return True;
-}
-
 bool OXTStack::createwindow()
 {
 	if (window != nil)
@@ -647,14 +627,6 @@ OXTStack *OXTStack::findname(Chunk_term type, OXTNameRef p_name)
 	}
 
 	return NULL;
-}
-
-OXTStack *OXTStack::findid(Chunk_term type, uint4 inid, Boolean alt)
-{
-	if (type == CT_STACK && (inid == obj_id || (alt && inid == altid)))
-		return this;
-	else
-		return NULL;
 }
 
 void OXTStack::setmark()

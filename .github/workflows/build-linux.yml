@@ -714,8 +714,12 @@ jobs:
       - name: Build
         id: build
         run: |
-          make -C build-linux-"$ARCH"/livecode LiveCode-all debug-symbols BUILDTYPE=Release -j"$(nproc)"
-          make -C build-linux-"$ARCH"/livecode default BUILDTYPE=Release -j"$(nproc)"
+          # (-Otarget: what a compiler prints stays together, for the check of
+          # its warnings below)
+          make -C build-linux-"$ARCH"/livecode LiveCode-all debug-symbols BUILDTYPE=Release -Otarget -j"$(nproc)" 2>&1 \
+            | tee "$RUNNER_TEMP/build-output.log"
+          make -C build-linux-"$ARCH"/livecode default BUILDTYPE=Release -Otarget -j"$(nproc)" 2>&1 \
+            | tee -a "$RUNNER_TEMP/build-output.log"
 
       # If a tool built during the build crashes (as lc-compile once did on
       # arm64), rerun the LCB module step under catchsegv for a backtrace
@@ -911,6 +915,13 @@ jobs:
           path: engine-links.json
           if-no-files-found: error
           retention-days: 90
+
+      # A second. After the upload, and on x86_64 only, as the check of what
+      # the engine's files need. What to do about a new warning is at the top
+      # of the script.
+      - name: No new compiler warnings
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.arch == 'x86_64' }}
+        run: python3 tools/ci/compiler_warnings.py check --system linux --log "$RUNNER_TEMP/build-output.log"
 
       # The IDE compile check (tools/ci/ide-compile-check.livecodescript,
       # the baseline of tools/ci/ide-compile-baseline.txt plus its Linux

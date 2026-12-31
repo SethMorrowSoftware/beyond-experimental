@@ -474,23 +474,6 @@ OXTProperty::~OXTProperty()
 {
 }
 
-OXTObject *OXTProperty::getobj(OXTExecContext &ctxt)
-{
-	OXTObject *objptr = NULL;
-	OXTChunk *tchunk = new (nothrow) OXTChunk(False);
-	OXTScriptPoint sp(ctxt);
-	{
-		OXTErrorsLocked t_locked;
-		if (tchunk->parse(sp, False) == PS_NORMAL)
-		{
-			uint4 parid;
-			tchunk->getobj(ctxt, objptr, parid, True);
-		}
-	}
-	delete tchunk;
-	return objptr;
-}
-
 Parse_stat OXTProperty::parse(OXTScriptPoint &sp, Boolean the)
 {
 	Symbol_type type;

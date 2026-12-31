@@ -453,7 +453,6 @@
   "src/player-platform.cpp",
   "src/syscfdate.cpp",
   "src/sysosxnetwork.cpp",
-  "src/sysosxregion.cpp",
   "src/tilecachecg.cpp"
  ],
  "web": [

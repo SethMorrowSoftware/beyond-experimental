@@ -681,14 +681,6 @@ bool SSL_ciphernames(OXTListRef& r_list, OXTStringRef& r_error)
 }
 #endif
 
-bool SSL_random_bytes(const void *p_buffer, uindex_t p_count)
-{
-#ifdef OXTSSL
-	return RAND_bytes((unsigned char *)p_buffer, p_count) == 1;
-#endif
-	return false;
-}
-
 // MM-2014-02-14: [[ LibOpenSSL 1.0.1e ]] Initialise the openlSSL module.
 void InitialiseSSL(void)
 {

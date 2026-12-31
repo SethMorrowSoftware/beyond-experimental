@@ -252,29 +252,6 @@ void OXTField::gettabaligns(intenum_t *&a, uint16_t &n)
     n = nalignments;
 }
 
-void OXTField::getlisttabs(int32_t& r_first, int32_t& r_second)
-{
-	uint2 *t_tabs;
-	uint2 t_ntabs;
-	Boolean fixed;
-	gettabs(t_tabs, t_ntabs, fixed);
-	
-	int32_t t_first_tab, t_second_tab;
-	if (t_ntabs == 1)
-	{
-		t_first_tab = t_tabs[0];
-		t_second_tab = t_tabs[0] * 2;
-	}
-	else
-	{
-		t_first_tab = t_tabs[0];
-		t_second_tab = t_tabs[1];
-	}
-	
-	r_first = t_first_tab;
-	r_second = t_second_tab;
-}
-
 // MW-2012-01-25: [[ FieldMetrics ]] Compute the x-offset of the left of the
 //   field content.
 int32_t OXTField::getcontentx(void) const
@@ -305,13 +282,6 @@ int32_t OXTField::getfirstindent(void) const
 int32_t OXTField::gettexty(void) const
 {
 	return texty;
-}
-
-// MW-2012-01-25: [[ ParaStyles ]] Returns whether the 'leader' lines should
-//   be drawn.
-bool OXTField::getshowlines(void) const
-{
-	return getflag(F_SHOW_LINES) || getstate(CS_SIZE);
 }
 
 uint2 OXTField::getfwidth() const

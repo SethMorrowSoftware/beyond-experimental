@@ -966,11 +966,6 @@ OXTExpression *OXTModeNewFunction(int2 which)
 	return NULL;
 }
 
-OXTObject *OXTModeGetU3MessageTarget(void)
-{
-	return OXTDefaultStackGet() -> getcard();
-}
-
 bool OXTModeShouldQueueOpeningStacks(void)
 {
 	return OXTscreen == NULL;

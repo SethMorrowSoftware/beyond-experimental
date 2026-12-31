@@ -2258,17 +2258,6 @@ void OXTObject::SetPenBackColor(OXTExecContext& ctxt, OXTValueRef r_value)
 	// NO OP
 }
 
-void OXTObject::GetBrushBackColor(OXTExecContext& ctxt, OXTValueRef& r_value)
-{
-	// OXT-Beyond: as GetPenBackColor.
-	r_value = OXTValueRetain(kOXTEmptyString);
-}
-
-void OXTObject::SetBrushBackColor(OXTExecContext& ctxt, OXTValueRef r_value)
-{
-	// NO OP
-}
-
 void OXTObject::SetColor(OXTExecContext& ctxt, int index, const OXTInterfaceNamedColor& p_color)
 {
 	uint2 i, j;
@@ -2706,17 +2695,6 @@ void OXTObject::GetPenPattern(OXTExecContext& ctxt, uinteger_t*& r_pattern)
 void OXTObject::SetPenPattern(OXTExecContext& ctxt, uinteger_t* pattern)
 {
     SetPattern(ctxt, DI_FORE, pattern);
-    Redraw();
-}
-
-void OXTObject::GetBrushPattern(OXTExecContext& ctxt, uinteger_t*& r_pattern)
-{
-    r_pattern = nil;
-}
-
-void OXTObject::SetBrushPattern(OXTExecContext& ctxt, uinteger_t* pattern)
-{
-    SetPattern(ctxt, DI_BACK, pattern);
     Redraw();
 }
 

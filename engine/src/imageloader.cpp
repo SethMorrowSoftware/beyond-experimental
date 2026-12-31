@@ -109,17 +109,6 @@ bool OXTImageLoader::GetMetadata(OXTImageMetadata &r_metadata)
     
 }
 
-bool OXTImageLoader::GetFrames(OXTBitmapFrame *&r_frames, uint32_t &r_frame_count)
-{
-	if (!EnsureFrames())
-		return false;
-	
-	r_frames = m_frames;
-	r_frame_count = m_frame_count;
-	
-	return true;
-}
-
 bool OXTImageLoader::TakeFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count)
 {
 	if (!EnsureFrames())

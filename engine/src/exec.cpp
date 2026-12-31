@@ -60,11 +60,6 @@ bool OXTExecContext::ForceToString(OXTValueRef p_value, OXTStringRef& r_string)
     return ConvertToString(p_value, r_string);
 }
 
-bool OXTExecContext::ForceToBoolean(OXTValueRef p_value, OXTBooleanRef& r_boolean)
-{
-    return ConvertToBoolean(p_value, r_boolean);
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 // OXT-Beyond: whether the object whose script runs is in a stack whose
@@ -711,14 +706,6 @@ bool OXTExecContext::CopyElementAsString(OXTArrayRef p_array, OXTNameRef p_key, 
 	return (ConvertToString(t_val, r_string));
 }
 
-bool OXTExecContext::CopyElementAsNumber(OXTArrayRef p_array, OXTNameRef p_key, bool p_case_sensitive, OXTNumberRef &r_number)
-{
-	OXTValueRef t_val = nil;
-	if (!OXTArrayFetchValue(p_array, p_case_sensitive, p_key, t_val))
-		return false;
-	return (ConvertToNumber(t_val, r_number));
-}
-
 bool OXTExecContext::CopyElementAsInteger(OXTArrayRef p_array, OXTNameRef p_key, bool p_case_sensitive, integer_t &r_integer)
 {
 	OXTValueRef t_val = nil;
@@ -733,22 +720,6 @@ bool OXTExecContext::CopyElementAsUnsignedInteger(OXTArrayRef p_array, OXTNameRe
 	if (!OXTArrayFetchValue(p_array, p_case_sensitive, p_key, t_val))
 		return false;
 	return (ConvertToUnsignedInteger(t_val, r_integer));
-}
-
-bool OXTExecContext::CopyElementAsReal(OXTArrayRef p_array, OXTNameRef p_key, bool p_case_sensitive, real64_t &r_real)
-{
-	OXTValueRef t_val = nil;
-	if (!OXTArrayFetchValue(p_array, p_case_sensitive, p_key, t_val))
-		return false;
-	return (ConvertToReal(t_val, r_real));
-}
-
-bool OXTExecContext::CopyElementAsArray(OXTArrayRef p_array, OXTNameRef p_key, bool p_case_sensitive, OXTArrayRef &r_array)
-{
-	OXTValueRef t_val = nil;
-	if (!OXTArrayFetchValue(p_array, p_case_sensitive, p_key, t_val))
-		return false;
-	return (ConvertToArray(t_val, r_array));
 }
 
 bool OXTExecContext::CopyElementAsStringArray(OXTArrayRef p_array, OXTNameRef p_key, bool p_case_sensitive, OXTArrayRef &r_string_array)
@@ -848,18 +819,6 @@ bool OXTExecContext::CopyOptElementAsString(OXTArrayRef p_array, OXTNameRef p_na
 	return CopyElementAsString(p_array, p_name, p_case_sensitive, r_string);
 }
 
-bool OXTExecContext::CopyOptElementAsStringArray(OXTArrayRef p_array, OXTNameRef p_name, bool p_case_sensitive, OXTArrayRef &r_string_array)
-{
-	OXTValueRef t_val;
-	if (!OXTArrayFetchValue(p_array, p_case_sensitive, p_name, t_val))
-	{
-		r_string_array = OXTValueRetain(kOXTEmptyArray);
-		return true;
-	}
-	
-	return CopyElementAsStringArray(p_array, p_name, p_case_sensitive, r_string_array);
-}
-
 bool OXTExecContext::CopyOptElementAsFilepath(OXTArrayRef p_array, OXTNameRef p_name, bool p_case_sensitive, OXTStringRef &r_path)
 {
 	OXTValueRef t_val;
@@ -896,12 +855,6 @@ bool OXTExecContext::CopyOptElementAsArray(OXTArrayRef p_array, OXTNameRef p_key
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-bool FormatUnsignedInteger(uinteger_t p_integer, OXTStringRef& r_output)
-{
-	return OXTStringFormat(r_output, "%d", p_integer);
-}
-
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -1108,17 +1061,12 @@ static bool EvalOptionalExprAs(OXTExecContext* self, OXTExpression *p_expr, T p_
 }
 
 bool OXTExecContext::EvalOptionalExprAsValueRef(OXTExpression *p_expr, OXTValueRef p_default, Exec_errors p_error, OXTValueRef& r_value)       { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
-bool OXTExecContext::EvalOptionalExprAsBooleanRef(OXTExpression *p_expr, OXTBooleanRef p_default, Exec_errors p_error, OXTBooleanRef& r_value) { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
 bool OXTExecContext::EvalOptionalExprAsStringRef(OXTExpression *p_expr, OXTStringRef p_default, Exec_errors p_error, OXTStringRef& r_value)    { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
 bool OXTExecContext::EvalOptionalExprAsNameRef(OXTExpression *p_expr, OXTNameRef p_default, Exec_errors p_error, OXTNameRef& r_value)          { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
-bool OXTExecContext::EvalOptionalExprAsDataRef(OXTExpression *p_expr, OXTDataRef p_default, Exec_errors p_error, OXTDataRef& r_value)          { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
 bool OXTExecContext::EvalOptionalExprAsArrayRef(OXTExpression *p_expr, OXTArrayRef p_default, Exec_errors p_error, OXTArrayRef& r_value)       { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
-bool OXTExecContext::EvalOptionalExprAsNumberRef(OXTExpression *p_expr, OXTNumberRef p_default, Exec_errors p_error, OXTNumberRef& r_value)    { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
 bool OXTExecContext::EvalOptionalExprAsUInt(OXTExpression *p_expr, uinteger_t p_default, Exec_errors p_error, uinteger_t& r_value)           { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
 bool OXTExecContext::EvalOptionalExprAsInt(OXTExpression *p_expr, integer_t p_default, Exec_errors p_error, integer_t& r_value)              { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
-bool OXTExecContext::EvalOptionalExprAsBool(OXTExpression *p_expr, bool p_default, Exec_errors p_error, bool& r_value)                       { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
 bool OXTExecContext::EvalOptionalExprAsDouble(OXTExpression *p_expr, double p_default, Exec_errors p_error, double& r_value)                 { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
-bool OXTExecContext::EvalOptionalExprAsChar(OXTExpression *p_expr, char_t p_default, Exec_errors p_error, char_t& r_value)                   { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
 
 template <typename T>
 static bool EvalOptionalExprAsPtr(OXTExecContext* self, OXTExpression *p_expr, T* p_default, Exec_errors p_error, T*& r_value)
@@ -1136,7 +1084,6 @@ static bool EvalOptionalExprAsPtr(OXTExecContext* self, OXTExpression *p_expr, T
 }
 
 bool OXTExecContext::EvalOptionalExprAsPoint(OXTExpression *p_expr, OXTPoint *p_default, Exec_errors p_error, OXTPoint*& r_value)              { return EvalOptionalExprAsPtr(this, p_expr, p_default, p_error, r_value); }
-bool OXTExecContext::EvalOptionalExprAsColor(OXTExpression *p_expr, OXTColor *p_default, Exec_errors p_error, OXTColor*& r_value)              { return EvalOptionalExprAsPtr(this, p_expr, p_default, p_error, r_value); }
 bool OXTExecContext::EvalOptionalExprAsRectangle(OXTExpression *p_expr, OXTRectangle* p_default, Exec_errors p_error, OXTRectangle*& r_value)  { return EvalOptionalExprAsPtr(this, p_expr, p_default, p_error, r_value); }
 
 
@@ -1153,7 +1100,6 @@ static bool EvalOptionalExprAsNullable(OXTExecContext* self, OXTExpression *p_ex
 }
 
 bool OXTExecContext::EvalOptionalExprAsNullableStringRef(OXTExpression *p_expr, Exec_errors p_error, OXTStringRef &r_value) { return EvalOptionalExprAsNullable(this, p_expr, p_error, r_value); }
-bool OXTExecContext::EvalOptionalExprAsNullableDataRef(OXTExpression *p_expr, Exec_errors p_error, OXTDataRef &r_value)     { return EvalOptionalExprAsNullable(this, p_expr, p_error, r_value); }
 bool OXTExecContext::EvalOptionalExprAsNullableNameRef(OXTExpression *p_expr, Exec_errors p_error, OXTNameRef &r_value)     { return EvalOptionalExprAsNullable(this, p_expr, p_error, r_value); }
 bool OXTExecContext::EvalOptionalExprAsNullableArrayRef(OXTExpression *p_expr, Exec_errors p_error, OXTArrayRef &r_value)   { return EvalOptionalExprAsNullable(this, p_expr, p_error, r_value); }
 

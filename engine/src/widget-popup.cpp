@@ -267,13 +267,6 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static inline OXTPoint _OXTWidgetToStackLoc(OXTWidget *p_widget, const OXTPoint &p_point)
-{
-	OXTRectangle t_rect;
-	t_rect = p_widget->getrect();
-	return OXTPointMake(p_point.x + t_rect.x, p_point.y + t_rect.y);
-}
-
 class OXTPopupMenuHandler : public OXTButtonMenuHandler
 {
 public:

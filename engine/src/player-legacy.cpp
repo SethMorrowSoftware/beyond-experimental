@@ -66,7 +66,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //////////
 
 extern bool OXTFiltersBase64Encode(OXTDataRef p_src, OXTStringRef& r_dst);
-extern void copy_custom_list_as_string_and_release(OXTExecContext& ctxt, OXTExecCustomTypeInfo *p_type, void *p_elements, uindex_t p_count, char_t p_delimiter, OXTStringRef& r_string);
 
 //-----------------------------------------------------------------------------
 // Control Implementation
@@ -1086,16 +1085,6 @@ void OXTPlayer::draw(OXTDC *dc, const OXTRectangle& p_dirty, bool p_isolated, bo
     
 ////////////////////////////////////////////////////////////////////
 // QUICKTIME ACCESSORS
-
-void OXTPlayer::getqtvrconstraints(uint1 index, real4& minrange, real4& maxrange)
-{
-}
-
-uint2 OXTPlayer::getnodecount()
-{
-    uint2 numnodes = 0;
-    return numnodes;
-}
 
 bool OXTPlayer::getnode(uindex_t index, uint2 &id, OXTMultimediaQTVRNodeType &type)
 {

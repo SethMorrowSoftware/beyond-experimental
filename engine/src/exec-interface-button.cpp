@@ -1336,11 +1336,6 @@ void OXTButton::SetHiliteOfCharChunk(OXTExecContext& ctxt, uint32_t p_part, int3
     SetChunkProp(ctxt, p_part, p_start, p_finish, P_HILITE, setting);
 }
 
-void OXTButton::SetUnhiliteOfCharChunk(OXTExecContext& ctxt, uint32_t p_part, int32_t p_start, int32_t p_finish, bool setting)
-{
-    SetChunkProp(ctxt, p_part, p_start, p_finish, P_HILITE, !setting);
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 // (exec.h) A line of the text of a button that has a menu, with the marks of the menu's items

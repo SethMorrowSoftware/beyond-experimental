@@ -44,7 +44,6 @@ void OXTEventQueueFlush(OXTStack *p_stack);
 bool OXTEventQueueGetMouseClick(uint32_t p_button);
 
 typedef void (*OXTEventQueueNotifyCallback)(void *state, bool dispatch);
-bool OXTEventQueuePostNotify(OXTEventQueueNotifyCallback callback, void *state);
 
 // IM-2014-02-14: [[ HiDPI ]] Post backing scale changes with window reshape message
 OXT_DLLEXPORT bool OXTEventQueuePostWindowReshape(OXTStack *stack, OXTGFloat backing_scale);
@@ -85,16 +84,6 @@ enum OXTEventMotionType
 };
 
 bool OXTEventQueuePostMotion(OXTStack *stack, OXTEventMotionType type, uint32_t timestamp);
-
-bool OXTEventQueuePostAccelerationChanged(double x, double y, double z, double timestamp);
-
-bool OXTEventQueuePostOrientationChanged(void);
-
-bool OXTEventQueuePostLocationChanged(void);
-bool OXTEventQueuePostLocationError(void);
-
-bool OXTEventQueuePostHeadingChanged(void);
-bool OXTEventQueuePostHeadingError(void);
 
 void OXTEventQueueClearTouches(void);
 

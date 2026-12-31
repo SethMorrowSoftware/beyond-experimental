@@ -738,16 +738,6 @@ void OXTPlayer::draw(OXTDC *dc, const OXTRectangle& p_dirty, bool p_isolated, bo
 ////////////////////////////////////////////////////////////////////
 // QUICKTIME ACCESSORS
 
-void OXTPlayer::getqtvrconstraints(uint1 index, real4& minrange, real4& maxrange)
-{
-}
-
-uint2 OXTPlayer::getnodecount()
-{
-    uint2 numnodes = 0;
-    return numnodes;
-}
-
 bool OXTPlayer::getnode(uindex_t index, uint2 &id, OXTMultimediaQTVRNodeType &type)
 {
     return false;

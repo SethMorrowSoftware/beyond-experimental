@@ -76,7 +76,6 @@ extern Boolean OXTU_comparechar(const char *sptr, char target,
 extern Boolean OXTU_strchr(const char *&, uint4 &, char,
 	                          Boolean isunicode = False);
 inline uint1 OXTU_charsize(Boolean isunicode = False);
-extern char *OXTU_strtok(char *, const char *);
 /* WRAPPER */ extern bool OXTU_strtol(OXTStringRef p_string, int4& r_l);
 extern int4 OXTU_strtol(const char *&, uint4 &, int1, Boolean &done,
 	                       Boolean reals = False, Boolean octals = False);
@@ -94,7 +93,6 @@ extern bool OXTU_stoi2x4(OXTStringRef p_string, int16_t& r_d1, int16_t& r_d2, in
 extern Boolean OXTU_stoi2x4(const OXTString&, int2 &d1, int2 &d2, int2 &d3, int2 &d4);
 extern bool OXTU_stoi4x4(OXTStringRef p_string, int32_t& r_d1, int32_t& r_d2, int32_t& r_d3, int32_t& r_d4);
 extern Boolean OXTU_stoi4x4(const OXTString&, int32_t &d1, int32_t &d2, int32_t &d3, int32_t &d4);
-extern Boolean OXTU_stoi4x2(const OXTString &s, int32_t &d1, int32_t &d2);
 extern Boolean OXTU_stobxb(const OXTString& p_string, Boolean &r_left, Boolean& r_right);
 extern bool OXTU_stoi4(OXTStringRef p_string, int4& r_d);
 extern Boolean OXTU_stoi4(const OXTString&, int4& d);
@@ -107,8 +105,6 @@ extern void OXTU_lower(char *sptr, const OXTString& s);
 extern int4 OXTU_strncasecmp(const char *one, const char *two, size_t n);
 extern Boolean OXTU_offset(const OXTString &p, const OXTString &w,
 	                          uint4 &offset, Boolean casesensitive = False);
-extern void OXTU_additem(char *&dptr, const char *sptr, Boolean first);
-extern void OXTU_addline(char *&dptr, const char *sptr, Boolean first);
 extern bool OXTU_matchname(OXTNameRef p_name, Chunk_term type, OXTNameRef name);
 extern void OXTU_snap(int2 &p);
 
@@ -116,7 +112,6 @@ extern void OXTU_snap(int2 &p);
 extern bool OXTU_roundrect(OXTPoint *&r_points, uindex_t &r_point_count,
                    const OXTRectangle &rect, uint2 radius, uint2 startAngle, uint2 arcAngle, uint2 flags);
 extern Boolean OXTU_parsepoints(OXTPoint *&oldpoints, uindex_t &n, OXTStringRef p_data);
-extern Boolean OXTU_parsepoint(OXTPoint &r_point, OXTStringRef);
 extern void OXTU_querymouse(int2 &x, int2 &y);
 extern void OXTU_resetcursors();
 extern void OXTU_set_rect(OXTRectangle &rect, int2 x, int2 y, uint2 w, uint2 h);
@@ -150,7 +145,6 @@ extern void OXTU_getshift(uint4 mask, uint2 &shift, uint2 &outmask);
 //extern void OXTU_path2native(char *dptr);
 extern void OXTU_base64encode(OXTDataRef in, OXTStringRef &out);
 extern void OXTU_base64decode(OXTStringRef in, OXTDataRef &out);
-extern void OXTU_urldecode(OXTStringRef p_source, bool p_use_utf8, OXTStringRef& r_result);
 extern bool OXTU_urlencode(OXTStringRef p_url, bool p_use_utf8, OXTStringRef &r_encoded);
 //extern void OXTU_get_color(OXTExecPoint &ep, const char *name, OXTColor &c);
 extern void OXTU_geturl(OXTExecContext& ctxt, OXTStringRef p_target, OXTValueRef &r_output);
@@ -161,12 +155,10 @@ extern bool OXTU_fetchurl(OXTStringRef p_url, OXTDataRef& r_data);
 //   (as used by OXTU_geturl, to determine whether to try and fetch via libUrl).
 extern bool OXTU_couldbeurl(OXTStringRef potential_url);
 extern void OXTU_puturl(OXTExecContext& ctxt, OXTStringRef p_target, OXTValueRef p_data);
-extern uint1 OXTU_unicodetocharset(uint2 uchar);
 extern uint1 OXTU_languagetocharset(OXTNameRef langname);
 extern OXTNameRef OXTU_charsettolanguage(uint1 charset);
 /* LEGACY */ extern uint1 OXTU_languagetocharset(OXTStringRef langname);
 extern uint1 OXTU_wincharsettocharset(uint2 wincharset);
-extern uint1 OXTU_charsettowincharset(uint1 charset);
 
 extern bool OXTU_multibytetounicode(OXTDataRef p_input, uinteger_t p_charset, OXTDataRef &r_output);
 extern bool OXTU_unicodetomultibyte(OXTDataRef p_input, uinteger_t p_charset, OXTDataRef &r_output);
@@ -191,10 +183,6 @@ extern bool OXTU_disjointrangeinclude(OXTInterval*& p_ranges, int& p_count, int 
 extern bool OXTU_disjointrangecontains(OXTInterval* p_ranges, int p_count, int p_element);
 
 //
-
-// MW-2013-05-02: [[ x64 ]] The 'x_length' parameter is always IO_header::len
-//   which is now size_t, so match it.
-IO_stat OXTU_dofakewrite(char*& x_buffer, size_t& x_length, const void *p_data, uint4 p_size, uint4 p_count);
 
 //
 

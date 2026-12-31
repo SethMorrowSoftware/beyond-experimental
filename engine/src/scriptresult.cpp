@@ -131,12 +131,6 @@ void OXTExecContext::SetTheResultToNumber(real64_t p_value)
 	s_mode = kOXTExecResultModeReturn;
 }
 
-void OXTExecContext::GiveCStringToResult(char *p_cstring)
-{
-	s_result->grab(p_cstring, OXTCStringLength(p_cstring));
-	s_mode = kOXTExecResultModeReturn;
-}
-
 void OXTExecContext::SetTheResultToCString(const char *p_string)
 {
 	s_result->copysvalue(p_string);

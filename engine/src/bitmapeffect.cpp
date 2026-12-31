@@ -184,29 +184,6 @@ bool OXTBitmapEffectsAssign(OXTBitmapEffectsRef& self, OXTBitmapEffectsRef src)
 	return true;
 }
 
-bool OXTBitmapEffectsScale(OXTBitmapEffectsRef& self, int32_t p_scale)
-{
-	// Nothing to do if we are empty
-	if (self == NULL)
-		return true;
-
-	// Now just scale the relevant portions of the effects. Note that this is
-	// currently not quite correct due to field size limits in the effects
-	// structure - thus we need to change this slightly (although for now it
-	// bounds the maximum size to 64, which is computationally feasible).
-	for(uint32_t t_type = 0; t_type <= 4; t_type += 1)
-	{
-		if ((self -> mask & (1 << t_type)) == 0)
-			continue;
-
-		self -> effects[t_type] . blur . size = OXTU_min((signed)self -> effects[t_type] . blur . size * p_scale, 255);
-		if (t_type < 2)
-			self -> effects[t_type] . shadow . distance = OXTU_min((signed)self -> effects[t_type] . shadow . distance * p_scale, 32767); 
-	}
-
-	return true;
-}
-
 static void OXTBitmapEffectColorToOXTColor(uint32_t, OXTColor &) ATTRIBUTE_UNUSED;
 static void OXTBitmapEffectColorFromOXTColor(OXTColor &, uint32_t &) ATTRIBUTE_UNUSED;
 

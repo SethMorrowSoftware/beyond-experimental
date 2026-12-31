@@ -432,3 +432,12 @@ TEST_INTEGRAL(CSLongLong, signed long long, "c signed long long %lld")
 TEST_INTEGRAL(UInt, uinteger_t, "unsigned integer %u")
 TEST_INTEGRAL(SInt, integer_t, "signed integer %d")
 
+// Two boxed ids are equal when they are the same id, and only then (any two were:
+// the second was compared with itself). The ids are never sent a message here.
+TEST(foreign, ObjcIdEquality)
+{
+    void *t_one = reinterpret_cast<void *>(uintptr_t(0x1000));
+    void *t_other = reinterpret_cast<void *>(uintptr_t(0x2000));
+    check_equality(kOXTObjcIdTypeInfo, t_one, t_one, true);
+    check_equality(kOXTObjcIdTypeInfo, t_one, t_other, false);
+}

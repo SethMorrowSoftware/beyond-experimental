@@ -72,11 +72,8 @@ void OXTEngineEvalSysError(OXTExecContext& ctxt, uinteger_t& r_error);
 void OXTEngineEvalValue(OXTExecContext& ctxt, OXTStringRef p_script, OXTValueRef& r_value);
 void OXTEngineEvalValueWithObject(OXTExecContext& ctxt, OXTStringRef p_script, OXTObjectPtr p_object, OXTValueRef& r_value);
 
-bool OXTEngineEvalValueAsObject(OXTValueRef p_value, bool p_strict, OXTObjectPtr& r_object, bool& r_parse_error);
-void OXTEngineEvalValueAsObject(OXTExecContext& ctxt, OXTValueRef p_value, OXTObjectPtr& r_object);
 void OXTEngineEvalOwnerAsObject(OXTExecContext& ctxt, OXTObjectPtr p_object, OXTObjectPtr& r_owner);
 void OXTEngineEvalTemplateAsObject(OXTExecContext& ctxt, uinteger_t p_template_type, OXTObjectPtr& r_object);
-void OXTEngineEvalMeAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
 void OXTEngineEvalMenuObjectAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
 void OXTEngineEvalTargetAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
 void OXTEngineEvalErrorObjectAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);

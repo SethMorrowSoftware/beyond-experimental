@@ -65,17 +65,11 @@ struct OXTLinuxPageSetup
 	uint32_t orientation;
 };
 
-bool OXTLinuxPageSetupEncode(const OXTLinuxPageSetup& setup, OXTDataRef& r_data);
-bool OXTLinuxPageSetupDecode(OXTDataRef p_data, OXTLinuxPageSetup& setup);
-
 ////////////////////////////////////////////////////////////////////////////////
 
 struct OXTLinuxPrintSetup
 {
 };
-
-bool OXTLinuxPrintSetupEncode(const OXTLinuxPrintSetup& setup, OXTDataRef& r_data);
-bool OXTLinuxPrintSetupDecode(OXTDataRef p_data, OXTLinuxPrintSetup& setup);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -1430,26 +1424,6 @@ OXTPrinterDialogResult OXTA_gtk_page_setup (PSPrinterSettings &p_settings)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool OXTLinuxPageSetupEncode(const OXTLinuxPageSetup& setup, OXTDataRef &r_data)
-{
-	return false;
-}
-
-bool OXTLinuxPageSetupDecode(OXTDataRef p_data, OXTLinuxPageSetup& setup)
-{
-	return false;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
-
-bool OXTLinuxPrintSetupEncode(const OXTLinuxPrintSetup& setup, OXTDataRef &r_data)
-{
-	return false;
-}
-
-bool OXTLinuxPrintSetupDecode(OXTDataRef p_data, OXTLinuxPrintSetup& setup)
-{
-	return false;
-}
 
 ////////////////////////////////////////////////////////////////////////////////

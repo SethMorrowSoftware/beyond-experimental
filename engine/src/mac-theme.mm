@@ -141,11 +141,6 @@ static NSFont* font_for_control(OXTPlatformControlType p_type, OXTPlatformContro
 }
 
 
-bool OXTPlatformGetControlThemePropBool(OXTPlatformControlType p_type, OXTPlatformControlPart p_part, OXTPlatformControlState p_state, OXTPlatformThemeProperty p_which, bool& r_bool)
-{
-    return false;
-}
-
 bool OXTPlatformGetControlThemePropInteger(OXTPlatformControlType p_type, OXTPlatformControlPart p_part, OXTPlatformControlState p_state, OXTPlatformThemeProperty p_which, int& r_int)
 {
     bool t_found;

@@ -52,18 +52,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#ifdef _IREVIAM
-
-#include "oxtbuild.h"
-#include <sys/resource.h>
-#include "srvdebug.h"
-
-#define HOME_ENV_VAR "REV_HOME"
-#define HOME_FOLDER "/opt/livecode/" OXT_BUILD_ENGINE_SHORT_VERSION
-#else
 #define HOME_ENV_VAR "LIVECODE_SERVER_HOME"
 #define HOME_FOLDER "/opt/livecode/server"
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -509,45 +499,6 @@ void X_main_loop(void)
 	
 	X_load_extensions(s_server_script);
 
-#ifdef _IREVIAM
-	rlim_t t_cpu_time_limit, t_data_limit;
-	t_cpu_time_limit = 30;
-	t_data_limit = 64 * 1024 * 1024;
-	
-	if (s_server_cgi)
-	{
-		const char *t_port;
-		t_port = getenv("SERVER_PORT");
-		if (t_port != NULL && atoi(t_port) == 7309)
-		{
-			OXTAutoStringRef t_server_name, t_request_uri;
-			/* UNCHECKED */ MSC_getenv(OXTSTR("SERVER_NAME"), &t_server_name);
-			/* UNCHECKED */ MSC_getenv(OXTSTR("REQUEST_URI"), &t_request_uri);
-			if (OXTServerDebugConnect(*t_server_name, *t_request_uri))
-			{
-				t_cpu_time_limit += t_cpu_time_limit / 2;
-				t_data_limit += t_data_limit / 2;
-			}
-		}
-	}
-
-	struct rlimit t_limits;
-	t_limits . rlim_cur = t_cpu_time_limit;
-	t_limits . rlim_max = t_cpu_time_limit;
-	if (setrlimit(RLIMIT_CPU, &t_limits) < 0)
-		return;
-		
-	t_limits . rlim_cur = t_data_limit;
-	t_limits . rlim_max = t_data_limit;
-	if (setrlimit(RLIMIT_AS, &t_limits) < 0)
-		return;
-	
-	t_limits . rlim_cur = t_data_limit / 2;
-	t_limits . rlim_max = t_data_limit / 2;
-	if (setrlimit(RLIMIT_RSS, &t_limits) < 0)
-		return;
-#endif
-	
 	OXTExecContext ctxt;
 	if (!s_server_script -> Include(ctxt, s_server_script_path, false) &&
 		OXTS_get_errormode() != kOXTSErrorModeDebugger)
@@ -598,10 +549,6 @@ void X_main_loop(void)
 	
 	if (s_server_cgi)
 		cgi_finalize();
-#ifdef _IREVIAM
-	if (s_server_cgi)
-		OXTServerDebugDisconnect();
-#endif
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -616,7 +563,7 @@ int platform_main(int argc, char *argv[], char *envp[])
 // THIS IS MAC SPECIFIC AT THE MOMENT BUT SHOULD WORK ON LINUX
 
 	// On OSX, argv and envp are encoded as UTF8
-	OXTStringRef *t_new_argv;
+	OXTStringRef *t_new_argv = nil;
 	/* UNCHECKED */ OXTMemoryNewArray(argc, t_new_argv);
 	
 	for (int t_arg = 0; t_arg < argc; t_arg++)
@@ -624,7 +571,7 @@ int platform_main(int argc, char *argv[], char *envp[])
 		/* UNCHECKED */ OXTStringCreateWithBytes((const byte_t *)argv[t_arg], strlen(argv[t_arg]), kOXTStringEncodingUTF8, false, t_new_argv[t_arg]);
 	}
 	
-	OXTStringRef *t_new_envp;
+	OXTStringRef *t_new_envp = nil;
 	/* UNCHECKED */ OXTMemoryNewArray(1, t_new_envp);
 	
 	uindex_t t_env = 0;

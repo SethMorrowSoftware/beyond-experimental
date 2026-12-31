@@ -134,11 +134,6 @@ OXTWidgetRef OXTWidgetBase::AsWidget(void)
     return (OXTWidgetRef)(((uint8_t *)this) - kOXTValueCustomHeaderSize);
 }
 
-OXTNameRef OXTWidgetBase::GetKind(void) const
-{
-    return OXTScriptGetNameOfModule(OXTScriptGetModuleOfInstance(m_instance));
-}
-
 //////////
 
 bool OXTWidgetBase::QueryProperty(OXTNameRef p_property, OXTTypeInfoRef& r_getter, OXTTypeInfoRef& r_setter)
@@ -860,18 +855,6 @@ OXTGPoint OXTWidgetBase::MapPointFromGlobal(OXTGPoint p_point)
     return OXTWidgetAsBase(t_owner) -> MapPointFromGlobal(p_point);
 }
 
-OXTGRectangle OXTWidgetBase::MapRectToGlobal(OXTGRectangle rect)
-{
-    abort();
-    return OXTGRectangle();
-}
-
-OXTGRectangle OXTWidgetBase::MapRectFromGlobal(OXTGRectangle rect)
-{
-    abort();
-    return OXTGRectangle();
-}
-
 //////////
 
 bool OXTWidgetBase::DoDispatch(OXTNameRef p_event, OXTValueRef *x_args, uindex_t p_arg_count, OXTValueRef *r_result)
@@ -1211,11 +1194,6 @@ bool OXTWidgetCreateChild(OXTNameRef p_kind, OXTWidgetRef& r_widget)
     return true;
 }
 
-OXTNameRef OXTWidgetGetKind(OXTWidgetRef self)
-{
-    return OXTWidgetAsBase(self) -> GetKind();
-}
-
 bool OXTWidgetIsRoot(OXTWidgetRef self)
 {
     return OXTWidgetAsBase(self) -> IsRoot();
@@ -1259,11 +1237,6 @@ bool OXTWidgetCopyFont(OXTWidgetRef self, OXTFontRef& r_font)
 bool OXTWidgetHasProperty(OXTWidgetRef self, OXTNameRef p_property)
 {
     return OXTWidgetAsBase(self) -> HasProperty(p_property);
-}
-
-bool OXTWidgetHasHandler(OXTWidgetRef self, OXTNameRef p_handler)
-{
-    return OXTWidgetAsBase(self) -> HasHandler(p_handler);
 }
 
 bool OXTWidgetQueryProperty(OXTWidgetRef self, OXTNameRef p_property, OXTTypeInfoRef& r_getter, OXTTypeInfoRef& r_setter)
@@ -1492,16 +1465,6 @@ OXTGPoint OXTWidgetMapPointFromGlobal(OXTWidgetRef self, OXTGPoint p_point)
     return OXTWidgetAsBase(self) -> MapPointFromGlobal(p_point);
 }
 
-OXTGRectangle OXTWidgetMapRectToGlobal(OXTWidgetRef self, OXTGRectangle p_rect)
-{
-    return OXTWidgetAsBase(self) -> MapRectToGlobal(p_rect);
-}
-
-OXTGRectangle OXTWidgetMapRectFromGlobal(OXTWidgetRef self, OXTGRectangle p_rect)
-{
-    return OXTWidgetAsBase(self) -> MapRectFromGlobal(p_rect);
-}
-
 //////////
 
 bool OXTChildWidgetSetFrame(OXTWidgetRef p_widget, OXTGRectangle p_frame)
@@ -1522,14 +1485,6 @@ OXTWidgetChild *OXTWidgetAsChild(OXTWidgetRef self)
     t_base = (OXTWidgetBase *)OXTValueGetExtraBytesPtr(self);
     OXTAssert(!t_base -> IsRoot());
     return static_cast<OXTWidgetChild *>(t_base);
-}
-
-OXTWidgetRoot *OXTWidgetAsRoot(OXTWidgetRef self)
-{
-    OXTWidgetBase *t_base;
-    t_base = (OXTWidgetBase *)OXTValueGetExtraBytesPtr(self);
-    OXTAssert(t_base -> IsRoot());
-    return static_cast<OXTWidgetRoot *>(t_base);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -690,14 +690,11 @@ OXTPlatformModifiers OXTMacPlatformMapNSModifiersToModifiers(NSUInteger p_modifi
 
 void OXTMacPlatformSetLastMouseEvent(NSEvent *p_event);
 NSEvent *OXTMacPlatformGetLastMouseEvent(void);
-void OXTMacPlatformClearLastMouseEvent(void);
 
 NSMenu *OXTMacPlatformGetIconMenu(void);
 
 void OXTMacPlatformLockMenuSelect(void);
 void OXTMacPlatformUnlockMenuSelect(void);
-// SN-2014-11-06: [[ Bug 13836 ]] Returns whether the last item selected was a shadowed item
-bool OXTMacPlatformWasShadowItemSelected(void);
 
 bool OXTMacPlatformMapMenuItemActionToSelector(OXTPlatformMenuItemAction action, SEL& r_selector);
 
@@ -724,8 +721,6 @@ NSDragOperation OXTMacPlatformMapDragOperationToNSDragOperation(OXTPlatformDragO
 // The same for the program that drags something here, which allows only these
 NSDragOperation OXTMacPlatformDragOperationForSource(OXTPlatformDragOperation operation, NSDragOperation allowed);
 OXTPlatformDragOperation OXTMacPlatformMapNSDragOperationToDragOperation(NSDragOperation);
-
-void OXTMacPlatformPasteboardCreate(NSPasteboard *pasteboard, OXTPlatformPasteboardRef& r_pasteboard);
 
 ////////////////////////////////////////////////////////////////////////////////
 

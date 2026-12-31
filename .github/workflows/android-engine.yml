@@ -402,7 +402,7 @@ jobs:
 
       - name: Build the engine and the externals
         timeout-minutes: 120
-        run: tools/ci/build-android.sh "$ARCH" android-runtime
+        run: tools/ci/build-android.sh "$ARCH" android-runtime 2>&1 | tee "$RUNNER_TEMP/build-output.log"
 
       - name: Check what Android and the builder ask of them
         run: python3 tools/ci/android_engine.py check android-runtime --abi "$ABI"
@@ -421,6 +421,13 @@ jobs:
           path: android-runtime/
           if-no-files-found: error
           retention-days: 14
+
+      # A second. After the upload, so that a failure leaves the engine to
+      # look at. For one architecture: all are made from the same sources.
+      # What to do about a new warning is at the top of the script.
+      - name: No new compiler warnings
+        if: matrix.arch == 'arm64'
+        run: python3 tools/ci/compiler_warnings.py check --system android --log "$RUNNER_TEMP/build-output.log"
 
       - name: Upload the build logs
         if: failure()

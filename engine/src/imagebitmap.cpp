@@ -173,43 +173,6 @@ void OXTImageBitmapSet(OXTImageBitmap *p_bitmap, uint32_t p_pixel_value)
 	}
 }
 
-void OXTImageBitmapSetMask(OXTImageBitmap *p_bitmap, uint8_t *p_mask_data, uint32_t p_mask_stride)
-{
-	uint8_t *t_src_ptr = p_mask_data;
-	uint8_t *t_dst_ptr = (uint8_t*)p_bitmap->data;
-	uindex_t t_height = p_bitmap->height;
-	bool t_has_transparency = false;
-	while (t_height--)
-	{
-		uint8_t *t_src_row = (uint8_t*)t_src_ptr;
-		uint32_t *t_dst_row = (uint32_t*)t_dst_ptr;
-		uindex_t t_width = p_bitmap->width;
-		uint8_t t_bit = 0;
-		uint8_t t_byte = 0;
-		while (t_width--)
-		{
-			if (t_bit == 0)
-			{
-				t_bit = 0x80;
-				t_byte = *t_src_row++;
-			}
-			if (t_bit & t_byte)
-				*t_dst_row++ |= 0xFF000000;
-			else
-			{
-				t_has_transparency = true;
-				*t_dst_row++ &= 0x00FFFFFF;
-			}
-			t_bit >>= 1;
-		}
-		t_src_ptr += p_mask_stride;
-		t_dst_ptr += p_bitmap->stride;
-	}
-	
-	p_bitmap->has_transparency = t_has_transparency;
-	p_bitmap->has_alpha = false;
-}
-
 //////////
 
 static void copy_bitmap_data(uint8_t *p_dst, uindex_t p_dst_stride, const uint8_t *p_src, uindex_t p_src_stride, uindex_t p_width, uindex_t p_height)
@@ -279,26 +242,6 @@ void OXTImageBitmapCopyRegionToBitmap(OXTImageBitmap *p_dst, OXTImageBitmap *p_s
 
 	if (p_src->has_transparency || p_dst->has_transparency)
 		OXTImageBitmapCheckTransparency(p_dst);
-}
-
-void OXTImageBitmapCopyRegionToBuffer(OXTImageBitmap *p_bitmap, int32_t p_sx, int32_t p_sy, int32_t p_sw, int32_t p_sh, uindex_t p_buffer_stride, uint8_t *p_buffer)
-{
-	OXTAssert(check_bounds(p_bitmap, p_sx, p_sy, p_sw, p_sh));
-
-	copy_bitmap_data(p_buffer, p_buffer_stride,
-		(uint8_t*)p_bitmap->data + p_sy * p_bitmap->stride + p_sx * sizeof(uint32_t), p_bitmap->stride,
-		p_sw, p_sh);
-}
-
-void OXTImageBitmapCopyRegionFromBuffer(OXTImageBitmap *p_bitmap, OXTRectangle &p_region, const uint8_t *p_buffer, uindex_t p_buffer_stride)
-{
-	OXTAssert(check_bounds(p_bitmap, p_region.x, p_region.y, p_region.width, p_region.height));
-
-	copy_bitmap_data((uint8_t*)p_bitmap->data + p_region.y * p_bitmap->stride + p_region.x * sizeof(uint32_t), p_bitmap->stride,
-		p_buffer, p_buffer_stride,
-		p_region.width, p_region.height);
-
-	OXTImageBitmapCheckTransparency(p_bitmap);
 }
 
 //////////
@@ -465,69 +408,6 @@ void OXTImageBitmapUnpremultiply(OXTImageBitmap *p_bitmap)
 				t_pixel = 0;
 			else if (t_alpha != 255)
 				t_pixel = (t_alpha << 24) | packed_divide_bounded(t_pixel, t_alpha);
-
-			*t_src_row++ = t_pixel;
-		}
-		t_src_ptr += p_bitmap->stride;
-	}
-}
-
-void OXTImageBitmapFixPremultiplied(OXTImageBitmap *p_bitmap)
-{
-	if (!p_bitmap->has_transparency)
-		return;
-
-	uint8_t *t_src_ptr = (uint8_t*) p_bitmap->data;
-	for (uindex_t y = 0; y < p_bitmap->height; y++)
-	{
-		uint32_t *t_src_pixel = (uint32_t*)t_src_ptr;
-		for (uindex_t x = 0; x < p_bitmap->width; x++)
-		{
-			uint32_t t_pixel = *t_src_pixel;
-			uint8_t t_alpha = t_pixel >> 24;
-
-			if (t_alpha == 0)
-				t_pixel = 0;
-			else if (t_alpha != 255)
-			{
-				if ((t_pixel & 0xFF) > t_alpha)
-					t_pixel = (t_pixel & ~0xFF) | t_alpha;
-				if (((t_pixel >> 8) & 0xFF) > t_alpha)
-					t_pixel = (t_pixel & ~0xFF00) | (t_alpha << 8);
-				if (((t_pixel >> 16) & 0xFF) > t_alpha)
-					t_pixel = (t_pixel & ~0xFF0000) | (t_alpha << 16);
-			}
-
-			*t_src_pixel++ = t_pixel;
-		}
-		t_src_ptr += p_bitmap->stride;
-	}
-}
-
-void OXTImageBitmapUnpremultiplyChecking(OXTImageBitmap *p_bitmap)
-{
-	uint8_t *t_src_ptr = (uint8_t*) p_bitmap->data;
-	for (uindex_t y = 0; y < p_bitmap->height; y++)
-	{
-		uint32_t *t_src_row = (uint32_t*)t_src_ptr;
-		for (uindex_t x = 0; x < p_bitmap->width; x++)
-		{
-			uint32_t t_pixel = *t_src_row;
-			uint8_t t_alpha = t_pixel >> 24;
-
-			if (t_alpha == 0)
-				t_pixel = 0;
-			else if (t_alpha != 255)
-			{
-				uint4 t_brokenbits = 0;
-				if ((t_pixel & 0xFF) > t_alpha)
-					t_brokenbits |= 0xFF;
-				if (((t_pixel >> 8) & 0xFF) > t_alpha)
-					t_brokenbits |= 0xFF00;
-				if (((t_pixel >> 16) & 0xFF) > t_alpha)
-					t_brokenbits |= 0xFF0000;
-				t_pixel = (t_alpha << 24) | packed_divide_bounded(t_pixel, t_alpha) | t_brokenbits;
-			}
 
 			*t_src_row++ = t_pixel;
 		}
@@ -904,11 +784,6 @@ OXTImageBitmap OXTImageBitmapFromOXTGRaster(const OXTGRaster &p_raster)
 	t_bitmap.has_alpha = t_bitmap.has_transparency = p_raster.format != kOXTGRasterFormat_xRGB;
 	
 	return t_bitmap;
-}
-
-bool OXTImageBitmapCopyAsOXTGImage(OXTImageBitmap *p_bitmap, bool p_is_premultiplied, OXTGImageRef &r_image)
-{
-	return OXTGImageCreateWithRaster(OXTImageBitmapGetOXTGRaster(p_bitmap, p_is_premultiplied), r_image);
 }
 
 bool OXTImageBitmapCopyAsOXTGImageAndRelease(OXTImageBitmap *&x_bitmap, bool p_is_premultiplied, OXTGImageRef &r_image)

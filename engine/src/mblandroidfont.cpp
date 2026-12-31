@@ -341,26 +341,4 @@ void android_font_get_metrics(void *font, float& a, float& d, float& leading, fl
 	/* UNCHECKED */ OXTSkiaTypefaceGetMetrics(t_font->typeface, t_font->size, a, d, leading, xheight);
 }
 
-float android_font_measure_text(void *p_font, const char *p_text, uint32_t p_text_length, bool p_is_unicode)
-{
-	OXTSkiaFont *t_font = (OXTSkiaFont*)p_font;
-	
-	float t_length;
-	if (p_is_unicode)
-	{
-		/* UNCHECKED */ OXTSkiaTypefaceMeasureText(t_font->typeface, t_font->size, p_text, p_text_length, true, t_length);
-	}
-	else
-	{
-		OXTAutoStringRef t_string;
-		OXTStringCreateWithCString(p_text, &t_string);
-		OXTAutoStringRefAsUTF8String t_utf8_string;
-		/* UNCHECKED */ t_utf8_string . Lock(*t_string);
-		
-		/* UNCHECKED */ OXTSkiaTypefaceMeasureText(t_font->typeface, t_font->size, *t_utf8_string, t_utf8_string.Size(), false, t_length);
-	}
-	
-	return t_length;
-}
-
 ////////////////////////////////////////////////////////////////////////////////

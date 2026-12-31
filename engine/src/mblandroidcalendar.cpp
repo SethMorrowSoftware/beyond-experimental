@@ -64,20 +64,6 @@ static OXTStringRef s_calendar_event_selected;
 static OXTStringRef s_calendar_events_selected;
 static OXTCalendar s_calendar_event_data;
 
-bool OXTAndroidCalendarInitialize(void)
-{
-	s_calendar_event_selected = OXTValueRetain(kOXTEmptyString);
-	s_calendar_events_selected = OXTValueRetain(kOXTEmptyString);
-
-    return true;
-}
-
-void OXTAndroidCalendarFinalize(void)
-{
-	OXTValueRelease(s_calendar_event_selected);
-	OXTValueRelease(s_calendar_events_selected);
-}
-
 bool OXTSystemShowEvent(OXTStringRef p_calendar_event_id, OXTStringRef& r_result)
 {
 	// TODO - IMPLEMENT SUPPORT FOR API LEVEL 14

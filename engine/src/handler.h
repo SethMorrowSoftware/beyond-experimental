@@ -123,8 +123,6 @@ public:
     bool getglobalnames_as_properlist(OXTProperListRef& r_list);
     bool getvarnames(bool p_all, OXTListRef& r_list);
     bool getconstantnames_as_properlist(OXTProperListRef& r_list);
-    //Exec_stat eval(OXTExecPoint &);
-    uint4 linecount();
 
 	// Used by the externals API, this method returns the current incarnation of
 	// the 'it' variable in this handler - if any.

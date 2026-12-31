@@ -35,8 +35,6 @@ bool OXTBitmapEffectsAssign(OXTBitmapEffectsRef& x_dst, OXTBitmapEffectsRef src)
 // of the shape. (i.e. contain no drop-shadow or outerglow effects).
 bool OXTBitmapEffectsIsInteriorOnly(OXTBitmapEffectsRef effects);
 
-bool OXTBitmapEffectsScale(OXTBitmapEffectsRef& x_dst, int32_t scale);
-
 bool OXTBitmapEffectsGetProperty(OXTExecContext& ctxt, OXTBitmapEffectsRef& self, OXTNameRef p_index, Properties which, OXTExecValue& r_color);
 bool OXTBitmapEffectsSetProperty(OXTExecContext& ctxt, OXTBitmapEffectsRef& self, OXTNameRef p_index, Properties which, OXTExecValue p_color, bool& r_dirty);
 

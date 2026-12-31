@@ -44,7 +44,6 @@ struct OXTCustomFont {
 bool OXTCustomFontListInitialize();
 void OXTCustomFontListFinalize();
 
-bool OXTCustomFontCreate(OXTStringRef p_path, OXTStringRef p_name, OXTStringRef p_family, OXTCustomFontStyle p_style);
 void OXTCustomFontDelete(OXTCustomFont* p_custom_font);
 
 void OXTCustomFontListAddFont(OXTCustomFont *p_font);

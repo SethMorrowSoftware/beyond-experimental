@@ -291,8 +291,8 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 		/* UNCHECKED */ OXTStringCreateWithWString(lpWargv[i], argv[i]);
 	
 	LocalFree(lpWargv);
-    delete wcFileNameBuf;
-    delete lpWCmdLine;
+    delete[] wcFileNameBuf;
+    free(lpWCmdLine);
 	
 	// Convert the environment strings into StringRefs
 	envp.New(1);

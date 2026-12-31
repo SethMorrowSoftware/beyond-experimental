@@ -660,15 +660,6 @@ struct OXTModalSession
 static OXTAutoArray<OXTModalSession> s_modal_sessions;
 static OXTAutoArray<NSModalSession> s_running_modal_sessions;
 
-static OXTPlatformPreWaitForEventCallback s_pre_waitforevent_callback = nullptr;
-static OXTPlatformPostWaitForEventCallback s_post_waitforevent_callback = nullptr;
-
-void OXTPlatformSetWaitForEventCallbacks(OXTPlatformPreWaitForEventCallback p_pre, OXTPlatformPostWaitForEventCallback p_post)
-{
-    s_pre_waitforevent_callback = p_pre;
-    s_post_waitforevent_callback = p_post;
-}
-
 void OXTPlatformBringProgramToFront(void)
 {
 	ProcessSerialNumber t_psn = { 0, kCurrentProcess };
@@ -703,23 +694,13 @@ bool OXTPlatformWaitForEvent(double p_duration, bool p_blocking)
 	if (!OXTMacPlatformIsEventCheckingEnabled())
 		return false;
 	
-    if (s_pre_waitforevent_callback != nullptr)
+    // Make sure we have our observer and install it. This is used when we are
+    // blocking and should break the event loop whenever a new event is added
+    // to the queue.
+    if (s_observer == nil)
     {
-        if (!s_pre_waitforevent_callback(p_duration, p_blocking))
-        {
-            return false;
-        }
-    }
-    else
-    {
-        // Make sure we have our observer and install it. This is used when we are
-        // blocking and should break the event loop whenever a new event is added
-        // to the queue.
-        if (s_observer == nil)
-        {
-            s_observer = CFRunLoopObserverCreate(kCFAllocatorDefault, kCFRunLoopAfterWaiting, true, 0, OXTMacPlatformWaitEventObserverCallback, NULL);
-            CFRunLoopAddObserver([[NSRunLoop currentRunLoop] getCFRunLoop], s_observer, (CFStringRef)NSEventTrackingRunLoopMode);
-        }
+        s_observer = CFRunLoopObserverCreate(kCFAllocatorDefault, kCFRunLoopAfterWaiting, true, 0, OXTMacPlatformWaitEventObserverCallback, NULL);
+        CFRunLoopAddObserver([[NSRunLoop currentRunLoop] getCFRunLoop], s_observer, (CFStringRef)NSEventTrackingRunLoopMode);
     }
     
 	// Handle all the pending callbacks.
@@ -815,11 +796,6 @@ bool OXTPlatformWaitForEvent(double p_duration, bool p_blocking)
 	
 	[t_pool release];
 	
-    if (s_post_waitforevent_callback != nullptr)
-    {
-        return s_post_waitforevent_callback(t_event != nullptr);
-    }
-    
 	return t_modal_closed || t_event != nil;
 }
 

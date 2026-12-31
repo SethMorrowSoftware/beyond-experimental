@@ -38,53 +38,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct OXTStackFullscreenModeNames
-{
-	const char *name;
-	OXTStackFullscreenMode mode;
-};
-
-static OXTStackFullscreenModeNames s_fullscreenmode_names[] = {
-	{"", kOXTStackFullscreenResize},
-	
-	// MW-2013-10-31: [[ Bug 11336 ]] Change the modes to be camel-case.
-	// IM-2013-11-20: [[ FullscreenMode ]] Rename showAll to letterbox and remove two-word mode synonyms
-	{"exactFit", kOXTStackFullscreenExactFit},
-	{"letterbox", kOXTStackFullscreenLetterbox},
-	{"noBorder", kOXTStackFullscreenNoBorder},
-	{"noScale", kOXTStackFullscreenNoScale},
-	{"showAll", kOXTStackFullscreenShowAll},
-
-	{nil, kOXTStackFullscreenModeNone},
-};
-
-const char *OXTStackFullscreenModeToString(OXTStackFullscreenMode p_mode)
-{
-	for (uint32_t i = 0; s_fullscreenmode_names[i].name != nil; i++)
-	{
-		if (p_mode == s_fullscreenmode_names[i].mode)
-			return s_fullscreenmode_names[i].name;
-	}
-
-	return nil;
-}
-
-bool OXTStackFullscreenModeFromString(const char *p_string, OXTStackFullscreenMode &r_mode)
-{
-	for (uint32_t i = 0; s_fullscreenmode_names[i].name != nil; i++)
-	{
-		if (OXTCStringEqualCaseless(p_string, s_fullscreenmode_names[i].name))
-		{
-			r_mode = s_fullscreenmode_names[i].mode;
-			return true;
-		}
-	}
-
-	return false;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
 void OXTStack::view_init(void)
 {
 	m_view_fullscreen = false;
@@ -380,28 +333,6 @@ void OXTStack::view_setrect(const OXTRectangle &p_rect)
 	view_on_rect_changed();
 }
 
-void OXTStack::view_sync_window_geometry(void)
-{
-	if (view_getfullscreen())
-	{
-		// if the view is fullscreen then reconfigure
-		view_configure(True);
-	}
-	else
-	{
-		// otherwise reset the window rect which may have changed as a result of scaling
-
-		// IM-2014-01-24: [[ HiDPI ]] Change to use logical coordinates - device coordinate conversion no longer needed
-		/* CODE REMOVED */
-		
-		// IM-2013-10-08: [[ FullscreenMode ]] Update window size hints when setting the view geometry.
-		setsizehints();
-		view_setgeom(m_view_rect);
-		
-		view_on_rect_changed();
-	}
-}
-
 // IM-2014-01-16: [[ StackScale ]] Utility method to calculate new rects and view transform
 void OXTStack::view_calculate_viewports(const OXTRectangle &p_stack_rect, OXTRectangle &r_adjusted_stack_rect, OXTRectangle &r_view_rect, OXTGAffineTransform &r_transform) const
 {
@@ -655,11 +586,6 @@ void OXTStack::view_updatestack(OXTRegionRef p_region)
 OXTPoint OXTStack::view_viewtostackloc(const OXTPoint &p_loc) const
 {
 	return OXTPointTransform(p_loc, OXTGAffineTransformInvert(m_view_transform));
-}
-
-OXTPoint OXTStack::view_stacktoviewloc(const OXTPoint &p_loc) const
-{
-	return OXTPointTransform(p_loc, m_view_transform);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -953,17 +879,6 @@ void OXTStack::view_apply_updates()
 			OXTRegionSetEmpty(m_view_update_region);
 		}
 	}
-}
-
-// IM-2013-10-14: [[ FullscreenMode ]] Move update region tracking into view abstraction
-void OXTStack::view_reset_updates()
-{
-	OXTRegionDestroy(m_view_update_region);
-	m_view_update_region = nil;
-	m_view_need_redraw = false;
-	
-	// IM-2014-09-23: [[ Bug 13349 ]] reset geometry update flag
-	m_view_need_resize = false;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

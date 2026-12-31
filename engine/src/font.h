@@ -190,7 +190,6 @@ extern Boolean OXTF_setweightstring(uint2 &style, OXTStringRef data);
 extern uint2 OXTF_getexpandint(uint2 style);
 extern const char *OXTF_getexpandstring(uint2 style);
 extern Boolean OXTF_setexpandstring(uint2 &style, OXTStringRef data);
-extern const char *OXTF_getslantshortstring(uint2 style);
 extern const char *OXTF_getslantlongstring(uint2 style);
 extern Boolean OXTF_setslantlongstring(uint2 &style, OXTStringRef data);
 extern Exec_stat OXTF_parsetextatts(Properties which, OXTStringRef data,

@@ -64,8 +64,7 @@ private:
     x11::Window m_widget_xid;
 	OXTRectangle m_intersect_rect;
     
-    // Returns the handle for the stack containing this widget
-    x11::Window getStackX11Window();
+    // Returns the GDK window of the stack containing this widget
     GdkWindow* getStackGdkWindow();
     
     // Returns the GtkFixed used for layouts within the stack

@@ -1625,13 +1625,6 @@ uint32_t measure_stringref(OXTStringRef p_string, uint32_t p_version)
     return t_length + t_additional_bytes;
 }
 
-// MW-2012-03-04: [[ StackFile5500 ]] Utility routine for computing the length of
-//   a nameref when serialized to disk.
-uint32_t measure_nameref(OXTNameRef p_name, uint32_t p_version)
-{
-	return measure_stringref(OXTNameGetString(p_name), p_version);
-}
-
 // MW-2012-03-04: [[ StackFile5500 ]] Compute the number of bytes the attributes will
 //   take up when serialized.
 uint32_t OXTBlock::measureattrs(uint32_t p_version)

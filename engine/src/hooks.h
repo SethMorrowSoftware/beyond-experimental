@@ -63,7 +63,6 @@ struct OXTHook;
 typedef bool (*OXTHookForEachCallback)(void *context, void *descriptor);
 
 bool OXTHookRegister(OXTHookType type, void *descriptor);
-void OXTHookUnregister(OXTHookType type, void *descriptor);
 bool OXTHookForEach(OXTHookType type, OXTHookForEachCallback callback, void *context);
 
 ////////////////////////////////////////////////////////////////////////////////

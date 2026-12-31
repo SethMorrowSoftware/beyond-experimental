@@ -477,42 +477,7 @@ void OXTObject::getuintprop(OXTExecContext& ctxt, uint32_t p_part_id, Properties
         OXTExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value , kOXTExecValueTypeUInt, &r_value);
 }
 
-void OXTObject::setuintprop(OXTExecContext& ctxt, uint32_t p_part_id, Properties p_which, Boolean p_effective, uinteger_t p_value)
-{
-    OXTExecValue t_value;
-    t_value . uint_value = p_value;
-    t_value . type = kOXTExecValueTypeUInt;
-	if (setprop(ctxt, p_part_id, p_which, nil, p_effective, t_value))
-		return;
-	
-	ctxt . Throw();
-}
-
-void OXTObject::setintprop(OXTExecContext& ctxt, uint32_t p_part_id, Properties p_which, Boolean p_effective, integer_t p_value)
-{
-    OXTExecValue t_value;
-    t_value . int_value = p_value;
-    t_value . type = kOXTExecValueTypeInt;
-	if (setprop(ctxt, p_part_id, p_which, nil, p_effective, t_value))
-		return;
-	
-	ctxt . Throw();
-}
 //////////
-
-void OXTObject::getdoubleprop(OXTExecContext& ctxt, uint32_t p_part_id, Properties p_which, Boolean p_effective, double& r_value)
-{
-    OXTExecValue t_value;
-	if (getprop(ctxt, p_part_id, p_which, nil, p_effective, t_value))
-        OXTExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value , kOXTExecValueTypeDouble, &r_value);
-}
-
-void OXTObject::getnumberprop(OXTExecContext& ctxt, uint32_t p_part_id, Properties p_which, Boolean p_effective, OXTNumberRef& r_value)
-{
-    OXTExecValue t_value;
-	if (getprop(ctxt, p_part_id, p_which, nil, p_effective, t_value))
-        OXTExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value , kOXTExecValueTypeNumberRef, &r_value);
-}
 
 /////////
 
@@ -539,13 +504,6 @@ void OXTObject::setstringprop(OXTExecContext& ctxt, uint32_t p_part_id, Properti
 }
 
 /////////
-
-void OXTObject::getarrayprop(OXTExecContext& ctxt, uint32_t p_part_id, Properties p_which, Boolean p_effective, OXTArrayRef& r_value)
-{
-    OXTExecValue t_value;
-	if (getprop(ctxt, p_part_id, p_which, nil, p_effective, t_value))
-        OXTExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value , kOXTExecValueTypeArrayRef, &r_value);
-}
 
 /////////
 
@@ -581,13 +539,6 @@ void OXTObject::setdataprop(OXTExecContext& ctxt, uint32_t p_part_id, Properties
 }
 
 //////////
-
-void OXTObject::getpointprop(OXTExecContext& ctxt, uint32_t p_part_id, Properties p_which, Boolean p_effective, OXTPoint &r_point)
-{
-    OXTExecValue t_value;
-	if (getprop(ctxt, p_part_id, p_which, nil, p_effective, t_value))
-        OXTExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value , kOXTExecValueTypePoint, &r_point);
-}
 
 void OXTObject::setpointprop(OXTExecContext& ctxt, uint32_t p_part_id, Properties p_which, Boolean p_effective, const OXTPoint &p_point)
 {

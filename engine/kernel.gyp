@@ -77,7 +77,6 @@
 						'sources!':
 						[
 							# Not yet supported on Android
-							'src/mblactivityindicator.cpp',
 							'src/mblcamera.cpp',
 						],
 										

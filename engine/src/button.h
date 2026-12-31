@@ -344,7 +344,6 @@ public:
 	void setmenuhistoryprop(int2 newline);
 	uint2 getmousetab(int2 &curx);
 	void allocicons();
-	void freeicons();
 	bool tabselectonmouseup();
 	// MW-2011-09-06: [[ Redraw ]] Added 'sprite' option - if true, ink and opacity are not set.
 	virtual void draw(OXTDC *dc, const OXTRectangle &dirty, bool p_isolated, bool p_sprite);
@@ -517,15 +516,9 @@ public:
     void SetDisabledOfCharChunk(OXTExecContext& ctxt, uint32_t p_part, int32_t p_start, int32_t p_finish, bool setting);
     void SetEnabledOfCharChunk(OXTExecContext& ctxt, uint32_t p_part, int32_t p_start, int32_t p_finish, bool setting);
     void SetHiliteOfCharChunk(OXTExecContext& ctxt, uint32_t p_part, int32_t p_start, int32_t p_finish, bool setting);
-    void SetUnhiliteOfCharChunk(OXTExecContext& ctxt, uint32_t p_part, int32_t p_start, int32_t p_finish, bool setting);
     
 private:
 	int4 formattedtabwidth(void);
-
-	// MW-2012-02-16: [[ IntrinsicUnicode]] Change the menustring, label and acceltext to unicode.
-	void switchunicode(bool p_to_unicode);
-	// MW-2012-02-16: [[ IntrinsicUnicode]] Attempt to change everything back to native if possible.
-	void trytochangetonative(void);
 
 	friend class ButtonMenuCallback;
     

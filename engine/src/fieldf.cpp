@@ -1153,10 +1153,6 @@ void OXTField::joinparagraphs()
 	updateparagraph(True, True);
 }
 
-void OXTField::fnop(Field_translations function, OXTStringRef p_string, KeySym key)
-{
-}
-
 // MW-2012-02-13: [[ Block Unicode ]] New implementation of finsert which understands
 //   unicode text.
 // Record p_length chars typed at p_index for Undo: they extend the
@@ -1984,12 +1980,6 @@ bool OXTField::getcompositionrange(findex_t& si, findex_t& ei)
 	ei = si + composelength;
 
 	return true;
-}
-
-void OXTField::setcompositionconvertingrange(findex_t si, findex_t ei)
-{
-	composeconvertingsi = si;
-	composeconvertingei = ei;
 }
 
 void OXTField::stopcomposition(Boolean del,Boolean force)

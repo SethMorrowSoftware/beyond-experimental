@@ -88,7 +88,6 @@ extern IO_stat IO_read_to_eof(IO_handle stream, OXTDataRef& r_data);
 extern IO_stat IO_fgets(char *ptr, uint4 length, IO_handle stream);
 
 extern IO_stat IO_read_real8(real8 *dest, IO_handle stream);
-extern IO_stat IO_read_real4(real4 *dest, IO_handle stream);
 extern IO_stat IO_read_uint4(uint4 *dest, IO_handle stream);
 extern IO_stat IO_read_int4(int4 *dest, IO_handle stream);
 extern IO_stat IO_read_uint2(uint2 *dest, IO_handle stream);
@@ -151,7 +150,6 @@ extern IO_stat IO_write_stringref_legacy_utf8(OXTStringRef p_string, IO_handle s
 // These methods read/write string values in the pre-7.0 format way.
 extern IO_stat IO_read_nameref_legacy(OXTNameRef& r_name, IO_handle stream, bool as_unicode, uint1 size = 2);
 extern IO_stat IO_read_stringref_legacy(OXTStringRef& r_string, IO_handle stream, bool as_unicode, uint1 size = 2);
-extern IO_stat IO_write_nameref_legacy(OXTNameRef name, IO_handle stream, bool as_unicode, uint1 size = 2);
 extern IO_stat IO_write_stringref_legacy(OXTStringRef string, IO_handle stream, bool as_unicode, uint1 size = 2);
 // OXT-Beyond: Returns whether these strings, which are written alike, are kept
 //   by IO_write_stringref_legacy() as unicode ones only: one of them has a

@@ -220,10 +220,12 @@ end probeFiles
 -- archive by name (OXTMiniZipExtractItem: since 0.2.8 through a table of
 -- the names, before by comparing every name before it); two whose names
 -- only differ in case, of which the engine has always written the first
--- one's data into both; and a deflated file of many inflate chunks. A
--- standalone made without them (by the IDE) says so, and has no check.
+-- one's data into both; a deflated file of many inflate chunks; and two
+-- that web_check.py damages (damage_files): the engine writes what it can
+-- read of them and goes on. A standalone made without them (by the IDE)
+-- says so, and has no check.
 command probeUnpack
-   local tFolder, tName, tCount, tFound, tCase, tBig, tWant
+   local tFolder, tName, tCount, tFound, tCase, tBig, tWant, tDamaged
    set the caseSensitive to true
    put "/boot/standalone/probe-unpack" into tFolder
    if there is not a folder tFolder then
@@ -242,9 +244,10 @@ command probeUnpack
       put "line" && tCount & numToChar(10) after tWant
    end repeat
    put url ("binfile:" & tFolder & "/big.txt") into tBig
-   probeCheck "unpack", tFound is 300 and tCase is "first|first" and tBig is tWant, \
+   put url ("binfile:" & tFolder & "/damaged.txt") & "|" & there is a file (tFolder & "/damaged-packed.txt") into tDamaged
+   probeCheck "unpack", tFound is 300 and tCase is "first|first" and tBig is tWant and tDamaged is "whole|true", \
          "many=" & tFound & "/300 case=" & tCase && \
-         "big=" & the number of bytes of tBig & "/" & the number of bytes of tWant
+         "big=" & the number of bytes of tBig & "/" & the number of bytes of tWant && "damaged=" & tDamaged
 end probeUnpack
 
 -- The standalone's fonts (DroidSansCombined.ttf, and DroidSansCombined-

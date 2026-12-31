@@ -2823,16 +2823,6 @@ void OXTInterfaceExecDrawerStackByName(OXTExecContext& ctxt, OXTNameRef p_name, 
 	OXTInterfaceExecDrawerOrSheetStackByName(ctxt, p_name, p_parent_name, p_parent_is_thisstack, p_at, p_aligned, WM_DRAWER);
 }
 
-void OXTInterfaceExecDrawerStackLegacy(OXTExecContext& ctxt, OXTStack *p_target, OXTNameRef parent, bool p_parent_is_thisstack, intenum_t p_at, intenum_t p_aligned)
-{
-	OXTInterfaceExecDrawerStack(ctxt, p_target, parent, p_parent_is_thisstack, (int)p_at, (int)p_aligned);
-}
-
-void OXTInterfaceExecDrawerStackByNameLegacy(OXTExecContext& ctxt, OXTNameRef p_name, OXTNameRef parent, bool p_parent_is_thisstack, intenum_t p_at, intenum_t p_aligned)
-{
-	OXTInterfaceExecDrawerStackByName(ctxt, p_name, parent, p_parent_is_thisstack, (int)p_at, (int)p_aligned);
-}
-
 void OXTInterfaceExecSheetStack(OXTExecContext& ctxt, OXTStack *p_target, OXTNameRef p_parent_name, bool p_parent_is_thisstack)
 {
 	OXTInterfaceExecDrawerOrSheetStack(ctxt, p_target, p_parent_name, p_parent_is_thisstack, WP_DEFAULT, OP_CENTER, WM_SHEET);

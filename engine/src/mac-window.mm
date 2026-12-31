@@ -53,11 +53,6 @@ static bool s_inside_focus_event = false;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static OXTRectangle OXTRectangleFromNSRect(const NSRect &p_rect)
-{
-	return OXTRectangleMake(p_rect.origin.x, p_rect.origin.y, p_rect.size.width, p_rect.size.height);
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 static bool s_lock_responder_change = false;
@@ -2038,29 +2033,6 @@ void OXTMacPlatformCreateWindow(OXTPlatformWindowRef& r_window)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-//-- tperry 11th October 2025
-// Update a single window's appearance based on current system setting
-void OXTMacPlatformWindowUpdateAppearance(OXTMacPlatformWindow *p_window)
-{
-	if (p_window == nil)
-		return;
-	
-	NSWindow *t_window = (NSWindow *)p_window->GetHandle();
-	if (t_window == nil)
-		return;
-		
-	if (@available(macOS 10.14, *)) {
-		NSAppearanceName t_appearance_name;
-		if (OXTMacPlatformSystemStyleIsDark())
-			t_appearance_name = NSAppearanceNameDarkAqua;
-		else
-			t_appearance_name = NSAppearanceNameAqua;
-		
-		NSAppearance *t_appearance = [NSAppearance appearanceNamed:t_appearance_name];
-		[t_window setAppearance:t_appearance];
-	}
-}
 
 //-- tperry 11th October 2025
 // Update all open windows' appearances when system theme changes

@@ -946,22 +946,6 @@ void OXTMutableImageRep::endsel()
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void OXTMutableImageRep::battson(OXTContext *p_context, uint2 depth)
-{
-	if (erasing)
-		p_context->setforeground(fixmaskcolor(OXTscreen->zero_pixel));
-	else if (depth != 1)
-	{
-			if (OXTInterfacePaintToolSettings() . brush_pattern == nil)
-			{
-				p_context->setforeground(OXTInterfacePaintToolSettings() . brush_color);
-				p_context->setfillstyle(FillSolid, nil, 0, 0);
-			}
-			else
-				p_context->setfillstyle(FillTiled, OXTInterfacePaintToolSettings() . brush_pattern, 0, 0);
-	}
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 void OXTMutableImageRep::put_brush(int2 x, int2 y, OXTBrush *bmptr)
@@ -1689,30 +1673,6 @@ OXTRectangle OXTImageBitmapGetOpaqueBounds(OXTImageBitmap *p_bitmap, uint8_t p_t
 	}
 
 	return OXTU_make_rect(t_left, t_top, t_right - t_left + 1, t_bottom - t_top + 1);
-}
-
-OXTRectangle OXTMutableImageRep::getopaqueregion(uint1 p_threshold)
-{
-	OXTRectangle t_rect = OXTImageBitmapGetOpaqueBounds(m_bitmap, p_threshold);
-	t_rect.x += rect.x;
-	t_rect.y += rect.y;
-	return t_rect;
-}
-
-void OXTMutableImageRep::croptoopaque()
-{
-	OXTImageBitmap *t_cropped = nil;
-
-	OXTRectangle t_opaque_rect = OXTImageBitmapGetOpaqueBounds(m_bitmap, 0);
-	/* UNCHECKED */ OXTImageCopyBitmapRegion(m_bitmap, t_opaque_rect, t_cropped);
-	OXTImageFreeBitmap(m_bitmap);
-	m_bitmap = t_cropped;
-
-	rect.x += t_opaque_rect.x;
-	rect.y += t_opaque_rect.y;
-	rect.width = t_opaque_rect.width;
-	rect.height = t_opaque_rect.height;
-	m_owner->sourcerectchanged(rect);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -1753,24 +1753,6 @@ void OXTImage::getrawdata(OXTDataRef& r_data)
 	
 	/* UNCHECKED */ OXTDataCreateWithBytes((const byte_t*)t_data, t_size, r_data);
 }
-// PM-2014-12-12: [[ Bug 13860 ]] Allow exporting referenced images to album
-void OXTImage::getimagefilename(OXTStringRef &r_filename)
-{
-    OXTStringRef t_filename;
-    if (m_rep == nil || m_rep->GetType() != kOXTImageRepReferenced)
-        r_filename = OXTValueRetain(kOXTEmptyString);
-    
-    t_filename = static_cast<OXTReferencedImageRep*>(m_rep)->GetSearchKey();
-    
-    OXTStringCopy(t_filename, r_filename);
-    
-}
-
-bool OXTImage::isReferencedImage()
-{
-    return m_rep->GetType() == kOXTImageRepReferenced;
-}
-
 
 bool OXTImage::getsourcegeometry(uint32_t &r_pixwidth, uint32_t &r_pixheight)
 {

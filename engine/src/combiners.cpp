@@ -147,21 +147,6 @@ static INLINE uint32_t _high(uint32_t x)
 	return (x >> 8) & 0xff00ff;
 }
 
-static INLINE uint32_t _scale(uint32_t x, uint8_t a)
-{
-	return x * a;
-}
-
-static INLINE uint32_t _scale_low(uint32_t x, uint8_t a)
-{
-	return _scale(_low(x), a);
-}
-
-static INLINE uint32_t _scale_high(uint32_t x, uint32_t a)
-{
-	return _scale(_high(x), a);
-}
-
 static INLINE uint32_t _multiply_low(uint32_t x, uint32_t y)
 {
 	return ((x & 0xff) * (y & 0xff)) | ((x & 0xff0000) * ((y >> 16) & 0xff));
@@ -185,15 +170,6 @@ static INLINE uint32_t packed_scale_bounded(uint32_t x, uint8_t a)
 	v = (v + ((v >> 8) & 0xff00ff)) & 0xff00ff00;
 
 	return u + v;
-}
-
-// r_i = x_i + a
-static INLINE uint32_t packed_translate_bounded(uint32_t x, uint8_t a)
-{
-	uint32_t y;
-	y = a | a << 8;
-	y |= y << 16;
-	return x + y;
 }
 
 // r_i = x_i + y_i
@@ -241,19 +217,6 @@ static INLINE uint32_t packed_add_saturated(uint32_t x, uint32_t y)
 	return u | (v << 8);
 }
 
-static INLINE uint32_t packed_subtract_saturated(uint32_t x, uint32_t y)
-{
-	uint32_t u, v;
-
-	u = _low(x) - _low(y);
-	u = (u & ~((u >> 8) & 0xff00ff)) & 0xff00ff;
-
-	v = _high(x) - _high(y);
-	v = (v & ~((v >> 8) & 0xff00ff)) & 0xff00ff;
-
-	return u | (v << 8);
-}
-
 static INLINE uint32_t packed_divide_bounded(uint32_t x, uint8_t a)
 {
 	uint32_t u, v, w;
@@ -276,19 +239,6 @@ static INLINE uint8_t packed_alpha(uint32_t x)
 static INLINE uint8_t packed_inverse_alpha(uint32_t x)
 {
 	return (~x) >> 24;
-}
-
-static INLINE uint8_t saturated_add(uint8_t a, uint8_t b)
-{
-	if (a + b > 255)
-		return 255;
-
-	return a + b;
-}
-
-static INLINE uint8_t inverse(uint8_t a)
-{
-	return 255 - a;
 }
 
 static INLINE uint16_t upscale(uint8_t a)
@@ -1231,86 +1181,6 @@ void surface_combine_blendSrcOver_masked(void *p_dst, int32_t p_dst_stride, cons
 
 				t_dst_ptr += 1;
 			}
-		}
-	}	
-}
-
-// MW-2011-09-22: Optimized variant of blendSrcOver for a solid image. The
-//   assumption here is that src's alpha is 255.
-void surface_combine_blendSrcOver_solid(void *p_dst, int32_t p_dst_stride, const void *p_src, uint32_t p_src_stride, uint32_t p_width, uint32_t p_height, uint8_t p_opacity)
-{
-	if (p_opacity == 0)
-		return;
-	
-	uint32_t *t_dst_ptr;
-	uint32_t t_dst_stride;
-	t_dst_ptr = (uint32_t *)p_dst;
-	t_dst_stride = (p_dst_stride >> 2) - p_width;
-	
-	uint32_t *t_src_ptr;
-	uint32_t t_src_stride;
-	t_src_ptr = (uint32_t *)p_src;
-	t_src_stride = (p_src_stride >> 2) - p_width;
-	
-	// Special-case opacity == 255, as this is just a copy operation.
-	if (p_opacity == 255)
-	{
-		for(; p_height > 0; --p_height, t_dst_ptr += t_dst_stride, t_src_ptr += t_src_stride)
-		{
-			for(uint32_t t_width = p_width; t_width > 0; --t_width)
-			{
-				// MW-2011-10-03: [[ Bug ]] Make sure the source is opaque.
-				*t_dst_ptr++ = *t_src_ptr++ | 0xff000000;
-			}
-		}
-
-		return;
-	}
-	
-	// Otherwise we must do:
-	//   dst = (1 - opc) * dst + opc * src
-	uint8_t t_inv_opacity;
-	t_inv_opacity = 255 - p_opacity;
-
-	for(; p_height > 0; --p_height, t_dst_ptr += t_dst_stride, t_src_ptr += t_src_stride)
-	{
-		for(uint32_t t_width = p_width; t_width > 0; --t_width)
-		{
-			uint32_t t_src;
-			uint32_t t_pixel;
-		
-			// MW-2011-10-03: [[ Bug ]] Make sure the source is opaque.
-			t_src = *t_src_ptr++ | 0xff000000;
-
-			// Compute [ opacity * src ]
-			{
-				uint32_t u, v;
-				
-				u = ((t_src & 0xff00ff) * p_opacity) + 0x800080;
-				u = ((u + ((u >> 8) & 0xff00ff)) >> 8) & 0xff00ff;
-				
-				v = (((t_src >> 8) & 0xff00ff) * p_opacity) + 0x800080;
-				v = (v + ((v >> 8) & 0xff00ff)) & 0xff00ff00;
-				
-				t_src = u + v;
-			}
-
-			// Compute [ dst * (1 - src_alpha) + src ]
-			{
-				uint32_t x;
-				x = *t_dst_ptr;
-				
-				uint32_t u, v;
-				u = ((x & 0xff00ff) * t_inv_opacity) + 0x800080;
-				u = ((u + ((u >> 8) & 0xff00ff)) >> 8) & 0xff00ff;
-				
-				v = (((x >> 8) & 0xff00ff) * t_inv_opacity) + 0x800080;
-				v = (v + ((v >> 8) & 0xff00ff)) & 0xff00ff00;
-				
-				t_pixel = u + v + t_src;
-			}
-			
-			*t_dst_ptr++ = t_pixel;
 		}
 	}	
 }

@@ -51,8 +51,6 @@ bool OXTS_getcurdir_native(OXTStringRef& r_path);
 bool OXTS_native_path_exists(OXTStringRef p_path, bool p_is_file);
 bool OXTS_path_exists(OXTStringRef p_path, bool p_is_file);
 
-bool OXTS_path_append(OXTStringRef p_base, unichar_t p_separator, OXTStringRef p_component, OXTStringRef& r_path);
-
 ////////////////////////////////////////////////////////////////////////////////
 
 #endif

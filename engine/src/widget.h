@@ -44,8 +44,6 @@ typedef OXTValueRef OXTWidgetRef;
 bool OXTWidgetCreateRoot(OXTWidget *host, OXTNameRef kind, OXTWidgetRef& r_widget);
 bool OXTWidgetCreateChild(OXTNameRef kind, OXTWidgetRef& r_widget);
 
-OXTNameRef OXTWidgetGetKind(OXTWidgetRef widget);
-
 bool OXTWidgetIsRoot(OXTWidgetRef widget);
 OXTWidget *OXTWidgetGetHost(OXTWidgetRef widget);
 OXTWidgetRef OXTWidgetGetOwner(OXTWidgetRef widget);
@@ -58,7 +56,6 @@ bool OXTWidgetGetDisabled(OXTWidgetRef widget);
 bool OXTWidgetCopyFont(OXTWidgetRef widget, OXTFontRef& r_font);
 
 bool OXTWidgetHasProperty(OXTWidgetRef widget, OXTNameRef property);
-bool OXTWidgetHasHandler(OXTWidgetRef widget, OXTNameRef handler);
 
 bool OXTWidgetQueryProperty(OXTWidgetRef widget, OXTNameRef property, OXTTypeInfoRef& r_get_type, OXTTypeInfoRef& r_set_type);
 
@@ -117,9 +114,6 @@ void OXTWidgetUnplaceWidget(OXTWidgetRef widget,  OXTWidgetRef child);
 
 OXTGPoint OXTWidgetMapPointToGlobal(OXTWidgetRef widget, OXTGPoint point);
 OXTGPoint OXTWidgetMapPointFromGlobal(OXTWidgetRef widget, OXTGPoint point);
-
-OXTGRectangle OXTWidgetMapRectToGlobal(OXTWidgetRef widget, OXTGRectangle point);
-OXTGRectangle OXTWidgetMapRectFromGlobal(OXTWidgetRef widget, OXTGRectangle point);
 
 ////
 

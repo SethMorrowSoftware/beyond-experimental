@@ -91,11 +91,6 @@ IO_stat IO_read_real8(real8 *dest, IO_handle stream)
 	return OXTS_readfixed(dest, sizeof(real8), stream);
 }
 
-IO_stat IO_read_real4(real4 *dest, IO_handle stream)
-{
-	return OXTS_readfixed(dest, sizeof(real4), stream);
-}
-
 IO_stat IO_read_uint4(uint4 *dest, IO_handle stream)
 {
 	IO_stat stat = OXTS_readfixed(dest, sizeof(uint4), stream);
@@ -207,12 +202,6 @@ void IO_translate_text(char *x_text, uint32_t p_length)
 	uint1 *t_text = (uint1 *)x_text;
 	for (uint32_t i = 0; i < p_length; i++)
 		t_text[i] = t_translations[t_text[i]];
-}
-
-IO_stat IO_read_string_no_translate(char*& string, IO_handle stream, uint1 size)
-{
-	uint32_t t_length;
-	return IO_read_string_legacy_full(string, t_length, stream, size, true, false);
 }
 
 IO_stat IO_read_string_legacy_full(char *&r_string, uint32_t &r_length, IO_handle p_stream, uint8_t p_size, bool p_includes_null, bool p_translate)
@@ -558,11 +547,6 @@ IO_stat IO_read_nameref_legacy(OXTNameRef& r_name, IO_handle p_stream, bool p_as
 		!OXTNameCreate(*t_string, r_name))
 		t_stat = IO_ERROR;
 	return t_stat;
-}
-
-IO_stat IO_write_nameref_legacy(OXTNameRef p_name, IO_handle p_stream, bool p_as_unicode, uint1 p_size)
-{
-	return IO_write_stringref_legacy(OXTNameGetString(p_name), p_stream, p_as_unicode, p_size);
 }
 
 IO_stat IO_read_nameref_new(OXTNameRef& r_name, IO_handle p_stream, bool p_supports_unicode, uint1 p_size)

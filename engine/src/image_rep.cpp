@@ -535,18 +535,6 @@ OXTCachedImageRep::~OXTCachedImageRep()
 	RemoveRep(this);
 }
 
-void OXTCachedImageRep::FlushCache()
-{
-    //OXTLog("OXTImageRep::FlushCache() - %d bytes", s_cache_size);
-	while (s_tail != nil)
-	{
-		s_tail->ReleaseFrames();
-		
-		s_tail = s_tail->m_prev;
-	}
-    //OXTLog("%d bytes remaining", s_cache_size);
-}
-
 void OXTCachedImageRep::FlushCacheToLimit()
 {
 	// allow tail to move forward - anything beyond the tail will have no frames
@@ -970,11 +958,6 @@ void OXTImageRepRelease(OXTImageRep *p_image_rep)
 	p_image_rep->Release();
 }
 
-bool OXTImageRepCreateWithPath(OXTStringRef p_path, OXTImageRep *&r_image_rep)
-{
-	return OXTImageRepGetReferenced(p_path, r_image_rep);
-}
-
 bool OXTImageRepCreateWithData(OXTDataRef p_data, OXTImageRep *&r_image_rep)
 {
     if (OXTDataGetLength(p_data) >= 3 &&
@@ -994,14 +977,6 @@ bool OXTImageRepCreateWithPixels(OXTDataRef p_pixels, uint32_t p_width, uint32_t
 bool OXTImageRepGetGeometry(OXTImageRep *p_image_rep, uint32_t &r_width, uint32_t &r_height)
 {
 	return p_image_rep->GetGeometry(r_width, r_height);
-}
-
-bool OXTImageRepGetFrameDuration(OXTImageRep *p_image_rep, uint32_t p_frame, uint32_t &r_duration)
-{
-	if (p_frame >= p_image_rep->GetFrameCount())
-		return false;
-	
-	return p_image_rep->GetFrameDuration(p_frame, r_duration);
 }
 
 bool OXTImageRepGetMetadata(OXTImageRep *p_image_rep, OXTArrayRef &r_metadata)

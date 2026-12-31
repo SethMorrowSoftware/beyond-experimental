@@ -219,8 +219,6 @@ public:
 	//////////////////////////////
 	// QT ACCESSORS
 
-	void getqtvrconstraints(uint1 index, real4& minrange, real4& maxrange);
-	uint2 getnodecount();
 	virtual bool getnode(uindex_t index, uint2 &id, OXTMultimediaQTVRNodeType &type);
 	virtual uint2 gethotspotcount();
 	virtual bool gethotspot(uindex_t index, uint2 &id, OXTMultimediaQTVRHotSpotType &type);

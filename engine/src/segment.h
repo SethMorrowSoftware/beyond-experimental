@@ -162,9 +162,6 @@ public:
     // Returns the length of the contents (if rendered as a single line)
     coord_t GetContentLength();
     
-    // Returns the height of the contents (if rendered as a single line)
-    int16_t GetContentHeight() const;
-    
     // Does block fitting within the segment; using the given width, as many
     // blocks as possible will be retained by the segment and those that do not
     // fit will be returned in a new line. If all fit, NULL is returned.

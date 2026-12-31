@@ -929,55 +929,6 @@ void OXTNetworkSetAllowDatagramBroadcasts(OXTExecContext& ctxt, bool p_value)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void OXTNetworkExecSetUrl(OXTExecContext& ctxt, OXTValueRef p_value, OXTStringRef p_url)
-{
-    OXTU_puturl(ctxt, p_url, p_value);
-}
-
-void OXTNetworkExecPutIntoUrl(OXTExecContext& ctxt, OXTValueRef p_value, int p_where, OXTStringRef p_url)
-{
-    if (p_where == PT_INTO)
-        OXTNetworkExecSetUrl(ctxt, p_value, p_url);
-    else
-    {
-        OXTAutoValueRef t_old_data;
-        /* UNCHECKED */ OXTU_geturl(ctxt, p_url, &t_old_data);
-        
-        if (OXTValueGetTypeCode(p_value) == kOXTValueTypeCodeString
-            && OXTValueGetTypeCode(*t_old_data) == kOXTValueTypeCodeString)
-        {
-            OXTAutoStringRef t_new_value;
-            
-            // Both old and new are strings
-            if (p_where == PT_AFTER)
-                OXTStringCreateWithStrings(&t_new_value, (OXTStringRef)*t_old_data, (OXTStringRef)p_value);
-            else
-                OXTStringCreateWithStrings(&t_new_value, (OXTStringRef)p_value, (OXTStringRef)*t_old_data);
-            
-            OXTNetworkExecSetUrl(ctxt, *t_new_value, p_url);
-        }
-        else
-        {
-            // Not strings, treat as data
-            OXTDataRef t_old, t_new;
-            OXTAutoDataRef t_value, t_new_value;
-            
-            /* UNCHECKED */ ctxt.ConvertToData(*t_old_data, t_old);
-            /* UNCHECKED */ ctxt.ConvertToData(p_value, &t_value);
-            
-            /* UNCHECKED */ OXTDataMutableCopyAndRelease(t_old, t_new);
-            if (p_where == PT_AFTER)
-            /* UNCHECKED */ OXTDataAppend(t_new, *t_value);
-            else
-            /* UNCHECKED */ OXTDataPrepend(t_new, *t_value);
-            
-            /* UNCHECKED */ OXTDataCopyAndRelease(t_new, &t_new_value);
-            
-            OXTNetworkExecSetUrl(ctxt, *t_new_value, p_url);
-        }
-    }
-}
-
 void OXTNetworkMarkUrl(OXTExecContext& ctxt, OXTStringRef p_url, OXTMarkedText& r_mark)
 {
     OXTAutoValueRef t_data;

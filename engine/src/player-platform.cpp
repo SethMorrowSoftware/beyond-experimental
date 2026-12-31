@@ -2275,17 +2275,6 @@ int OXTPlayer::hittestcontroller(int x, int y)
         return kOXTPlayerControllerPartUnknown;
 }
 
-void OXTPlayer::drawcontrollerbutton(OXTDC *dc, const OXTRectangle& p_rect)
-{
-    dc -> setforeground(dc -> getwhite());
-    dc -> fillrect(p_rect, true);
-    
-    dc -> setforeground(dc -> getblack());
-    dc -> setlineatts(1, LineSolid, CapButt, JoinMiter);
-    
-    dc -> drawrect(p_rect, true);
-}
-
 OXTRectangle OXTPlayer::getvideorect(const OXTRectangle &p_player_rect)
 {
 	OXTRectangle t_rect;

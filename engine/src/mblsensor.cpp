@@ -461,11 +461,4 @@ void OXTSensorPostChangeMessage(OXTSensorType p_sensor)
         OXTEventQueuePostCustom(t_event);
 }
 
-void OXTSensorPostErrorMessage(OXTSensorType p_sensor, OXTStringRef p_error)
-{
-    OXTCustomEvent *t_event = nil;
-	t_event = new (nothrow) OXTSensorErrorEvent(p_sensor, p_error);
-	OXTEventQueuePostCustom(t_event);
-}
-
 ////////////////////////////////////////////////////////////////////////////////

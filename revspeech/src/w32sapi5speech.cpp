@@ -210,7 +210,7 @@ bool WindowsSAPI5Narrator::Start(const char* p_string, bool p_wants_utf8)
 		else
 			t_wchar_string = nativetow(pstrTotal);
 
-		delete pstrTotal;
+		delete[] pstrTotal;
 	}
 	else
 	{

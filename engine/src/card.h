@@ -201,7 +201,6 @@ public:
     OXTControl *getchildbyname(OXTNameRef p_name, Chunk_term o, Chunk_term p);
     
 	Boolean getchildid(uint4 inid);
-	Exec_stat groupmessage(OXTNameRef message, OXTCard *other);
 	void installaccels(OXTStack *stack);
 	void removeaccels(OXTStack *stack);
 	void resize(uint2 width, uint2 height);
@@ -269,7 +268,6 @@ public:
 	void updateselection(const std::vector<OXTControlHandle>& p_controls, const OXTRectangle &oldrect, const OXTRectangle &selrect);
 	void updateselection(OXTControl *cptr, const OXTRectangle &oldrect, const OXTRectangle &selrect);
 
-	int2 getborderwidth(void);
 	void drawcardborder(OXTDC *dc, const OXTRectangle &dirty);
 	
 	// IM-2013-09-13: [[ RefactorGraphics ]] render the card background

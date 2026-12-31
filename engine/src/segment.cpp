@@ -107,12 +107,6 @@ coord_t OXTSegment::GetContentLength()
     return m_ContentWidth;
 }
 
-int16_t OXTSegment::GetContentHeight() const
-{
-    // TODO: implement
-    return 0;
-}
-
 OXTLine *OXTSegment::Fit(coord_t p_max_width)
 {
     OXTBlock *t_block;

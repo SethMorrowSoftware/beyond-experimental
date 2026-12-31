@@ -628,51 +628,6 @@ void OXTLegacySetMultiEffect(OXTExecContext& ctxt, bool p_value)
 {
 }
 
-void OXTLegacyGetPrintTextAlign(OXTExecContext& ctxt, OXTValueRef& r_value)
-{
-	r_value = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
-}
-
-void OXTLegacySetPrintTextAlign(OXTExecContext& ctxt, OXTValueRef value)
-{
-}
-
-void OXTLegacyGetPrintTextFont(OXTExecContext& ctxt, OXTValueRef& r_value)
-{
-	r_value = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
-}
-
-void OXTLegacySetPrintTextFont(OXTExecContext& ctxt, OXTValueRef value)
-{
-}
-
-void OXTLegacyGetPrintTextHeight(OXTExecContext& ctxt, OXTValueRef& r_value)
-{
-	r_value = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
-}
-
-void OXTLegacySetPrintTextHeight(OXTExecContext& ctxt, OXTValueRef value)
-{
-}
-
-void OXTLegacyGetPrintTextSize(OXTExecContext& ctxt, OXTValueRef& r_value)
-{
-	r_value = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
-}
-
-void OXTLegacySetPrintTextSize(OXTExecContext& ctxt, OXTValueRef value)
-{
-}
-
-void OXTLegacyGetPrintTextStyle(OXTExecContext& ctxt, OXTValueRef& r_value)
-{
-	r_value = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
-}
-
-void OXTLegacySetPrintTextStyle(OXTExecContext& ctxt, OXTValueRef value)
-{
-}
-
 // OXT-Beyond: these five, kept for the scripts of SuperCard, take any value,
 // true or false or not, and each keeps its own
 void OXTLegacyGetEditScripts(OXTExecContext& ctxt, OXTValueRef& r_value)
