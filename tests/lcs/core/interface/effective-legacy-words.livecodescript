@@ -28,7 +28,8 @@ background colour are judged on that colour, not on the field's
 (OXTField::getwordsback). The effective foregroundColor reads the colour the
 words are drawn in, a chunk's too. These tests read it in the appearance
 the tests run in (with no screen there is no theme, and every one is
-black); tools/ci/dark_switch_check.py measures what Windows shows, in both.
+black, but on a Mac, where they are the system's: in the dark appearance
+the words here were white up to 0.2.10); tools/ci/dark_switch_check.py measures what Windows shows, in both.
 */
 
 on TestEffectiveLegacyWords
