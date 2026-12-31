@@ -68,6 +68,8 @@ NOT_HERE = {
             'the GTK 2 build of the same commit is compared so, and "Engine tests" holds both to the same results',
         'Memory check (valgrind)': 'its tests open no display, so no GTK is loaded: it would check the same code twice',
         'Check what the runtimes asset takes from this build': "it takes the GTK 2 build's engine",
+        'Write down what they need, for the codebase map': 'the map has the engine of the GTK 2 build',
+        'Upload what they need': 'the map has the engine of the GTK 2 build',
     },
     'make-package': {
         'Compute the runtime libraries cache key': TOOLS,
