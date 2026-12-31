@@ -7,6 +7,10 @@ https://github.com/benhoyt/inih
 
 */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 /* MC_DLLEXPORT should be applied to declarations.  MC_DLLEXPORT_DEF
  * should be applied to definitions. */
 #ifdef _WIN32
