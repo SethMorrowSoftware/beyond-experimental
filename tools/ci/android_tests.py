@@ -152,6 +152,13 @@ ALIVE_EVERY = 5
 # The device's log buffer for the app's lines (logcat -G): several
 # thousand lines a run, read as they come
 LOG_BUFFER = '16M'
+# What Android's C library checks with --memory-check (its malloc debug's
+# options): memory that is freed is filled with 0xef and kept until 2000 more
+# blocks are, so that a use of it stops the app there and then, not once in
+# many runs in some later test, and a write into it, or just before or after
+# a block, is said in the device's log. (The functions that freed a block
+# would take most of the time.)
+MEMORY_CHECK = 'guard free_track=2000 free_track_backtrace_num_frames=0'
 # The launch's extra that gives the app the tests to run again (the runner
 # script's kAgainExtra): their lines, comma-separated, or AGAIN_NONE for
 # none. The device's log is not lossless: on Android 13 liblog does not
@@ -584,6 +591,23 @@ def lost_lines(run_, count):
 # ---------------------------------------------------------------------------
 # run: the device
 
+def crash_lines(lines, most=60, last=10):
+    """The lines of the device's log to show of an app's end. A crash's
+    account begins with its signal and the functions that the engine was in,
+    the innermost first, and can be longer than what is shown: then its
+    beginning is, with the last lines of all."""
+    if len(lines) <= most:
+        return lines
+    begin = max([n for n, line in enumerate(lines) if '*** *** ***' in line], default=None)
+    if begin is None or len(lines) - begin <= most:
+        return lines[-most:]
+    # (the registers and the memory around them say nothing without the engine)
+    crash = [line for line in lines[begin:] if not re.search(r'\):\s+(r[a-d]x|r[bs]p|r[0-9]+|rip|x[0-9]+|sp|lr)\s+[0-9a-f]{8}', line)]
+    if len(crash) <= most:
+        return crash
+    return crash[:most - last] + ['(%d lines left out)' % (len(crash) - most)] + crash[-last:]
+
+
 class Device:
     """The app on a device through adb: what run_tests asks of it (a stand-in
     in the tests)."""
@@ -594,6 +618,7 @@ class Device:
         self.reader = None
         self.lines = []
         self.lock = threading.Lock()
+        self.memory = []
 
     def a(self, *cmd, timeout=180):
         return run([self.adb, '-s', self.serial] + list(cmd), timeout=timeout)
@@ -605,14 +630,36 @@ class Device:
             raise CheckError('%s does not install on %s: %s' % (os.path.basename(apk), self.serial,
                                                                 out.strip()[-800:]))
 
+    def check_memory(self, wait=60, sleep=time.sleep):
+        """Has the device check the app's memory (MEMORY_CHECK), each time it
+        starts. It takes an emulator, or a device whose adb can be root."""
+        value = "LIBC_DEBUG_MALLOC_OPTIONS='%s'" % MEMORY_CHECK
+        name = 'wrap.' + IDENTIFIER
+        _, said = self.a('root')
+        # (adb goes away for a moment and comes back as root)
+        for _ in range(wait):
+            _, user = self.a('shell', 'id', '-u')
+            if user.strip() == '0':
+                break
+            sleep(1)
+        else:
+            raise CheckError('no memory check: adb is not root on %s (%s)' % (self.serial, said.strip()))
+        self.a('shell', 'setprop %s "%s"' % (name, value))
+        _, got = self.a('shell', 'getprop', name)
+        if got.strip() != value:
+            raise CheckError('no memory check: %s is "%s" on %s' % (name, got.strip(), self.serial))
+        log('The device checks the memory of the app: %s' % MEMORY_CHECK)
+
     def listen(self):
-        """Clears the device's log and reads the app's lines from now on."""
+        """Clears the device's log and reads the app's lines from now on, and
+        those of the memory check."""
         self.a('logcat', '-G', LOG_BUFFER)
         self.a('logcat', '-c')
         # and the events buffer, so that liblog's counts of the lines it
         # dropped (dropped()) are this run's
         self.a('logcat', '-b', 'events', '-c')
-        proc = subprocess.Popen([self.adb, '-s', self.serial, 'logcat', '-v', 'brief', 'LiveCode:V', '*:S'],
+        proc = subprocess.Popen([self.adb, '-s', self.serial, 'logcat', '-v', 'brief', 'LiveCode:V',
+                                 'malloc_debug:E', '*:S'],
                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
 
         def read():
@@ -625,6 +672,11 @@ class Device:
     def take(self):
         with self.lock:
             lines, self.lines = self.lines, []
+        for line in lines:
+            if line.startswith('E/malloc_debug'):
+                # (at once: it is said near the test that did it)
+                log('        %s' % line.rstrip())
+                self.memory.append(line.rstrip())
         return lines
 
     def start(self, again=None):
@@ -654,7 +706,7 @@ class Device:
                     re.search(r'\b(DEBUG|libc|AndroidRuntime)\s*\(', line) or \
                     (IDENTIFIER in line and re.search(r'died|crash|ANR|has died|Killing', line)):
                 keep.append(line.rstrip())
-        return keep[-40:]
+        return crash_lines(keep)
 
     def dropped(self):
         """What the device's log says of the lines it dropped: liblog's
@@ -911,6 +963,8 @@ def run_command(args):
         device.install(apk)
         log('Installed %s on %s (the %s engine); %d tests' % (os.path.basename(apk), args.serial, engine,
                                                                len(idents)))
+        if args.memory_check:
+            device.check_memory()
         device.listen()
 
         def report(line, result):
@@ -1020,11 +1074,16 @@ def run_command(args):
     if fixed:
         md += ['', 'Baseline entries that passed (remove them from the baseline):', '', '```text'] + fixed + ['```']
     run_engine_tests.append_summary('\n'.join(md))
+    problems = []
     if new and not args.update_baseline:
         annotate('error', '%d new failure(s) of the script tests with the %s engine: %s' % (
             len(new), engine, ', '.join(new[:10])))
-        return ['%d new failure(s)' % len(new)]
-    return []
+        problems.append('%d new failure(s)' % len(new))
+    if args.memory_check and device.memory:
+        annotate('error', "the memory check found faults of the %s engine: %d line(s) of the log, the first: %s" % (
+            engine, len(device.memory), device.memory[0]))
+        problems.append('faults that the memory check found')
+    return problems
 
 
 # ---------------------------------------------------------------------------
@@ -1098,6 +1157,8 @@ def main(argv=None):
                         '(its result is kept), so that the run shows that the way back in works')
     r.add_argument('--baseline', help='default: tools/ci/android-tests-baseline-<engine>.txt')
     r.add_argument('--update-baseline', action='store_true')
+    r.add_argument('--memory-check', action='store_true',
+                   help="have the device check the app's memory (slow; an emulator without Google Play)")
     r.add_argument('--results')
     r.add_argument('--log')
     r.add_argument('--log-all', action='store_true', help='log the output of every test, not only the failed')
