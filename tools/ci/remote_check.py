@@ -1138,7 +1138,7 @@ def check_accounts(engine, work, results, repo):
                 ('three.lc', stderr, '', app, 'remoteSetOption "signInTries", "3/600"'),
                 ('quick-4.lc', stderr, '', app, 'remoteSetOption "signInTries", "2/4"'),
                 ('quick-15.lc', stderr, '', app, 'remoteSetOption "signInTries", "2/15"'),
-                ('quick-60.lc', stderr, '', app, 'remoteSetOption "signInTries", "2/60"'),
+                ('quick-45.lc', stderr, '', app, 'remoteSetOption "signInTries", "2/45"'),
                 ('none.lc', stderr, '', app, 'remoteSetOption "signInTries", "0"'),
                 ('badtries.lc', stderr, '', app, 'remoteSetOption "signInTries", "many"'),
                 ('slow.lc', stderr, '', app, 'remoteSetOption "passwordRounds", 600000\n'
@@ -1418,7 +1418,7 @@ def check_accounts(engine, work, results, repo):
 
         # the count starts again when its time is over. The three tries
         # have to be answered within it: a slow machine gets more time
-        for seconds in (4, 15, 60):
+        for seconds in (4, 15, 45):
             una, page = 'una-%d' % seconds, '/quick-%d.lc' % seconds
             value(call('signUp', una, 'una-password-1'))
             time.sleep(seconds - time.time() % seconds + 0.05)
