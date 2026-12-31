@@ -94,7 +94,7 @@ void OXTOpenStacksMarkActive(bool p_active);
 // What the system does to a palette then (lnxmisc.cpp, w32misc.cpp)
 void OXTOpenStacksShowPalette(OXTStack *p_palette, bool p_show);
 
-// The hidePalettes has changed (desktop-dc.cpp: on a Mac the system hides them)
+// The hidePalettes has changed (desktop-stack.cpp: on a Mac the system hides them)
 void OXTOpenStacksHidePalettesChanged(void);
 
 // This window, of a sheet or a modal dialog, opens or is closing: each stack can be used or not

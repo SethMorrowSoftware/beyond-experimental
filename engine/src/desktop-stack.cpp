@@ -36,6 +36,7 @@
 #include "interface-settings.h"
 #include "util.h"
 #include "stack.h"
+#include "stacklst.h"
 #include "stack-surface.h"
 #include "card.h"
 #include "resolution.h"
@@ -452,6 +453,21 @@ void OXTDispatch::wuniconify(Window p_window)
 		return;
 	
 	t_stack -> uniconify();
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+// MW-2014-04-23: [[ Bug 12080 ]] Make sure the HideOnSuspend property of all
+//   palettes is in sync with hidePalettes.
+void OXTOpenStacksHidePalettesChanged(void)
+{
+	for (uindex_t i = 0; i < OXTOpenStacksGetCount(); i++)
+	{
+		OXTStack *t_stack;
+		t_stack = OXTOpenStacksGet(i);
+		if (t_stack->getwindow() != nil)
+			OXTPlatformSetWindowBoolProperty(t_stack -> getwindow(), kOXTPlatformWindowPropertyHideOnSuspend, OXTInterfaceWindowSettings() . hide_palettes && t_stack -> getrealmode() == WM_PALETTE);
+	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
