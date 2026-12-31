@@ -234,8 +234,8 @@ Bool DBConnection_ODBC::sqlExecute(char *p_query, DBString *p_arguments, int p_a
 	Bool t_result;
 	t_result = True;
 
-	SQLHSTMT t_statement;
-	SQLRETURN t_query_result;
+	SQLHSTMT t_statement = SQL_NULL_HSTMT;
+	SQLRETURN t_query_result = SQL_ERROR;
 	t_success = ExecuteQuery(p_query, p_arguments, p_argument_count, t_statement, t_query_result);
 
 
@@ -283,8 +283,8 @@ DBCursor *DBConnection_ODBC::sqlQuery(char *p_query, DBString *p_arguments, int 
 	bool t_success;
 	t_success = true;
 
-	SQLHSTMT t_statement;
-	SQLRETURN t_result;
+	SQLHSTMT t_statement = SQL_NULL_HSTMT;
+	SQLRETURN t_result = SQL_ERROR;
 	t_success = ExecuteQuery(p_query, p_arguments, p_argument_count, t_statement, t_result);
 
 	DBCursor_ODBC *t_cursor;

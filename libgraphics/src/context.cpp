@@ -437,7 +437,7 @@ static bool OXTGContextCreateWithBitmap(SkBitmap& p_bitmap, OXTGContextRef& r_co
 {
 	bool t_success = true;
 
-	OXTGContextRef t_context;
+	OXTGContextRef t_context = nullptr;
 	t_success = OXTGContextCreateUnbound(t_context);
 
 	if (t_success)

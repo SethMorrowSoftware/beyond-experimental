@@ -1461,6 +1461,7 @@ void revZipExtractItemToFile(char *p_arguments[], int p_argument_count, char **r
 		if (s_operation_cancelled)
 		{
 			s_operation_cancelled = false;
+			free(t_result);
 			t_result = strdup("cancelled");
 			t_error = False;
 		}

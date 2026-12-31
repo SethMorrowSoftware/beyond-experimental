@@ -418,6 +418,8 @@ void OXTCustomMetaContext::domark(OXTMark *p_mark)
 		{
 			// Work out the custom group properties
 			OXTCustomPrinterGroup t_group;
+			// (An ink that is not a way to blend leaves it so)
+			t_group . blend_mode = kOXTCustomPrinterBlendSrcOver;
 			OXTCustomPrinterBlendModeFromInk(p_mark -> group . function, t_group . blend_mode);
 			t_group . opacity = p_mark -> group . opacity / 255.0;
 			compute_clip(p_mark -> clip, t_group . region);

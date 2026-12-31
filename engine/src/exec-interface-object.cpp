@@ -4813,7 +4813,7 @@ void OXTObject::GetEffectiveRevAvailableHandlers(OXTExecContext& ctxt, uindex_t&
     t_success = true;
     
     // IM-2014-02-25: [[ Bug 11841 ]] Collect non-repeating objects in the message path
-    OXTObjectList *t_object_list;
+    OXTObjectList *t_object_list = nil;
     if (t_success)
         t_success = get_message_path_object_list_for_object(this, t_object_list);
     
@@ -5016,7 +5016,7 @@ void OXTObject::GetEffectiveRevScriptDescription(OXTExecContext& ctxt, OXTValueR
     OXTAutoArrayRef t_descriptions;
     t_success = OXTArrayCreateMutable(&t_descriptions);
     
-    OXTObjectList *t_object_list;
+    OXTObjectList *t_object_list = nil;
     if (t_success)
         t_success = get_message_path_object_list_for_object(this, t_object_list);
     

@@ -1598,12 +1598,14 @@ Parse_stat OXTVarref::parsearray(OXTScriptPoint &sp)
 			;
 		else if (dimensions == 255 || sp.parseexp(False, True, &t_new_dimension) != PS_NORMAL)
 		{
+			delete t_new_dimension;
 			sp.adderror(PE_VARIABLE_BADINDEX);
 			return PS_ERROR;
 		}
 
 		if (sp.next(type) != PS_NORMAL || type != ST_RB)
 		{
+			delete t_new_dimension;
 			sp.adderror(PE_VARIABLE_NORBRACE);
 			return PS_ERROR;
 		}

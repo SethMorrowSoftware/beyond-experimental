@@ -1209,7 +1209,7 @@ void OXTGraphic::draw(OXTDC *dc, const OXTRectangle& p_dirty, bool p_isolated, b
 			trect = OXTU_reduce_rect(trect, linesize >> 1);
 		
 		// MDW-2014-06-18: [[ rect_points ]] refactored
-		uindex_t t_count;
+		uindex_t t_count = 0;
 		/* UNCHECKED */ get_points_for_regular_polygon(points, t_count);
         npoints = t_count;
 	}
