@@ -92,7 +92,7 @@ on TestStacksThatTookAWindowAreDeleted
       go stack kBelow
       wait kMoment milliseconds with messages
       TestAssertIs "the stack below is open", _IsOpen(kBelow), true
-      TestAssertIs "and at the front", the short name of the topStack, kBelow
+      TestAssertIs "and at the front", line 1 of the openStacks, kBelow
       delete stack kBelow
    end repeat
 end TestStacksThatTookAWindowAreDeleted
