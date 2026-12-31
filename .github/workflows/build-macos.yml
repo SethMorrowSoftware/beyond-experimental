@@ -1611,7 +1611,9 @@ jobs:
           persist-credentials: false
           # (ide-support and the two script libraries: what the Beyond
           # Remote check reads outside tools; without them its first run
-          # here, 2026-12-11, stopped at "missing ... jsoncodec")
+          # here, 2026-12-11, stopped at "missing ... jsoncodec"; tests/lcs/core,
+          # and of engine/src the names of the errors: what Beyond Checkup
+          # takes to people's computers)
           sparse-checkout: |
             tools
             ide-support
@@ -1621,6 +1623,9 @@ jobs:
             tests/lcs-input-files/hypercard/forks
             tests/lcs-input-files/colour
             ide/Documentation/html_viewer/fonts
+            tests/lcs-input-files
+            tests/lcs/core
+            engine/src
 
       # A download stalled for 22 minutes once: a time limit, and one more try
       - name: Download the disk image
