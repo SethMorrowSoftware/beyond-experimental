@@ -43,22 +43,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <stdio.h>
 #include <sys/stat.h>
 
-/* ================================================================
- * Locales
- * ================================================================ */
-
-OXTLocaleRef
-OXTS_getsystemlocale()
-{
-	/* Emscripten locale is basically C.UTF-8.  There's no standard
-	 * way to get the user's desired locale from ECMAScript,
-	 * either. */
-	OXTLocaleRef t_locale;
-	/* UNCHECKED */ OXTLocaleCreateWithName(OXTSTR("C"), t_locale);
-	return t_locale;
-}
-
-
 bool
 OXTS_put(OXTExecContext &ctxt, OXTSPutKind p_kind, OXTStringRef p_string)
 {

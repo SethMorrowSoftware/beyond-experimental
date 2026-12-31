@@ -106,15 +106,6 @@ extern "C" void __attribute__ ((noreturn)) __stack_chk_fail (void)
 
 static Boolean alarmpending;
 
-// MW-2013-10-08: [[ Bug 11259 ]] We use our own tables on linux since
-//   we use a fixed locale which isn't available on all systems.
-#if !defined(_LINUX_SERVER) && !defined(_LINUX_DESKTOP)
-uint1 *OXTlowercasingtable = NULL;
-uint1 *OXTuppercasingtable = NULL;
-#endif
-
-//
-
 ////////////////////////////////////////////////////////////////////////////////
 
 // REFACTORED FROM lnxmisc.cpp

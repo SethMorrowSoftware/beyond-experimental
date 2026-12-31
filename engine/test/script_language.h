@@ -98,19 +98,6 @@ protected:
 			OXTS_preinit();
 		// (what a script can say, and who runs what it calls)
 		OXTEngineConnectLanguage();
-#if defined(_MACOSX)
-		// (an engine on a Mac makes these when it starts, the server too)
-		static uint1 s_upper[256], s_lower[256];
-		for (int i = 0; i < 256; i++)
-		{
-			s_upper[i] = uint1(toupper(i));
-			s_lower[i] = uint1(tolower(i));
-		}
-		if (OXTuppercasingtable == nullptr)
-			OXTuppercasingtable = s_upper;
-		if (OXTlowercasingtable == nullptr)
-			OXTlowercasingtable = s_lower;
-#endif
 		m_old_screen = OXTscreen;
 		OXTScreenReplace(nullptr);
 

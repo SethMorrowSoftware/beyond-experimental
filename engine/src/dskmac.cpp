@@ -147,9 +147,6 @@ void OXTMacReadOSVersion(void)
 
 #define AETIMEOUT                60.0
 
-uint1 *OXTlowercasingtable = NULL;
-uint1 *OXTuppercasingtable = NULL;
-
 static bool GetProcessIsTranslated()
 {
 	static int s_state = -1;
@@ -2935,25 +2932,6 @@ struct OXTMacDesktop: public OXTMacProcesses, public OXTMacSystemService
         }
 #endif // _MAC_SERVER
 
-        // Initialize our case mapping tables. We always use the MacRoman locale.
-        CFStringRef t_raw;
-        CFMutableStringRef t_lower, t_upper;
-        CFIndex t_ignored;
-        OXTuppercasingtable = new (nothrow) uint8_t[256];
-        OXTlowercasingtable = new (nothrow) uint8_t[256];
-        for(uindex_t i = 0; i < 256; ++i)
-            OXTuppercasingtable[i] = uint8_t(i);
-        t_raw = CFStringCreateWithBytes(NULL, OXTuppercasingtable, 256, kCFStringEncodingMacRoman, false);
-        t_lower = CFStringCreateMutableCopy(NULL, 0, t_raw);
-        t_upper = CFStringCreateMutableCopy(NULL, 0, t_raw);
-        CFStringLowercase(t_lower, NULL);
-        CFStringUppercase(t_upper, NULL);
-        CFStringGetBytes(t_lower, CFRangeMake(0, 256), kCFStringEncodingMacRoman, '?', false, OXTlowercasingtable, 256, &t_ignored);
-        CFStringGetBytes(t_upper, CFRangeMake(0, 256), kCFStringEncodingMacRoman, '?', false, OXTuppercasingtable, 256, &t_ignored);
-        CFRelease(t_raw);
-        CFRelease(t_lower);
-        CFRelease(t_upper);
-        
         return true;
     }
     

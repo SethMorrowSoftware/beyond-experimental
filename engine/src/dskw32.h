@@ -21,4 +21,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // What the program was started with, after its name (dskw32main.cpp)
 OXTStringRef OXTWindowsGetCommandLine(void);
 
+// Sets what OXTOSVersionGetCurrent() gives (w32osversion.cpp). The system calls it when it starts
+void OXTWindowsFindOSVersion(void);
+
 #endif

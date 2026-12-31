@@ -263,6 +263,7 @@
 			'src/mcstring.cpp',
 			'src/mcutility.cpp',
 			'src/nativechars.cpp',
+			'src/mac-nativechars.cpp',
 			'src/numbertext.cpp',
 			'src/md5.cpp',
 			'src/alarm.cpp',
@@ -815,6 +816,7 @@
 			
             # Group "Desktop - Windows"
             'src/w32date.cpp',
+            'src/w32osversion.cpp',
             'src/w32flst.cpp',
 							
 			# Group "Theming"
