@@ -37,7 +37,10 @@
 #
 # The C++ tests (engine/test), linked with the standalone engine, take a
 # minute or two. Build (Linux) runs them as well, but there a test passes
-# that reads outside its memory. In December 2026 one of them did.
+# that reads outside its memory. In December 2026 one of them did. They
+# run a second time in a random order, whose number the log has ("a seed
+# of"): one of them used what another had freed, and only the order in which
+# they always run hid it.
 #
 # Then the script compiler of that engine gets scripts that are damaged at
 # random, made of all the scripts of this repository
@@ -364,7 +367,10 @@ jobs:
           ASAN_OPTIONS: detect_leaks=0:detect_stack_use_after_return=0:allocator_may_return_null=1:verify_asan_link_order=0:exitcode=86:log_path=${{ runner.temp }}/asan/asan
         run: |
           cd build-linux-"$ARCH"/livecode/out/Release
-          ./test-kernel-standalone
+          status=0
+          ./test-kernel-standalone || status=1
+          ./test-kernel-standalone --gtest_shuffle || status=1
+          exit "$status"
 
       - name: Damaged scripts for the script compiler
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}

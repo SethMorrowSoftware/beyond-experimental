@@ -44,6 +44,8 @@ protected:
 	void SetUp() override
 	{
 		ASSERT_TRUE(OXTInitialize());
+		// (Those of messages, which another test has taken away again)
+		X_initialize_names();
 		if (OXTsystem == nil)
 			OXTS_preinit();
 		X_clear_globals();
@@ -73,6 +75,7 @@ protected:
 		delete OXTeerror;
 		OXTeerror = nil;
 		OXTUndoFinalize();
+		OXTU_finalize_names();
 		OXTFinalize();
 	}
 

@@ -137,6 +137,7 @@ protected:
 		OXTScriptResultFinalize();
 		OXTErrorsFinalize();
 		OXTScreenReplace(m_old_screen);
+		OXTU_finalize_names();
 		OXTFinalize();
 	}
 

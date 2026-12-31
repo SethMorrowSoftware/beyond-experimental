@@ -142,7 +142,6 @@ static OXTArrayRef OXTenvironmentvariables;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern void OXTU_finalize_names();
 
 
 #ifdef _ANDROID_MOBILE

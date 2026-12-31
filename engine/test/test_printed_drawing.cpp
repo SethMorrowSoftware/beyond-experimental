@@ -1060,7 +1060,6 @@ TEST_F(printed_drawing, links_of_a_field)
 
 extern "C" int initialise_weak_link_glib();
 extern "C" int initialise_weak_link_gobject();
-extern void OXTU_finalize_names();
 
 class printed_text: public printed_drawing
 {

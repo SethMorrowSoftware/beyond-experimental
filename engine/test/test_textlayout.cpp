@@ -587,7 +587,6 @@ TEST(textlayout, clusters_of_every_script_fit)
 
 extern "C" int initialise_weak_link_glib();
 extern "C" int initialise_weak_link_gobject();
-extern void OXTU_finalize_names();
 
 TEST(textlayout, clusters_of_every_script_fit)
 {

@@ -282,12 +282,16 @@ class Workflow(unittest.TestCase):
 
     def test_the_cpp_tests_run_with_asan(self):
         # The program that gets the damaged scripts too, with all its tests
-        # and from its own folder, as util/run-tests.pl does
+        # and from its own folder, as util/run-tests.pl does. Then once more
+        # in a random order, whatever came of the first time
         build = self.steps[BUILD]
         self.assertIn(' test-kernel-standalone ', build['run'])
         step = self.steps['C++ tests under ASan']
         self.assertEqual(step['run'].splitlines(), ['cd build-linux-"$ARCH"/livecode/out/Release',
-                                                    './test-kernel-standalone'])
+                                                    'status=0',
+                                                    './test-kernel-standalone || status=1',
+                                                    './test-kernel-standalone --gtest_shuffle || status=1',
+                                                    'exit "$status"'])
         self.assertEqual(step['env'], self.steps['Engine tests under ASan']['env'])
         self.assertEqual(step['if'], "${{ !cancelled() && steps.%s.outcome == 'success' }}" % build['id'])
         names = [s['name'] for s in self.job['steps']]

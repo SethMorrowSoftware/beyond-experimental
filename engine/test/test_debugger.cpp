@@ -119,6 +119,7 @@ protected:
 		OXTScriptResultFinalize();
 		OXTErrorsFinalize();
 		OXTUndoFinalize();
+		OXTU_finalize_names();
 		OXTFinalize();
 	}
 

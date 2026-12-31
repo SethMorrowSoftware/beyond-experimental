@@ -292,6 +292,8 @@ Each test is a `.cpp` file added to the `test` directory for the program or libr
 
 When you add a new C++ test source file, you need to add it to the target's corresponding `module_test_sources` gyp variable.  These are currently set in the top-level `.gyp` file for each project, except for the engine, for which you should edit the `engine_test_source_files` variable in `engine/engine-sources.gypi`.
 
+A test leaves nothing behind that the next one could trip over, so that they pass in any order: `./test-kernel-standalone --gtest_shuffle` runs them in one, and prints its number (`--gtest_random_seed=`), with which it comes again. What a test starts (the names of messages, `X_initialize_names()`, or the engine's timer), it ends.
+
 For more information on writing C++ tests with Google Test, please consult the [Google Test documentation](https://github.com/google/googletest/blob/master/googletest/docs/Documentation.md).
 
 ## Memory errors
