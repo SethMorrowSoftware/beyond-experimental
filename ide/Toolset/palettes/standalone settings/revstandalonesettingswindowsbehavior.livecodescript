@@ -70,7 +70,7 @@ end initializeFonts
 # Adavanced Settings would be run, a new UUID would be generated.
 on checkUUId
    if getSetting("Windows,UUID") is empty then
-      setSetting "Windows,UUID", revSBGenerateUUID()
+      setSetting "Windows,UUID", oxtSBGenerateUUID()
    end if
 end checkUUId
 

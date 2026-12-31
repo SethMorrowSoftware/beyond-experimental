@@ -69,7 +69,7 @@ local sRunning
 #
 
 -- Opens the window, or brings it to the front
-command revReleaseNotesShow
+command oxtReleaseNotesShow
    if the mode of me is 0 then
       put empty into sPage
       put empty into sSearch
@@ -77,7 +77,7 @@ command revReleaseNotesShow
    else
       go me
    end if
-end revReleaseNotesShow
+end oxtReleaseNotesShow
 
 on preOpenStack
    local tSaved, tError
@@ -228,7 +228,7 @@ private command rnPlace
    set the topLeft of me to (item 1 of tScreen + item 3 of tScreen - the width of me) div 2, lkMiddleTop(the height of me, 20)
    if there is a stack "revWebIDELibrary" then
       try
-         revWebIDEKeepOnPage the long id of me, empty, true
+         oxtWebIDEKeepOnPage the long id of me, empty, true
       catch tError
       end try
    end if

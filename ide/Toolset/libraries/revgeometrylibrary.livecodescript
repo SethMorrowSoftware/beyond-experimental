@@ -64,7 +64,7 @@ on resizeStack p1, p2, p3, p4
   # OK-2007-08-10: Added declaration for global, previously this block would not have worked as intended.
   global gREVSuppressMessages
   if char 1 to 3 of oxtTargetStack() is "rev" then
-    if not gREVSuppressMessages or (gREVSuppressMessages and revOKTarget()) then 
+    if not gREVSuppressMessages or (gREVSuppressMessages and oxtOKTarget()) then 
       pass resizeStack
     end if
   end if
@@ -96,7 +96,7 @@ on resizeStack p1, p2, p3, p4
     put oxtTargetStack(the long id of the target) into tStack
     
     local tPalettes
-    put revPropertyPalettes(the long id of stack tStack) into tPalettes
+    put oxtPropertyPalettes(the long id of stack tStack) into tPalettes
     repeat for each line tPalette in tPalettes
       if the short name of this card of stack tPalette is "revStackSize&Position" and not the cDontUpdate of stack tPalette then
         send "revUpdatePalette" to this cd of stack tPalette in 1 second
@@ -106,7 +106,7 @@ on resizeStack p1, p2, p3, p4
     end repeat
     
   end if
-  if not gREVSuppressMessages or (gREVSuppressMessages and revOKTarget()) then 
+  if not gREVSuppressMessages or (gREVSuppressMessages and oxtOKTarget()) then 
     pass resizeStack
   end if
 end resizeStack
@@ -717,7 +717,7 @@ end oxtSetHeight
 on resizeControl
    global gREVStacksList
    if "development" is in the environment 
-   then revUpdateSizeandPosition the long id of the target
+   then oxtUpdateSizeandPosition the long id of the target
    
    global gREVMessageDispatch
    repeat for each line tStack in gREVMessageDispatch["revResizeControl"]
@@ -738,7 +738,7 @@ on resizeControl
    # OK-2007-08-10 : Another use of an undeclared global variable was found here meaning that this message would have never been passed
    # Added the declaration in the line below.
    global gREVSuppressMessages
-   if not gREVSuppressMessages or (gREVSuppressMessages and revOKTarget()) then 
+   if not gREVSuppressMessages or (gREVSuppressMessages and oxtOKTarget()) then 
       pass resizeControl
    end if
 end resizeControl
@@ -747,7 +747,7 @@ on moveControl
   global gREVMessageDispatch
   
   if "development" is in the environment and the mode of stack "revRestore" is 0
-  then revUpdateSizeandPosition the long id of the target
+  then oxtUpdateSizeandPosition the long id of the target
    
   repeat for each line tStack in gREVMessageDispatch["revMoveControl"]
     send "revMoveControl" to this cd of stack tStack
@@ -765,7 +765,7 @@ on moveControl
   # OK-2007-08-10 : Another use of an undeclared global variable was found here meaning that this message would have never been passed
   # Added the declaration in the line below.
   global gREVSuppressMessages
-  if not gREVSuppressMessages or (gREVSuppressMessages and revOKTarget()) then
+  if not gREVSuppressMessages or (gREVSuppressMessages and oxtOKTarget()) then
     pass moveControl
   end if
 end moveControl
@@ -978,7 +978,7 @@ on oxtCheckGeoDefaultStack
    put oxtTargetStack() into tDefaultStack
    if word 1 of tDefaultStack is "revPropertyInspector" then
       if the cSelectedObjects of stack tDefaultStack is not empty then 
-         set the defaultStack to revIDEStackOfObject(line 1 of the cSelectedObjects of stack tDefaultStack)
+         set the defaultStack to oxtIDEStackOfObject(line 1 of the cSelectedObjects of stack tDefaultStack)
       else 
          set the defaultStack to the topStack
       end if
@@ -1067,7 +1067,7 @@ on oxtSetGeometry pWhichProperty,pWhatValue
    set the defaultStack to ideStackOfObject(lGeometryObject)
    
    local tTargetCard
-   put revIDECardOfObject(lGeometryObject) into tTargetCard
+   put oxtIDECardOfObject(lGeometryObject) into tTargetCard
    --empty card cache
    set the cREVGeometryCache["order"] of tTargetCard to empty
    set the cREVGeometryCache["total"] of tTargetCard to empty

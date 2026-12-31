@@ -168,7 +168,7 @@ getProp cREVGeneral[pWhichProp]
    
    # OK-2009-02-11 : Global not declared...
    global gREVSuppressMessages
-   if pWhichProp is not "profile" then if not gREVSuppressMessages or (gREVSuppressMessages and revOKTarget()) then pass cREVGeneral
+   if pWhichProp is not "profile" then if not gREVSuppressMessages or (gREVSuppressMessages and oxtOKTarget()) then pass cREVGeneral
    lock messages
    
    local tProfile

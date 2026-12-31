@@ -42,9 +42,9 @@ private function __revIDEDeveloperExtensionShouldRecompile pFolder, pFile, pType
    
    put pFolder & slash & "manifest.xml" into tCompileOutputs[1]
    if pType is "lcb" then
-      put pFolder & slash & revIDEExtensionBytecodeFilename(true) into tCompileOutputs[2]
+      put pFolder & slash & oxtIDEExtensionBytecodeFilename(true) into tCompileOutputs[2]
    end if
-   put revIDEIsFilesetStale(tCompileInputs, tCompileOutputs, false, tError) \
+   put oxtIDEIsFilesetStale(tCompileInputs, tCompileOutputs, false, tError) \
          into tNeedUpdate
    
    if pType is "lcb" and tNeedUpdate is false then
@@ -56,7 +56,7 @@ end __revIDEDeveloperExtensionShouldRecompile
 
 private command __revIDEDeveloperExtensionRemoveFolder pFolder
    local tDeveloperExtensionsFolders
-   put revIDEDeveloperExtensionsFolders() into tDeveloperExtensionsFolders
+   put oxtIDEDeveloperExtensionsFolders() into tDeveloperExtensionsFolders
    
    set the itemdelimiter to slash
    local tRootFolder
@@ -66,13 +66,13 @@ private command __revIDEDeveloperExtensionRemoveFolder pFolder
    put lineOffset(tRootFolder, tDeveloperExtensionsFolders) into tLine
    if tLine is not 0 then
       delete line tLine of tDeveloperExtensionsFolders
-      revIDEDeveloperExtensionsSetFolders tDeveloperExtensionsFolders
+      oxtIDEDeveloperExtensionsSetFolders tDeveloperExtensionsFolders
    end if
 end __revIDEDeveloperExtensionRemoveFolder
 
 private command __revIDEDeveloperExtensionAddFolder pFolder
    local tDeveloperExtensionsFolders
-   put revIDEDeveloperExtensionsFolders() into tDeveloperExtensionsFolders
+   put oxtIDEDeveloperExtensionsFolders() into tDeveloperExtensionsFolders
    
    set the itemdelimiter to slash
    local tRootFolder
@@ -85,7 +85,7 @@ private command __revIDEDeveloperExtensionAddFolder pFolder
       end if
    end if
    
-   revIDEDeveloperExtensionsSetFolders tDeveloperExtensionsFolders
+   oxtIDEDeveloperExtensionsSetFolders tDeveloperExtensionsFolders
 end __revIDEDeveloperExtensionAddFolder
 
 /*
@@ -108,19 +108,19 @@ value: The path to the icon of this extension
 key: "retina_icon"
 value: The path to the retina icon of this extension } } 
 */
-function revIDEDeveloperExtensions
+function oxtIDEDeveloperExtensions
    local tExtensionDetailsA
    
    local tFolders
-   if not revEnvironmentIsInstalled() then
+   if not oxtEnvironmentIsInstalled() then
       # Look for extension examples in git repo.
-      put revEnvironmentRepositoryPath() & slash & "extensions" & slash & "widgets" into tFolders 
-      put return & revEnvironmentRepositoryPath() & slash & "extensions" & slash & "libraries" after tFolders
+      put oxtEnvironmentRepositoryPath() & slash & "extensions" & slash & "widgets" into tFolders 
+      put return & oxtEnvironmentRepositoryPath() & slash & "extensions" & slash & "libraries" after tFolders
    end if
    
    # Look for extension examples in previously selected user folders.
    local tUserFolders
-   put revIDEDeveloperExtensionsActiveFolders() into tUserFolders
+   put oxtIDEDeveloperExtensionsActiveFolders() into tUserFolders
    repeat for each line tLine in tUserFolders
       if tLine is among the lines of tFolders then next repeat
       
@@ -146,7 +146,7 @@ function revIDEDeveloperExtensions
          end if
          local tExtensionA
          # On first run, don't compile.
-         put revIDEDeveloperExtensionNoCompile(tFolder & slash & tExtensionFolder)  into tExtensionA
+         put oxtIDEDeveloperExtensionNoCompile(tFolder & slash & tExtensionFolder)  into tExtensionA
          if tExtensionA is not empty then
             put tExtensionA into tExtensionDetailsA[tFolder & slash & tExtensionFolder]
             put true into tFolderHasModule
@@ -158,7 +158,7 @@ function revIDEDeveloperExtensions
    end repeat
    
    return tExtensionDetailsA
-end revIDEDeveloperExtensions
+end oxtIDEDeveloperExtensions
 
 private command __revIDEDeveloperExtensionFetchExtensionSourceInFolder pFolder, @rFile, @rSupportFiles, @rType
    local tMainFile, tType, tSupportFiles
@@ -173,29 +173,29 @@ private command __revIDEDeveloperExtensionFetchExtensionSourceInFolder pFolder, 
    put tType into rType
 end __revIDEDeveloperExtensionFetchExtensionSourceInFolder
 
-function revIDEDeveloperExtensionNoCompile pFolder
+function oxtIDEDeveloperExtensionNoCompile pFolder
    return extensionFetchFolderDetails(pFolder, true)
-end revIDEDeveloperExtensionNoCompile
+end oxtIDEDeveloperExtensionNoCompile
 
-function revIDEDeveloperExtensionsFolders
-   return revIDEGetPreference("cDeveloperExtensionsFolders")
-end revIDEDeveloperExtensionsFolders
+function oxtIDEDeveloperExtensionsFolders
+   return oxtIDEGetPreference("cDeveloperExtensionsFolders")
+end oxtIDEDeveloperExtensionsFolders
 
-command revIDEDeveloperExtensionsSetFolders pFolders
-   revIDESetPreference "cDeveloperExtensionsFolders", pFolders
-end revIDEDeveloperExtensionsSetFolders
+command oxtIDEDeveloperExtensionsSetFolders pFolders
+   oxtIDESetPreference "cDeveloperExtensionsFolders", pFolders
+end oxtIDEDeveloperExtensionsSetFolders
 
-function revIDEDeveloperExtensionsActiveFolders
-   return revIDEGetPreference("cDeveloperExtensionsActiveFolders")
-end revIDEDeveloperExtensionsActiveFolders
+function oxtIDEDeveloperExtensionsActiveFolders
+   return oxtIDEGetPreference("cDeveloperExtensionsActiveFolders")
+end oxtIDEDeveloperExtensionsActiveFolders
 
-command revIDEDeveloperExtensionsActiveFolders pFolders
-   revIDESetPreference "cDeveloperExtensionsActiveFolders", pFolders
-end revIDEDeveloperExtensionsActiveFolders
+command oxtIDEDeveloperExtensionsActiveFolders pFolders
+   oxtIDESetPreference "cDeveloperExtensionsActiveFolders", pFolders
+end oxtIDEDeveloperExtensionsActiveFolders
 
-function revIDEDeveloperExtension pFolder
+function oxtIDEDeveloperExtension pFolder
    return __revIDEDeveloperExtensionCompileAndFetchDetails(pFolder, true)
-end revIDEDeveloperExtension
+end oxtIDEDeveloperExtension
 
 -- OXT-Beyond: a script library's problems in the log, each an error that
 -- says what is wrong and where (extensionScriptLibraryProblems): a script
@@ -226,7 +226,7 @@ private function __revIDEDeveloperExtensionCompileAndFetchDetails pFolder, \
       __revIDEDeveloperExtensionSendError the result
    end if
    
-   revIDEExtensionUpdateAPI pFolder, tSource
+   oxtIDEExtensionUpdateAPI pFolder, tSource
    
    local tReparseManifest
    if __revIDEDeveloperExtensionShouldRecompile(pFolder, tSource, tType) then
@@ -266,10 +266,10 @@ private function __revIDEDeveloperExtensionCompileAndFetchDetails pFolder, \
    return sExtensionDetailsA[pFolder]
 end __revIDEDeveloperExtensionCompileAndFetchDetails
 
-on revIDEDeveloperExtensionAddResourceFile pExtensionFolder, pResourcePath, pType
+on oxtIDEDeveloperExtensionAddResourceFile pExtensionFolder, pResourcePath, pType
    if there is not a file pResourcePath then
       __revIDEDeveloperExtensionSendError the result
-      exit revIDEDeveloperExtensionAddResourceFile
+      exit oxtIDEDeveloperExtensionAddResourceFile
    end if
    
    local tResourceFolder
@@ -295,12 +295,12 @@ on revIDEDeveloperExtensionAddResourceFile pExtensionFolder, pResourcePath, pTyp
    if the result is not empty then
       __revIDEDeveloperExtensionSendError "Failed to copy file:" && the result
    end if
-end revIDEDeveloperExtensionAddResourceFile
+end oxtIDEDeveloperExtensionAddResourceFile
 
-on revIDEDeveloperExtensionAddResourceFolder pExtensionFolder, pResourceFolder
+on oxtIDEDeveloperExtensionAddResourceFolder pExtensionFolder, pResourceFolder
    if there is not a folder pResourceFolder then
       __revIDEDeveloperExtensionSendError "No such folder:" && pResourceFolder
-      exit revIDEDeveloperExtensionAddResourceFolder
+      exit oxtIDEDeveloperExtensionAddResourceFolder
    end if
    
    local tResourceFolder
@@ -313,24 +313,24 @@ on revIDEDeveloperExtensionAddResourceFolder pExtensionFolder, pResourceFolder
    if the result is not empty then
       __revIDEDeveloperExtensionSendError "Failed to copy folder:" && the result
    end if
-end revIDEDeveloperExtensionAddResourceFolder
+end oxtIDEDeveloperExtensionAddResourceFolder
 
 local sLoadedExtension
-function revIDEDeveloperExtensionCurrentlyTesting
+function oxtIDEDeveloperExtensionCurrentlyTesting
    return sLoadedExtension is not empty
-end revIDEDeveloperExtensionCurrentlyTesting
+end oxtIDEDeveloperExtensionCurrentlyTesting
 
-command revIDEDeveloperExtensionStopTesting
+command oxtIDEDeveloperExtensionStopTesting
    __ClearTestExtension
-end revIDEDeveloperExtensionStopTesting
+end oxtIDEDeveloperExtensionStopTesting
 
-command revIDEDeveloperExtensionTest pPath
+command oxtIDEDeveloperExtensionTest pPath
    local tDetailsA
-   put revIDEDeveloperExtension(pPath) into tDetailsA
+   put oxtIDEDeveloperExtension(pPath) into tDetailsA
    
    if tDetailsA["file"] is empty then
       __revIDEDeveloperExtensionSendError "No extension to test in" && pPath
-      exit revIDEDeveloperExtensionTest
+      exit oxtIDEDeveloperExtensionTest
    end if
    
    # AL-2015-07-15: [[ Bug ]] If the details of the extension doesn't include an ID, then the compile failed
@@ -342,30 +342,30 @@ command revIDEDeveloperExtensionTest pPath
       else
          __revIDEDeveloperExtensionSendError "Could not compile module" && pPath
       end if
-      exit revIDEDeveloperExtensionTest
+      exit oxtIDEDeveloperExtensionTest
    end if
    
    if tDetailsA["source_type"] is "lcb" \
          and there is not a file \
-         (pPath & slash & revIDEExtensionBytecodeFilename(true)) then
+         (pPath & slash & oxtIDEExtensionBytecodeFilename(true)) then
       __revIDEDeveloperExtensionSendError "No compiled module in" && pPath
-      exit revIDEDeveloperExtensionTest
+      exit oxtIDEDeveloperExtensionTest
    end if
    
    __ClearTestExtension
    
-   revIDEExtensionLoad tDetailsA["source_type"], tDetailsA["name"], pPath, \
+   oxtIDEExtensionLoad tDetailsA["source_type"], tDetailsA["name"], pPath, \
          tDetailsA["version"], "installed", "", false, tDetailsA["file"]
    
    local tResult
    put the result into tResult
    if tResult is not empty then
       __revIDEDeveloperExtensionSendError tResult
-      exit revIDEDeveloperExtensionTest
+      exit oxtIDEDeveloperExtensionTest
    end if
    
    __LaunchTestExtension pPath, tDetailsA
-end revIDEDeveloperExtensionTest
+end oxtIDEDeveloperExtensionTest
 
 local sRectsA
 private function __testStackRects
@@ -394,22 +394,22 @@ end __testStackRects
 
 private function __testStackScript
    local tScript
-   put "on closeStackRequest;revIDEDeveloperExtensionClearTestStack;exit closeStackRequest;end closeStackRequest;on saveStackRequest;exit saveStackRequest;end saveStackRequest" into tScript
+   put "on closeStackRequest;oxtIDEDeveloperExtensionClearTestStack;exit closeStackRequest;end closeStackRequest;on saveStackRequest;exit saveStackRequest;end saveStackRequest" into tScript
    replace ";" with return in tScript
    return tScript
 end __testStackScript
 
 private command __revIDEDeveloperExtensionLaunchTestStack pPath, pDetailsA
-   revIDEDeveloperExtensionCreateTestStack pPath, sRectsA, pDetailsA
+   oxtIDEDeveloperExtensionCreateTestStack pPath, sRectsA, pDetailsA
 end __revIDEDeveloperExtensionLaunchTestStack
 
-on revIDEDeveloperExtensionClearTestStack
+on oxtIDEDeveloperExtensionClearTestStack
    send "__revIDEDeveloperExtensionDoClearTestStack" to me in 0 millisecs
-end revIDEDeveloperExtensionClearTestStack
+end oxtIDEDeveloperExtensionClearTestStack
 
-on revIDEDeveloperExtensionCreateTestStack pPath, pRectsA, pDetailsA
+on oxtIDEDeveloperExtensionCreateTestStack pPath, pRectsA, pDetailsA
       send "__revIDEDeveloperExtensionDoCreateTestStack pPath, pRectsA, pDetailsA" to me in 0 millisecs
-end revIDEDeveloperExtensionCreateTestStack
+end oxtIDEDeveloperExtensionCreateTestStack
 
 on __revIDEDeveloperExtensionDoCreateTestStack pPath, tRectsA, pDetailsA
    __revIDEDeveloperExtensionLog "Launching in Test Window"
@@ -434,7 +434,7 @@ on __revIDEDeveloperExtensionDoCreateTestStack pPath, tRectsA, pDetailsA
       end if
       set the script of it to __testStackScript()
       go stack "LiveCode Extension Test Window"
-      revIDECreateObject pDetailsA["name"], the long id of the defaultStack, \
+      oxtIDECreateObject pDetailsA["name"], the long id of the defaultStack, \
             (the width of the defaultStack / 2) & comma & (the height of the defaultStack / 2)
       unlock messages
    end if
@@ -493,35 +493,35 @@ local sInstalledExtension
 on __revIDEDeveloperExtensionUnload pExtension
    # Don't unload if we have installed
    if pExtension is not sInstalledExtension then
-      revIDEExtensionUnload pExtension
+      oxtIDEExtensionUnload pExtension
    end if
 end __revIDEDeveloperExtensionUnload
 
-command revIDEDeveloperExtensionInstall pFolder
+command oxtIDEDeveloperExtensionInstall pFolder
    local tPackage
    __revIDEDeveloperExtensionBuildPackage pFolder, "", tPackage
    if the result is not empty then
-      exit revIDEDeveloperExtensionInstall
+      exit oxtIDEDeveloperExtensionInstall
    end if
-   revIDEExtensionInstall tPackage
-   put pFolder & slash & revIDEExtensionBytecodeFilename(true) \
+   oxtIDEExtensionInstall tPackage
+   put pFolder & slash & oxtIDEExtensionBytecodeFilename(true) \
          into sInstalledExtension
-end revIDEDeveloperExtensionInstall
+end oxtIDEDeveloperExtensionInstall
 
-command revIDEDeveloperExtensionUninstall pPath
+command oxtIDEDeveloperExtensionUninstall pPath
    local tDetailsA
-   put revIDEDeveloperExtension(pPath) into tDetailsA
+   put oxtIDEDeveloperExtension(pPath) into tDetailsA
    
    if tDetailsA["name"] is empty then
       __revIDEDeveloperExtensionSendError "Extension id lost from" && pPath & ": cannot uninstall"
-      exit revIDEDeveloperExtensionUninstall
+      exit oxtIDEDeveloperExtensionUninstall
    end if
    
-   revIDEExtensionUninstall tDetailsA["name"]
+   oxtIDEExtensionUninstall tDetailsA["name"]
    
-end revIDEDeveloperExtensionUninstall
+end oxtIDEDeveloperExtensionUninstall
 
-on revIDEDeveloperExtensionEditScript pFolder
+on oxtIDEDeveloperExtensionEditScript pFolder
    local tFile, tSupportFiles, tType
    __revIDEDeveloperExtensionFetchExtensionSourceInFolder pFolder, tFile, tSupportFiles, tType
    if tType is "lcb" then
@@ -539,7 +539,7 @@ on revIDEDeveloperExtensionEditScript pFolder
          end if
       end repeat
    end if
-end revIDEDeveloperExtensionEditScript
+end oxtIDEDeveloperExtensionEditScript
 
 private command __revIDEDeveloperExtensionEditLCBScript pFile
    # AL-2015-04-01: [[ Bug 15130 ]] First check to see if there is an existing association
@@ -549,7 +549,7 @@ private command __revIDEDeveloperExtensionEditLCBScript pFile
    if tResult is not empty then
       # AL-2015-04-01: [[ Bug 15130 ]] Check to see if the text editor preference is set
       local tEditor
-      put revIDEGetPreference("LCB_textEditor") into tEditor
+      put oxtIDEGetPreference("LCB_textEditor") into tEditor
       if tEditor is not empty then
          launch pFile with tEditor
          put the result into tResult
@@ -565,7 +565,7 @@ private command __revIDEDeveloperExtensionEditLCBScript pFile
          put the result into tResult
          if tResult is empty then
             # AL-2015-04-01: [[ Bug 15130 ]] If the new text editor launch was successful, set the preference
-            revIDESetPreference "LCB_textEditor", tEditor
+            oxtIDESetPreference "LCB_textEditor", tEditor
          end if
       end if
    end if
@@ -575,19 +575,19 @@ private command __revIDEDeveloperExtensionEditLCBScript pFile
    end if
 end __revIDEDeveloperExtensionEditLCBScript
 
-on revIDEDeveloperExtensionOpen pFolder
+on oxtIDEDeveloperExtensionOpen pFolder
    local tFile, tType, tSupportFiles
    __revIDEDeveloperExtensionFetchExtensionSourceInFolder pFolder, tFile, tSupportFiles, tType
    if tFile is empty then
-      exit revIDEDeveloperExtensionOpen
+      exit oxtIDEDeveloperExtensionOpen
    end if
    
    __revIDEDeveloperExtensionAddFolder pFolder
-   return revIDEDeveloperExtension(pFolder)
-end revIDEDeveloperExtensionOpen
+   return oxtIDEDeveloperExtension(pFolder)
+end oxtIDEDeveloperExtensionOpen
 
 function __revIDEDeveloperExtensionFetchWidgetTemplateFile
-   return url ("file:" & revIDESpecialFolderPath("Toolset") & slash & "widget_template.txt")
+   return url ("file:" & oxtIDESpecialFolderPath("Toolset") & slash & "widget_template.txt")
 end __revIDEDeveloperExtensionFetchWidgetTemplateFile
 
 function __revIDEDeveloperExtensionFetchTemplate pDataA
@@ -599,14 +599,14 @@ function __revIDEDeveloperExtensionFetchTemplate pDataA
    end if
 end __revIDEDeveloperExtensionFetchTemplate
 
-on revIDEDeveloperExtensionNew pDataA
+on oxtIDEDeveloperExtensionNew pDataA
    local tTemplate
    put __revIDEDeveloperExtensionFetchTemplate(pDataA) into tTemplate
    if tTemplate is empty then
       return empty
    end if
    put merge(tTemplate) into url("file:" & pDataA["path"] & slash & pDataA["name"] & ".lcb")
-end revIDEDeveloperExtensionNew
+end oxtIDEDeveloperExtensionNew
 
 
 private function __fetchMetadatum pXmlId, pKey
@@ -633,7 +633,7 @@ private function __fetchMetadatum pXmlId, pKey
 end __fetchMetadatum
 
 private command __revIDEDeveloperCompileModule pFolder, pFile, pSupportFiles, pTargetFolder
-   revIDEExtensionCompile pFolder, pFile, pSupportFiles, pTargetFolder
+   oxtIDEExtensionCompile pFolder, pFile, pSupportFiles, pTargetFolder
    
    if the result is not empty then
       __revIDEDeveloperCompilationError the result
@@ -643,7 +643,7 @@ private command __revIDEDeveloperCompileModule pFolder, pFile, pSupportFiles, pT
    __revIDEDeveloperExtensionLog it
    
    if there is not a file \
-         (pTargetFolder & slash & revIDEExtensionBytecodeFilename(true)) then
+         (pTargetFolder & slash & oxtIDEExtensionBytecodeFilename(true)) then
       return "failed to compile module"
    end if
    
@@ -654,14 +654,14 @@ private command __revIDEDeveloperCompileModule pFolder, pFile, pSupportFiles, pT
    return empty
 end __revIDEDeveloperCompileModule
 
-on revIDEDeveloperExtensionBuildPackage pFolder
+on oxtIDEDeveloperExtensionBuildPackage pFolder
    local tBuiltLocation
    __revIDEDeveloperExtensionBuildPackage pFolder, "", tBuiltLocation
    # AL-2015-05-22: [[ Bug 14919 ]] Don't display success dialog when package building fails
    if the result is empty then
       answer "Package" && tBuiltLocation && "built successfully"
    end if
-end revIDEDeveloperExtensionBuildPackage
+end oxtIDEDeveloperExtensionBuildPackage
 
 private command __revIDEDeveloperExtensionBuildPackage pFolder, pTargetFolder, @rBuiltLocation
    extensionPackage pFolder, "", pTargetFolder, false
@@ -679,7 +679,7 @@ private command __revIDEDeveloperExtensionBuildPackage pFolder, pTargetFolder, @
    return empty
 end __revIDEDeveloperExtensionBuildPackage
 
-on revIDEDeveloperExtensionEditDefaultScript pFolder
+on oxtIDEDeveloperExtensionEditDefaultScript pFolder
    local tSupportFolder, tDefaultScript, tTargetStack
    put pFolder & "/support" into tSupportFolder
    put tSupportFolder & "/defaultscript.livecodescript" into tDefaultScript
@@ -691,12 +691,12 @@ on revIDEDeveloperExtensionEditDefaultScript pFolder
          # If we have a valid stack, open it and edit the script
          open stack tDefaultScript
          put the long id of stack tDefaultScript into tTargetStack
-         revIDEEditScriptOfObject tTargetStack
+         oxtIDEEditScriptOfObject tTargetStack
       catch tError
          # Otherwise, try to use the contents of the file as the script of a stack
          local tContents
          put textDecode(url( "binfile:" & tDefaultScript), "utf-8") into tContents
-         revIDENewScriptOnlyStackWithScript tExpectedName, tContents
+         oxtIDENewScriptOnlyStackWithScript tExpectedName, tContents
          if the result is empty then
             put it into tTargetStack
             set the filename of tTargetStack to tDefaultScript
@@ -706,7 +706,7 @@ on revIDEDeveloperExtensionEditDefaultScript pFolder
       end try
    else
       # If there is no file, create a new one.
-      revIDENewScriptOnlyStack tExpectedName
+      oxtIDENewScriptOnlyStack tExpectedName
       if the result is empty then
          put it into tTargetStack
          if there is not a folder tSupportFolder then
@@ -718,8 +718,8 @@ on revIDEDeveloperExtensionEditDefaultScript pFolder
       end if
    end if
    return tTargetStack
-end revIDEDeveloperExtensionEditDefaultScript
+end oxtIDEDeveloperExtensionEditDefaultScript
 
-function revIDEDeveloperExtensionFetchDefaultScript pFolder
-   return revIDEExtensionFetchDefaultScript(pFolder, sExtensionDetailsA[pFolder]["name"], false)
-end revIDEDeveloperExtensionFetchDefaultScript
+function oxtIDEDeveloperExtensionFetchDefaultScript pFolder
+   return oxtIDEExtensionFetchDefaultScript(pFolder, sExtensionDetailsA[pFolder]["name"], false)
+end oxtIDEDeveloperExtensionFetchDefaultScript

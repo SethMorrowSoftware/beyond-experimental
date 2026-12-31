@@ -52,7 +52,7 @@ on mouseUp pButton
          replace return with comma in tOptions
             end if
       local tResult
-      revIDEAnswerFileWithTypes tOptions
+      oxtIDEAnswerFileWithTypes tOptions
       put the result into tResult
       
       if there is a file tResult then

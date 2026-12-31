@@ -35,7 +35,7 @@ on editorInitialize
    -- the groups below them and "Selected object" filled its box, so the
    -- pane's text is 12 points there (labels with a size of their own
    -- keep it). The desktop is as before.
-   if revEnvironmentIsWeb() then
+   if oxtEnvironmentIsWeb() then
       set the icon of btn "Window" to 210116
       set the top of btn "Window" to 102
       set the textSize of me to 12
@@ -44,14 +44,14 @@ on editorInitialize
 end editorInitialize
 
 -- OXT-Beyond: in the dark appearance the window in the diagram is dark too
--- (revIDEIconsForAppearance, which every editor's buttons get, gives it its
+-- (oxtIDEIconsForAppearance, which every editor's buttons get, gives it its
 -- picture), so the names of the four sides, a dark grey of their own, are
 -- light. On a dark Mac the button for the selected object and the four
 -- menus were drawn as white as the window was, with the words "Selected
 -- object" white on them: there they have a grey of their own.
 private command geometryColorDiagram
    local tSide
-   if not revIDEAppearanceIsDark() then exit geometryColorDiagram
+   if not oxtIDEAppearanceIsDark() then exit geometryColorDiagram
    repeat for each item tSide in "Top object,Left object,Right object,Bottom object"
       set the foregroundColor of field tSide of group "Diagram" of me to "190,190,190"
       set the backgroundColor of button tSide of group "Diagram" of me to "85,85,85"
@@ -286,7 +286,7 @@ on mouseDown pButton
          case "Right Object"
             set the cSide of me to word 1 of tTarget
             set the cCurrentButton of me to the long id of the target
-            revRefreshContentsOfMenu
+            oxtRefreshContentsOfMenu
             popup btn "Object name" at the clickLoc   
             break
          default
@@ -383,10 +383,10 @@ on mouseDown pButton
    end if
 end mouseDown
 
-on revRefreshContentsOfMenu
+on oxtRefreshContentsOfMenu
    local tCurrentButton, tSelectedObject, tControl, tObject, tStack, tList
    put the editorValue["object"] of me into tObject
-   put revIDEStackOfObject(tObject) into tStack
+   put oxtIDEStackOfObject(tObject) into tStack
    
    local tDefaultStack
    put the defaultStack into tDefaultStack
@@ -413,7 +413,7 @@ on revRefreshContentsOfMenu
    set the defaultStack to tDefaultStack
    
    set the text of button "Object name" of me to tList
-end revRefreshContentsOfMenu
+end oxtRefreshContentsOfMenu
 
 on menuPick pWhich
    if the short name of the target is "Object Name" then

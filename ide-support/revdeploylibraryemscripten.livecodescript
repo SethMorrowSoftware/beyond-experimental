@@ -75,7 +75,7 @@ command deployDo pTargetStack, pBrowser
    put empty into tError
    
    if tError is empty then
-      revStandaloneProgress "Configuring HTTP server..."      
+      oxtStandaloneProgress "Configuring HTTP server..."      
       
       if sServerPort is not empty and sServerPort is not among the lines of the openSockets then
          httpdStop sServerPort
@@ -94,10 +94,10 @@ command deployDo pTargetStack, pBrowser
    
    local tBuildFolder, tStandalonePath
    if tError is empty then
-      revStandaloneProgress "Building standalone..."      
+      oxtStandaloneProgress "Building standalone..."      
       
       local tSettings
-      put revSBGetSettings(pTargetStack, true) into tSettings
+      put oxtSBGetSettings(pTargetStack, true) into tSettings
       
       put sHTTPFileSpace & slash & tSettings["name"] into tBuildFolder
       if there is a folder tBuildFolder then
@@ -116,7 +116,7 @@ command deployDo pTargetStack, pBrowser
    end if
    
    if tError is empty then
-      revStandaloneProgress "Launching URL..."      
+      oxtStandaloneProgress "Launching URL..."      
       
       local tPrivateMode
       put pBrowser ends with kPrivateModeSuffix into tPrivateMode

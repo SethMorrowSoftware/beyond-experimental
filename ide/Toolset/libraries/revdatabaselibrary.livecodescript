@@ -14,10 +14,10 @@ on extensionInitialize
 
    -- If we are running in development mode, we must set the driver path
    if the environment is "development" then
-      if revEnvironmentIsInstalled() then
-         oxtSetDatabaseDriverPath revEnvironmentExternalsPath() & slash & "Database Drivers"
+      if oxtEnvironmentIsInstalled() then
+         oxtSetDatabaseDriverPath oxtEnvironmentExternalsPath() & slash & "Database Drivers"
       else
-         oxtSetDatabaseDriverPath revEnvironmentBinariesPath()
+         oxtSetDatabaseDriverPath oxtEnvironmentBinariesPath()
       end if
    end if
 end extensionInitialize

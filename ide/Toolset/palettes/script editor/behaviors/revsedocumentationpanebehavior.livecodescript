@@ -179,7 +179,7 @@ end renderDocDataShort
 
 # Returns
 #   The id of the image to use in the dictionary to represent this platform
-function revDocumentationPlatformImage pPlatform
+function oxtDocumentationPlatformImage pPlatform
    switch pPlatform
       case "mac"
          return "204117"
@@ -200,7 +200,7 @@ function revDocumentationPlatformImage pPlatform
          return empty
          break
    end switch
-end revDocumentationPlatformImage
+end oxtDocumentationPlatformImage
 
 private function fontTag
    return "<font size=" & quote & "25" & quote && "color=" & quote & "#606060" & quote & ">"
@@ -222,7 +222,7 @@ private function renderElement pKey, pData, pIndex
       case "os"
          repeat for each element tItem in tData[pKey]
             local tImageID
-            put revDocumentationPlatformImage(tItem) into tImageID
+            put oxtDocumentationPlatformImage(tItem) into tImageID
             # Ignore invalid platform data
             if tImageID is not empty then
                put "<img src=" & quote & tImageID & quote & "></img>" after tContent
@@ -410,7 +410,7 @@ on mouseUp
          break
          
       case "LaunchDocs"
-         revIDEGoToLCSDictionaryEntry sDoc, sTypesA[sDoc], sLibsA[sDoc]
+         oxtIDEGoToLCSDictionaryEntry sDoc, sTypesA[sDoc], sLibsA[sDoc]
          break
    end switch
 end mouseUp

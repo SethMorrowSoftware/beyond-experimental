@@ -21,7 +21,7 @@ local lPaused
 on moveStack
    local tAdd
    -- PM-2015-07-30: [[ Bug 14465 ]] Rulers position not updated when moving stack
-   revPartCalculateRulers
+   oxtPartCalculateRulers
   if lPaused then pass moveStack
   if char 1 to 9 of oxtTargetStack() is "revRulers" then
     pass moveStack
@@ -35,7 +35,7 @@ on moveStack
 end moveStack
 
 on resizeStack
-  revPartCalculateRulers
+  oxtPartCalculateRulers
   pass resizeStack
 end resizeStack
 
@@ -54,7 +54,7 @@ on uniconifyStack
     palette "revRulersV"
     palette "revRulersH"
   end if
-  revPartCalculateRulers
+  oxtPartCalculateRulers
 end uniconifyStack
 
 on openStack
@@ -65,7 +65,7 @@ on openStack
     palette "revRulersV"
     palette "revRulersH"
   end if
-  revPartCalculateRulers
+  oxtPartCalculateRulers
   pass openStack
 end openStack
 
@@ -77,7 +77,7 @@ on newStack
     palette "revRulersV"
     palette "revRulersH"
   end if
-  revPartCalculateRulers
+  oxtPartCalculateRulers
 end newStack
 
 on resumeStack
@@ -100,7 +100,7 @@ on resumeStack
       show stack "revRulersH"
       show stack "revRulersV"
     end if
-    revPartCalculateRulers
+    oxtPartCalculateRulers
     unlock messages
     pass resumeStack
   end if
@@ -109,16 +109,16 @@ end resumeStack
 
 on closeStack
   if lPaused then pass closeStack
-  send "revCheckClose" to me in 100 milliseconds
+  send "oxtCheckClose" to me in 100 milliseconds
   pass closeStack
 end closeStack
 
-on revCheckClose
+on oxtCheckClose
   if the mode of the topStack is not 1 then
     if the visible of stack "revRulersH" then hide stack "revRulersH"
     if the visible of stack "revRulersV" then hide stack "revRulersV"
   end if
-end revCheckClose
+end oxtCheckClose
 
 on mouseMove x,y
   local tVSubtract, tHSubtract
@@ -162,10 +162,10 @@ on selectedObjectChanged
 end selectedObjectChanged
 
 on arrowKey
-  if "revNudgeRulers" is not in the pendingMessages then send "revNudgeRulers" to me in 50 milliseconds
+  if "oxtNudgeRulers" is not in the pendingMessages then send "oxtNudgeRulers" to me in 50 milliseconds
   pass arrowKey
 end arrowKey
 
-on revNudgeRulers
+on oxtNudgeRulers
   send "mouseMove" && the mouseLoc to me
-end revNudgeRulers
+end oxtNudgeRulers

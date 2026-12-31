@@ -12,12 +12,12 @@ on preOpenCard
    set the enabled of group "Advanced Options" to tEnabled
    
    -- Disable the stack encryption options in Community edition
-   put (tEnabled and revEnvironmentEditionProperty("password_protection")) into tEnabled
+   put (tEnabled and oxtEnvironmentEditionProperty("password_protection")) into tEnabled
    set the enabled of button "encrypt" to tEnabled
    set the enabled of field "encrypt" to tEnabled
    
    local tStackFiles
-   revSBRelativeStackFilesList the cRevTargetStack of this stack, tStackFiles, true
+   oxtSBRelativeStackFilesList the cRevTargetStack of this stack, tStackFiles, true
    showStackFiles tStackFiles
    set the hilitedLines of field "stackfiles" to 1
    send "mouseUp" to field "stackfiles"
@@ -27,17 +27,17 @@ on preOpenCard
    pass preOpenCard
 end preOpenCard
 
-on revIncludeStackFiles pIncludeList
+on oxtIncludeStackFiles pIncludeList
    local tPrev, tStackFiles
    put the cStackPaths of field "stackfiles" into tPrev
    put updateIncludeStackFilesList(pIncludeList, tPrev) into tStackFiles
    showStackFiles tStackFiles
    set the hilitedLines of field "stackfiles" to min(2,the number of lines of tStackFiles["relative"])
    send "mouseUp" to field "stackfiles"
-   revSetEdit
-end revIncludeStackFiles
+   oxtSetEdit
+end oxtIncludeStackFiles
 
--- OXT-Beyond: puts the list revSBRelativeStackFilesList made into the
+-- OXT-Beyond: puts the list oxtSBRelativeStackFilesList made into the
 -- field, a stack file whose file is not there marked as such, so that it
 -- can be selected and removed (issue #774). The field's cStackPaths has
 -- the full paths, a line for each line of the field.
@@ -58,15 +58,15 @@ end showStackFiles
 
 local sStackFileList
 
-on revRemoveStackFiles pRemoveList
+on oxtRemoveStackFiles pRemoveList
    put "" into sStackFileList
    repeat for each line tStackFile in the cStackPaths of field "stackFiles"
       -- (a stack file whose file is not there has no stack files of its own)
       if there is not a stack tStackFile then next repeat
-      revRecursiveRemoveStackFiles tStackFile,pRemoveList,sStackFileList
+      oxtRecursiveRemoveStackFiles tStackFile,pRemoveList,sStackFileList
    end repeat
    preOpenCard
-end revRemoveStackFiles
+end oxtRemoveStackFiles
 
 -- Updates the controls on this card to reflect the values set on the target stack.
 command updateCard

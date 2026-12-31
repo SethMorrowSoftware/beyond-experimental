@@ -19,7 +19,7 @@ on initialize
    local tStandaloneSettingsA
    put getSettings() into tStandaloneSettingsA
    
-   set the visible of tEnableButton to revEngineCheck("Emscripten")
+   set the visible of tEnableButton to oxtEngineCheck("Emscripten")
    set the hilite of tEnableButton to (tStandaloneSettingsA["Emscripten"] is true)
    
    -- Decide whether user is permitted to do HTML5 deployment
@@ -69,7 +69,7 @@ end emscriptenBuyNow
 
 --------------------------------------------------------------------------------
 -- OXT-Beyond: the settings of the page that the builder writes
--- (revsaveasemscriptenstandalone.livecodescript): its title, its icon, its
+-- (oxtSaveAsEmscriptenStandalone.livecodescript): its title, its icon, its
 -- splash image, its colour, where the main stack is in it and its
 -- appearance, each under the key
 -- "emscripten,<setting>" of the standalone settings. OpenXTalk Lite moved

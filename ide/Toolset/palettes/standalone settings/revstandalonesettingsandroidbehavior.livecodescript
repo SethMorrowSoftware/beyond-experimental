@@ -18,7 +18,7 @@ on initialize
    local tSettings
    put getSettings() into tSettings
    local tEnabled = false
-   repeat for each item tItem in revSBPlatformArchitectures("Android")
+   repeat for each item tItem in oxtSBPlatformArchitectures("Android")
       set the hilite of button ("Android" && tItem) of group "Android targets" of me to tSettings["Android",tItem] is true
       if tSettings["Android",tItem] then
          put true into tEnabled
@@ -83,7 +83,7 @@ on updateSettings
    // IM-2012-03-05: initialize min version menu
    // SN-2015-05-13: [[ AndroidVersions ]] Make the Android versions changeable from
    //  a script-only stack
-   dispatch "updateSettings" to button "Minimum Android Version" with computeDefault(tSettings["android,minimum version"], item 1 of revIDEDeployAndroidGetAPIsList())
+   dispatch "updateSettings" to button "Minimum Android Version" with computeDefault(tSettings["android,minimum version"], item 1 of oxtIDEDeployAndroidGetAPIsList())
    
    local tSigning
    put computeDefault(tSettings["android,signing"], "Sign with my key") into tSigning
@@ -229,7 +229,7 @@ on updateAndroidSettingState
    local tSettings
    put getSettings() into tSettings
    local tEnabled = false
-   repeat for each item tItem in revSBPlatformArchitectures("Android")
+   repeat for each item tItem in oxtSBPlatformArchitectures("Android")
       if tSettings["Android",tItem] then
          put true into tEnabled
       end if
@@ -287,7 +287,7 @@ on updateAndroidArch pArch, pBuild
    put pBuild into tSettingsA["Android",pArch]
    
    local tEnabled = false
-   repeat for each item tItem in revSBPlatformArchitectures("Android")
+   repeat for each item tItem in oxtSBPlatformArchitectures("Android")
       if tSettingsA["Android",tItem] then
          put true into tEnabled
          exit repeat
@@ -306,7 +306,7 @@ on updateAndroidArch pArch, pBuild
       buildForEnabled "android"
    end if
    
-   revSetEdit
+   oxtSetEdit
    updateAndroidSettingState
 end updateAndroidArch
 

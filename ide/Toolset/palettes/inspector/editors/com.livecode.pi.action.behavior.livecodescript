@@ -10,9 +10,9 @@ used for actions triggerable in the property inspector.
 For example, the refresh data grid action is declared in the 
 property definition file as:
 
-refresh::revIDEDataGridAction	Refresh Data Grid	Data Grid	com.livecode.pi.action
+refresh::oxtIDEDataGridAction	Refresh Data Grid	Data Grid	com.livecode.pi.action
  
-When the button is clicked, revIDEDataGridAction is called
+When the button is clicked, oxtIDEDataGridAction is called
 with the parameters <target object>, "refresh".
 */
 

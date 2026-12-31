@@ -55,14 +55,14 @@ command update pDontUpdateSelectedHandler, pClearFilter
    set the cCallbackTarget of tObject to the long id of me
    
    local tHandler
-   revSEGetSelectedHandler pDontUpdateSelectedHandler
+   oxtSEGetSelectedHandler pDontUpdateSelectedHandler
    put the result into tHandler
    if tHandler is not empty then
       set the cSelectedHandler of tObject to tHandler
    end if
    
    local tCurrentObject
-   revSEGetCurrentObject
+   oxtSEGetCurrentObject
    put the result into tCurrentObject
    
    set the cObject of tObject to tCurrentObject
@@ -94,7 +94,7 @@ command updateSelectedHandler
    put the long id of group "Left Handler List" of me into tObject
    
    local tHandler
-   revSEGetSelectedHandler true
+   oxtSEGetSelectedHandler true
    put the result into tHandler
    if tHandler is not empty then
       set the cSelectedHandler of tObject to tHandler

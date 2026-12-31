@@ -206,7 +206,7 @@ command goNextTab
    local tObject
    put sTabMap[tTabNumber] into tObject
    
-   revSESetCurrentObject tObject
+   oxtSESetCurrentObject tObject
 end goNextTab
 
 # Description
@@ -235,7 +235,7 @@ command goPreviousTab
    local tObject
    put sTabMap[tTabNumber] into tObject
    
-   revSESetCurrentObject tObject
+   oxtSESetCurrentObject tObject
 end goPreviousTab
 
 
@@ -321,7 +321,7 @@ command addTab pObject
    put tControl into sTabButtonMap[the number of lines of the keys of sTabMap]
    set the cRawLabel of tControl to tFriendlyName
    set the visible of tControl to true
-   set the cTooltip of tControl to revDebuggerObjectLongName(tObject)
+   set the cTooltip of tControl to oxtDebuggerObjectLongName(tObject)
    
    local tNewWidth
    put min(kMaxTabWidth, the cFormattedWidth of tControl + 5) into tNewWidth
@@ -753,7 +753,7 @@ private command tabsMenuPick pItemName
    local tObject
    put line (the menuHistory of button "Active Tabs Menu" of me - 2) of the cFullItems of button "Active Tabs Menu" of me into tObject
    if there is a tObject then
-      revSESetCurrentObject tObject
+      oxtSESetCurrentObject tObject
    end if
 end tabsMenuPick
 
@@ -782,7 +782,7 @@ private command contextMenuPick pItemName
          # OK-2009-03-10 : Before issuing a warning, we need to check if the objects have actually
          # been modified.
          local tModifiedObjects
-         revSEGetModifiedObjects
+         oxtSEGetModifiedObjects
          put the result into tModifiedObjects
          
          local tModifiedRemovedObjects
@@ -794,7 +794,7 @@ private command contextMenuPick pItemName
          delete the last char of tModifiedRemovedObjects
          
          if tModifiedRemovedObjects is not empty then
-            revSEWarnBeforeClosing tModifiedRemovedObjects
+            oxtSEWarnBeforeClosing tModifiedRemovedObjects
             if the result is "cancel" then
                exit contextMenuPick
             end if
@@ -802,7 +802,7 @@ private command contextMenuPick pItemName
          
          lock screen
          repeat for each line tObjectToRemove in tObjectsToRemove
-            revSERemoveTargetObject tObjectToRemove, true
+            oxtSERemoveTargetObject tObjectToRemove, true
          end repeat
          unlock screen
          break
@@ -812,7 +812,7 @@ private command contextMenuPick pItemName
          local tObjectToMove
          put sTabMap[tTabNumber] into tObjectToMove
          deleteTab tTabNumber
-         revEditScriptInNewWindow tObjectToMove
+         oxtEditScriptInNewWindow tObjectToMove
          break
          
    end switch
@@ -834,8 +834,8 @@ private command historyMenuPick pItemName
    local tObject
    put line (the menuHistory of button "History Menu" of me - 2) of the cFullItems of button "History Menu" of me into tObject
    if there is a tObject then
-      revSEAddTargetObject tObject
-      revSESetCurrentObject tObject
+      oxtSEAddTargetObject tObject
+      oxtSESetCurrentObject tObject
    end if
 end historyMenuPick
   
@@ -894,7 +894,7 @@ on mouseUp pButtonNumber
    if the long id of the target is the long id of button "Toggle Toolbars" of me then
       lock screen
       local tMode
-      revSEGetMode
+      oxtSEGetMode
       put the result into tMode
       
       sePrefSet (tMode & "showToolbars"), (not sePrefGet(tMode & "showToolbars"))
@@ -924,25 +924,25 @@ on mouseUp pButtonNumber
          # Clicking anywhere else in the tab selects it
 
          -- It's necessary to reset the focus, because
-         -- revSESetCurrentObject blocks the messages that would
+         -- oxtSESetCurrentObject blocks the messages that would
          -- otherwise trigger focus-loss messages on fields (such as
          -- the handler filter field in the left bar of the script
          -- editor).
          focus on nothing
 
-         revSESetCurrentObject sTabMap[tClickedTabNumber]
+         oxtSESetCurrentObject sTabMap[tClickedTabNumber]
       end if
    end if
    unlock screen
 end mouseUp
 
 private command deleteTab pWhich
-   send "revSERemoveTargetObject sTabMap[pWhich]" to me in 0 millisecs
+   send "oxtSERemoveTargetObject sTabMap[pWhich]" to me in 0 millisecs
 end deleteTab
 
 private command updateToggleIcon
    local tMode
-   revSEGetMode
+   oxtSEGetMode
    put the result into tMode
    if sePrefGet(tMode & "showToolbars") then
       set the icon of button "Toggle Toolbars" of me to seGetIcon("tabToggleUpNormal")

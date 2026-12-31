@@ -44,14 +44,14 @@ on arrowKey pDirection, pTarget
    // SN-2015-06-25: [[ Bug 15515 ]] <the target> is the name of the target
    if word 1 of pTarget is "button" and the arm of pTarget then pass arrowKey
    
-   if the navigationArrows and (not revOKTarget() and (the optionKey is down or (the selectedField is empty and (the selObj) is empty) or (the selectedField is not empty and oxtTargetStack(the long id of the selectedField) is not the short name of the topStack))) then
+   if the navigationArrows and (not oxtOKTarget() and (the optionKey is down or (the selectedField is empty and (the selObj) is empty) or (the selectedField is not empty and oxtTargetStack(the long id of the selectedField) is not the short name of the topStack))) then
       set the defaultStack to the topStack
       if pDirection is "left" then pass arrowKey to top
       if pDirection is "right" then pass arrowKey to top
-      if not gREVSuppressMessages or (gREVSuppressMessages and revOKTarget()) then pass arrowKey
+      if not gREVSuppressMessages or (gREVSuppressMessages and oxtOKTarget()) then pass arrowKey
    end if
    
-   if the selectedField is not empty and (not gREVSuppressMessages or (gREVSuppressMessages and revOKTarget())) then pass arrowKey
+   if the selectedField is not empty and (not gREVSuppressMessages or (gREVSuppressMessages and oxtOKTarget())) then pass arrowKey
    
    local tStack
    put oxtTargetStack(line 1 of (the selObj)) into tStack
@@ -86,12 +86,12 @@ on arrowKey pDirection, pTarget
          -- they are: a click on a lesson in the Edit tool selects its page,
          -- and each arrow key then moved the lesson's layout by a pixel)
          local tNudge
-         put revShortcutsNudgeable(the selObj, tStack) into tNudge
+         put oxtShortcutsNudgeable(the selObj, tStack) into tNudge
          if tNudge is not empty then
-            revIDENudgeControls tNudge, pDirection, tDistance
+            oxtIDENudgeControls tNudge, pDirection, tDistance
          end if
          
-         revSendDimensionsUpdate
+         oxtSendDimensionsUpdate
          unlock screen
          exit to top
       end if
@@ -105,7 +105,7 @@ end arrowKey
 -- each with the highest id it gave a control, cOXTBuiltTopId). There only
 -- the controls made since are nudged, the reader's own; a copy of the
 -- example saved elsewhere is the reader's, and all of it is nudged.
-private function revShortcutsNudgeable pObjects, pStack
+private function oxtShortcutsNudgeable pObjects, pStack
    local tTop, tFolder, tFile, tObj, tOut, tError
    try
       put the cOXTBuiltTopId of stack pStack into tTop
@@ -113,7 +113,7 @@ private function revShortcutsNudgeable pObjects, pStack
          return pObjects
       end if
       set the itemDelimiter to slash
-      put item 1 to -2 of revEnvironmentToolsetPath() & "/Resources/Examples/" into tFolder
+      put item 1 to -2 of oxtEnvironmentToolsetPath() & "/Resources/Examples/" into tFolder
       set the itemDelimiter to comma
       put the effective filename of stack pStack into tFile
       if not (tFile begins with tFolder) then
@@ -130,7 +130,7 @@ private function revShortcutsNudgeable pObjects, pStack
       -- (whatever was not as expected: nudged, as always)
       return pObjects
    end try
-end revShortcutsNudgeable
+end oxtShortcutsNudgeable
 
 on commandKeyDown pWhich
    global gREVUIScriptShortcut, gREVScriptShortcut, gREVReverseGrouped, gREVScriptEdit, gREVShowStacks
@@ -153,7 +153,7 @@ on commandKeyDown pWhich
    -- paused (revDebuggerLibrary, which this script can be in front of).
    -- Before the keys below: Ctrl+; would take the selected objects' text
    -- style away.
-   if revDebuggerKeyDone(pWhich) then
+   if oxtDebuggerKeyDone(pWhich) then
       exit commandKeyDown
    end if
    
@@ -170,8 +170,8 @@ on commandKeyDown pWhich
       put oxtFilterStacksList(the openStacks) into tOpenStacks
       repeat for each line tStack in tOpenStacks
          if the effective fileName of stack tStack is not empty
-         then revSave tStack
-         else revSaveAs tStack
+         then oxtSave tStack
+         else oxtSaveAs tStack
       end repeat
       exit commandKeyDown
    end if
@@ -215,7 +215,7 @@ on commandKeyDown pWhich
          case "?"
          case "/"
             if the optionKey is not down then
-               revIDEHelpKeyPressed
+               oxtIDEHelpKeyPressed
             end if
             --      if the optionKey is down then revDocsToggle
             --      else
@@ -237,7 +237,7 @@ on commandKeyDown pWhich
             // AL-2014-09-16: [[ Bug 13362 ]] Don't open script editor for IDE stacks unless gREVShowStacks is true
             local tTopStack
             put the topStack into tTopStack
-            if revIDEStackIsIDEStack(tTopStack) and (not gREVShowStacks) then
+            if oxtIDEStackIsIDEStack(tTopStack) and (not gREVShowStacks) then
                exit commandKeyDown
             end if
             
@@ -255,7 +255,7 @@ on commandKeyDown pWhich
                if the shiftkey is down then
                   -- ctrl shift S pressed.  Should be save as shortcut
                   -- tperry, fixed 13-1-24
-                  revIDEActionSaveStackAs the long id of the topStack 
+                  oxtIDEActionSaveStackAs the long id of the topStack 
                end if
             end if
             
@@ -263,7 +263,7 @@ on commandKeyDown pWhich
             -- tperry, fixed 13-1-24
             if pWhich is "C" then
                if the shiftkey is down then
-                  revIDEActionAlign Center
+                  oxtIDEActionAlign Center
                end if
                break
             end if
@@ -276,7 +276,7 @@ on commandKeyDown pWhich
       end switch
    end if
    
-   if not gREVSuppressMessages or (gREVSuppressMessages and revOKTarget()) then pass commandKeyDown
+   if not gREVSuppressMessages or (gREVSuppressMessages and oxtOKTarget()) then pass commandKeyDown
 end commandKeyDown
 
 on returnKey
@@ -288,7 +288,7 @@ on returnKey
     then send "mouseDoubleUp" to the selObj
   end if
   
-  if not gREVSuppressMessages or (gREVSuppressMessages and revOKTarget()) then 
+  if not gREVSuppressMessages or (gREVSuppressMessages and oxtOKTarget()) then 
     pass returnKey
   end if
 end returnKey
@@ -313,9 +313,9 @@ on tabKey
    if the commandKey is down and the optionKey is down then
       --toggle tool
       if the tool is "pointer tool" then 
-         revIDESetTool "browse"
+         oxtIDESetTool "browse"
       else 
-         revIDESetTool "pointer"
+         oxtIDESetTool "pointer"
       end if
       unlock cursor
       exit tabKey
@@ -332,7 +332,7 @@ on tabKey
    
    if tFocusObject is not empty then
       put oxtTargetStack(the focusedObject) into tStack
-      if the mainstack of stack tStack is the short name of revScriptEditorMain() then
+      if the mainstack of stack tStack is the short name of oxtScriptEditorMain() then
          pass tabKey
       end if
    end if

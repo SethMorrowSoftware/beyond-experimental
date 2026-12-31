@@ -93,7 +93,7 @@ and `builder/package_compiler.livecodescript` (Windows: `TargetFolder`,
 
 | installed path | class | repository path | package.txt |
 |---|---|---|---|
-| `Toolset/libraries/` + the 9 ide-support scripts (revdeploylibrary{android,emscripten}, revdocsparser, revhtml5urllibrary, revliburl, revsaveas{,android,emscripten}standalone, revsblibrary) | ide | `ide-support/<name>` | Toolset: `stack`/`file ide-support:...` |
+| `Toolset/libraries/` + the 9 ide-support scripts (revdeploylibrary{android,emscripten}, revdocsparser, revhtml5urllibrary, revliburl, oxtSaveAs{,android,emscripten}standalone, revsblibrary) | ide | `ide-support/<name>` | Toolset: `stack`/`file ide-support:...` |
 | `Toolset/palettes/dictionary/api.sqlite` | junk | | zero-byte file nothing refers to |
 | `Toolset/**` | ide | `ide/Toolset/**` | Toolset: `rfolder ide:Toolset` |
 | `Plugins/**` | ide | `ide/Plugins/**` | Plugins |
@@ -143,7 +143,7 @@ Notes on the choices:
   not build (their `.lcb` sources are included; the compiled `module.2.lcm`
   and `.lci` files are shipped as they are). In the repository layout the IDE
   loads extensions from `<build>/packaged_extensions` and then from
-  `ide/Extensions` itself (`revEnvironmentExtensionsPaths` in
+  `ide/Extensions` itself (`oxtEnvironmentExtensionsPaths` in
   `Toolset/home.livecodescript`); an installed IDE looks only in its
   `Extensions/` folder, so packaging has to place these there.
 * **Root files.** The IDE reads `.version`, `.buildnumber` and `about.dat` from
@@ -368,7 +368,7 @@ disagree, the layout follows the IDE:
 * **macOS: everything under `OXT-Beyond.app/Contents/Tools`.** The engine
   (`engine/src/environment/stackbehavior.livecodescript`) takes
   `X.app/Contents/Tools` as the tools folder of `X.app/Contents/MacOS/<exe>`,
-  and the IDE (`revEnvironmentToolsPath`, the folder above `Toolset`) looks
+  and the IDE (`oxtEnvironmentToolsPath`, the folder above `Toolset`) looks
   there for `Resources`, `Externals`, `Extensions`, `Runtime` and the root
   files `.version`, `about.dat` and `.buildnumber`; `package.txt` puts some
   of them into `Contents/Support`. Only the engine stays outside: the build's
@@ -389,7 +389,7 @@ disagree, the layout follows the IDE:
   `Resources/Mobile Examples` (package.txt Mobile.MacOSX) is staged only
   here.
 * **macOS runtimes: the folder names the standalone builder uses**
-  (revsblibrary `revEngineCheck`/`revSBEnginePath`, revsaveasstandalone):
+  (revsblibrary `oxtEngineCheck`/`oxtSBEnginePath`, revsaveasstandalone):
   `Runtime/Mac OS X/x86-64/Standalone.app` and
   `x64-ARM64/Standalone-blank.app` (the engines deployed for the Intel and
   the Apple Silicon target, each with `Support/` and `Externals/`; the
@@ -397,14 +397,14 @@ disagree, the layout follows the IDE:
   `x86-32/Standalone.app`, which is only looked at but must exist: it
   enables the Intel target and every Mac standalone takes its icons from
   it. Each is the build's `Standalone-Community.app` (the executable keeps
-  its name, which revSBEnginePath expects). `Runtime/Mac OS X/arm64` holds
+  its name, which oxtSBEnginePath expects). `Runtime/Mac OS X/arm64` holds
   only `Externals/` (with `Externals.txt` and `Database Drivers/`): for the
-  Apple Silicon target `revStandalonePlatformDetails` takes `Support` from
-  `x64-ARM64` but passes the architecture `arm64`, and `revExternalPath`
-  and `revDBDriverPath` then read `Mac OS X/arm64/Externals`. Without it
+  Apple Silicon target `oxtStandalonePlatformDetails` takes `Support` from
+  `x64-ARM64` but passes the architecture `arm64`, and `oxtExternalPath`
+  and `oxtDBDriverPath` then read `Mac OS X/arm64/Externals`. Without it
   the standalone gets no revXML, revZip, revDB, revBrowser, revSpeech or
   database driver, and the builder only warns. `x64-ARM64/Externals`
-  stays, because `revStandaloneDatabaseDriversPath` warns when the target
+  stays, because `oxtStandaloneDatabaseDriversPath` warns when the target
   folder's `Externals` is missing. `x86-32` has no `Externals`: its target
   cannot build (the engine has no i386 slice, and the IDE disables it on
   macOS 12 and later). `mac-universal` has all four; `mac-arm64` has
@@ -418,7 +418,7 @@ disagree, the layout follows the IDE:
   macOS, icons, `Support`, `Externals` lists, signatures) and builds and
   runs a standalone from `x64-ARM64/Standalone-blank.app` with the
   engine's deploy command (what the builder's
-  `revStandaloneDeployWithParams` runs). It does the same for the Windows
+  `oxtStandaloneDeployWithParams` runs). It does the same for the Windows
   and Linux runtimes (`--targets all`: every runtime of a layout, each
   standalone built with the layout's engine and run where the machine can
   run it), and CI runs it on every package and on the 32-bit builds; see
@@ -428,7 +428,7 @@ disagree, the layout follows the IDE:
   selects) with revXML and the SQLite driver, checks that
   `Contents/MacOS/Externals/revxml.bundle` and
   `Contents/MacOS/Externals/database_drivers/dbsqlite.bundle` are in it,
-  and fails on any builder warning (`revStandaloneGetWarnings`): an app
+  and fails on any builder warning (`oxtStandaloneGetWarnings`): an app
   without externals builds whether or not `arm64/Externals` exists. The
   builder (`revSaveAsStandalone`, `revDoSaveAsStandalone`) needs the IDE's
   home stack and libraries loaded in the headless engine, as upstream's
@@ -440,7 +440,7 @@ disagree, the layout follows the IDE:
   `libbrowser-cefprocess` next to the engine (libbrowser_cef.cpp, Linux:
   the executable's folder); `package.txt`'s "horrible workaround" puts both
   at the root. `Runtime/Linux/x86-64` also gets both at its root, where
-  `revCopyCEFResources` copies them from for a standalone. `chrome-sandbox`
+  `oxtCopyCEFResources` copies them from for a standalone. `chrome-sandbox`
   is left out: CEF runs with `no_sandbox`, and the helper would only work
   owned by root with mode 4755.
 * **Linux engine name:** `OXT-Beyond`, not `package.txt`'s
@@ -541,7 +541,7 @@ the engine into repository mode (`_build`, `<platform>-<processor>-bin`,
 `<platform>-bin`, `build-<platform>-<processor>`, and on Linux the GTK 3
 build's `linux-<processor>-gtk3-bin` and `build-linux-<processor>-gtk3`,
 as `stackbehavior.livecodescript` and the home stack's
-`revEnvironmentGuessRepositoryPath` test them): an engine started there
+`oxtEnvironmentGuessRepositoryPath` test them): an engine started there
 runs the IDE of the checkout above it, not the staged one.
 
 ### Checking a package against OpenXTalk Lite 1.15

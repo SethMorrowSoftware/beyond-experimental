@@ -326,7 +326,7 @@ command ideAutocompleteHandleHelp pEditorId, pObjectId
       -- OXT-Beyond: the dictionary's entry for the word, as the editor's
       -- documentation pane opens one
       try
-         revIDEGoToLCSDictionaryEntry tWord, empty
+         oxtIDEGoToLCSDictionaryEntry tWord, empty
       catch tError
       end try
    end if
@@ -363,7 +363,7 @@ private command ideAutocomplete_EnsureBuiltinWords
    catch tError
    end try
    try
-      put revIDESpecialFolderPath("API") & slash & "api.sqlite" into tPath
+      put oxtIDESpecialFolderPath("API") & slash & "api.sqlite" into tPath
       if there is a file tPath then
          put oxtOpenDatabase("sqlite", tPath) into tOwnConnection
          if tOwnConnection is a number then
@@ -580,7 +580,7 @@ private command ideAutocomplete_RefreshPathHandlers pObjectId
          if tOwner is not empty then
             put tOwner into tCurrentOwner
             try
-               put revIDEObjectIsOnIDEStack(tOwner) into tSkip
+               put oxtIDEObjectIsOnIDEStack(tOwner) into tSkip
             catch tError
                put false into tSkip
             end try
@@ -1685,7 +1685,7 @@ private function ideAutocomplete_DocSyntax pName, pKind
    
    local tSyntax, tConnection, tPath
    try
-      put revIDESpecialFolderPath("API") & slash & "api.sqlite" into tPath
+      put oxtIDESpecialFolderPath("API") & slash & "api.sqlite" into tPath
       if there is a file tPath then
          put oxtOpenDatabase("sqlite", tPath) into tConnection
          if tConnection is a number then

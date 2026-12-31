@@ -13,7 +13,7 @@
 -- the user ticks Edit > Options > Autocomplete (the preference
 -- "editor,showautocomplete", false until then), so typing is what it always
 -- was for everyone else. The calls below stood behind
--- revEnvironmentEditionProperty("autocomplete"), which is false in this
+-- oxtEnvironmentEditionProperty("autocomplete"), which is false in this
 -- edition, so they ran for no one before.
 --------------------------------------------------------------------------------
 
@@ -1211,7 +1211,7 @@ command textReplace pOffset, pOldText, pNewText, pObject, pDontGroup, pDontSelec
    # When the script has been edited, the breakpoints should be suspended until it is applied again.
    # Because this command is called as the user types, we could a send in time for this, as its not that urgent.
    try
-      revDebuggerSuspendBreakpoints tObject
+      oxtDebuggerSuspendBreakpoints tObject
    end try
    
    # If the specified object to replace in is the current object being edited, we perform the replace
@@ -1410,7 +1410,7 @@ on textUndo
    subtract 1 from sTextGroupIndex[sObjectId]
    
    if there is a sObjectId then
-      revDebuggerSuspendBreakpoints sObjectId
+      oxtDebuggerSuspendBreakpoints sObjectId
       seSetObjectState sObjectId, "edited"
    end if
    
@@ -1440,7 +1440,7 @@ on textRedo
    
    add tOperations to sTextOperationIndex[sObjectId]
    if there is a sObjectId then
-      revDebuggerSuspendBreakpoints sObjectId
+      oxtDebuggerSuspendBreakpoints sObjectId
       seSetObjectState sObjectId, "edited"
    end if
    textMark "Insert"
@@ -3431,7 +3431,7 @@ command actionPaste
    unlock screen
 end actionPaste
 
--- OXT-Beyond: inserts pText for revSEInsertText (revsestackbehavior). It
+-- OXT-Beyond: inserts pText for oxtSEInsertText (revsestackbehavior). It
 -- uses the last selection that saveLastSelections kept, not the
 -- selectedChunk, because the caller's window has the focus when this runs.
 -- Before the script has been clicked in, the text goes at the end.

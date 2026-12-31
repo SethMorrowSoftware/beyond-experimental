@@ -70,7 +70,7 @@ end focusIn
 --js::20040715::new_code
 on openField
   --  try -- fix for 4555, don't access this function in standalone
-  --    set the cCurrentObject of the target to revPaletteObjects()
+  --    set the cCurrentObject of the target to oxtPaletteObjects()
   --  end try
   if word 1 of the target is "field" and the cREVGeneral["table"] of the target is "true" \
       and the cREVTable["celledit"] of the target is "true" and the lockText of the target is false

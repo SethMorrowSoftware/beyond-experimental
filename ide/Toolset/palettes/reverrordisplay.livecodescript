@@ -9,7 +9,7 @@ on moveStack
 end moveStack
 
 on ideDesktopChanged
-   revIDEEnsureOnScreen the short name of this stack
+   oxtIDEEnsureOnscreen the short name of this stack
 end ideDesktopChanged
 
 on resizeStack
@@ -25,13 +25,13 @@ end resizeStack
 
 # OK-2007-07-02: Bug 5203
 private command updateStoredRect
-   revIDESetPreference "cErrorDisplayRect", the rect of me
-   revIDESetPreference "cErrorDisplayScreenRect", revIDEStackScreenRect(the short name of this stack)
+   oxtIDESetPreference "cErrorDisplayRect", the rect of me
+   oxtIDESetPreference "cErrorDisplayScreenRect", oxtIDEStackScreenRect(the short name of this stack)
 end updateStoredRect
 
 # OK-2007-07-02: Bug 5203
 on preOpenStack
-   revIDESubscribe "ideDesktopChanged"
+   oxtIDESubscribe "ideDesktopChanged"
    
    -- OXT-Beyond: a title. A script-only stack keeps none in its file, so the
    -- title bar showed the name the window has inside the IDE,
@@ -39,13 +39,13 @@ on preOpenStack
    set the title of this stack to "Script Error"
    
    local tStoredRect
-   put revIDEGetPreference("cErrorDisplayRect") into tStoredRect
+   put oxtIDEGetPreference("cErrorDisplayRect") into tStoredRect
    
    local tStoredScreenRect
-   put revIDEGetPreference("cErrorDisplayScreenRect") into tStoredScreenRect
+   put oxtIDEGetPreference("cErrorDisplayScreenRect") into tStoredScreenRect
    
    local tScreenRect
-   put revIDEStackScreenRect(the short name of this stack) into tScreenRect
+   put oxtIDEStackScreenRect(the short name of this stack) into tScreenRect
    
    lock messages	
    if tStoredRect is not empty then
@@ -93,7 +93,7 @@ on preOpenStack
    set the margins of it to "8,14,8,8"
    -- OXT-Beyond: in the dark appearance a dark border, as the text on the
    -- field is light there (errInk)
-   if revIDEAppearanceIsDark() then
+   if oxtIDEAppearanceIsDark() then
       set the bordercolor of it to "72,72,72"
    else
       set the bordercolor of it to "220,220,220"
@@ -118,19 +118,19 @@ on closeStack
       set the traceReturn to true
    end if
    
-   revIDEUnsubscribeAll
+   oxtIDEUnsubscribeAll
    updateStoredRect
    pass closeStack
 end closeStack
 
 # OK-2007-11-26
-command revCloseErrorDialog
-  send "revCloseErrorDialogDo" to me in 0 milliseconds
-end revCloseErrorDialog
+command oxtCloseErrorDialog
+  send "oxtCloseErrorDialogDo" to me in 0 milliseconds
+end oxtCloseErrorDialog
 
-command revCloseErrorDialogDo
+command oxtCloseErrorDialogDo
   close me
-end revCloseErrorDialogDo
+end oxtCloseErrorDialogDo
 
 local lExit
 
@@ -180,7 +180,7 @@ on preOpenCard
    set the lockCursor to false
    if the platform is "MacOS" then
       local tStackName
-      put revIDEPaletteToStackName("menubar") into tStackName
+      put oxtIDEPaletteToStackName("menubar") into tStackName
       if there is a group "revMenuBar" of stack tStackName then
          local tReturn
          put the defaultStack into tReturn
@@ -262,13 +262,13 @@ on preOpenCard
       if tNumber is kExternalHandlerError then
          put item 4 to -1 of line 1 of tError after tErrorString
       else
-         put revIDELookupError("execution", tError) after tErrorString
+         put oxtIDELookupError("execution", tError) after tErrorString
       end if
       put return after tErrorString
    else if tScriptError is not empty then
       put tScriptError into tError
       put "     " & tab & "compiling at" && the long time & return into tErrorString
-      put "Type" & tab & revIDELookupError("compilation", tError) after tErrorString
+      put "Type" & tab & oxtIDELookupError("compilation", tError) after tErrorString
       put return after tErrorString
    end if
    
@@ -346,7 +346,7 @@ on preOpenCard
       put tErrorString & cr & cr before fld "Error" of group "errorDisplay" of me
    end if
    -- OXT-Beyond: in a dark window without the white square it is drawn on
-   set the imageSource of char 1 of fld "Error" of group "errorDisplay" of me to revIDEIconForAppearance(kErrorYellowIconID)
+   set the imageSource of char 1 of fld "Error" of group "errorDisplay" of me to oxtIDEIconForAppearance(kErrorYellowIconID)
    set the textStyle of line 1 of fld "Error" of group "errorDisplay" of me to "bold"
    set the textStyle of line 2 to 5 of fld "Error" of group "errorDisplay" of me to "plain"
    set the textColor of line 1 to 5 of fld "Error" of group "errorDisplay" of me to errInk("black")
@@ -391,12 +391,12 @@ on openCard
       lock screen
       select line 1 to 5 of fld "Error" of group "errorDisplay" of me
       set the hScroll of fld "Error" of group "errorDisplay" of me to 0
-      send "revLineColors" to me in 20 seconds
+      send "oxtLineColors" to me in 20 seconds
       unlock screen
       exit openCard
    end if
    
-   send "revLineColors" to me in 20 seconds
+   send "oxtLineColors" to me in 20 seconds
    lock messages
    modeless "REVErrorDisplay"
    unlock messages
@@ -416,12 +416,12 @@ on openCard
 end openCard
 
 -- OXT-Beyond: the colour of the field's text. The field takes the
--- desktop's colours, dark in the dark appearance (revIDEAppearanceIsDark),
+-- desktop's colours, dark in the dark appearance (oxtIDEAppearanceIsDark),
 -- where black text and the dark grey of the errors before the last could
 -- hardly be read: there the last error is white and those before it light
 -- grey. In the light appearance, pLight, as before.
 private function errInk pLight
-   if not revIDEAppearanceIsDark() then
+   if not oxtIDEAppearanceIsDark() then
       return pLight
    end if
    if pLight is kErrorTextColor then
@@ -430,11 +430,11 @@ private function errInk pLight
    return "255,255,255"
 end errInk
 
-on revLineColors
+on oxtLineColors
    local tTotal
    put 0 into tTotal
    repeat for each line l in the pendingMessages
-      if "revLineColors" is in l then add 1 to tTotal
+      if "oxtLineColors" is in l then add 1 to tTotal
    end repeat
    
    local tLineStart
@@ -444,9 +444,9 @@ on revLineColors
    set the textColor of line tLineStart to tLineStart+5 of \ 
          fld "Error" of group "errorDisplay" of me to errInk(kErrorTextColor)
    set the imageSource of char 1 of line tLineStart of \ 
-         fld "Error" of group "errorDisplay" of me to revIDEIconForAppearance(kErrorGreyIconID)
+         fld "Error" of group "errorDisplay" of me to oxtIDEIconForAppearance(kErrorGreyIconID)
    
-end revLineColors
+end oxtLineColors
 
 setProp cCurrentObject pWhat
    local tScriptError
@@ -465,9 +465,9 @@ setProp cCurrentObject pWhat
    local tParsedData
    repeat for each line l in (line 1 to -2 of pWhat)
       if tScriptError then 
-         put "     " & tab & revIDELookupError("compilation", l) after tParsedData
+         put "     " & tab & oxtIDELookupError("compilation", l) after tParsedData
       else 
-         put "Type" & tab & revIDELookupError("execution", l) after tParsedData
+         put "Type" & tab & oxtIDELookupError("execution", l) after tParsedData
       end if
       put return after tParsedData
       put word 1 to -1 of line (item 2 of l) of the script of tObject & cr after tParsedData
@@ -568,11 +568,11 @@ on mouseDoubleUp
       unlock screen
       
       # OK-2008-06-18 : New script editor modifications
-      revDebuggerStop
+      oxtDebuggerStop
       
       edit the script of tObject
       local tScriptEditor
-      put revScriptEditor(tObject) into tScriptEditor
+      put oxtScriptEditor(tObject) into tScriptEditor
       
       local tLineNumber
       put item 2 of line tLineNo of the tKey of this stack into tLineNumber
@@ -589,13 +589,13 @@ command checkScriptEditor pScriptEditor, pObject, pLineNumber
    # Need to wait until the script editor has finished loading the object. This may take a while because
    # the loading is done on a timer. We only need to wait until an object has been loaded.
    local tCurrentObject
-   send "revSEGetCurrentObject" to stack pScriptEditor
+   send "oxtSEGetCurrentObject" to stack pScriptEditor
    put the result into tCurrentObject
    if there is a tCurrentObject then
       local tTrueString
       put "true" into tTrueString
       
-      send "revSEGoExecutionPoint pObject, pLineNumber, tTrueString" to stack pScriptEditor in 0 milliseconds
+      send "oxtSEGoExecutionPoint pObject, pLineNumber, tTrueString" to stack pScriptEditor in 0 milliseconds
    else
       send "checkScriptEditor pScriptEditor, pObject, pLineNumber" to me in 100 milliseconds
    end if

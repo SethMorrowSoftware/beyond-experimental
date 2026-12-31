@@ -40,7 +40,7 @@ end ideDocsDigest
 private on ideDocsEnsureDatabase pLocation
    local tData
    if there is not a file (pLocation & slash & "api.sqlite") then
-      put url ("binfile:" & revIDESpecialFolderPath("API") & slash & "api.sqlite") into tData
+      put url ("binfile:" & oxtIDESpecialFolderPath("API") & slash & "api.sqlite") into tData
       put tData into url ("binfile:" & pLocation & slash & "api.sqlite")
       # A fresh copy holds the distributed entries already
       if the result is empty and tData is not empty then
@@ -54,7 +54,7 @@ end ideDocsEnsureDatabase
 # fails leaves the cache as it was.
 private on ideDocsRefreshCache pConnection, pLocation
    local tSource, tDigest
-   put revIDESpecialFolderPath("API") & slash & "api.sqlite" into tSource
+   put oxtIDESpecialFolderPath("API") & slash & "api.sqlite" into tSource
    if there is not a file tSource then
       exit ideDocsRefreshCache
    end if
@@ -171,7 +171,7 @@ end ideDocsMergeAttached
 constant kDocsBusyTimeout = 3000
 local sConnectionsA
 command ideDocsInitialize pDistributed
-   If pDistributed is true and revEnvironmentIsInstalled() then
+   If pDistributed is true and oxtEnvironmentIsInstalled() then
       ideThrow "can't write to installed IDE"
       return empty
    end if
@@ -179,10 +179,10 @@ command ideDocsInitialize pDistributed
    local tConnection, tLocation, tKey
    if pDistributed is true then
       put "ide" into tKey
-      put revIDESpecialFolderPath("API") into tLocation
+      put oxtIDESpecialFolderPath("API") into tLocation
    else
       put "cache" into tKey
-      put revIDESpecialFolderPath("documentation cache") into tLocation
+      put oxtIDESpecialFolderPath("documentation cache") into tLocation
       ideDocsEnsureDatabase tLocation
    end if
    put sConnectionsA[tKey] into tConnection
@@ -191,7 +191,7 @@ command ideDocsInitialize pDistributed
       return tConnection
    end if
    
-   dispatch "revDocsOpenAPIDatabase" to stack "revDocsParser" with tLocation
+   dispatch "oxtDocsOpenAPIDatabase" to stack "revDocsParser" with tLocation
    put the result into tConnection
    if tConnection is not a number then
       ideThrow "unable to open database", tConnection
@@ -467,8 +467,8 @@ pertaining to an entry in the API for the given extension with the given name.
 */
 function ideDocsFetchExtensionData pID, pEntryName
    local tLibraryName, tAPI
-   put revIDEExtensionProperty(pID, "title") into tLibraryName
-   put revIDEExtensionProperty(pID, "api") into tAPI
+   put oxtIDEExtensionProperty(pID, "title") into tLibraryName
+   put oxtIDEExtensionProperty(pID, "api") into tAPI
    return ideDocsFetchData(tAPI, tLibraryName, pEntryName)
 end ideDocsFetchExtensionData
 
@@ -483,8 +483,8 @@ given name and type.
 */
 function ideDocsFetchExtensionDataOfType pID, pEntryName, pType
    local tLibraryName, tAPI
-   put revIDEExtensionProperty(pID, "title") into tLibraryName
-   put revIDEExtensionProperty(pID, "api") into tAPI
+   put oxtIDEExtensionProperty(pID, "title") into tLibraryName
+   put oxtIDEExtensionProperty(pID, "api") into tAPI
    return ideDocsFetchDataOfType(tAPI, tLibraryName, pEntryName, pType)
 end ideDocsFetchExtensionDataOfType
 
@@ -499,8 +499,8 @@ pertaining to the entry in the API for the given extension with the given name a
 */
 function ideDocsFetchExtensionElementOfType pID, pEntryName, pType, pElement
    local tLibraryName, tAPI
-   put revIDEExtensionProperty(pID, "title") into tLibraryName
-   put revIDEExtensionProperty(pID, "api") into tAPI
+   put oxtIDEExtensionProperty(pID, "title") into tLibraryName
+   put oxtIDEExtensionProperty(pID, "api") into tAPI
    return ideDocsFetchElementOfType(tAPI, tLibraryName, pEntryName, pType, pElement)
 end ideDocsFetchExtensionElementOfType
 
@@ -513,8 +513,8 @@ pertaining to a LiveCode script dictionary entry with the given type.
 */
 function ideDocsFetchExtensionElementsOfType pID, pType
    local tLibraryName, tAPI
-   put revIDEExtensionProperty(pID, "title") into tLibraryName
-   put revIDEExtensionProperty(pID, "api") into tAPI
+   put oxtIDEExtensionProperty(pID, "title") into tLibraryName
+   put oxtIDEExtensionProperty(pID, "api") into tAPI
    return __ideDocsFetchData(tAPI, tLibraryName, "", pType)
 end ideDocsFetchExtensionElementsOfType
 
@@ -602,13 +602,13 @@ pertaining to an entry in the API for the given extension.
 */
 function ideDocsFetchExtensionEntries pID
    local tLibraryName, tAPI
-   put revIDEExtensionProperty(pID, "title") into tLibraryName
-   put revIDEExtensionProperty(pID, "api") into tAPI
+   put oxtIDEExtensionProperty(pID, "title") into tLibraryName
+   put oxtIDEExtensionProperty(pID, "api") into tAPI
    return ideDocsFetchLibraryEntries(tAPI, tLibraryName)
 end ideDocsFetchExtensionEntries
 
 on ideDocsUpdateDatabase pAPI, pLibraryA, pDistributed
-   if pDistributed is true and revEnvironmentIsInstalled() then
+   if pDistributed is true and oxtEnvironmentIsInstalled() then
       exit ideDocsUpdateDatabase
    end if
    
@@ -618,7 +618,7 @@ on ideDocsUpdateDatabase pAPI, pLibraryA, pDistributed
    
    local tResult
    oxtExecuteSQL tConnection,"BEGIN TRANSACTION"
-   dispatch "revDocsUpdateDatabase" to stack "revDocsParser" with tConnection, pAPI, pLibraryA
+   dispatch "oxtDocsUpdateDatabase" to stack "revDocsParser" with tConnection, pAPI, pLibraryA
    put the result into tResult
    
    if tResult is not empty then
@@ -632,7 +632,7 @@ end ideDocsUpdateDatabase
 
 # OXT-Beyond: an extension's entries stayed in the cache after it was
 # uninstalled, so the Script Editor and the xTalk Assistant still found
-# them (openxtalk.org p=25441). revIDEExtensionUninstall removes them with
+# them (openxtalk.org p=25441). oxtIDEExtensionUninstall removes them with
 # this: every entry of the library pLibraryName under the API pAPI goes,
 # and where the distributed api.sqlite has a library of that name under
 # that API (it has the xTalk dictionary's: LiveCode Script, LiveCode
@@ -652,7 +652,7 @@ command ideDocsRemoveLibrary pAPI, pLibraryName
    # SQLite attaches no file inside a transaction
    local tSource, tSourceUTF8, tAttached, tFailed
    put false into tAttached
-   put revIDESpecialFolderPath("API") & slash & "api.sqlite" into tSource
+   put oxtIDESpecialFolderPath("API") & slash & "api.sqlite" into tSource
    if there is a file tSource then
       # SQLite reads an attached file's name as UTF-8
       put textEncode(tSource, "UTF-8") into tSourceUTF8
@@ -685,7 +685,7 @@ private function ideDocsRemoveAttached pConnection, pAPI, pLibraryName, pAttache
       return "unable to begin" & return & the result
    end if
 
-   dispatch "revDocsRemoveLibrary" to stack "revDocsParser" with pConnection, pAPI, pLibraryName
+   dispatch "oxtDocsRemoveLibrary" to stack "revDocsParser" with pConnection, pAPI, pLibraryName
    put the result into tFailed
 
    # The distributed entries of a library of that name under that API, if
@@ -726,13 +726,13 @@ private function ideDocsRemoveAttached pConnection, pAPI, pLibraryName, pAttache
 end ideDocsRemoveAttached
 
 # OXT-Beyond: the docs of the externals the user added. The IDE loads every
-# external of the user's Externals folder (revEnvironmentUserExternalsPath),
+# external of the user's Externals folder (oxtEnvironmentUserExternalsPath),
 # as LiveCode did, but the Dictionary only ever read the docs of extensions,
 # so an external's .lcdoc was ignored, and the way round it was to wrap the
 # docs in an empty LiveCode Builder library (Skids, openxtalk.org p=25608).
 # The .lcdoc files of that folder, beside the externals or in a folder of one
 # (blur/ or blur.bundle/, and a bundle's Contents/Resources), now go in as an
-# installed extension's api.lcdoc does (revIDEGetExtensionDocsData in
+# installed extension's api.lcdoc does (oxtIDEGetExtensionDocsData in
 # revidelibrary). A folder with none, as every one had before, adds nothing.
 # Returns a numerically keyed array, in the order of the files' names: "file"
 # the .lcdoc, "key" its folder in the docs cache's Externals folder, and

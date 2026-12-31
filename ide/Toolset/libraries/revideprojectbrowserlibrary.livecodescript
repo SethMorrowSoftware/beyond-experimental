@@ -10,11 +10,11 @@ function ideProjectBrowserSortOptions
 end ideProjectBrowserSortOptions
 
 function ideProjectBrowserOrderGet
-   return revIDEGetPreference ("ideProjectBrowser_sortOrder")
+   return oxtIDEGetPreference ("ideProjectBrowser_sortOrder")
 end ideProjectBrowserOrderGet
 
 on ideProjectBrowserOrderSet pOrder
-   revIDESetPreference "ideProjectBrowser_sortOrder", pOrder
+   oxtIDESetPreference "ideProjectBrowser_sortOrder", pOrder
 end ideProjectBrowserOrderSet
 
 function ideProjectBrowserShowThumbnailsGet

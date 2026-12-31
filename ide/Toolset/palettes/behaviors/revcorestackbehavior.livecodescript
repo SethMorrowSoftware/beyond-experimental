@@ -290,7 +290,7 @@ function ideCoreParentOfControl pLongID
 end ideCoreParentOfControl
 
 function ideCoreStackIsIDE pLongID
-   return revIDEStackNameIsIDEStack(the filename of pLongID)
+   return oxtIDEStackNameIsIDEStack(the filename of pLongID)
 end ideCoreStackIsIDE
 
 ################################################################
@@ -701,7 +701,7 @@ function ideColorGet pTag
          break
       case "state_muted_selected"
       case "pb_line_selected"
-         return revEnvironmentEditionProperty("pb_line_selected_color")
+         return oxtEnvironmentEditionProperty("pb_line_selected_color")
          break
       case "state_muted_disabled"
       case "hilite_center"
@@ -737,11 +737,11 @@ function ideColorGet pTag
 end ideColorGet
 
 ## array printer
-on revPutArray pArray
+on oxtPutArray pArray
    
    if (the keys of pArray) is empty then
       put "not an array"
-      exit revPutArray
+      exit oxtPutArray
    end if
    
    local pLevel, pCounter, pList
@@ -753,7 +753,7 @@ on revPutArray pArray
    put dumpArrayRecurse(pArray, pLevel, pCounter, pList) into pList
    
    put pList
-end revPutArray
+end oxtPutArray
 
 private function dumpArrayRecurse pArray, pLevel, @pCounter, @pList
    local tOrderedKeys
@@ -783,12 +783,12 @@ end dumpArrayRecurse
 
 function ideCoreFolderPath pFolder, pFileName
    local tPath
-   put revEnvironmentEditionProperty("folder") & "/" & pFolder & "/" & pFileName into tPath
+   put oxtEnvironmentEditionProperty("folder") & "/" & pFolder & "/" & pFileName into tPath
    if there is a file tPath or there is a folder tPath then
       return tPath
    end if
    
-   put revEnvironmentToolsetPath() & "/resources/" & pFolder & "/" & pFileName into tPath
+   put oxtEnvironmentToolsetPath() & "/resources/" & pFolder & "/" & pFileName into tPath
    if there is a file tPath or there is a folder tPath then
       return tPath
    end if
