@@ -225,8 +225,11 @@ void OXTPlayer::close()
 
 	if (opened == 0)
 	{
+		// (The player of a video clip is gone once it has stopped)
+		bool t_goes_away = disposable;
 		state |= CS_CLOSING;
-		playstop();
+		if (playstop() && t_goes_away)
+			return;
 		state &= ~CS_CLOSING;
 
 		detachplayer();
