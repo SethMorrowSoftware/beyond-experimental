@@ -37,7 +37,7 @@ those below. For you that means:
 * **A part can be tested without the rest.** `engine/test/test_field_host.cpp` makes
   fields, types into them and takes the keyboard away from them, with no window, no
   screen and no script.
-* **It stays that way.** The builds for Linux, Windows, macOS and the web check it. If a
+* **It stays that way.** The builds for Linux, Windows, macOS, Android and the web check it. If a
   change makes a lower part need a higher one again, the check names the file and the
   function (see [When the check says NEW](#when-the-check-says-new)).
 
@@ -562,8 +562,8 @@ Most hosts have such a test: `engine/test/test_field_host.cpp`,
 
 ### When the check says NEW
 
-`engine_links.py check` runs in the Linux, Windows, Mac and web builds of each pull request. It
-has two complaints. For the first, say you give a field a function that opens a stack file, and
+`engine_links.py check` runs in the Linux, Windows, Mac, Android (arm64) and web builds of each
+pull request. It has two complaints. For the first, say you give a field a function that opens a stack file, and
 it asks the dispatcher for that:
 
 ```cpp
@@ -582,7 +582,7 @@ stacks, which need fields: 81 files would need each other again, and 91 would no
 ground.
 
 The second complaint comes when nothing leaves the ground, but a lower layer needs a higher one.
-Here `object.cpp` asks a field for its text (on Linux only, and shortened):
+Here `object.cpp` asks a field for its text (shortened):
 
 ```text
 NEW these files need each other, and did not: src/block.cpp, src/cdata.cpp, src/clipboard.cpp, ...
@@ -598,6 +598,14 @@ What to do:
    `python3 tools/ci/engine_links.py update --build build-linux-x86_64/livecode`. That takes the
    file off the list. It should be rare: what the file gives up, everything that uses it gives
    up too.
+3. If only one system's build complains, the file that it names uses something that only that
+   system compiles: look for `#ifdef _WINDOWS` and the like in it. What is only for one system
+   belongs in a file of that system, such as `mode_standalone_w32.cpp`, or in a lower layer.
+   The lists of the systems are in `tools/ci/engine-links-baseline.json`: `ground` is for all of
+   them, `windows`, `mac`, `android` and `web` have what only one of them has, and `together` has
+   the groups of a system that are not Linux's. `update` with the build of a system writes its
+   list. Without such a machine, take the names from the log of the build on GitHub: the check
+   prints them.
 
 Two more commands help to look around: `report` lists what stands on the ground, the groups, and
 the links that hold each of the other files. `part Sockets` lists what the files under
