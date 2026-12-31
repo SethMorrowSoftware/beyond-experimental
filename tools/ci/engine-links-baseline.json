@@ -84,6 +84,7 @@
   "src/exec-busyindicator.cpp",
   "src/exec-calendar.cpp",
   "src/exec-datetime.cpp",
+  "src/exec-engine.cpp",
   "src/exec-extension.cpp",
   "src/exec-files.cpp",
   "src/exec-filters.cpp",
@@ -156,6 +157,7 @@
   "src/fonttable-build.cpp",
   "src/fonttable.cpp",
   "src/foundation-legacy.cpp",
+  "src/funcsm.cpp",
   "src/gradient.cpp",
   "src/graphic.cpp",
   "src/graphics_util.cpp",
@@ -391,9 +393,11 @@
   "src/undolst.cpp",
   "src/unicode.cpp",
   "src/urlencoding.cpp",
+  "src/urlresult.cpp",
   "src/usersignals.cpp",
   "src/util.cpp",
   "src/uuid.cpp",
+  "src/valuefuncs.cpp",
   "src/variable.cpp",
   "src/vclip.cpp",
   "src/visual.cpp",
@@ -548,7 +552,6 @@
   "src/eventqueue.cpp",
   "src/exec-debugging.cpp",
   "src/exec-dialog.cpp",
-  "src/exec-engine.cpp",
   "src/exec-graphics.cpp",
   "src/exec-interface.cpp",
   "src/exec-interface2.cpp",
@@ -558,7 +561,6 @@
   "src/externalv1.cpp",
   "src/field-host.cpp",
   "src/funcs.cpp",
-  "src/funcsm.cpp",
   "src/globals.cpp",
   "src/language-host.cpp",
   "src/lnx-portal.cpp",
@@ -729,12 +731,6 @@
    "src/scrollmessages.cpp"
   ],
   [
-   "src/chunk.cpp",
-   "src/exec-engine.cpp",
-   "src/exec-interface.cpp",
-   "src/exec-interface2.cpp"
-  ],
-  [
    "src/control.cpp",
    "src/controldrag.cpp",
    "src/exec-interface-control.cpp",
@@ -751,6 +747,11 @@
    "src/socket_events.cpp",
    "src/socket_io.cpp",
    "src/socket_list.cpp"
+  ],
+  [
+   "src/chunk.cpp",
+   "src/exec-interface.cpp",
+   "src/exec-interface2.cpp"
   ],
   [
    "src/edittool.cpp",
