@@ -21,16 +21,15 @@ same, and the machine code is.
 
 The state on 31 December 2026, for whoever goes on with it. The names from
 MetaCard (`MC`, `mc`) and Runtime Revolution (`rev`) go step by step, the
-engine first. Each step is a pull request of its own that also brings this
-page up to date.
+engine first. A pull request with a step in it brings this page up to date too.
 
 | Step | What gets a new name | State |
 | --- | --- | --- |
 | 1 | The names in the engine's code: `MCStack` | done ([#74](https://github.com/oxt-beyond/beyond-experimental-dev/pull/74)) |
 | 2 | The engine's source files, and the Mac's Objective-C classes | done ([#79](https://github.com/oxt-beyond/beyond-experimental-dev/pull/79)) |
 | 3 | The engine's own words in scripts: `the revAvailableHandlers` | done ([#79](https://github.com/oxt-beyond/beyond-experimental-dev/pull/79)) |
-| 4 | The commands and functions that programs use, of the IDE's libraries and of the externals: `revCopyFile`, `revOpenDatabase`. 513 names | written and tested on Linux; the next pull request |
-| 5 | The IDE's own handlers: `revIDEGetPreference`. 1,529 names, in its script files and in 34 of its windows in the binary format | written and tested on Linux; follows step 4 |
+| 4 | The commands and functions that programs use, of the IDE's libraries and of the externals: `revCopyFile`, `revOpenDatabase`. 513 names | done ([#90](https://github.com/oxt-beyond/beyond-experimental-dev/pull/90)) |
+| 5 | The IDE's own handlers: `revIDEGetPreference`. 1,529 names, in its script files and in 34 of its windows in the binary format | done ([#90](https://github.com/oxt-beyond/beyond-experimental-dev/pull/90)) |
 | 6 | Identifiers that begin with `com.livecode` or `com.runrev`: the kinds of the extensions, the Java classes of the Android engine | not started. It has to be decided first if they change at all, since stacks, installed extensions and apps have them stored |
 
 **It is in Experimental only.** OXT-Beyond's main branch has the old names.
@@ -44,11 +43,12 @@ decided that it moves there, not with a fix that is taken over.
   external can ask for their old names too ("What keeps its old name").
 - 3: both words are in the engine's table ("Words of the script language").
 - 4 and 5: a script can say that its handlers answer to a second name, with
-  the line `alias "rev*" for "oxt*"`, which is new in the engine with step 4.
-  Each library and each script of the IDE gets that line, and an external
-  has both names in its table. An engine from before has no such line, so a
-  library that the standalone builder puts into a standalone keeps its old
-  names in writing.
+  the line `alias "rev*" for "oxt*"`, which is new in the engine with step 4
+  ("Commands and functions of the libraries", "The IDE's own handlers"). Each
+  library and each script of the IDE gets that line, and an external has both
+  names in its table. An engine from before has no such line, so a library
+  that the standalone builder puts into a standalone keeps its old names in
+  writing.
 
 **Left alone in steps 4 and 5**, on purpose:
 
