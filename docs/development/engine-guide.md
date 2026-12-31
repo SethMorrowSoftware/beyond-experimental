@@ -102,6 +102,15 @@ The other nineteen have six files or fewer. Most of these groups come from what 
 things are: a card holds groups, a group holds buttons, and each of them asks the one
 that it is in. They may get smaller, but none is in the way of the layers.
 
+That is Linux, and the web is nearly the same. The other two are not as far:
+
+* **On the Mac and on Windows the largest group is larger,** 85 and 69 files. The
+  system's own files are in one group with the script language there.
+* **On Windows a ring is left at the top.** 52 files of layers 10 to 13 need each other:
+  the dispatcher, the chunks, stack files, commands, printing and the start. As far as the
+  source shows, it is because of one function: `w32relaunch.cpp` calls
+  `MCWindowsGetCommandLine` (`dskw32main.cpp`), which stands in one file with `WinMain`.
+
 ### What the picture does not show
 
 The layers are measured: `tools/ci/engine_links.py` reads the object files of a build
@@ -121,7 +130,9 @@ it has limits you should know:
   no header of one of them, and no header includes itself by way of others. (Some old
   cases are on its list, which only gets shorter.)
 * **Each system has its own files.** The layers are those of Linux. The Windows, Mac
-  and web builds are checked too, as far as they have the same files. Android's is not.
+  and web builds are checked too, as far as they have the same files. On the ground are
+  402 of 456 files on Windows, 420 of 465 on the Mac and 381 of 425 in the web engine.
+  Android's build is not checked.
 
 ## Where to look
 
