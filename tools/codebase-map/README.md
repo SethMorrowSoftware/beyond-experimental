@@ -57,6 +57,10 @@ a file's name says what it is about (`SUBJECTS`). When two layers come to
 need each other again they are one on the page, and `build_map.py` says
 which.
 
+`python3 tools/codebase-map/engine_layers.py engine-links.json button.cpp`
+prints the layers of a build and where a file stands, as every Linux
+build's log has them.
+
 ## Making it on your own computer
 
 Linux, Python 3 (PyYAML adds the CI view), a released Linux engine, and

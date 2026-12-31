@@ -236,6 +236,18 @@ class ThePage(unittest.TestCase):
         self.assertTrue(all(a > b for a, b, _ in found['between']), found['between'])
         self.assertIn('engine links: the build has these, and this source does not: gone.cpp\n', said)
 
+    def test_the_layers_in_the_log_of_a_build(self):
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            self.assertEqual(engine_layers.main([self.links, 'card.cpp']), 0)
+            self.assertEqual(engine_layers.main([self.links, 'nothere.cpp']), 1)
+        lines = said.getvalue().splitlines()
+        # after what is said of the named files that this small build has not
+        self.assertRegex(said.getvalue(), r'(?m)^18 files in \d+ layers$')
+        self.assertRegex(said.getvalue(), r'(?m)^ +\d+ +2 files  Groups, buttons, cards$')
+        self.assertIn('card.cpp: Groups, buttons, cards; it needs 8 other files, by way of others too', lines)
+        self.assertEqual(lines[-1], 'nothere.cpp is not in this build')
+
     def test_without_a_build_there_are_files_and_no_layers(self):
         found, _ = self.analyse()
         self.assertEqual((found['layers'], found['links']), ([], []))

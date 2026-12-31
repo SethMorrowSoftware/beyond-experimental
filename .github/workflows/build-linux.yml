@@ -900,6 +900,7 @@ jobs:
         run: |
           python3 tools/ci/engine_links.py report --build build-linux-"$ARCH"/livecode \
             --out "$RUNNER_TEMP/engine-links.txt" --json engine-links.json
+          python3 tools/codebase-map/engine_layers.py engine-links.json
 
       - name: Upload what they need
         if: matrix.arch == 'x86_64'

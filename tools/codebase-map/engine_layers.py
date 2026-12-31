@@ -29,8 +29,14 @@ a file stands in the layer of the highest of these files that it needs, by way
 of others too: button.cpp needs image.cpp and no card.cpp but the group that it
 is in, so it stands where that group does. If two of the named files come to
 need each other again, their layers are one layer on the page, with both names.
+
+  python3 tools/codebase-map/engine_layers.py engine-links.json [FILE ...]
+
+prints the layers that a build has, from the top down, and where each FILE
+(button.cpp) stands.
 """
 
+import argparse
 import collections
 import json
 import os
@@ -408,3 +414,29 @@ def analyse(root, texts, includes, reach, links=None, commit='', said=print):
         unmeasured=sorted(n for n in names if not n.endswith('.h') and n not in uses
                           and systems.get(n) and 2 in systems[n]))
     return data
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description='The layers of the engine, from the top down.')
+    ap.add_argument('links', help='the JSON of "engine_links.py report --json"')
+    ap.add_argument('file', nargs='*', help='a source file of the engine, such as button.cpp')
+    args = ap.parse_args(argv)
+    with open(args.links, encoding='utf-8') as f:
+        measured = json.load(f)['uses']
+    uses = dict((os.path.basename(name), set(os.path.basename(o) for o in others)) for name, others in measured.items())
+    stand, takes = layers(uses)
+    print('%d files in %d layers' % (len(uses), len(stand)))
+    for number, layer in reversed(list(enumerate(stand, 1))):
+        print('%3d  %4d files  %s' % (number, len(layer['files']), layer['title']))
+    wrong = [name for name in args.file if name not in uses]
+    for name in args.file:
+        if name in uses:
+            print('%s: %s; it needs %d other files, by way of others too' % (
+                name, next(y['title'] for y in stand if name in y['files']), takes[name] - 1))
+    for name in wrong:
+        print('%s is not in this build' % name)
+    return 1 if wrong else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
