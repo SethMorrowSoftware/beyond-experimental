@@ -16,7 +16,7 @@ git grep -n -I -i -w -E 'FIXME|TODO|HACK' -- . ':!thirdparty' ':!prebuilt/fetche
 | --- | --- |
 | [FIXME](#fixme) | 64 |
 | [HACK](#hack) | 30 |
-| [TODO](#todo) | 401 |
+| [TODO](#todo) | 402 |
 
 ## FIXME
 
@@ -216,13 +216,13 @@ Workarounds their authors were not happy with. 30 notes, by part of the reposito
 
 ## TODO
 
-Work left for later. 401 notes, by part of the repository:
+Work left for later. 402 notes, by part of the repository:
 
-[engine](#todo-engine) (239), [libfoundation](#todo-libfoundation) (46), [revbrowser](#todo-revbrowser) (19), [toolchain](#todo-toolchain) (14), [ide](#todo-ide) (13), [libgraphics](#todo-libgraphics) (12), [libbrowser](#todo-libbrowser) (10), [tests](#todo-tests) (10), [stack-scripts](#todo-stack-scripts) (8), [libscript](#todo-libscript) (7), [builder](#todo-builder) (5), [(top level)](#todo-top-level) (3), [revmobile](#todo-revmobile) (3), [revxml](#todo-revxml) (3), [prebuilt](#todo-prebuilt) (2), [revdb](#todo-revdb) (2), [extensions](#todo-extensions) (1), [lcidlc](#todo-lcidlc) (1), [revspeech](#todo-revspeech) (1), [revvideograbber](#todo-revvideograbber) (1), [tools](#todo-tools) (1)
+[engine](#todo-engine) (240), [libfoundation](#todo-libfoundation) (46), [revbrowser](#todo-revbrowser) (19), [toolchain](#todo-toolchain) (14), [ide](#todo-ide) (13), [libgraphics](#todo-libgraphics) (12), [libbrowser](#todo-libbrowser) (10), [tests](#todo-tests) (10), [stack-scripts](#todo-stack-scripts) (8), [libscript](#todo-libscript) (7), [builder](#todo-builder) (5), [(top level)](#todo-top-level) (3), [revmobile](#todo-revmobile) (3), [revxml](#todo-revxml) (3), [prebuilt](#todo-prebuilt) (2), [revdb](#todo-revdb) (2), [extensions](#todo-extensions) (1), [lcidlc](#todo-lcidlc) (1), [revspeech](#todo-revspeech) (1), [revvideograbber](#todo-revvideograbber) (1), [tools](#todo-tools) (1)
 
 <a id="todo-engine"></a>
 
-### TODO: engine (239)
+### TODO: engine (240)
 
 - [engine/exec-tests/filters/EvalUniDecode.test:35](engine/exec-tests/filters/EvalUniDecode.test#L35) `TODO - add this platform :)`
 - [engine/exec-tests/filters/EvalUniEncode.test:35](engine/exec-tests/filters/EvalUniEncode.test#L35) `TODO - add this platform :)`
@@ -253,6 +253,7 @@ Work left for later. 401 notes, by part of the repository:
 - [engine/src/dispatch.cpp:208](engine/src/dispatch.cpp#L208) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/dispatch.cpp:247](engine/src/dispatch.cpp#L247) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/dispatch.cpp:531](engine/src/dispatch.cpp#L531) `PLATFORM-TODO: This is needed at the moment to make sure that we don't`
+- [engine/src/dispatchsearch.cpp:85](engine/src/dispatchsearch.cpp#L85) `TODO: what about other 'special' chars added by unicode?`
 - [engine/src/dskmac.cpp:1219](engine/src/dskmac.cpp#L1219) `TODO assign relevant error code`
 - [engine/src/dskmac.cpp:1244](engine/src/dskmac.cpp#L1244) `void MCS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?`
 - [engine/src/dskmac.cpp:1646](engine/src/dskmac.cpp#L1646) `TODO Add MCSystemFileHandle::SetStream(char *newptr) ?`
@@ -276,10 +277,10 @@ Work left for later. 401 notes, by part of the repository:
 - [engine/src/externalv1.h:366](engine/src/externalv1.h#L366) `V6-TODO: These methods are not valid for V6, the array interface needs rethinking at a later`
 - [engine/src/fieldh.cpp:455](engine/src/fieldh.cpp#L455) `TODO: TextIsExplicitLineBreak`
 - [engine/src/fieldh.cpp:522](engine/src/fieldh.cpp#L522) `TODO: the kMCFieldExportEvent{Unicode,Native}Run constants should be merged`
-- [engine/src/fieldrtf.cpp:570](engine/src/fieldrtf.cpp#L570) `TODO: paragraph metadata roundtrip - this clause breaks things at the moment :(`
+- [engine/src/fieldrtf.cpp:664](engine/src/fieldrtf.cpp#L664) `TODO: paragraph metadata roundtrip - this clause breaks things at the moment :(`
 - [engine/src/fields.cpp:331](engine/src/fields.cpp#L331) `TODO: this will become useful again for surrogate pairs`
-- [engine/src/fieldtext-painting.cpp:1448](engine/src/fieldtext-painting.cpp#L1448) `TODO: vertical alignment`
-- [engine/src/fieldtext-painting.cpp:2142](engine/src/fieldtext-painting.cpp#L2142) `else if (!IsMacLF()) // TODO: if platform reverses selected text`
+- [engine/src/fieldtext-painting.cpp:1450](engine/src/fieldtext-painting.cpp#L1450) `TODO: vertical alignment`
+- [engine/src/fieldtext-painting.cpp:2231](engine/src/fieldtext-painting.cpp#L2231) `else if (!IsMacLF()) // TODO: if platform reverses selected text`
 - [engine/src/fieldtext-places.cpp:878](engine/src/fieldtext-places.cpp#L878) `into its middle (inherited from LiveCode, whose TODO this was).`
 - [engine/src/graphicscontext.cpp:565](engine/src/graphicscontext.cpp#L565) `TODO`
 - [engine/src/ibmp.cpp:2298](engine/src/ibmp.cpp#L2298) `TODO - color parsing code is incomplete - ignores the key type`
