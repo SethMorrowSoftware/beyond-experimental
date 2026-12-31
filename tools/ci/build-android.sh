@@ -267,9 +267,10 @@ if [ -z "${OUT}" ] ; then
 	exit 0
 fi
 
-# 5. The engine and the externals
+# 5. The engine and the externals (-Otarget: what a compiler prints stays
+# together, for tools/ci/compiler_warnings.py)
 make config-android-"${ARCH}"
-make -C build-android-"${ARCH}"/livecode "${ENGINE_TARGETS[@]}" BUILDTYPE=Release -j"${JOBS}"
+make -C build-android-"${ARCH}"/livecode "${ENGINE_TARGETS[@]}" BUILDTYPE=Release -Otarget -j"${JOBS}"
 
 # 6. The runtime folder
 BUILT="${REPO}/build-android-${ARCH}/livecode/out/Release"
