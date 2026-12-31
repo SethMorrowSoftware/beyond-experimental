@@ -282,13 +282,14 @@ class Workflow(unittest.TestCase):
 
     def test_the_cpp_tests_run_with_asan(self):
         # The program that gets the damaged scripts too, with all its tests
-        # and from its own folder, as util/run-tests.pl does. Then once more
-        # in a random order, whatever came of the first time
+        # and from its own folder, as util/run-tests.pl does, and the script
+        # language's own. Each runs whatever the one before it did
         build = self.steps[BUILD]
-        self.assertIn(' test-kernel-standalone ', build['run'])
+        self.assertIn(' test-kernel-standalone test-kernel-language ', build['run'])
         step = self.steps['C++ tests under ASan']
         self.assertEqual(step['run'].splitlines(), ['cd build-linux-"$ARCH"/livecode/out/Release',
                                                     'status=0',
+                                                    './test-kernel-language || status=1',
                                                     './test-kernel-standalone || status=1',
                                                     './test-kernel-standalone --gtest_shuffle || status=1',
                                                     'exit "$status"'])
@@ -300,7 +301,7 @@ class Workflow(unittest.TestCase):
     def test_the_script_compiler_gets_damaged_scripts(self):
         build = self.steps[BUILD]
         self.assertIn('$ASAN_EXTERNALS test-kernel-standalone ', build['run'])
-        self.assertIn(' test-kernel-standalone; do', build['run'])
+        self.assertIn(' test-kernel-standalone test-kernel-language; do', build['run'])
         # (the C++ tests need googletest before the build is configured)
         names = [s['name'] for s in self.job['steps']]
         self.assertLess(names.index('Check out googletest'), names.index('Configure'))

@@ -1179,6 +1179,12 @@ but for its step about GTK 3, which waits for releases:
 * **Windows, macOS and the web as Linux is**: what stands on its own on Linux (files,
   programs and sockets among it) does so there too, and each of those builds checks it
   (section 6, Phase 3; oxt-beyond/beyond-experimental-dev#45).
+* **The layers**: the objects stand in them (section 7). What all of them derive from,
+  controls, cards, stacks and widgets each need only what is below them, and the commands
+  that work on objects stand above. The script language, which is under all of it, is a
+  library with a test program that links nothing else (section 6, Phase 5). The layers above
+  keep the test program that there is: what they need of each other is held by a check
+  already (`engine_links.py`), and a library for each would find little more.
 
 What has a date comes first, then the inside of the engine:
 
@@ -1189,14 +1195,10 @@ What has a date comes first, then the inside of the engine:
    name the permission for the local network.
 3. **The ends of 2027** (section 2.9): what `do ... as "VBScript"` gives where Windows has
    turned VBScript off, and where the Intel half of the Mac app is built and tested.
-4. **The objects themselves** stand in layers now (section 7): what all of them derive
-   from, controls, cards, stacks and widgets each need only what is below them, and the
-   commands that work on objects stand above. What is made of that next is not decided: a
-   library of a layer with tests that link nothing else, as for the script language
-   (section 6, Phase 5), or smaller groups within a layer.
-5. **The window of a stack**, which is written into `OXTStack` itself on every system.
-6. **All along:** a part gets its tests before it is changed; functions that nothing
-   calls go; and the compilers' warnings get fewer.
+4. **The window of a stack**, which is written into `OXTStack` itself on every system.
+5. **All along:** a part gets its tests before it is changed; functions that nothing
+   calls go; and the compilers' warnings get fewer. No new one comes: each build compares
+   its warnings with a list that only gets shorter (`tools/ci/compiler_warnings.py`).
 
 ## 3. Purpose
 
@@ -1379,9 +1381,8 @@ and the number in `engine-map-baseline.json` only goes down.
   to them. Old and new gave the same on the whole test corpus.
 * **Done** (section 2.8): the 49 places where a file of the language included something
   else of the engine are gone.
-* **Next, if it is wanted:** the language as a library of its own, with a test program
-  that links nothing else. On Linux it needs nothing of the objects any more
-  (oxt-beyond/beyond-experimental-dev#42). What it asks for goes through eight small
+* **Done:** the language is a library of its own (`engine/kernel-language.gyp`), with a test
+  program that links nothing else of the engine. What it asks for goes through eight small
   interfaces, which the engine gives it as it starts (`language-host.h`), and a C++ test
   runs scripts with an engine of its own behind them (`test_language_host.cpp`).
 

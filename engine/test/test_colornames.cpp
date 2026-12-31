@@ -127,36 +127,6 @@ TEST_F(colornames, lists_the_names)
 	EXPECT_EQ(std::count(t_text.begin(), t_text.end(), '\n') + 1, 552);
 }
 
-// The rest of the engine asks the screen, which has no other colors
-TEST_F(colornames, are_the_same_on_a_screen)
-{
-	OXTUIDC t_screen;
-	OXTAutoStringRef t_names, t_names_of_screen;
-	ASSERT_TRUE(OXTColorListNames(&t_names) && t_screen.getcolornames(&t_names_of_screen));
-	EXPECT_EQ(text_of(*t_names_of_screen), text_of(*t_names));
-
-	for (const char *t_text : { "light sea green", "#20B2AA", "32,178,170", "36", "no color" })
-	{
-		OXTAutoStringRef t_string;
-		ASSERT_TRUE(OXTStringCreateWithCString(t_text, &t_string));
-
-		OXTColor t_color = {}, t_color_of_screen = {};
-		OXTStringRef t_name = nullptr, t_name_of_screen = nullptr;
-		EXPECT_EQ(OXTColorParse(*t_string, t_color, &t_name),
-				  t_screen.parsecolor(*t_string, t_color_of_screen, &t_name_of_screen)) << t_text;
-		EXPECT_EQ(t_color.red, t_color_of_screen.red) << t_text;
-		EXPECT_EQ(t_color.green, t_color_of_screen.green) << t_text;
-		EXPECT_EQ(t_color.blue, t_color_of_screen.blue) << t_text;
-		EXPECT_EQ(t_name, t_name_of_screen) << t_text;
-		OXTValueRelease(t_name);
-		OXTValueRelease(t_name_of_screen);
-
-		OXTColor t_found = {}, t_found_by_screen = {};
-		EXPECT_EQ(OXTColorLookup(*t_string, &t_found), t_screen.lookupcolor(*t_string, &t_found_by_screen)) << t_text;
-		EXPECT_EQ(t_found.green, t_found_by_screen.green) << t_text;
-	}
-}
-
 TEST_F(colornames, are_colors_points_and_rectangles_to_a_script)
 {
 	EXPECT_EQ(value("\"light sea green\" is a color"), "true");

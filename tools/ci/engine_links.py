@@ -83,7 +83,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 BASELINE = os.path.join(HERE, 'engine-links-baseline.json')
-TARGETS = ('kernel', 'kernel-standalone', 'standalone', 'security-community')
+TARGETS = ('kernel-language', 'kernel', 'kernel-standalone', 'standalone', 'security-community')
 # What stands above all objects: the dispatcher and the chunks
 TOP = ('src/dispatch.cpp', 'src/chunk.cpp')
 # Only a build for GTK 3 has this one. There the system's GTK draws the controls,

@@ -303,8 +303,25 @@ there too).
 They include nothing else of the engine. A pull request in which one of them includes
 `stack.h`, for example, does not pass.
 
-Nor do they need another of the engine's files when a program is linked: on Linux each of
-them is "on the ground" (`tools/ci/engine_links.py`), and a test holds that they stay there.
+Nor do they need another of the engine's files when a program is linked. They are a library,
+`kernel-language` (`engine/kernel-language.gyp`; its files are `engine_language_source_files` in
+`engine/engine-sources.gypi`), and a test program has all of it, libFoundation and PCRE2, and
+nothing else of the engine: `test-kernel-language`. On Linux it does not link when one of the
+files needs more. The engines have the same library in them, but for the server, which
+compiles these files itself. The other names of the list are the small files that the
+language uses, such as `util.cpp`.
+
+    make -C build-linux-x86_64/livecode test-kernel-language BUILDTYPE=Release
+    cd build-linux-x86_64/livecode/out/Release && ./test-kernel-language
+
+This takes half a minute where libFoundation has been built, and the tests that run a
+script start here (`engine/test/test_language_scripts.cpp`): the fixture, `ScriptLanguage` in
+`engine/test/script_language.h`, runs what it is given and says what came of it. The same tests run in
+`test-kernel-server` with a whole engine around the language.
+
+The language makes what is its own by itself (`syntaxfactory.cpp`): its statements, such as
+`repeat` and `return`, its operators, and the functions that work out a value from others
+(`valuefuncs.cpp`), such as `round` and `offset`. All the other words are the engine's.
 
 What the language has to know of the rest of the engine, it asks through a header that has
 this question and nothing more. The header is the language's. The answer is in a file
@@ -312,7 +329,7 @@ that is not:
 
 | What it asks | Header | Who answers |
 | --- | --- | --- |
-| what to make of a word that is a command, a function, an operator or a property | `newobj.h` | `newobj.cpp` |
+| what to make of a word that is a command, a function or a property, but for the language's own | `newobj.h` | `newobj.cpp` |
 | to run what a call names | `scriptcalls.h` | `scriptcalls.cpp` |
 | what the object is like whose script runs, and its behavior's variables | `scriptobject.h` | `language-host.cpp` |
 | whether the user stops the script | `scriptflow.h` | `currentscreen.cpp` |

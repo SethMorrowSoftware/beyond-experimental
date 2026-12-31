@@ -44,13 +44,14 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..')
 WORKFLOWS = os.path.join(REPO, '.github', 'workflows')
 RUN_TESTS = os.path.join(REPO, 'util', 'run-tests.pl')
 
-# engine/test files that no engine_test_source_files lists, with why
+# engine/test files that neither list of engine-sources.gypi has, with why
 NOT_BUILT = {}
 
 # What the "check" target runs
 PROGRAMS = (
     'libcpptest/libcpptest.gyp:run-test-libcpptest',
     'libfoundation/libfoundation.gyp:run-test-libFoundation',
+    'engine/kernel-language.gyp:run-test-kernel-language',
     'engine/kernel-standalone.gyp:run-test-kernel-standalone',
     'engine/kernel-server.gyp:run-test-kernel-server',
     'engine/kernel-development.gyp:run-test-kernel-development',
@@ -253,7 +254,9 @@ class CheckTarget(unittest.TestCase):
         self.assertEqual(sorted(dependencies), sorted(PROGRAMS))
 
     def test_every_engine_test_file_is_built_or_said_not_to_be(self):
-        listed = read_gyp('engine/engine-sources.gypi')['variables']['engine_test_source_files']
+        lists = read_gyp('engine/engine-sources.gypi')['variables']
+        listed = lists['engine_test_source_files'] + lists['engine_language_test_source_files']
+        self.assertEqual(sorted(listed), sorted(set(listed)), 'a program would build a file twice')
         files = sorted(f for f in os.listdir(os.path.join(REPO, 'engine', 'test')) if f.endswith('.cpp'))
         for name in files:
             if name in NOT_BUILT:
@@ -262,6 +265,38 @@ class CheckTarget(unittest.TestCase):
                 self.assertIn('test/' + name, listed, '%s is in engine/test but no kernel test program builds it' % name)
         for name in NOT_BUILT:
             self.assertIn(name, files, 'NOT_BUILT names a file that is gone: %s' % name)
+
+    def test_the_language_has_a_program_without_the_rest_of_the_engine(self):
+        # test-kernel-language links the language's library whole, with libFoundation and
+        # PCRE2: what the language needs beyond them is missing there
+        def kernel(path, name):
+            found = read_gyp(path)
+            return found.get('variables'), [t for t in found['targets'] if t['target_name'] == name][0]
+        lists = read_gyp('engine/engine-sources.gypi')['variables']
+        tests, library = kernel('engine/kernel-language.gyp', 'kernel-language')
+        self.assertEqual(library['sources'], ['<@(engine_language_source_files)'])
+        self.assertEqual(library['dependencies'], ['../libfoundation/libfoundation.gyp:libFoundation',
+                                                   '../prebuilt/thirdparty.gyp:thirdparty_prebuilt_pcre2',
+                                                   'engine-common.gyp:encode_version'])
+        self.assertEqual(tests['module_test_dependencies'],
+                         ['kernel-language', '../libfoundation/libfoundation.gyp:libFoundation'])
+        self.assertEqual(tests['module_test_sources'], ['<@(engine_language_test_source_files)', 'src/lextable.cpp',
+                                                        '<@(engine_security_source_files)'])
+        linux = [c[1] for c in library['conditions'] if c[0] == 'OS == "linux"'][0]
+        self.assertEqual([f.split('/')[-1] for f in linux['direct_dependent_settings']['ldflags']],
+                         ['-Wl,--whole-archive', 'libkernel-language.a', '-Wl,--no-whole-archive'])
+        # The engines have the same files: three through kernel, and the server compiles them as its own,
+        # with the tests, which so run in a whole engine too
+        engines = kernel('engine/kernel.gyp', 'kernel')[1]
+        self.assertIn('kernel-language.gyp:kernel-language', engines['dependencies'])
+        self.assertNotIn('<@(engine_language_source_files)', engines['sources'])
+        tests, server = kernel('engine/kernel-server.gyp', 'kernel-server')
+        self.assertIn('<@(engine_language_source_files)', server['sources'])
+        self.assertIn('<@(engine_language_test_source_files)', tests['module_test_sources'])
+        for name in lists['engine_language_source_files']:
+            for other, listed in lists.items():
+                if other != 'engine_language_source_files' and isinstance(listed, list):
+                    self.assertNotIn(name, listed, other)
 
     def test_unix_headers_are_not_included_on_windows(self):
         # test_time64.cpp included <unistd.h> on every system, which Visual
