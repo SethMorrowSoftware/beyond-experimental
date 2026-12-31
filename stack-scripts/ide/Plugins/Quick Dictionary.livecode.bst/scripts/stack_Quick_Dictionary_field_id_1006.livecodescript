@@ -4,9 +4,9 @@ script "stack_Quick_Dictionary_field_id_1006"
 -- Made from the stack by tools/oxt/stack-scripts.sh; the stack holds
 -- the script that runs, so change it there, not here.
 
---put revDatabaseTableNames(tID)  --apis, dictionary_data
---put revDatabaseColumnNames(tID, dictionary_data)  --apis_id, entry_data, entry_name, entry_type, library_name
---put revDatabaseColumnNamed(tRecordSetID, library_name)  --script, builder, data grid
+--put oxtDatabaseTableNames(tID)  --apis, dictionary_data
+--put oxtDatabaseColumnNames(tID, dictionary_data)  --apis_id, entry_data, entry_name, entry_type, library_name
+--put oxtDatabaseColumnNamed(tRecordSetID, library_name)  --script, builder, data grid
 --stock dictionary library_name = livecode script, livecode builder, Data Grid
 
 local tID, temp, tSQL, tRecords, tRiga
@@ -46,7 +46,7 @@ on SearchDB
    end repeat
    delete last char of tSQL
    put ")" after tSQL
-   put revDataFromQuery(tab,cr,tID,tSQL) into tRecords
+   put oxtDataFromQuery(tab,cr,tID,tSQL) into tRecords
    put urlDecode(tRecords) into tRecords 
    set the itemDel to tab   
    --version 1

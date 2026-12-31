@@ -1,4 +1,4 @@
-# Quick Dictionary (Plugins): revCopyFile and the other commands and
+# Quick Dictionary (Plugins): oxtCopyFile and the other commands and
 # functions of the IDE's libraries that began with "rev" are in the
 # Dictionary by the names they have now, oxtCopyFile, and the search looks
 # in the entries' names. A search for the older name finds them too.
