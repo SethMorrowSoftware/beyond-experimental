@@ -67,6 +67,52 @@ on TestReportHasWhatIsAskedFor
    TestAssert "no words when there are none", not (tReport contains "[words]")
 end TestReportHasWhatIsAskedFor
 
+private function __Computer pProgram
+   return "program" & tab & pProgram & return & "version" & tab & "0.2.10" & return & "build" & tab & "202612310019" & return & \
+         "system" & tab & "Windows 11 26H2 build 26300" & return & "processor" & tab & "x86_64"
+end __Computer
+
+on TestAnIssueSaysWhatFailed
+   local tFound, tIssue
+   put "bad" into tFound["engine"]["state"]
+   put "1 of 1,701 tests failed." into tFound["engine"]["headline"]
+   put "failed" & tab & "1" & return & "   core/math/math.livecodescript TestSum" & tab & "fails: two and two" & return & \
+         "   core/math/math.livecodescript TestOther" & tab & "passes by itself, and fails after other tests: x" & return into tFound["engine"]["lines"]
+   put __Ask("ckIssue", tFound, __Computer("OXT-Beyond Experimental")) into tIssue
+   TestAssertIs "its title", tIssue["title"], "Checkup: TestSum fails on Windows"
+   TestAssert "the test and why", tIssue["body"] contains "  - core/math/math.livecodescript TestSum fails: two and two"
+   TestAssert "not one that passes by itself", not (tIssue["body"] contains "TestOther")
+   TestAssert "the program and the system", tIssue["body"] contains "OXT-Beyond Experimental 0.2.10, build 202612310019" & return & "Windows 11 26H2 build 26300, x86_64"
+   TestAssert "Experimental's repository", tIssue["address"] begins with "https://github.com/SethMorrowSoftware/beyond-experimental/issues/new?title=Checkup"
+   put __Ask("ckIssue", tFound, __Computer("OXT-Beyond")) into tIssue
+   TestAssert "OXT-Beyond's own", tIssue["address"] begins with "https://github.com/SethMorrowSoftware/OpenXTalk-Beyond/issues/new?title=Checkup"
+   TestAssertIs "none for another program", __Ask("ckIssue", tFound, __Computer("OpenXTalk Lite")), empty
+end TestAnIssueSaysWhatFailed
+
+on TestAnAddressIsNotTooLong
+   local tFound, tIssue, tIndex, tWords
+   put "bad" into tFound["engine"]["state"]
+   put "300 of 1,701 tests failed." into tFound["engine"]["headline"]
+   repeat with tIndex = 1 to 300
+      put "   core/interface/some-long-name-of-a-file.livecodescript TestNumber" & tIndex & tab & "fails: what it says, at some length" & return after tFound["engine"]["lines"]
+   end repeat
+   repeat 200 times
+      put "words " after tWords
+   end repeat
+   put __Ask("ckIssue", tFound, __Computer("OXT-Beyond"), tWords) into tIssue
+   TestDiagnostic the number of chars of tIssue["address"]
+   TestAssert "short enough for Windows", the number of chars of tIssue["address"] <= 1900
+   TestAssert "it says how many more there are", tIssue["body"] contains "more, in the report"
+   TestAssertIs "its title", tIssue["title"], "Checkup: 300 engine tests fail on Windows (TestNumber1, TestNumber2, ...)"
+end TestAnAddressIsNotTooLong
+
+on TestAnIssueInTheUsersWords
+   local tIssue
+   put __Ask("ckIssue", empty, __Computer("OXT-Beyond"), "The mouse stops" & return & "when two games run") into tIssue
+   TestAssertIs "its title", tIssue["title"], "Checkup: The mouse stops (Windows)"
+   TestAssert "the words", tIssue["body"] contains "when two games run"
+end TestAnIssueInTheUsersWords
+
 on TestTheDayIsRight
    -- (the report's own calendar, against the engine's)
    local tReport, tMade, tDate

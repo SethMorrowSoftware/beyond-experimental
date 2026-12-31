@@ -8,7 +8,9 @@ script "BeyondCheckup"
 -- own (runner.livecodescript).
 --
 -- Rules it keeps:
---    - Nothing is sent anywhere. The report is a file the user saves.
+--    - Nothing is sent anywhere. The report is a file the user saves. When
+--      they choose to report a problem on GitHub, their browser opens with an
+--      issue filled in, and they read it and send it there, or do not.
 --    - Nothing of the user's is opened, changed or read: not their stacks,
 --      not their files. What it writes is in a folder of its own in the
 --      temporary folder, which it takes away again.
@@ -213,6 +215,7 @@ private command ckAfterPart
 end ckAfterPart
 
 private command ckRunDone
+   local tIssue
    put false into sRunning
    put empty into sPart
    put the milliseconds - sStarted into sFound["took"]
@@ -222,6 +225,11 @@ private command ckRunDone
    if $OXT_CHECKUP_OUT is not empty then
       put textEncode(ckReport(empty), "UTF-8") into url ("binfile:" & $OXT_CHECKUP_OUT & "/report.txt")
       put textEncode(ckSummary(), "UTF-8") into url ("binfile:" & $OXT_CHECKUP_OUT & "/summary.txt")
+      if ckHasProblem() then
+         put ckIssueNow() into tIssue
+         put textEncode(tIssue["title"] & return & return & tIssue["body"] & return & tIssue["address"] & return, "UTF-8") into \
+               url ("binfile:" & $OXT_CHECKUP_OUT & "/issue.txt")
+      end if
       if ckTextPicture() is not empty then
          put ckTextPicture() into url ("binfile:" & $OXT_CHECKUP_OUT & "/text.png")
       end if
@@ -1101,10 +1109,10 @@ private command ckTestsBroken pJob, pHow
    put word 1 of tTest into tPath
    if pHow is "did not end" then
       put "STUCK" into sTests[tTest]
-      put "the engine did not end this test" into sWhy[tTest]
+      put empty into sWhy[tTest]
    else
       put "CRASH" into sTests[tTest]
-      put "the engine ended in this test" into sWhy[tTest]
+      put empty into sWhy[tTest]
    end if
    put word 2 of tTest & comma after pJob["done"][tPath]
    set the itemDelimiter to "|"
@@ -1185,9 +1193,9 @@ private command ckEngineEnd
          put "KNOWN" into tKind
       else if tKind is among the items of "PASS,SKIP" and sAgain[tTest] is not empty then
          put "ALONE" into tKind
-         put tTest & tab & "passes by itself, and" && ckVerdictWord(sAgain[tTest]) && "after other tests:" && ckReasons(sAgainWhy[tTest]) & return after tAlone
+         put tTest & tab & "passes by itself, and" && ckVerdictWord(sAgain[tTest]) && "after other tests" & ckReasons(sAgainWhy[tTest]) & return after tAlone
       else if tKind is among the items of "FAIL,CRASH,STUCK" then
-         put tTest & tab & ckVerdictWord(tKind) & ":" && ckReasons(sWhy[tTest]) & return after tBad
+         put tTest & tab & ckVerdictWord(tKind) & ckReasons(sWhy[tTest]) & return after tBad
       end if
       add 1 to tCounts[tKind]
    end repeat
@@ -1206,7 +1214,7 @@ private command ckEngineEnd
       ckLine "engine", "trouble", sFound["engine"]["trouble"]
    end if
    if tBadCount > 0 then
-      ckConclude "engine", "bad", ckThousands(tBadCount) && "of" && ckThousands(tAll) && "tests failed. Please share the report: this is what it is for."
+      ckConclude "engine", "bad", ckThousands(tBadCount) && "of" && ckThousands(tAll) && "tests failed."
    else if tAll < 0.95 * the uTestCount of me then
       ckConclude "engine", "look", "Only" && ckThousands(tAll) && "of" && ckThousands(the uTestCount of me) && "tests could be run. None of them failed."
    else
@@ -1226,9 +1234,15 @@ private command ckTestLines pLines, pCount
    end if
 end ckTestLines
 
--- The first three things that failed in a test, on one line
+-- The first three things that failed in a test, on one line after a colon
 private function ckReasons pWhy
-   put line 1 to 3 of pWhy into pWhy
+   if pWhy is empty then
+      return empty
+   end if
+   put ":" && line 1 to 3 of pWhy into pWhy
+   if the last char of pWhy is return then
+      delete the last char of pWhy
+   end if
    replace return with "; " in pWhy
    replace tab with " " in pWhy
    return pWhy
@@ -1841,6 +1855,147 @@ function ckStateWord pState
    end switch
    return "Not run"
 end ckStateWord
+
+-- Whether a part found a problem
+function ckHasProblem
+   local tPart
+   repeat for each item tPart in kParts
+      if sFound[tPart]["state"] is "bad" then
+         return true
+      end if
+   end repeat
+   return false
+end ckHasProblem
+
+-- An issue on GitHub about what was found: its "title", its "body" and the
+-- "address" that opens it, filled in, in a browser; empty in a program whose
+-- issues are not ours. pWords is what the user says went wrong
+function ckIssueNow pWords
+   return ckIssue(sFound, sComputer, pWords)
+end ckIssueNow
+
+-- The most characters of an address: Windows hands a browser about 2,000
+constant kLongestAddress = 1900
+
+function ckIssue pFound, pComputer, pWords
+   local tIssue, tWhat, tLine, tPart, tProblems, tFailed, tNames, tCount, tSystem, tPlace, tMost, tTests, tSaid
+   set the itemDelimiter to tab
+   repeat for each line tLine in ckRedact(pComputer)
+      put item 2 of tLine into tWhat[item 1 of tLine]
+   end repeat
+   put ckRepository(tWhat["program"]) into tPlace
+   if tPlace is empty then
+      return empty
+   end if
+   repeat for each line tLine in ckRedact(pFound["engine"]["lines"])
+      put item 1 of tLine into tSaid
+      if char 1 to 3 of tSaid is "   " and tSaid contains ".livecodescript " and not (item 2 of tLine begins with "passes by itself") then
+         put "  -" && word 1 to 2 of tSaid && item 2 of tLine & return after tFailed
+         put word 2 of tSaid & comma & space after tNames
+         add 1 to tCount
+      end if
+   end repeat
+   -- The same problem has the same title on each computer with that system, so
+   -- that GitHub shows the issues there are about it
+   put word 1 of tWhat["system"] into tSystem
+   if tCount is 1 then
+      put "Checkup:" && char 1 to -3 of tNames && "fails on" && tSystem into tIssue["title"]
+   else if tCount > 1 then
+      put "Checkup:" && tCount && "engine tests fail on" && tSystem && "(" & word 1 to 2 of tNames into tIssue["title"]
+      if the last char of tIssue["title"] is comma then
+         delete the last char of tIssue["title"]
+      end if
+      if tCount > 2 then
+         put ", ..." after tIssue["title"]
+      end if
+      put ")" after tIssue["title"]
+   else
+      set the itemDelimiter to comma
+      repeat for each item tPart in kParts
+         if pFound[tPart]["state"] is "bad" then
+            put toLower(ckPartName(tPart)) & comma & space after tProblems
+         end if
+      end repeat
+      put word 1 to -1 of line 1 of (word 1 to -1 of pWords) into tSaid
+      if tProblems is empty and tSaid is not empty then
+         if the number of chars of tSaid > 60 then
+            put char 1 to 57 of tSaid & "..." into tSaid
+         end if
+         put "Checkup:" && tSaid && "(" & tSystem & ")" into tIssue["title"]
+      else if tProblems is empty then
+         put "Checkup: a problem on" && tSystem into tIssue["title"]
+      else
+         put "Checkup: a problem with" && char 1 to -3 of tProblems && "on" && tSystem into tIssue["title"]
+      end if
+   end if
+
+   -- As many of the failed tests as the address has room for: the report,
+   -- which the user pastes, has them all
+   repeat with tMost = min(12, the number of lines of tFailed) down to 0
+      put line 1 to tMost of tFailed into tTests
+      if tMost is 0 then
+         put empty into tTests
+      end if
+      if tMost < the number of lines of tFailed then
+         if tTests is not empty then
+            put return after tTests
+         end if
+         put "  - and" && (the number of lines of tFailed - tMost) && "more, in the report" after tTests
+      end if
+      put ckIssueBody(pFound, tWhat, tTests, pWords) into tIssue["body"]
+      put "https://github.com/" & tPlace & "/issues/new?title=" & ckEncoded(tIssue["title"]) & "&body=" & ckEncoded(tIssue["body"]) into tIssue["address"]
+      if the number of chars of tIssue["address"] <= kLongestAddress then
+         exit repeat
+      end if
+   end repeat
+   return tIssue
+end ckIssue
+
+private function ckIssueBody pFound, pWhat, pTests, pWords
+   local tOut, tPart
+   put word 1 to -1 of pWords into pWords
+   if pWords is not empty then
+      if the number of chars of pWords > 300 then
+         put char 1 to 297 of pWords & "..." into pWords
+      end if
+      put "**What went wrong**" & return & return & pWords & return & return into tOut
+   end if
+   put "**What Beyond Checkup found**" & return & return after tOut
+   repeat for each item tPart in kParts
+      if pFound[tPart]["state"] is "bad" then
+         put "-" && ckPartName(tPart) & ":" && ckRedact(pFound[tPart]["headline"]) & return after tOut
+         if tPart is "engine" and pTests is not empty then
+            put pTests & return after tOut
+         end if
+      end if
+   end repeat
+   if the last line of tOut is empty then
+      put "- No problem" & return after tOut
+   end if
+   put return & pWhat["program"] && pWhat["version"] & ", build" && pWhat["build"] & return after tOut
+   put pWhat["system"] & "," && pWhat["processor"] & return & return after tOut
+   put "**The whole report** is on your clipboard. Please paste it between the lines below." & return & return after tOut
+   put "```text" & return & return & "```" & return after tOut
+   return tOut
+end ckIssueBody
+
+-- Where the issues of a program are
+private function ckRepository pProgram
+   if pProgram contains "OXT-Beyond" then
+      if pProgram contains "Experimental" then
+         return "SethMorrowSoftware/beyond-experimental"
+      end if
+      return "SethMorrowSoftware/OpenXTalk-Beyond"
+   end if
+   return empty
+end ckRepository
+
+private function ckEncoded pText
+   put urlEncode(textEncode(pText, "UTF-8")) into pText
+   -- (it writes a line's end as two)
+   replace "%0D%0A" with "%0A" in pText
+   return pText
+end ckEncoded
 
 -- The text sample as a PNG picture, or empty
 function ckTextPicture

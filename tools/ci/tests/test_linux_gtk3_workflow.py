@@ -90,6 +90,7 @@ NOT_HERE = {
         'Beyond Remote kit': 'nothing in it is built',
         'Upload the Beyond Remote kit': 'nothing in it is built',
         "Repeat the Stack Player's failed checks": PLAYER,
+        'Upload Beyond Checkup': 'the stack is the same whichever engine makes it',
     },
     'package-done': {
         'Add the Stack Player': PLAYER,

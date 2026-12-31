@@ -8,7 +8,12 @@ start of an engine. It ends in a report that the person reads, takes out of
 it what they do not want to share, and saves as a file to attach to a post
 on the [OpenXTalk forum](https://openxtalk.org/forum/).
 
-**Nothing is sent anywhere**, and nothing of the user's is opened, changed
+When something is wrong, "Report on GitHub..." opens a new issue in the
+browser that says what was found, in the repository of the program that runs.
+The whole report is on the clipboard then, for the user to paste into it: it
+is too long for an address. They read the issue there and create it, or do not.
+
+**Nothing is sent anywhere** by the stack, and nothing of the user's is opened, changed
 or read. What the checkup writes is in a folder of its own in the temporary
 folder, which it takes away again.
 
@@ -71,12 +76,18 @@ To read many of them, put them into a folder:
 python3 tools/checkup/collect.py <folder> --csv reports.csv
 ```
 
-prints a line for each report, and below them each test that failed for
+or read them from the issues on GitHub (with `gh`), or both:
+
+```
+python3 tools/checkup/collect.py --github SethMorrowSoftware/beyond-experimental
+```
+
+It prints a line for each report, and below them each test that failed for
 somebody, on how many computers and on which systems.
 
 ## Its own checks
 
-- `tests/lcs/checkup` tests what a report says and does not say.
+- `tests/lcs/checkup` tests what a report and an issue say and do not say.
 - `tools/ci/tests/test_checkup.py` checks the source, the check below and
   collect.py.
 - `tools/ci/checkup_check.py` makes the stack and runs it from beginning to

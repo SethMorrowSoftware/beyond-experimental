@@ -17,12 +17,17 @@
 
 """Make one table of many reports of Beyond Checkup (tools/checkup/README.md).
 
-  python3 tools/checkup/collect.py REPORT-OR-FOLDER... [--csv FILE]
+  python3 tools/checkup/collect.py REPORT-OR-FOLDER... [--github REPO]
+      [--csv FILE]
 
 Prints a table in Markdown, a line for each report, and below it every test
 that failed for somebody, with how many it failed for and on which systems.
 --csv writes a line for each report with every value in it, for a
 spreadsheet. A file that is no report is named, and left out.
+
+--github reads the issues of a repository too, those that the checkup's button
+"Report on GitHub..." made (their titles begin with "Checkup:"), with the
+GitHub command line, gh. An issue without its report pasted in is named.
 
 Reports come from people: this reads them as text, and runs nothing.
 """
@@ -30,8 +35,10 @@ Reports come from people: this reads them as text, and runs nothing.
 import argparse
 import collections
 import csv
+import json
 import os
 import re
+import subprocess
 import sys
 
 PARTS = ('install', 'engine', 'text', 'response', 'speed')
@@ -80,6 +87,33 @@ def gather(paths):
     return reports, others
 
 
+def in_issue(body):
+    """The report that a user pasted into an issue, or None: from its first
+    line to the end of the block it is in, or of the issue."""
+    body = (body or '').replace('\r', '')
+    begins = re.search(r'(?m)^Beyond Checkup report\s*$', body)
+    if not begins:
+        return None
+    return re.split(r'(?m)^```', body[begins.start():])[0]
+
+
+def from_github(repo):
+    """The reports in a repository's issues, as gather gives them."""
+    listed = subprocess.run(['gh', 'issue', 'list', '--repo', repo, '--state', 'all', '--limit', '1000', '--search',
+                             'Checkup in:title', '--json', 'title,body,url'], stdout=subprocess.PIPE, check=True)
+    reports, others = [], []
+    for issue in json.loads(listed.stdout.decode('utf-8')):
+        if not issue['title'].startswith('Checkup:'):
+            continue
+        text = in_issue(issue['body'])
+        report = parse(text) if text else None
+        if report is None:
+            others.append(issue['url'])
+        else:
+            reports.append((issue['url'], report))
+    return reports, others
+
+
 def cell(text):
     return re.sub(r'\s+', ' ', text).replace('|', '\\|').replace('<', '&lt;').strip() or '-'
 
@@ -123,15 +157,22 @@ def write_csv(reports, path):
         for name, r in reports:
             row = [r.get(k, '') for k in columns] + ['; '.join(failed(r))]
             # (a spreadsheet takes a text that begins so for a formula)
-            writer.writerow([os.path.basename(name)] + ["'" + x if x[:1] in ('=', '+', '-', '@') else x for x in row])
+            writer.writerow([name if '://' in name else os.path.basename(name)] + ["'" + x if x[:1] in ('=', '+', '-', '@') else x for x in row])
 
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    p.add_argument('paths', nargs='+', metavar='REPORT-OR-FOLDER')
+    p.add_argument('paths', nargs='*', metavar='REPORT-OR-FOLDER')
+    p.add_argument('--github', metavar='REPO', action='append', default=[])
     p.add_argument('--csv')
     args = p.parse_args(argv)
+    if not args.paths and not args.github:
+        p.error('name a report, a folder or a repository')
     reports, others = gather(args.paths)
+    for repo in args.github:
+        more, without = from_github(repo)
+        reports += more
+        others += without
     for path in others:
         print('no report, left out: %s' % path, file=sys.stderr)
     if not reports:

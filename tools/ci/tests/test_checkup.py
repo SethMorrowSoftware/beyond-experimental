@@ -19,8 +19,9 @@
   - every file of tests that it takes to people's computers is there, and
     has no word in it that acts on anything outside the engine and the
     temporary folder;
-  - nothing in it sends anything: the one address it knows is the forum's,
-    opened in the browser when its button is pressed;
+  - nothing in it sends anything: the addresses it knows are the forum's and
+    those of new issues in the project's own repositories, opened in the
+    browser when their buttons are pressed;
   - every benchmark has a line in benchmarks.txt, and a handler;
   - the check reads a report rightly, and collect.py makes one table of
     many reports.
@@ -129,10 +130,15 @@ class TestFiles(unittest.TestCase):
     def test_nothing_is_sent(self):
         for name in ('checkup', 'card', 'runner'):
             text = code(read(CHECKUP, name + '.livecodescript'))
-            self.assertEqual([x for x in re.findall(r'https?://[^"\s]*', text) if x != 'https://openxtalk.org/forum/'], [])
+            self.assertLessEqual(set(re.findall(r'https?://[^"\s]*', text)), {'https://openxtalk.org/forum/', 'https://github.com/'})
             text = text.replace('launch url "https://openxtalk.org/forum/"', '')
             self.assertIsNone(re.search(NOT_THERE['the network'], text, re.I | re.M), name)
-        self.assertEqual(code(read(CHECKUP, 'card.livecodescript')).count('launch url'), 1)
+        card = code(read(CHECKUP, 'card.livecodescript'))
+        self.assertEqual(card.count('launch url'), 2)
+        # (GitHub only after the user has said yes)
+        github = card[card.index('on cwGitHub'):card.index('end cwGitHub')]
+        self.assertLess(github.index('if it is not "Open GitHub"'), github.index('launch url'))
+        self.assertLess(github.index('if it is not "Open GitHub"'), github.index('clipboardData'))
 
     def test_the_users_things_are_not_opened(self):
         text = code(read(CHECKUP, 'checkup.livecodescript'))
@@ -185,6 +191,16 @@ class TestReports(unittest.TestCase):
             table = collect.markdown(reports)
             self.assertIn('| OXT-Beyond 0.2.10 (202612310019) | Windows 10 26H2 build 26300 | x86_64 |', table)
             self.assertIn('core/a.livecodescript TestB', table)
+
+    def test_a_report_in_an_issue(self):
+        around = '**What Beyond Checkup found**\r\n\r\n- Speed\r\n\r\n```text\r\n%s\r\n```\r\nThank you\r\n'
+        report = collect.parse(collect.in_issue(around % REPORT.replace('\n', '\r\n')))
+        self.assertEqual(report['computer', 'version'], '0.2.10')
+        self.assertEqual(report['speed', 'databaseRead'], 'could not be timed (5,000 rows)')
+        # pasted below the lines, not between them
+        self.assertEqual(collect.parse(collect.in_issue(around % '' + REPORT))['computer', 'version'], '0.2.10')
+        self.assertIsNone(collect.in_issue(around % ''))
+        self.assertIsNone(collect.in_issue(None))
 
 
 if __name__ == '__main__':

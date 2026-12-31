@@ -39,12 +39,12 @@ command cwBuild
    cwButton "start", 24, 556, 184, 590, "Start the checkup", "cwStart"
    cwButton "report", 196, 556, 356, 590, "See the report", "cwSeeReport"
    set the enabled of button "report" to false
-   cwLabel "note", 376, 564, 836, 588, empty, 13, "plain", "quiet"
+   cwLabel "note", 376, 558, 836, 592, empty, 13, "plain", "quiet"
 
    create card "Report"
    go card "Report"
    cwLabel "title", kPad, 22, 560, 56, "Your report", 26, "bold", "ink"
-   cwLabel "about", kPad, 60, 836, 96, "This is all that is in it. Take out what you do not want to share, then save it and attach it to a post on the OpenXTalk forum.", 13, "plain", "quiet"
+   cwLabel "about", kPad, 60, 836, 96, "This is all that is in it. Take out what you do not want to share, then save it and attach it to a post on the OpenXTalk forum, or report a problem on GitHub.", 13, "plain", "quiet"
    create field "text"
    set the rect of it to kPad, 112, 560, 540
    set the lockText of field "text" to true
@@ -74,10 +74,12 @@ command cwBuild
    cwEntry "name", 580, 498, 836, 524
    set the dontWrap of field "name" to true
    set the autoTab of field "name" to true
-   cwButton "back", 24, 556, 124, 590, "Back", "cwBack"
+   cwButton "back", 24, 556, 104, 590, "Back", "cwBack"
+   cwButton "forum", 116, 556, 246, 590, "Open the forum", "cwForum"
+   cwButton "copy", 258, 556, 398, 590, "Copy a summary", "cwCopy"
+   cwButton "github", 410, 556, 568, 590, "Report on GitHub...", "cwGitHub"
+   set the enabled of button "github" to false
    cwButton "save", 580, 556, 836, 590, "Save the report...", "cwSave"
-   cwButton "copy", 400, 556, 560, 590, "Copy a summary", "cwCopy"
-   cwButton "forum", 252, 556, 388, 590, "Open the forum", "cwForum"
    cwLabel "note", 580, 530, 836, 550, empty, 12, "plain", "quiet"
    go card "Checkup"
    cwColour
@@ -379,7 +381,11 @@ on ckShow
 end ckShow
 
 on ckFinished
-   set the text of field "note" of me to "Done. Nothing has been sent: see the report, and share it if you like."
+   if cwAsk("ckHasProblem") is true then
+      set the text of field "note" of me to "A problem was found. Nothing has been sent: see the report, and please report it from there."
+   else
+      set the text of field "note" of me to "Done. Nothing has been sent: see the report, and share it if you like."
+   end if
 end ckFinished
 
 ################################################################################
@@ -415,13 +421,17 @@ on cwBack
 end cwBack
 
 on cwPreview
-   local tScroll, tField, tCard
+   local tScroll, tField, tCard, tIssue
    put cwReportCard() into tCard
    put the long id of field "text" of tCard into tField
    lock screen
    put the scroll of tField into tScroll
    set the text of tField to cwAsk("ckReport", cwOptions())
    set the scroll of tField to tScroll
+   -- (an issue is for something that is wrong: found here, or told by the user)
+   put cwAsk("ckIssueNow") into tIssue
+   set the enabled of button "github" of tCard to \
+         (tIssue["address"] is not empty and (cwAsk("ckHasProblem") is true or word 1 of field "words" of tCard is not empty))
    unlock screen
 end cwPreview
 
@@ -467,6 +477,28 @@ on cwCopy
    set the clipboardData["text"] to cwAsk("ckSummary")
    set the text of field "note" of tCard to "Copied. Paste it into your post."
 end cwCopy
+
+-- GitHub in the user's browser, with an issue filled in that says what was
+-- found. The report is too long for an address, so it goes onto the clipboard
+-- for the user to paste. They read it there, and send it or do not.
+on cwGitHub
+   local tCard, tIssue
+   put cwReportCard() into tCard
+   cwPreview
+   put cwAsk("ckIssueNow", the text of field "words" of tCard) into tIssue
+   if tIssue["address"] is empty then
+      exit cwGitHub
+   end if
+   answer "Your browser will open GitHub with an issue that says what was found." & return & return & \
+         "The whole report goes onto your clipboard. Click between the two lines at the end of the issue, paste it, and press Create." & return & return & \
+         "You need a GitHub account, and everybody can read the issue." with "Cancel" or "Open GitHub"
+   if it is not "Open GitHub" then
+      exit cwGitHub
+   end if
+   set the clipboardData["text"] to the text of field "text" of tCard
+   launch url tIssue["address"]
+   set the text of field "note" of tCard to "The report is on your clipboard."
+end cwGitHub
 
 on cwForum
    launch url "https://openxtalk.org/forum/"
