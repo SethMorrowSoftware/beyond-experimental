@@ -107,6 +107,42 @@ coord_t OXTSegment::GetContentLength()
     return m_ContentWidth;
 }
 
+// OXT-Beyond: a line ends at a space, or beside an ideograph. A word that is
+// wider than the line went on out of sight. Scripts that are written without
+// spaces mark where a line can end: with a zero width space (U+200B), or, as
+// Ethiopic does, with a mark between its words (U+1361). Such a word goes on in
+// the next line at the last of those that fits. A word that fits, or has none,
+// is laid out as it always was.
+bool OXTSegment::FindBreakInWord(coord_t p_max_width, OXTBlock*& r_block, findex_t& r_index) const
+{
+    bool t_found;
+    t_found = false;
+
+    coord_t t_width;
+    t_width = 0;
+
+    OXTBlock *t_block;
+    t_block = m_FirstBlock;
+    while(t_width <= p_max_width)
+    {
+        findex_t t_index;
+        if (t_block->fitinword(p_max_width - t_width, t_block != m_LastBlock, t_index))
+        {
+            r_block = t_block;
+            r_index = t_index;
+            t_found = true;
+        }
+
+        if (t_block == m_LastBlock)
+            break;
+
+        t_width += t_block->getwidth(NULL, t_width);
+        t_block = t_block->next();
+    }
+
+    return t_found;
+}
+
 OXTLine *OXTSegment::Fit(coord_t p_max_width)
 {
     OXTBlock *t_block;
@@ -120,6 +156,10 @@ OXTLine *OXTSegment::Fit(coord_t p_max_width)
     
     findex_t t_break_index;
     t_break_index = 0;
+
+    // Whether the segment begins with a word that is wider than the line
+    bool t_word_too_wide;
+    t_word_too_wide = false;
     
     do
     {
@@ -173,6 +213,7 @@ OXTLine *OXTSegment::Fit(coord_t p_max_width)
 					t_break_block = t_block;
 					t_break_index = t_new_break_index;
 					t_continue = false;
+					t_word_too_wide = true;
 				}
 			}
 			else
@@ -206,7 +247,13 @@ OXTLine *OXTSegment::Fit(coord_t p_max_width)
 	{
 		t_break_block = t_block -> prev();
 		t_break_index = t_break_block -> GetOffset() + t_break_block -> GetLength();
+		t_word_too_wide = t_frontier_width > p_max_width;
 	}
+
+	// (behind a tab, the whole word goes to the next line first: see below)
+	if (t_word_too_wide && this == m_Parent->GetFirstSegment()
+		&& !FindBreakInWord(p_max_width, t_break_block, t_break_index))
+		m_Parent->m_word_too_wide = true;
     
     // MW-2014-01-06: [[ Bug 11628 ]] We have a break block and index, so now extend the
 	//   break index through any space chars.

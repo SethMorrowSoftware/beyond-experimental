@@ -26,7 +26,9 @@ The installation's own engine makes the stack (--engine names another: on
 Windows, a copy of it when an IDE is open), and its standalone engine opens
 it. That needs a screen: on Linux, run this under xvfb-run. The stack finds
 the engine for its tests in the installation by itself, as it does for a
-user. --stack takes a stack that is made already.
+user. --stack takes a stack that is made already. The stack is started from a
+folder that nobody may write to, as the IDE is that starts from its own folder
+in Program Files: no test may need more than the checkup's own folder.
 
 The check fails when the stack does not come to its end, when a part of the
 report is missing or says "bad", when fewer than 95 of 100 tests were run,
@@ -58,6 +60,7 @@ import media_check  # noqa: E402
 import package  # noqa: E402
 import run_livecode_check as rlc  # noqa: E402
 
+EVERYONE = '*S-1-1-0'
 PARTS = ('install', 'engine', 'text', 'response', 'speed')
 NEED_THE_IDE = ('databaseWrite', 'databaseRead')
 
@@ -87,6 +90,28 @@ def names_here():
     user = getpass.getuser()
     found |= {'/%s/' % user, '\\%s\\' % user}
     return sorted(x for x in found if len(x) > 3)
+
+
+def lock(folder, on=True):
+    """Lets nobody write to a folder, or everybody again."""
+    if os.name == 'nt':
+        # (read-only means nothing for a folder there, and an administrator
+        # may write to Program Files: a rule against it holds for everybody)
+        rule = ['/deny', EVERYONE + ':(WD,AD)'] if on else ['/remove:d', EVERYONE]
+        subprocess.run(['icacls', folder] + rule, check=True, stdout=subprocess.DEVNULL)
+    else:
+        os.chmod(folder, 0o555 if on else 0o755)
+
+
+def is_locked(folder):
+    """Whether it is: nothing keeps root from writing."""
+    try:
+        with open(os.path.join(folder, 'try'), 'w'):
+            pass
+    except OSError:
+        return True
+    os.remove(os.path.join(folder, 'try'))
+    return False
 
 
 def judge(text, private):
@@ -147,14 +172,22 @@ def main(argv=None):
     began = time.time()
     log = os.path.join(out, 'engine.log')
     base = os.environ.get('RUNNER_TEMP') or tempfile.gettempdir()
-    with open(log, 'wb') as f, tempfile.TemporaryDirectory(prefix='oxt-checkup-', dir=base) as work:
+    with open(log, 'wb') as f, tempfile.TemporaryDirectory(
+            prefix='oxt-checkup-', dir=base, ignore_cleanup_errors=True) as work:
         standalone, _ = media_check.stage_runtime(layout.tools, platform, work)
+        start = os.path.join(work, 'start')
+        os.mkdir(start)
+        lock(start)
+        if not is_locked(start):
+            print('(this user may write everywhere, also to the folder that the stack is started from)')
         try:
-            status = subprocess.run([standalone, stack.replace('\\', '/')], env=env,
+            status = subprocess.run([standalone, stack.replace('\\', '/')], env=env, cwd=start,
                                     timeout=args.timeout, stdin=subprocess.DEVNULL, stdout=f,
                                     stderr=subprocess.STDOUT).returncode
         except subprocess.TimeoutExpired:
             status = 'none: it did not end in %d seconds' % args.timeout
+        finally:
+            lock(start, False)
     took = time.time() - began
     with open(log, encoding='utf-8', errors='replace') as f:
         said = f.read().strip()

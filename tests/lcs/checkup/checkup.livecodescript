@@ -113,6 +113,25 @@ on TestAnIssueInTheUsersWords
    TestAssert "the words", tIssue["body"] contains "when two games run"
 end TestAnIssueInTheUsersWords
 
+on TestAnErrorIsInWords
+   -- (the engine's names for the numbers come with a checkup's tests, and are
+   -- not here)
+   local tRunner, tWhy
+   put TestGetEngineRepositoryPath() & "/tools/checkup/runner.livecodescript" into tRunner
+   if there is not a file tRunner then
+      return "SKIP the checkup's scripts are not here"
+   end if
+   get the short name of stack tRunner
+   dispatch function "runnerWhy" to stack tRunner with "ok - script compiles" & return & \
+         "not ok - execute test: 241,52,1,TestOne" & return & "# 241,52,1,TestOne" & return & "# 353,0,0,x" & return & "# 573,272,1" & return & \
+         "not ok - two and two" & return & "# expected: 4" & return & \
+         "not ok - known # TODO later" & return & "# 241,9,1,TestOne" & return
+   put the result into tWhy
+   TestAssertIs "a script error, with the lines of the file", line 1 of tWhy, "execute test: error 241 (line 53); error 573 (line 273)"
+   TestAssertIs "another", line 2 of tWhy, "two and two"
+   TestAssertIs "none that is known", the number of lines of tWhy, 2
+end TestAnErrorIsInWords
+
 on TestTheDayIsRight
    -- (the report's own calendar, against the engine's)
    local tReport, tMade, tDate

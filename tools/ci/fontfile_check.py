@@ -78,6 +78,14 @@ the crash on an engine before the fix: no CASE loaded line, and no QUIT.
 The check fails when the system copy is not listed before the load
 (fontconfig did not read the folder, so it could not tell).
 
+And a font that somebody installs while the engine runs: up to
+0.2.10-experimental.4 it was not among the fontNames, and text in it was
+drawn in the fallback face, until the engine was started again. The script
+puts a copy of Source Code Pro under a name of its own (NEW_FAMILY) into
+the user's font folder and takes it away again (the NEW lines). The
+fontNames must list it as long as it is there, and a field that asked for
+it all the time must measure with it.
+
 Needs Xvfb and the DejaVu fonts. Exit status 0 when every check passed,
 1 otherwise. Under GitHub Actions a failure is an annotation and the
 results go into the job summary.
@@ -108,6 +116,14 @@ CASE_SYSTEM = 'OxtCaseFont'
 CASE_LOADED = 'oxtcasefont'
 # The CASE lines, in the order the script logs them
 CASE_STEPS = ('before', 'loaded', 'unloaded')
+
+# The font that is installed while the engine runs: the first of CODE_FILES,
+# whose family is CODE_FAMILY, under a name that is as long
+CODE_FAMILY = 'Source Code Pro'
+NEW_FAMILY = 'OxtInstalledNow'
+# The NEW lines, in the order the script logs them, and whether the font is
+# installed then
+NEW_STEPS = (('before', False), ('installed', True), ('removed', False))
 
 # As kRounds, kFonts, kStyles and kSizes in the script
 ROUNDS = 10
@@ -288,6 +304,42 @@ def evaluate_case(result):
     return checks
 
 
+def parse_new(line):
+    """(listed, narrow, wide) from the words after 'NEW <state>', or None."""
+    values = line.strip().split(',')
+    if len(values) != 3 or values[0] not in ('true', 'false'):
+        return None
+    try:
+        return (values[0] == 'true', int(values[1]), int(values[2]))
+    except ValueError:
+        return None
+
+
+def evaluate_new(result):
+    """[(name, ok, detail)] for the NEW lines: a font installed while the
+    engine runs."""
+    checks = []
+    new = {}
+    for line in result:
+        words = line.split(' ', 2)
+        if words[0] == 'NEW' and len(words) > 2:
+            new[words[1]] = parse_new(words[2])
+    for state, there in NEW_STEPS:
+        got = new.get(state)
+        name = {'before': 'before a font is installed',
+                'installed': 'after a font is installed while the engine runs',
+                'removed': 'after that font is taken away again'}[state]
+        if got is None:
+            checks.append((name + ': listed and measured', False, 'no NEW %s line' % state))
+            continue
+        listed, narrow, wide = got
+        checks.append((name + ': it is %samong the fontNames' % ('' if there else 'not '), listed == there,
+                       'it is' + ('' if listed else ' not')))
+        checks.append((name + ': %s measures text that asks for it' % ('it' if there else 'the fallback face'),
+                       (narrow == wide) == there, 'ten i %d, ten M %d' % (narrow, wide)))
+    return checks
+
+
 def evaluate(result):
     """[(name, ok, detail)] for the engine's log lines."""
     checks = []
@@ -330,6 +382,7 @@ def evaluate(result):
                                '%d of %d differ: %s' % (len(diff), len(base), '; '.join(diff[:6]))))
     checks += evaluate_code(result)
     checks += evaluate_case(result)
+    checks += evaluate_new(result)
     checks.append(('the engine quit when it was done', any(x.startswith('QUIT') for x in result), ''))
     return checks
 
@@ -393,6 +446,11 @@ def main(argv=None):
         case_file = os.path.join(work, CASE_LOADED + '.ttf')
         with open(case_file, 'wb') as f:
             f.write(renamed_font(font_data, args.font_family, CASE_LOADED))
+        with open(os.path.join(args.code_fonts, CODE_FILES[0]), 'rb') as f:
+            code_data = f.read()
+        new_file = os.path.join(work, NEW_FAMILY + '.ttf')
+        with open(new_file, 'wb') as f:
+            f.write(renamed_font(code_data, CODE_FAMILY, NEW_FAMILY))
         result_log = os.path.join(work, 'engine.log')
         xvfb, display_name = start_xvfb()
         log('X server %s, engine %s, font file %s' % (display_name, engine, args.font))
@@ -405,7 +463,9 @@ def main(argv=None):
                     'XDG_DATA_HOME': os.path.join(work, 'xdg'),
                     'OXT_FONTFILE_CASE_FILE': case_file,
                     'OXT_FONTFILE_CASE_SYSTEM': CASE_SYSTEM,
-                    'OXT_FONTFILE_CASE_LOADED': CASE_LOADED})
+                    'OXT_FONTFILE_CASE_LOADED': CASE_LOADED,
+                    'OXT_FONTFILE_NEW_FILE': new_file,
+                    'OXT_FONTFILE_NEW_FAMILY': NEW_FAMILY})
         try:
             proc = subprocess.run([engine, SCRIPT], cwd=work, env=env, stdout=subprocess.PIPE,
                                   stderr=subprocess.STDOUT, timeout=args.timeout)
@@ -416,7 +476,7 @@ def main(argv=None):
         if os.path.exists(result_log):
             with open(result_log, encoding='utf-8', errors='replace') as f:
                 result = [x.rstrip('\r\n') for x in f if x.strip()]
-        lines += ['INFO engine: ' + x for x in result if x.startswith(('INFO', 'BASE', 'CODE', 'CASE', 'ERROR', 'QUIT'))]
+        lines += ['INFO engine: ' + x for x in result if x.startswith(('INFO', 'BASE', 'CODE', 'CASE', 'NEW', 'ERROR', 'QUIT'))]
         if code is None:
             lines.append('INFO the engine timed out after %d seconds' % args.timeout)
         for name, ok, detail in evaluate(result):

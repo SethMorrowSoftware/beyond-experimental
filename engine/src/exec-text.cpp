@@ -51,6 +51,9 @@ bool OXTTextBaseFontName(OXTStringRef p_font, OXTStringRef& r_base_name)
 
 void OXTTextEvalFontNames(OXTExecContext& ctxt, OXTStringRef p_type, OXTStringRef& r_names)
 {
+	// OXT-Beyond: with the fonts that were installed since the last time
+	OXTFontFollowSystem();
+
 	OXTAutoListRef t_name_list;
     OXTAutoStringRef t_names;
 	if (OXTdispatcher->getfontlist()->getfontnames(p_type, &t_name_list) &&

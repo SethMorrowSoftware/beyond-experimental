@@ -68,8 +68,14 @@ CASE_GOOD = ['INFO case font file /x/oxtcasefont.ttf exists=true',
 # it measured text in the loaded spelling (issue #639)
 CASE_CRASH = CASE_GOOD[:2]
 
+# The NEW lines 0.2.10-experimental.4's standalone engine logged on Xvfb: a
+# font installed while it runs is not there. And those of a run that finds it
+NEW_OLD = ['INFO new font file /x/OxtInstalledNow.ttf exists=true',
+           'NEW before false,30,120', 'NEW installed false,30,120', 'NEW removed false,30,120']
+NEW_GOOD = [x.replace('installed false,30,120', 'installed true,78,78') for x in NEW_OLD]
 
-def run(rounds=fontfile_check.ROUNDS, widths=None, result='', code=None, case=None):
+
+def run(rounds=fontfile_check.ROUNDS, widths=None, result='', code=None, case=None, new=None):
     lines = ['INFO platform=Linux version=9.7.1-BeyondEngine processor=x86_64', 'BASE ' + BASE,
              'INFO font file /x/fontawesome.ttf exists=true']
     for n in range(1, rounds + 1):
@@ -79,6 +85,7 @@ def run(rounds=fontfile_check.ROUNDS, widths=None, result='', code=None, case=No
     lines.append('INFO code font folder /x/fonts exists=true icons=fontawesome')
     lines += CODE_GOOD if code is None else code
     lines += CASE_GOOD if case is None else case
+    lines += NEW_GOOD if new is None else new
     lines.append('QUIT 12345')
     return lines
 
@@ -291,6 +298,43 @@ class TheSpellingOfAFamily(unittest.TestCase):
             fontfile_check.renamed_font(data, 'fontawesome', 'short')
         with self.assertRaises(ValueError):
             fontfile_check.renamed_font(data, 'notinthere1', 'NotInThere1')
+
+
+class AFontInstalledWhileItRuns(unittest.TestCase):
+    """The NEW lines."""
+
+    def test_the_old_engine_fails(self):
+        self.assertEqual(failures(run(new=NEW_OLD)), [
+            'after a font is installed while the engine runs: it is among the fontNames',
+            'after a font is installed while the engine runs: it measures text that asks for it',
+        ])
+
+    def test_listed_but_not_measured_fails(self):
+        # The fields keep the font that they found before
+        new = [x.replace('true,78,78', 'true,30,120') for x in NEW_GOOD]
+        self.assertEqual(failures(run(new=new)),
+                         ['after a font is installed while the engine runs: it measures text that asks for it'])
+
+    def test_a_font_that_stays_fails(self):
+        new = [x.replace('removed false,30,120', 'removed true,78,78') for x in NEW_GOOD]
+        self.assertEqual(failures(run(new=new)), [
+            'after that font is taken away again: it is not among the fontNames',
+            'after that font is taken away again: the fallback face measures text that asks for it',
+        ])
+
+    def test_a_missing_or_unreadable_line_fails(self):
+        self.assertEqual(failures(run(new=NEW_GOOD[:-1])), ['after that font is taken away again: listed and measured'])
+        self.assertIsNone(fontfile_check.parse_new('true,78'))
+        self.assertIsNone(fontfile_check.parse_new('yes,78,78'))
+        self.assertIsNone(fontfile_check.parse_new('true,78,x'))
+        self.assertEqual(fontfile_check.parse_new('true,78,79 '), (True, 78, 79))
+
+    def test_the_font_gets_the_name(self):
+        with open(os.path.join(fontfile_check.FONTS_DIR, fontfile_check.CODE_FILES[0]), 'rb') as f:
+            data = f.read()
+        renamed = fontfile_check.renamed_font(data, fontfile_check.CODE_FAMILY, fontfile_check.NEW_FAMILY)
+        self.assertEqual(len(renamed), len(data))
+        self.assertIn(fontfile_check.NEW_FAMILY.encode('utf-16-be'), renamed)
 
 
 class TheScript(unittest.TestCase):
@@ -600,6 +644,11 @@ class TheLinuxFonts(unittest.TestCase):
         self.assertIn('return OXTLinuxFontConfigLoad(nil, p_path);', unload)
         # nothing else makes a configuration of its own
         self.assertEqual(self.dc.count('FcInitLoadConfigAndFonts()'), 1)
+
+    def test_fonts_that_change_keep_the_loaded_ones(self):
+        follow = self.body(self.dc, 'bool OXTScreenDC::takechangedfonts(')
+        self.assertIn('FcConfigUptoDate(nil) != FcFalse', follow)
+        self.assertIn('return OXTLinuxFontConfigLoad(nil, nil);', follow)
 
     def test_the_configuration_keeps_every_loaded_font(self):
         build = self.body(self.dc, 'static bool OXTLinuxFontConfigLoad(')

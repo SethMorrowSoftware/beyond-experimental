@@ -46,6 +46,9 @@ class OXTLine : public OXTDLlist
 
     // Offset at which to start drawing segments (for whole-line alignment)
     int16_t m_offset;
+
+    // OXT-Beyond: whether the line has a word that is wider than the line may be
+    bool m_word_too_wide;
     
     // Dirty hack
     friend class OXTSegment;
@@ -114,6 +117,11 @@ public:
     int16_t CalculateTabPosition(uindex_t p_which_tab, int16_t p_from_position);
     intenum_t CalculateTabAlignment(uindex_t p_which_tab);
     
+    bool HasWordTooWide() const
+    {
+        return m_word_too_wide;
+    }
+
     int16_t GetLineOffset() const
     {
         return m_offset;

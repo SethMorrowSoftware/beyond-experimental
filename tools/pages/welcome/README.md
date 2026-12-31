@@ -146,7 +146,8 @@ or its date. With each release:
    that is tested.
 4. **The 3D clips** show box3dxt and render3dxt, built in since 0.2.8.
    Their chips say so.
-5. **Dates.** The guide says "as of 26 December 2026"; change them with the facts.
+5. **Dates.** The guide says "as of 31 December 2026", and so do the footers of the
+   guide and the front page (`src/build.py`); change them with the facts.
 
 And always:
 

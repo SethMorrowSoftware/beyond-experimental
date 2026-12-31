@@ -139,6 +139,10 @@ bool OXTFontLoad(OXTStringRef p_path, bool p_globally);
 // Attempt to unload the given file as a font.
 bool OXTFontUnload(OXTStringRef p_path);
 
+// Look for every font again if fonts were installed or removed since the engine
+// last looked. Not to be called while text is laid out or drawn.
+void OXTFontFollowSystem(void);
+
 // List all currently loaded font files (loaded via OXTFontLoad).
 bool OXTFontListLoaded(uindex_t& r_count, OXTStringRef*& r_list);
 

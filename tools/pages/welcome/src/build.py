@@ -58,7 +58,7 @@ PAGES = {
         comment='OXT-Beyond, for people coming from LiveCode: the front page.\n'
                 '     A static page: it asks no other host for anything, and works without\n'
                 '     its script. Facts are from the OpenXTalk-Beyond repository and its\n'
-                '     releases as of 2026-11-21; README.md beside this page lists the\n'
+                '     releases as of 2026-12-31; README.md beside this page lists the\n'
                 '     sources, and what to change with each release.',
         title='OXT-Beyond: another road for your stacks',
         desc="For LiveCode users: LiveCode Community's GPL code lives on as OXT-Beyond, free and open source. "
@@ -69,7 +69,7 @@ PAGES = {
         share_alt="OXT-Beyond, for LiveCode users. There's another road for your stacks: LiveCode Community's GPL "
                   'code lives on as OXT-Beyond, free, open source and still moving. Free and open source, nothing '
                   'to install to try it, on Windows, macOS, Linux and the web.',
-        legal=TM + ' Feature facts as of 21 November 2026, from the project&rsquo;s README, changelog and releases.',
+        legal=TM + ' Feature facts as of 31 December 2026, from the project&rsquo;s README, changelog and releases.',
         scripts=['assets/stackcheck.js', 'assets/site.js'],
     ),
     'guide.html': dict(
@@ -78,7 +78,7 @@ PAGES = {
                 '     where things live, where each library went, what differs, and where\n'
                 '     every feature stands, with the release each fact is in. Facts are\n'
                 '     from the OpenXTalk-Beyond README, CHANGELOG, Dictionary and releases\n'
-                '     as of 2026-11-21; README.md beside this page lists them.',
+                '     as of 2026-12-31; README.md beside this page lists them.',
         title='Coming from LiveCode: a guide to OXT-Beyond',
         desc="For LiveCode users: what opens in OXT-Beyond, how it sits beside LiveCode, where tsNet, mergJSON and "
              "revDB went, what differs, and where every feature stands: ready, in preview, or not there yet.",
@@ -87,7 +87,7 @@ PAGES = {
         share='share/guide.jpg',
         share_alt='OXT-Beyond, for LiveCode users. Coming from LiveCode: the IDE you know, carried on. Where '
                   'everything stands: ready today, in the preview, experimental, not available, not tested yet.',
-        legal=TM + ' Feature facts as of 21 November 2026, from the project&rsquo;s README, changelog, Dictionary and releases.',
+        legal=TM + ' Feature facts as of 31 December 2026, from the project&rsquo;s README, changelog, Dictionary and releases.',
         scripts=['assets/site.js'],
     ),
     'in-house.html': dict(

@@ -4,7 +4,8 @@
 #
 # What a file here may not do: use the clipboard, reach the network, start
 # or end programs, make a sound, ask anything, print, touch the registry, or
-# write anywhere but in the temporary folder. tools/ci/tests/test_checkup.py
+# write anywhere but in the temporary folder and the current one, which is the
+# test engine's own in the checkup's folder. tools/ci/tests/test_checkup.py
 # looks for the words that do such things. Nor is there use for one that
 # needs the IDE's files, an extension or an external: it would only skip.
 #

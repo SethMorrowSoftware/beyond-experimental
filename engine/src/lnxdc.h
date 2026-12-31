@@ -387,6 +387,7 @@ public:
     
     virtual bool loadfont(OXTStringRef p_path, bool p_globally, void*& r_loaded_font_handle);
     virtual bool unloadfont(OXTStringRef p_path, bool p_globally, void *r_loaded_font_handle);
+	virtual bool takechangedfonts(void);
 
 private:
 

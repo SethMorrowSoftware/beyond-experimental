@@ -44,6 +44,7 @@ OXTLine::OXTLine(OXTParagraph *paragraph)
     m_ascent = m_descent = m_leading = 0.0f;
     dirtywidth = 0.0f;
     m_offset = 0;
+    m_word_too_wide = false;
 }
 
 OXTLine::~OXTLine()
@@ -588,6 +589,8 @@ OXTLine *OXTLine::Fit(int16_t p_linewidth)
 
 OXTLine *OXTLine::DoLayout(bool p_flow, int16_t p_linewidth)
 {
+    m_word_too_wide = false;
+
     // A count of fitted segments is required so that the correct tab can be
     // chosen when fitting segments.
     uindex_t t_segments = 0;
