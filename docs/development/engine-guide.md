@@ -104,9 +104,8 @@ The other nineteen have six files or fewer. Most of these groups come from what 
 things are: a card holds groups, a group holds buttons, and each of them asks the one
 that it is in. They may get smaller, but none is in the way of the layers.
 
-That is Linux, and the web is nearly the same. On the Mac and on Windows the largest group
-is larger, 85 and 69 files: the system's own files are in one group with the script
-language there.
+That is Linux, and the other systems are nearly the same: the script language has the
+largest group there too, with 34 files on Windows and in the web engine, and 35 on the Mac.
 
 ### What the picture does not show
 
@@ -128,7 +127,7 @@ it has limits you should know:
   cases are on its list, which only gets shorter.)
 * **Each system has its own files.** The layers are those of Linux. The Windows, Mac
   and web builds are checked too, as far as they have the same files. On the ground are
-  402 of 456 files on Windows, 420 of 465 on the Mac and 381 of 425 in the web engine.
+  407 of 459 files on Windows, 424 of 467 on the Mac and 385 of 427 in the web engine.
   Android's build is not checked.
 
 ## Where to look
