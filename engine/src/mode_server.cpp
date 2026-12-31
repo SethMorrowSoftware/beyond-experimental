@@ -66,19 +66,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //  Property tables specific to SERVER mode
 //
 
-MCPropertyInfo MCStack::kModeProperties[] =
-{
-	{ P_UNDEFINED, false, kMCPropertyTypeAny, nil, nil, nil, false, false, kMCPropertyInfoChunkTypeNone}
-};
-
-MCObjectPropertyTable MCStack::kModePropertyTable =
-{
-	nil,
-	0,
-	nil,
-	nil,
-};
-
 MCPropertyInfo MCProperty::kModeProperties[] =
 {
 	{ P_UNDEFINED, false, kMCPropertyTypeAny, nil, nil, nil, false, false, kMCPropertyInfoChunkTypeNone}
@@ -106,54 +93,6 @@ IO_stat MCDispatch::startup(void)
 	stacks -> open();
 
 	return IO_NORMAL;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-//
-//  Implementation of MCStack::mode* hooks for SERVER mode.
-//
-
-void MCStack::mode_load(void)
-{
-}
-
-void MCStack::mode_getrealrect(MCRectangle& r_rect)
-{
-	MCU_set_rect(r_rect, 0, 0, 0, 0);
-}
-
-void MCStack::mode_takewindow(MCStack *other)
-{
-}
-
-void MCStack::mode_takefocus(void)
-{
-}
-
-bool MCStack::mode_needstoopen(void)
-{
-	return true;
-}
-
-void MCStack::mode_setgeom(void)
-{
-}
-
-void MCStack::mode_setcursor(void)
-{
-}
-
-bool MCStack::mode_openasdialog(void)
-{
-	return true;
-}
-
-void MCStack::mode_closeasdialog(void)
-{
-}
-
-void MCStack::mode_constrain(MCRectangle& rect)
-{
 }
 
 ////////////////////////////////////////////////////////////////////////////////

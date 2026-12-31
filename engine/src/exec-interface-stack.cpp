@@ -37,6 +37,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "object.h"
 #include "button.h"
 #include "card.h"
+#include "card-host.h"
 #include "exec.h"
 #include "util.h"
 #include "group.h"
@@ -55,7 +56,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stackfileformat.h"
 #include "mcerror.h"
 #include "interface-settings.h"
-#include "tooltip.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -643,7 +643,7 @@ void MCStack::SetVisible(MCExecContext& ctxt, uint32_t part, bool setting)
 		}
 		else
 		{
-			MCTooltipForgetCard(curcard);
+			MCCardGetHost() -> ForgetCard(curcard);
 			MCscreen->closewindow(window);
 		}
 		MCscreen->sync(getw());

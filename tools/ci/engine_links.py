@@ -25,19 +25,25 @@ those that it takes from elsewhere.
 
 engine_map.py says what a file includes; this says what it uses. Most of the
 engine was one knot: files that each need all the others, by way of others, so
-that none of them can be built, tested or changed alone. The rest stands on the
-ground: it needs nothing of the knot. The stacks are in the knot. Files on the
-ground can be a group of their own too, as those of the script language are.
+that none of them can be built, tested or changed alone. That knot is undone.
+There are groups of files that need each other, such as those of the script
+language, of fields, and of stacks with their windows, and each group needs
+only what is below it. Above all objects are the dispatcher, which passes on to
+the stacks what happens to their windows, and the chunks, which find what a
+script names. What needs neither of these two stands on the ground.
 
-report    the knot, what stands on the ground, what each part of the engine
-          uses of the others, and which files are closest to the ground, with
-          the links that hold them.
+report    what stands above and on the ground, the groups, what each part of
+          the engine uses of the others, and which files are closest to the
+          ground, with the links that hold them.
 part      what one part (as engine-sources.gypi names it: "System") uses of the
           others, name by name.
 check     fails when a file that engine-links-baseline.json has on the ground
-          needs something of the knot again. A file that has come to the
+          needs the dispatcher or the chunks again. A file that has come to the
           ground since is good news: it is named, and does not fail. The
-          Linux, Windows, Mac and web builds of .github/workflows run it.
+          Linux, Windows, Mac and web builds of .github/workflows run it. On
+          Linux it fails too when files need each other that did not: when a
+          card needs a stack again, say. It names the links that may have done
+          it.
 update    writes that list again, and names what has come to it and what has
           left it. A file that leaves it is a decision, so say why in the
           pull request.
@@ -46,8 +52,10 @@ The list has the files that stand on the ground on Linux ("ground"), and by the
 name of the system those that do so there besides, which are mostly its own.
 What stands on the ground on Linux has to do so on Windows, on the Mac and in a
 web page too, as far as it is built there. "linux" has the few that cannot,
-because they use something of the knot that Linux has no use for: a movie on the
-Mac and on Windows is played by other files than on Linux.
+because they use something there that Linux has no use for: a movie on the Mac
+and on Windows is played by other files than on Linux. "above" has the other
+files of the Linux engine, and "groups" those that need each other there, in the
+build for GTK 2: a build for GTK 3 has a larger group.
 
 Files that need each other come to the ground together or not at all, so on the
 way there the list of what stands does not change. "next" in the baseline has
@@ -76,8 +84,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 BASELINE = os.path.join(HERE, 'engine-links-baseline.json')
 TARGETS = ('kernel', 'kernel-standalone', 'standalone', 'security-community')
-# The knot is the group of files that this one is in
-STACKS = 'src/stack.cpp'
+# What stands above all objects: the dispatcher and the chunks
+TOP = ('src/dispatch.cpp', 'src/chunk.cpp')
+# Only a build for GTK 3 has this one. There the system's GTK draws the controls,
+# and the code of its dialogs starts it, so that the fonts and what the engine
+# has for X11 need each other
+GTK3 = 'src/lnxgtk3themedrawing.cpp'
 # What the compiler takes from the C library, which one of the engine's own
 # files has as well (dsklnx.cpp, for old Linux systems)
 COMPILER = frozenset(['__stack_chk_fail'])
@@ -303,13 +315,13 @@ def knots(uses):
     return sorted(found, key=lambda g: (-len(g), g))
 
 
-def on_the_ground(uses, knot):
-    """The files that need nothing of the knot, directly or by way of others."""
+def on_the_ground(uses, top):
+    """The files that need nothing of the top, directly or by way of others."""
     users = collections.defaultdict(set)
     for name, others in uses.items():
         for other in others:
             users[other].add(name)
-    held, todo = set(knot), list(knot)
+    held, todo = set(top), list(top)
     while todo:
         for name in users[todo.pop()]:
             if name not in held:
@@ -318,28 +330,27 @@ def on_the_ground(uses, knot):
     return sorted(set(uses) - held)
 
 
-def the_knot(uses):
-    """The group that the stacks are in: all the others leaned on it, and the
-    files of the script language need each other as well, but no stack. The
-    largest group, of files that no stacks are among."""
-    groups = [g for g in knots(uses) if len(g) > 1]
-    if STACKS in uses:
-        groups = [g for g in groups if STACKS in g]
-    return groups[0] if groups else []
+def the_top(groups):
+    """The dispatcher and the chunks, with the files that need each other with
+    one of them. The largest group, of files that neither is among."""
+    top = [name for group in groups if set(group) & set(TOP) for name in group]
+    return sorted(top) or next((group for group in groups if len(group) > 1), [])
 
 
 def make(files):
     """All of it, as plain data."""
     uses = links(files)
-    knot = the_knot(uses)
-    ground = on_the_ground(uses, knot)
+    groups = knots(uses)
+    top = the_top(groups)
+    ground = on_the_ground(uses, top)
     standing = set(ground)
     waiting = []
     for name in sorted(set(uses) - standing):
         held_by = sorted((symbol, other) for other, names in uses[name].items()
                          if other not in standing for symbol in names)
         waiting.append((len(held_by), name, held_by))
-    return {'uses': uses, 'knot': knot, 'ground': ground, 'waiting': sorted(waiting)}
+    return {'uses': uses, 'top': top, 'ground': ground, 'waiting': sorted(waiting),
+            'groups': [group for group in groups if len(group) > 1]}
 
 
 def listed(baseline, system='linux'):
@@ -349,12 +360,13 @@ def listed(baseline, system='linux'):
 
 def updated(baseline, system, result):
     """The list with what stands on the ground now. Only Linux's build says
-    what does so on every system"""
+    what does so on every system, and which files need each other"""
     ground = set(result['ground'])
     if system == 'linux':
         alone = set(baseline.get('linux', ()))
         lists = {'linux': sorted(ground & alone)} if alone else {}
-        return dict(baseline, ground=sorted(ground - alone), **lists)
+        return dict(baseline, ground=sorted(ground - alone), above=sorted(set(result['uses']) - ground),
+                    groups=result['groups'], **lists)
     return dict(baseline, **{system: sorted(ground - set(baseline['ground']))})
 
 
@@ -372,6 +384,36 @@ def compare(result, baseline, system='linux'):
             if other not in ground and other not in before:
                 new += [(name, other, symbol) for symbol in sorted(names)]
     return new, sorted(ground - before)
+
+
+def joined(result, baseline):
+    """[(files that need each other and did not, the links that may have done
+    it: any one of them, taken away, undoes it)]. A file that is new may need
+    those of a group, and they it."""
+    if 'groups' not in baseline or GTK3 in result['uses']:
+        return []
+    known = listed(baseline) | set(baseline.get('above', ()))
+    before = [set(group) for group in baseline['groups']]
+    uses = result['uses']
+
+    def new(groups):
+        return [group for group in groups
+                if len(known & set(group)) > 1 and not any(known & set(group) <= g for g in before)]
+
+    found = []
+    for group in new(result['groups']):
+        was_in = dict((name, number) for number, g in enumerate(before) for name in g)
+        inside = dict((name, set(uses[name]) & set(group)) for name in group)
+        done_it = []
+        for name in group:
+            for other in sorted(inside[name]):
+                if name in was_in and was_in.get(other) == was_in[name]:
+                    continue  # these two needed each other all along
+                without = dict(inside, **{name: inside[name] - {other}})
+                if not new(knots(without)):
+                    done_it.append((name, other, sorted(uses[name][other])))
+        found.append((group, done_it))
+    return found
 
 
 def still_used(result, files):
@@ -434,10 +476,14 @@ def between_parts(result, part_of):
 def markdown(result, part_of, closest=40):
     total = len(result['uses'])
     out = ['# What the engine\'s files need of each other', '',
-           '%d source files. %d of them are one knot, in which each needs all the others by way of others. '
-           '%d stand on the ground: they need nothing of the knot.' % (
-               total, len(result['knot']), len(result['ground'])), '',
+           '%d source files. %d stand on the ground: they need neither the dispatcher nor the chunks (%s).' % (
+               total, len(result['ground']), ', '.join('`%s`' % os.path.basename(n) for n in result['top'])), '',
            '## On the ground', '', ', '.join('`%s`' % os.path.basename(n) for n in result['ground']), '',
+           '## Files that need each other', '',
+           'The groups in which each file needs all the others, by way of others.', '']
+    out += ['- %d: %s' % (len(group), ', '.join('`%s`' % os.path.basename(n) for n in group))
+            for group in result['groups']]
+    out += ['',
            '## Closest to the ground', '',
            'What each file uses that does not stand on the ground, those with the fewest links first.', '']
     waiting = result['waiting'][:closest]
@@ -515,9 +561,10 @@ def main(argv=None):
             with open(BASELINE) as f:
                 baseline = json.load(f)
         new, come = compare(result, baseline, system)
-        coming = {'files': [], 'uses': {}}
+        coming, together = {'files': [], 'uses': {}}, []
         if system == 'linux':
             coming = baseline.get('next', coming)
+            together = joined(result, baseline)
         uses = still_used(result, coming['files'])
         more = compare_next(uses, coming['uses'])
         if updates:
@@ -533,19 +580,26 @@ def main(argv=None):
     except (LinksError, OSError) as e:
         print('error: %s' % e, file=sys.stderr)
         return 2
-    print('%d of %d files stand on the ground; the knot has %d' % (
-        len(result['ground']), len(result['uses']), len(result['knot'])))
+    print('%d of %d files stand on the ground, and %s above it' % (
+        len(result['ground']), len(result['uses']), ', '.join(os.path.basename(name) for name in result['top'])))
+    print('groups of files that need each other: %s' % ', '.join(str(len(group)) for group in result['groups']))
     for name in come:
         print(('on the ground now: ' if updates else 'on the ground now, and may go in the baseline (update): ') + name)
     names = readable(set(symbol for _, _, symbol in new))
     for name, other, symbol in new:
         print('NEW %s stood on the ground, and uses %s of %s' % (name, names[symbol], other))
+    for group, links_of_it in together:
+        print('NEW these files need each other, and did not: ' + ', '.join(group))
+        if not links_of_it:
+            print('    by more than one new link')
+        for name, other, used in links_of_it:
+            print('    perhaps because %s uses %s of %s' % (name, ', '.join(readable(used).values()), other))
     if coming['files']:
         print('%d files are next to stand, and still use %d functions and variables of %d others: %s' % (
             len(coming['files']), sum(len(names) for names in uses.values()), len(uses), ', '.join(coming['files'])))
     for other, name in more:
         print('NEW they use %s of %s as well' % (name, other))
-    return 1 if (new or more) and not updates else 0
+    return 1 if (new or more or together) and not updates else 0
 
 
 if __name__ == '__main__':

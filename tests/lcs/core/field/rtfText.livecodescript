@@ -317,6 +317,100 @@ private function _TextOfRtf pRtf
    return the text of field "input"
 end _TextOfRtf
 
+private function _Letters pNumbers
+   local tLetters, tNumber
+   repeat for each item tNumber in pNumbers
+      put numToCodepoint(tNumber) after tLetters
+   end repeat
+   return tLetters
+end _Letters
+
+-- OXT-Beyond: the characters of what RTF calls complex scripts (Ethiopic, Hebrew,
+-- Arabic, Thai, Hindi and others) have a font, a size, bold and italic of their own
+-- in it: \af, \afs, \ab and \ai. The engine wrote only those of the other scripts, and
+-- LibreOffice showed such text in its own font and size.
+on TestRtfOfComplexScripts
+   local tName, tLetters, tRtf, tFont, tSize, tComplexFont, tComplexSize
+   create field "input"
+   repeat for each item tName in "Ethiopic,Hebrew,Arabic,Thai,Hindi,Old South Arabian"
+      switch tName
+         case "Ethiopic"
+            put _Letters("0x1200,0x1208,0x1210") into tLetters
+            break
+         case "Hebrew"
+            put _Letters("0x5D0,0x5D1,0x5D2") into tLetters
+            break
+         case "Arabic"
+            put _Letters("0x645,0x631,0x62D") into tLetters
+            break
+         case "Thai"
+            put _Letters("0xE01,0xE02,0xE04") into tLetters
+            break
+         case "Hindi"
+            put _Letters("0x915,0x916,0x917") into tLetters
+            break
+         case "Old South Arabian"
+            put _Letters("0x10A60,0x10A61") into tLetters
+            break
+      end switch
+      set the text of field "input" to "Go" && tLetters
+      set the textSize of word 2 of field "input" to 36
+      put the rtfText of field "input" into tRtf
+
+      put empty into tComplexSize
+      get matchText(tRtf, "\\fs([0-9]+) \\rtlch\\af([0-9]+)\\afs([0-9]+)\\ltrch \\u", tSize, tComplexFont, tComplexSize)
+      TestAssert tName && "has its size", tComplexSize is a number and tComplexSize is tSize
+      get matchText(tRtf, "\\pard \\f([0-9]+) ", tFont)
+      TestAssert tName && "has its font", tFont is a number and tComplexFont is tFont
+
+      set the rtfText of field "input" to tRtf
+      TestAssertIs tName && "is read as it was written", the text of field "input", "Go" && tLetters
+      TestAssertIs tName && "has the size that it had", the textSize of word 2 of field "input", 36
+      -- (the first time, the table of colors grows)
+      put the rtfText of field "input" into tRtf
+      set the rtfText of field "input" to tRtf
+      TestAssertIs tName && "is the same once more", the rtfText of field "input", tRtf
+   end repeat
+end TestRtfOfComplexScripts
+
+on TestRtfOfComplexScriptsWithStyles
+   local tRtf, tEthiopic
+   put _Letters("0x1200,0x1208,0x1210") into tEthiopic
+   create field "input"
+   set the text of field "input" to tEthiopic && tEthiopic && tEthiopic && "Go" && tEthiopic
+   set the textStyle of word 2 of field "input" to "bold"
+   set the textStyle of word 3 of field "input" to "italic"
+   put the rtfText of field "input" into tRtf
+   TestAssert "bold", tRtf contains "\b \rtlch\ab\ltrch "
+   TestAssert "italic after bold", matchText(tRtf, "\\rtlch\\ai\\ab0\\ltrch ") or matchText(tRtf, "\\rtlch\\ai\\ltrch ")
+   TestAssert "plain again", tRtf contains "\rtlch\ai0\ltrch "
+   set the rtfText of field "input" to tRtf
+   TestAssertIs "bold is read", the textStyle of word 2 of field "input", "bold"
+   TestAssertIs "italic is read", the textStyle of word 3 of field "input", "italic"
+
+   -- in the group that a background colour makes, and after it
+   set the text of field "input" to tEthiopic & tEthiopic & tEthiopic
+   set the backgroundColor of char 4 to 6 of field "input" to "255,0,0"
+   set the textSize of char 4 to 6 of field "input" to 36
+   put the rtfText of field "input" into tRtf
+   set the rtfText of field "input" to tRtf
+   TestAssertIs "a colour behind the text", the backgroundColor of char 4 to 6 of field "input", "255,0,0"
+   TestAssertIs "its size", the textSize of char 4 to 6 of field "input", 36
+   TestAssert "the size of the text after it", the textSize of char 7 of field "input" is not 36
+   put char offset("}", tRtf, offset("\chcbpat", tRtf)) + offset("\chcbpat", tRtf) to -1 of tRtf into tRtf
+   TestAssert "the text after it needs no codes again", not (tRtf contains "\rtlch")
+end TestRtfOfComplexScriptsWithStyles
+
+-- What was written for all other text stays as it was
+on TestRtfOfOtherScripts
+   local tText
+   create field "input"
+   repeat for each item tText in "Go," & _Letters("0xE9,0x3B1,0x436") & "," & _Letters("0x4F60,0x597D") & "," & _Letters("0x10D0,0x1F600")
+      set the text of field "input" to tText
+      TestAssert "no codes of complex scripts:" && tText, not (the rtfText of field "input" contains "\rtlch")
+   end repeat
+end TestRtfOfOtherScripts
+
 -- OXT-Beyond: "\bin" and the number of bytes of data after it. With 0, or
 -- less, the engine never ended. With more than there are, a null character
 -- came out for each one that was missing, and the engine ended when the
