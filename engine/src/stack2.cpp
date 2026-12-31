@@ -1189,81 +1189,6 @@ OXTObject *OXTStack::getAV(Chunk_term etype, OXTStringRef s, Chunk_term otype)
 	return tobj;
 }
 
-OXTCard *OXTStack::getchildbyordinal(Chunk_term p_ordinal)
-{
-	uint2 num = 0;
-    
-	if (cards == NULL)
-	{
-		curcard = cards = OXTTemplatesGetCard()->clone(False, False);
-		cards->setparent(this);
-	}
-
-    OXTCard *cptr;
-    
-	switch (p_ordinal)
-	{
-        case CT_THIS:
-            if (curcard != NULL)
-                return curcard;
-            return cards;
-        case CT_FIRST:
-        case CT_SECOND:
-        case CT_THIRD:
-        case CT_FOURTH:
-        case CT_FIFTH:
-        case CT_SIXTH:
-        case CT_SEVENTH:
-        case CT_EIGHTH:
-        case CT_NINTH:
-        case CT_TENTH:
-            num = p_ordinal - CT_FIRST;
-            break;
-        case CT_NEXT:
-            cptr = curcard;
-            do
-            {
-                cptr = cptr->next();
-                if (cptr->countme(backgroundid, (state & CS_MARKED) != 0))
-                    return cptr;
-            }
-            while (cptr != curcard);
-            return NULL;
-        case CT_PREV:
-            cptr = curcard;
-            do
-            {
-                cptr = cptr->prev();
-                if (cptr->countme(backgroundid, (state & CS_MARKED) != 0))
-                    return cptr;
-            }
-            while (cptr != curcard);
-            return NULL;
-        case CT_LAST:
-        case CT_MIDDLE:
-        case CT_ANY:
-            count(CT_CARD, CT_UNDEFINED, NULL, num);
-            switch (p_ordinal)
-		{
-            case CT_LAST:
-                num--;
-                break;
-            case CT_MIDDLE:
-                num >>= 1;
-                break;
-            case CT_ANY:
-                num = OXTU_any(num);
-                break;
-            default:
-                break;
-		}
-            break;
-        default:
-            break;
-    }
-    return NULL;
-}
-
 OXTCard *OXTStack::getchildbyid(uinteger_t p_id)
 {
     if (cards == NULL)
@@ -1370,70 +1295,6 @@ OXTGroup *OXTStack::getbackground(Chunk_term etype, OXTStringRef p_string,
 	uint2 num = 0;
 	switch (etype)
 	{
-	case CT_THIS:
-		if  (editing != 0)
-			return editing;
-		return (OXTGroup *)curcard->getchild(CT_FIRST, kOXTEmptyString, otype, CT_BACKGROUND);
-	case CT_FIRST:
-	case CT_SECOND:
-	case CT_THIRD:
-	case CT_FOURTH:
-	case CT_FIFTH:
-	case CT_SIXTH:
-	case CT_SEVENTH:
-	case CT_EIGHTH:
-	case CT_NINTH:
-	case CT_TENTH:
-		num = etype - CT_FIRST;
-		break;
-	case CT_NEXT:
-		{
-			OXTGroup *gptr = (OXTGroup *)curcard->getchild(CT_FIRST, kOXTEmptyString, otype, CT_BACKGROUND);
-			// OXT-Beyond: a card with no background has no next one (this
-			//   went on from no group, and the engine crashed)
-			if (gptr == NULL)
-				return NULL;
-			while (True)
-			{
-				gptr = gptr->next();
-				if (gptr->gettype() == CT_GROUP)
-					return gptr;
-			}
-		}
-		break;
-	case CT_PREV:
-		{
-			OXTGroup *gptr = (OXTGroup *)curcard->getchild(CT_FIRST, kOXTEmptyString, otype, CT_BACKGROUND);
-			// OXT-Beyond: nor a previous one
-			if (gptr == NULL)
-				return NULL;
-			while (True)
-			{
-				gptr = gptr->prev();
-				if (gptr->gettype() == CT_GROUP)
-					return gptr;
-			};
-		}
-		break;
-	case CT_LAST:
-	case CT_MIDDLE:
-	case CT_ANY:
-		count(otype, CT_UNDEFINED, NULL, num);
-		switch (etype)
-		{
-		case CT_LAST:
-			num--;
-			break;
-		case CT_MIDDLE:
-			num >>= 1;
-			break;
-		case CT_ANY:
-			num = OXTU_any(num);
-			break;
-		default:
-			break;
-		}
-		break;
 	case CT_ID:
 		uint4 inid;
 		if (OXTU_stoui4(p_string, inid))
@@ -1470,7 +1331,7 @@ OXTGroup *OXTStack::getbackground(Chunk_term etype, OXTStringRef p_string,
 			return NULL;
 		}
 	default:
-		return NULL;
+		return getbackgroundbyordinal(etype);
 	}
 	do
 	{
@@ -1484,83 +1345,72 @@ OXTGroup *OXTStack::getbackground(Chunk_term etype, OXTStringRef p_string,
 }
 
 OXTGroup *OXTStack::getbackgroundbyordinal(Chunk_term p_ordinal)
-{    
+{
+	if (p_ordinal == CT_THIS && editing != NULL)
+		return editing;
+
+	if (p_ordinal == CT_THIS || p_ordinal == CT_NEXT || p_ordinal == CT_PREV)
+	{
+		// OXT-Beyond: a stack with no card (the templateStack) has no background
+		//   on it, so no next or previous one either, and nor has a card with
+		//   none (this went on from no card or no group, and the engine crashed)
+		if (curcard == nil)
+			return NULL;
+		OXTGroup *gptr = (OXTGroup *)curcard->getchild(CT_FIRST, kOXTEmptyString, CT_GROUP, CT_BACKGROUND);
+		if (gptr == NULL || p_ordinal == CT_THIS)
+			return gptr;
+		do
+			gptr = p_ordinal == CT_NEXT ? gptr->next() : gptr->prev();
+		while (gptr->gettype() != CT_GROUP);
+		return gptr;
+	}
+
+	OXTControl *startcptr = editing != NULL ? savecontrols : controls;
+	if (startcptr == NULL)
+		return NULL;
+
+	// OXT-Beyond: any other is the background with that number, as "the number
+	//   of backgrounds" counts them. It was worked out, and then not looked for,
+	//   so there was no first, second, last, middle or any background.
 	uint2 num = 0;
+	OXTControl *cptr = startcptr;
+	do
+	{
+		if (cptr->gettype() == CT_GROUP)
+			num++;
+		cptr = cptr->next();
+	}
+	while (cptr != startcptr);
+	if (num == 0)
+		return NULL;
+
 	switch (p_ordinal)
 	{
-        case CT_THIS:
-            if  (editing != 0)
-                return editing;
-            // OXT-Beyond: a stack with no card (the templateStack) has no
-            //   background on it, so no next or previous one either (each
-            //   went to no card, and the engine crashed)
-            if (curcard == nil)
-                return NULL;
-            return (OXTGroup *)curcard->getchild(CT_FIRST, kOXTEmptyString, CT_GROUP, CT_BACKGROUND);
-        case CT_FIRST:
-        case CT_SECOND:
-        case CT_THIRD:
-        case CT_FOURTH:
-        case CT_FIFTH:
-        case CT_SIXTH:
-        case CT_SEVENTH:
-        case CT_EIGHTH:
-        case CT_NINTH:
-        case CT_TENTH:
-            num = p_ordinal - CT_FIRST;
-            break;
-        case CT_NEXT:
-		{
-			OXTGroup *gptr = curcard == nil ? NULL : (OXTGroup *)curcard->getchild(CT_FIRST, kOXTEmptyString, CT_GROUP, CT_BACKGROUND);
-			// OXT-Beyond: a card with no background has no next one (this
-			//   went on from no group, and the engine crashed)
-			if (gptr == NULL)
-				return NULL;
-			while (True)
-			{
-				gptr = gptr->next();
-				if (gptr->gettype() == CT_GROUP)
-					return gptr;
-			}
-		}
-            break;
-        case CT_PREV:
-		{
-			OXTGroup *gptr = curcard == nil ? NULL : (OXTGroup *)curcard->getchild(CT_FIRST, kOXTEmptyString, CT_GROUP, CT_BACKGROUND);
-			// OXT-Beyond: nor a previous one
-			if (gptr == NULL)
-				return NULL;
-			while (True)
-			{
-				gptr = gptr->prev();
-				if (gptr->gettype() == CT_GROUP)
-					return gptr;
-			};
-		}
-            break;
-        case CT_LAST:
-        case CT_MIDDLE:
-        case CT_ANY:
-            count(CT_GROUP, CT_UNDEFINED, NULL, num);
-            switch (p_ordinal)
-		{
-            case CT_LAST:
-                num--;
-                break;
-            case CT_MIDDLE:
-                num >>= 1;
-                break;
-            case CT_ANY:
-                num = OXTU_any(num);
-                break;
-            default:
-                break;
-		}
-            break;
-        default:
-            break;
-    }
-    return NULL;
+	case CT_LAST:
+		num--;
+		break;
+	case CT_MIDDLE:
+		num >>= 1;
+		break;
+	case CT_ANY:
+		num = OXTU_any(num);
+		break;
+	default:
+		if (p_ordinal < CT_FIRST || p_ordinal > CT_TENTH)
+			return NULL;
+		num = p_ordinal - CT_FIRST;
+		break;
+	}
+
+	do
+	{
+		OXTControl *foundobj = cptr->findnum(CT_GROUP, num);
+		if (foundobj != NULL)
+			return (OXTGroup *)foundobj;
+		cptr = cptr->next();
+	}
+	while (cptr != startcptr);
+	return NULL;
 }
 
 OXTGroup *OXTStack::getbackgroundbyid(uinteger_t p_id)

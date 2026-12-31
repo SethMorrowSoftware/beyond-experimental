@@ -94,6 +94,28 @@ on TestCardsOfABackground
    _TearDown
 end TestCardsOfABackground
 
+on TestABackgroundByItsPlace
+   _Setup
+   TestAssertIs "the first background", the short name of first background, "Two"
+   TestAssertIs "the second background", the short name of second background, "One"
+   TestAssertIs "the last background", the short name of last background of stack "BackgroundCards", "One"
+   TestAssertIs "the middle background", the short name of middle background, the short name of background 2
+   TestAssertIs "any background", the short name of any background is among the words of "One Two", true
+   TestAssertIs "a background that is not there", there is a third background, false
+   TestAssertIs "a card of the first background", the short name of card 2 of first background, "Fourth"
+   TestAssertIs "a card of the last background", the short name of card 1 of last background, "Fifth"
+   TestAssertIs "a card that the last background does not have", there is a card 2 of last background, false
+   go card 1 of last background
+   TestAssertIs "go to a card of the last background", the short name of this card, "Fifth"
+   TestAssertIs "all cards are there afterwards", _Cards(), "5 Second Fifth"
+   _TearDown
+   create stack "BackgroundCards"
+   set the defaultStack to "BackgroundCards"
+   TestAssertIs "the first background of a stack that has none", there is a first background, false
+   TestAssertIs "the last background of a stack that has none", there is a last background, false
+   _TearDown
+end TestABackgroundByItsPlace
+
 on TestGoToACardOfABackground
    _Setup
    go card 2 of background "Two"

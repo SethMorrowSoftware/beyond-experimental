@@ -3890,7 +3890,7 @@ OXTStack *OXTHcstak::build()
 	OXTStack *sptr = OXTTemplatesGetStack()->clone();
 	// clone() sends newStack, and a handler that refers to a card of the new
 	// stack (the IDE's do) makes the template card on a stack that has none
-	// (OXTStack::getchildbyordinal and the others). Take any such card off
+	// (OXTStack::getchildbyid and the others). Take any such card off
 	// now, so that HyperCard's first card is the stack's first card; it is
 	// deleted once the stack has its own cards.
 	OXTCard *t_made_cards = sptr->cards;
