@@ -39,6 +39,9 @@ release, give its tests with `--tests-from` (a checkout of its tag). The
 Linux build makes the stack for its own version and uploads it as
 `beyond-checkup`.
 
+In an IDE that runs from a checkout of the repository, whose folders have no
+runtimes, the tests run in the standalone engine that was built with it.
+
 ## What it checks
 
 | Part | How | Good, worth a look, or a problem |
