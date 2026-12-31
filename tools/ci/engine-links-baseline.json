@@ -974,6 +974,42 @@
     "src/mblandroidstore.cpp",
     "src/mblstore.cpp"
    ]
+  ],
+  "web": [
+   [
+    "src/dispatchsearch.cpp",
+    "src/em-stack.cpp",
+    "src/exec-interface-stack.cpp",
+    "src/recentcards-go.cpp",
+    "src/redraw.cpp",
+    "src/stack.cpp",
+    "src/stack2.cpp",
+    "src/stack3.cpp",
+    "src/stacke.cpp",
+    "src/stackfile-stack.cpp",
+    "src/stackview.cpp"
+   ],
+   [
+    "src/exec-interface-dispatch.cpp",
+    "src/exec-interface-object.cpp",
+    "src/facecolors.cpp",
+    "src/groupcontrols.cpp",
+    "src/imagelist.cpp",
+    "src/object.cpp",
+    "src/stackfile-object.cpp"
+   ],
+   [
+    "src/callstack.cpp",
+    "src/em-callstack.cpp"
+   ],
+   [
+    "src/em-osspec-network.cpp",
+    "src/socket_list.cpp"
+   ],
+   [
+    "src/em-resolution.cpp",
+    "src/resolution.cpp"
+   ]
   ]
  }
 }
