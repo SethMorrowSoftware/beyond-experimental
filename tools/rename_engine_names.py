@@ -82,6 +82,8 @@ CHECKS = ('tests', 'tools/ci', 'tools/codebase-map')
 # what was, and docs/guides is for authors of extensions, who use the names
 # that every version has)
 TEXT = ('.github/workflows/', 'BUILDING.md', 'docs/development/')
+# Lists of the engine's files that a check compares with
+LISTS = ('tools/ci/compiler-warnings-baseline.json', 'tools/ci/engine-links-baseline.json')
 # Files that are about the names themselves, or have old ones for a reason
 LEFT = ('docs/development/engine-names.md', 'engine/old-names.txt', 'tools/ci/removed-exports.txt',
         'tools/ci/tests/test_engine_names.py', 'tools/rename_engine_names.py', 'util/old_names.py')
@@ -194,7 +196,7 @@ def change_for(path):
             return rename
         if extension == '.livecodescript':
             return lambda text: COMMENT.sub(lambda m: rename(m.group()), text)
-    if path.startswith(TEXT):
+    if path.startswith(TEXT) or path in LISTS:
         return rename
     return None
 

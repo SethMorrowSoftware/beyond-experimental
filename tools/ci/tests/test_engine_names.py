@@ -98,7 +98,8 @@ class ASourceTest(unittest.TestCase):
 
     def test_which_files(self):
         for path in ('engine/src/stack.cpp', 'engine/src/em-async.js', 'thirdparty/libsqlite/libsqlite.gyp',
-                     'tools/ci/asan_reports.py', 'docs/development/testing.md'):
+                     'tools/ci/asan_reports.py', 'docs/development/testing.md',
+                     'tools/ci/compiler-warnings-baseline.json'):
             self.assertIsNotNone(names.change_for(path), path)
         for path in ('engine/src/canvas.lcb', 'thirdparty/libjpeg/src/jcarith.c', 'CHANGELOG.md',
                      'docs/guides/Builder Language Reference.md', 'engine/old-names.txt', 'ide/tests/x.livecodescript'):
