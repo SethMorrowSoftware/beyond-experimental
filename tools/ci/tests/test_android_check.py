@@ -3019,6 +3019,14 @@ class DeviceOnceInAProcess(unittest.TestCase):
         self.assertIn("PROBLEM: at the return to the screen's own density after the density change the app did not "
                       "start again in a new process (4000 before it, 4000 after)", out)
         self.assertEqual(calls[1:], ['shell wm density', 'shell wm density 357', 'shell wm density reset'])
+        # and what the device has to say of it now, once
+        self.assertEqual(out.count('The window with the focus now: '), 1)
+        self.assertEqual(out.count("the probe's own lines (every level), since the change:"), 1)
+        # nothing of that when the return went well
+        status, out, _ = self.run_probe(['--density'], cleared=True)
+        self.assertEqual(status, 0, out)
+        self.assertNotIn('The window with the focus now', out)
+        self.assertNotIn('since the change', out)
 
     def test_started_again_for_density_changes(self):
         # --density-times 3: the change and the return three times over,

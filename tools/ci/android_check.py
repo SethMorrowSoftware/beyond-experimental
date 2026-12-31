@@ -3419,7 +3419,7 @@ def starts_again_for_density(args, adb, a, pid, names, what='density change', su
         # too, before anything else is asked of the app: the app starts
         # again in a new process for it as well, and without a crash (the
         # log holds the change's lines too, which had none)
-        back, again, _ = green_again(adb, args.serial, a, RETURN_WAIT, other_than=after)
+        back, again, shot = green_again(adb, args.serial, a, RETURN_WAIT, other_than=after)
         crash, pids = new_crashes(a, names, after)
         log('Back at the screen\'s own density: %.0f%% of the screen is the probe\'s green; process %s (before it: '
             '%s); its processes in the log: %s' % (back * 100, again or 'not running', after,
@@ -3441,7 +3441,28 @@ def starts_again_for_density(args, adb, a, pid, names, what='density change', su
         if crash:
             problems.append('the device\'s log across the return to the screen\'s own density after the %s: %s'
                             % (what, ' | '.join(crash[:6])))
+        if problems:
+            save_screen(args.out and os.path.splitext(args.out)[0] + '-%s-back.png' % suffix, shot,
+                        'at the return after the %s' % what)
+            say_window_and_log(a, set(pids) | {x for x in (after, again) if x})
     return problems
+
+
+def say_window_and_log(a, pids):
+    """Which window has the focus now, and what the device's log has now of
+    these processes of the probe. The story that ends the step reads the
+    log as it was before the changes: in run 52888276314 the screen was not
+    green for 60 s after the return to its own density, the new process had
+    started, been resumed and drawn its window (wm_activity_launch_time),
+    and the window never had the focus, and nothing said what was on the
+    screen or what that process had done."""
+    _, line = probe_focus(a)
+    log('The window with the focus now: %s' % (line or 'dumpsys window does not say'))
+    _, now = a('logcat', '-d', '-v', 'brief')
+    for heading, lines in probe_story(now, '', pids)[:2]:
+        log('%s, since the change:%s' % (heading, '' if lines else ' none'))
+        for line in lines:
+            log('  ' + line)
 
 
 def starts_again_for_densities(args, adb, a, pid, names):

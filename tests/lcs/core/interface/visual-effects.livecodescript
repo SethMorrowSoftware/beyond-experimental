@@ -27,10 +27,16 @@ constant kStack = "VisualEffectsTest"
 constant kOther = "VisualEffectsTestOther"
 
 -- How long an effect takes, in milliseconds: "very fast" is a fifth of the
--- effectRate
-constant kEffect = 400
+-- effectRate. A computer needs some time more for each, and three of them are
+-- still counted as three as long as that is less than a third of this. (It was
+-- 400: on an Android emulator two effects then took as long as three, three
+-- times one after the other)
+constant kEffect = 1000
 
 local sEffectRate
+
+-- How long each step took, in milliseconds, for a test that fails
+local sTook
 
 on TestSetup
    put the effectRate into sEffectRate
@@ -70,7 +76,10 @@ end _Prepare
 
 -- How many effects were shown since pStart
 private function _Since pStart
-   return trunc((the long milliseconds - pStart) / kEffect)
+   local tTook
+   put the long milliseconds - pStart into tTook
+   put round(tTook) & space after sTook
+   return trunc(tTook / kEffect)
 end _Since
 
 -- pHandler returns how many effects each of its steps showed. A computer that
@@ -78,6 +87,7 @@ end _Since
 -- one after the other.
 private command _TestShown pDescription, pHandler, pExpected
    local tShown
+   put empty into sTook
    repeat 3 times
       _Prepare
       -- (what is dispatched has another defaultStack)
@@ -86,6 +96,8 @@ private command _TestShown pDescription, pHandler, pExpected
       if tShown is pExpected then
          exit repeat
       end if
+      TestDiagnostic "the steps took (ms):" && sTook
+      put empty into sTook
    end repeat
    TestAssertIs pDescription, tShown, pExpected
 end _TestShown
