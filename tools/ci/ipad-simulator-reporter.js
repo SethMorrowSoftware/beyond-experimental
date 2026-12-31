@@ -19,8 +19,11 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // (a click on the Simulator's window is a finger on the screen) and so
 // cannot ask the page anything. The page's head loads this before the
 // engine. It posts to /ipad/log, as JSON lists of events, each with the
-// page's time in ms (t):
+// page's time in ms (t) and a word of its own for this load of the page
+// (load: Safari can load the page twice, and each load counts its time
+// from 0):
 //
+//   loaded                 the page loads: the first event of each load
 //   touchstart, touchend   where the finger was, in the page's CSS pixels
 //                          (x, y), whether the browser made the event
 //                          (trusted), the user activation (active) and
@@ -55,13 +58,14 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 (function() {
   'use strict';
   var queue = [], sending = false, lastKey = '', lastStateAt = -1e9, unfixed = false;
+  var load = Math.random().toString(36).slice(2) + now();
 
   function now() {
     return Math.round(window.performance && performance.now ? performance.now() : Date.now());
   }
 
   function post(kind, data) {
-    var e = {t: now(), kind: kind};
+    var e = {t: now(), kind: kind, load: load};
     for (var k in data) {
       if (Object.prototype.hasOwnProperty.call(data, k)) e[k] = data[k];
     }
