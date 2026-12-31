@@ -1577,7 +1577,7 @@ platform adapters (Windows, macOS, Linux, Android, web)
 **How far it is from there.** `engine_links.py` reads the object files of a build and
 says which file uses which function or variable of which other. Most of the engine was one
 knot at first: files that each needed all the others, by way of others. There is no such
-knot any more. The 450 source files of the Linux engine stand in layers, and each needs
+knot any more. The 452 source files of the Linux engine stand in layers, and each needs
 only what is below it:
 
 * the script language, files, programs, sockets, sound, the clock, X11's screen, clipboard
@@ -1590,12 +1590,12 @@ only what is below it:
 * the dispatcher (`dispatch.cpp`), which passes on to the stacks what happens to their
   windows, and what reads and writes a stack file (`stackfile.cpp`);
 * the chunks (`chunk.cpp`), which find what a script names, and the commands that work on
-  what they find (`exec-engine.cpp`, `exec-interface.cpp`, `exec-interface2.cpp`);
+  what they find (`exec-interface.cpp`, `exec-interface2.cpp`);
 * the event queue, the statements and functions of the script language, the interfaces for
   externals, the start of the engine and printing.
 
-402 files need neither the dispatcher nor the chunks. Within a layer files still need each
-other: the largest such group is that of the script language, with 31 files, then come
+406 files need neither the dispatcher nor the chunks. Within a layer files still need each
+other: the largest such group is that of the script language, with 34 files, then come
 fields with 24, X11 with 15, stacks with 13, and buttons, groups and cards with 11. The
 rest of this section says how each part came free of the knot, and what it asks for now.
 
