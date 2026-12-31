@@ -588,7 +588,6 @@ bool OXTJavaStringToNative(JNIEnv *env, jstring p_java_string, char *&r_native)
     uint32_t t_unicode_length = 0;
     
     char *t_native = nil;
-    uint32_t t_length = 0;
     
     if (p_java_string != nil)
         t_unicode_string = env -> GetStringChars(p_java_string, NULL);
@@ -831,7 +830,7 @@ bool OXTJavaFreeMap(JNIEnv *env, jobject p_map)
 
 bool OXTJavaMapPutObjectToObject(JNIEnv *env, jobject p_map, jobject p_key, jobject p_value)
 {
-    jstring t_res = (jstring) env->CallObjectMethod(p_map, s_hash_map_put, p_key, p_value);
+    env->CallObjectMethod(p_map, s_hash_map_put, p_key, p_value);
     // TODO: check for exceptions
     return true;
 }
@@ -1755,6 +1754,8 @@ bool OXTJavaConvertParameters(JNIEnv *env, const char *p_signature, va_list p_ar
 
                     break;
                 }
+                default:
+                    break;
             }
             if (p_global_refs && t_object)
             {

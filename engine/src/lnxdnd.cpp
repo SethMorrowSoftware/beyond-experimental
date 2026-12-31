@@ -72,10 +72,6 @@ OXTDragAction OXTScreenDC::dodragdrop(Window w, OXTDragActionSet p_allowed_actio
     // Ensure that the DnD mechanisms are ready for use
     OXTLinuxDragAndDropInitialize(dpy);
     
-    // The source window for the drag and drop operation
-    GdkWindow *t_source;
-    t_source = last_window;
-    
     // Preserve the modifier state
     uint16_t t_old_modstate = OXTInputGetModifiers();
     
@@ -126,7 +122,7 @@ OXTDragAction OXTScreenDC::dodragdrop(Window w, OXTDragActionSet p_allowed_actio
 #endif
     
     // Take ownership of the mouse so that nothing interferes with the drag
-    GdkGrabStatus t_grab = gdk_pointer_grab(w, FALSE,
+    gdk_pointer_grab(w, FALSE,
                                             GdkEventMask(GDK_POINTER_MOTION_MASK|GDK_BUTTON_PRESS_MASK|GDK_BUTTON_RELEASE_MASK),
                                             NULL, NULL, OXTInputGetEventTime());
     
@@ -435,18 +431,19 @@ void OXTScreenDC::DnDClientEvent(GdkEvent* p_event)
             // window.
             if (!OXTDragDropIsSource())
                 t_dragboard->SetClipboardWindow(p_event->dnd.window);
-            // Restore modifier state
-            OXTInputSetModifiers(t_old_modstate);
-            
             
             // Handle the event
             OXTdispatcher->wmdragenter(p_event->dnd.window);
+            
+            // Restore modifier state
+            OXTInputSetModifiers(t_old_modstate);
             
             // Also perform a motion so that we have some status to return. If
             // we don't do this, some drag sources will get confused.
             
             // Fall through to the GDK_DRAG_MOTION_CASE
         }
+        [[fallthrough]];
             
         case GDK_DRAG_MOTION:
         {
@@ -526,6 +523,9 @@ void OXTScreenDC::DnDClientEvent(GdkEvent* p_event)
             
         case GDK_DROP_FINISHED:
             // Only sent while we are in a D&D loop so shouldn't happen
+            break;
+
+        default:
             break;
     }
 }

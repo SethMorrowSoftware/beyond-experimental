@@ -99,12 +99,12 @@ void OXTNativeControlFinalize(void)
 
 
 OXTNativeControl::OXTNativeControl(void) :
+  m_deleted(false),
+  m_next(nil),
   m_references(1),
   m_id(++s_last_native_control_id),
   m_name(OXTValueRetain(kOXTEmptyString)),
-  m_object(nil),
-  m_next(nil),
-  m_deleted(false)
+  m_object(nil)
 {
 }
 

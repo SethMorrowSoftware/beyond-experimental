@@ -266,7 +266,9 @@ protected:
 		// error can be written down for what compiles, too: script_language.
 		// notes_an_error_and_compiles)
 		if (!t_compiles)
+		{
 			EXPECT_FALSE(OXTperror->isclear());
+		}
 		EXPECT_FALSE(OXTErrorsLocked::Any());
 		EXPECT_TRUE(OXTeerror->isclear()) << text_of(*OXTeerror);
 	}

@@ -1258,6 +1258,7 @@ void OXTStringsEvalFormat(OXTExecContext& ctxt, OXTStringRef p_format, OXTValueR
 			{
 			case 'i':
 				dptr[-1] = 'd';
+				[[fallthrough]];
 			case 'd':
 			case 'o':
 			case 'u':
@@ -1713,8 +1714,6 @@ void OXTStringsEvalEndsWith(OXTExecContext& ctxt, OXTStringRef p_whole, OXTStrin
 
 bool OXTStringsEvalIsAmongTheChunksOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_text, Chunk_term p_chunk_type)
 {
-    OXTChunkType t_type;
-    t_type = OXTChunkTypeFromChunkTerm(p_chunk_type);
     
     OXTAutoPointer<OXTTextChunkIterator> tci = 
             OXTStringsTextChunkIteratorCreate(ctxt, p_text, p_chunk_type);
@@ -1850,8 +1849,6 @@ __OXTStringsEvalChunkOffset(OXTExecContext& ctxt,
                            uindex_t p_start_offset,
                            Chunk_term p_chunk_type)
 {
-    OXTChunkType t_type;
-    t_type = OXTChunkTypeFromChunkTerm(p_chunk_type);
     
     OXTAutoPointer<OXTTextChunkIterator> tci =
             OXTStringsTextChunkIteratorCreate(ctxt, p_string, p_chunk_type);
@@ -2383,6 +2380,7 @@ void OXTStringsSortAddItem(OXTExecContext &ctxt, OXTSortnode *items, uint4 &nite
             if (t_success && ctxt.ConvertToData(*t_output, items[nitems].dvalue))
                 break;
             items[nitems] . dvalue = OXTValueRetain(kOXTEmptyData);
+            [[fallthrough]];
         default:
             if (ctxt . GetCaseSensitive())
 			{
@@ -2728,7 +2726,7 @@ static OXT_NOT_DURING_CALLS void OXTStringsSortByKeys(OXTExecContext& ctxt, Sort
             
         default:
             delete[] t_indicies;
-            OXTUnreachableReturn();
+            { OXTUnreachable(); return; }
     }
     
     OXTStringsSortIndirect(t_indicies, p_count, t_sort_compare, t_sort_keys);

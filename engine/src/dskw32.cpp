@@ -321,7 +321,7 @@ static void OXTS_do_launch(OXTStringRef p_document)
 	// MW-2011-02-01: [[ Bug 9332 ]] Adjust the 'show' hint to normal to see if that makes
 	//   things always appear on top...
 	int t_result;
-	t_result = (int)ShellExecuteW(NULL, L"open", *t_document_wstr, NULL, NULL, SW_SHOWNORMAL);
+	t_result = (int)(INT_PTR)ShellExecuteW(NULL, L"open", *t_document_wstr, NULL, NULL, SW_SHOWNORMAL);
 
 	if (t_result < 32)
 	{

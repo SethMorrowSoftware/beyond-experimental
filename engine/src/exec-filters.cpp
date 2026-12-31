@@ -403,7 +403,7 @@ void OXTFiltersEvalBinaryDecode(OXTExecContext& ctxt, OXTStringRef p_format, OXT
 			while (t_success && count--)
 			{
 				uindex_t oldoffset = offset;
-				real64_t t_number;
+				real64_t t_number = 0;
 				switch (cmd)
 				{
 				case 'c':

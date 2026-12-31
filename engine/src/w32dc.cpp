@@ -260,7 +260,7 @@ OXTStack *OXTScreenDC::platform_getstackatpoint(int32_t x, int32_t y)
 	if (t_window == nil)
 		return nil;
 		
-	return OXTdispatcher->findstackwindowid((uint32_t)t_window);
+	return OXTdispatcher->findstackwindowid((uintptr_t)t_window);
 }
 
 ///////////////////////////////////////////////////////////////////////////////

@@ -854,11 +854,9 @@ void OXTPlayer::setaudiopan(double p_pan)
 
 void OXTPlayer::setenabledtracks(uindex_t p_count, uint32_t *p_tracks_id)
 {
-	if (getstate(CS_PREPARED))
 #if defined(X11)
+	if (getstate(CS_PREPARED))
     x11_setenabledtracks(p_count, p_tracks_id);
-#else
-    0 == 0;
 #endif
 }
 

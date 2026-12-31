@@ -437,6 +437,7 @@ void OXTNetworkExecPostToUrl(OXTExecContext& ctxt, OXTValueRef p_data, OXTString
 			/* UNCHECKED */ ctxt.ConvertToData(p_data, &t_data);
 			OXTS_posttourl(ctxt . GetObject(), *t_data, p_url);
 			// don't break!
+			[[fallthrough]];
 
 		default:
 			ctxt . SetItToValue(OXTUrlResultGet());

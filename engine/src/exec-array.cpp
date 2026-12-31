@@ -968,8 +968,12 @@ struct matrix_t
 {
 	integer_t rows, row_offset;
 	integer_t columns, column_offset;
-	real64_t values[0];
+
+	// The values stand after it (OXTMatrixNew)
+	real64_t *GetValues(void) { return reinterpret_cast<real64_t *>(this + 1); }
 };
+
+static_assert(sizeof(matrix_t) % sizeof(real64_t) == 0, "the values of a matrix are not aligned");
 
 inline bool OXTMatrixNew(integer_t p_rows, integer_t p_cols, integer_t p_row_offset, integer_t p_col_offset, matrix_t*& r_matrix)
 {
@@ -987,7 +991,7 @@ inline bool OXTMatrixNew(integer_t p_rows, integer_t p_cols, integer_t p_row_off
 
 inline real64_t& OXTMatrixEntry(matrix_t *m, integer_t r, integer_t c)
 {
-	return m->values[r * m->columns + c];
+	return m->GetValues()[r * m->columns + c];
 }
 
 

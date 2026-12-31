@@ -1247,14 +1247,19 @@ OXTContainer::~OXTContainer(void)
     {
     case 6:
         OXTValueRelease(m_short_path[5]);
+        [[fallthrough]];
     case 5:
         OXTValueRelease(m_short_path[4]);
+        [[fallthrough]];
     case 4:
         OXTValueRelease(m_short_path[3]);
+        [[fallthrough]];
     case 3:
         OXTValueRelease(m_short_path[2]);
+        [[fallthrough]];
     case 2:
         OXTValueRelease(m_short_path[1]);
+        [[fallthrough]];
     case 1:
         OXTValueRelease(m_short_path[0]);
     case 0:

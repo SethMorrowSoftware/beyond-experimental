@@ -184,6 +184,13 @@ bool OXTS_isfinite(double p_number);
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// The number that four letters make, the first of them the highest byte
+constexpr uint4 OXTFourCharCode(const char (&p_letters)[5])
+{
+	return uint4(uint8_t(p_letters[0])) << 24 | uint4(uint8_t(p_letters[1])) << 16 |
+		uint4(uint8_t(p_letters[2])) << 8 | uint4(uint8_t(p_letters[3]));
+}
+
 struct OXTDictionary
 {
 public:

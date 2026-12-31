@@ -26,13 +26,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #pragma optimize("y", off)
 #endif
 
-// Disable enum conversion warnings for this file since the template dispatch mechanism
-// intentionally uses enum casting as a compile-time dispatch mechanism
-#ifdef __clang__
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wenum-constexpr-conversion"
-#endif
-
 #include <cstdint>
 
 // Standard fixed-width integer types are available from system headers
@@ -41,8 +34,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // The operation enums have a fixed underlying type so that every int is one
 // of their values: the templates below cast each operation number to all four
 // of them, and current clang (the web build's) rejects a cast of an
-// out-of-range value in a template argument outright, whatever the pragma
-// above says. The values, and the code generated, are unchanged.
+// out-of-range value in a template argument outright.
+// The values, and the code generated, are unchanged.
 enum BitwiseOperation : int
 {
 	// Bitwise
@@ -1303,7 +1296,3 @@ surface_combiner_t s_surface_combiners_nda[] =
 	surface_combine<OPERATION_BLEND_DIFFERENCE, false, true>,
 	surface_combine<OPERATION_BLEND_EXCLUSION, false, true>,
 };
-
-#ifdef __clang__
-#pragma clang diagnostic pop
-#endif

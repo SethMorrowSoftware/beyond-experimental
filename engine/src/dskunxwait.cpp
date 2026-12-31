@@ -136,8 +136,10 @@ bool OXTUnixWait(double p_seconds, struct pollfd *x_others, size_t p_count)
 		// In this order. What comes in between writes no byte, as it still finds
 		// that the engine was woken; it has put what it has where the engine looks
 		// next, so nothing is lost.
+		// (A byte that could not be read wakes the next wait at once.)
 		char t_byte;
-		/* UNCHECKED */ read(t_wake_up.fd, &t_byte, 1);
+		ssize_t t_read = read(t_wake_up.fd, &t_byte, 1);
+		(void)t_read;
 		s_woken.exchange(false);
 	}
 	return t_ready > 0;

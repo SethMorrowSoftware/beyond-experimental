@@ -168,7 +168,7 @@ void OXTScreenDC::restackwindows(HWND p_window, UINT p_message, WPARAM p_wparam,
 	OXTStack *t_stack;
 
 	t_info = (WINDOWPOS *)p_lparam;
-	t_stack = OXTdispatcher -> findstackwindowid((uint32_t)p_window);
+	t_stack = OXTdispatcher -> findstackwindowid((uintptr_t)p_window);
 
 	if (t_stack != NULL && t_stack -> getflag(F_DECORATIONS) && (t_stack -> getdecorations() & WD_UTILITY) != 0)
 		return;
@@ -504,7 +504,7 @@ LRESULT CALLBACK OXTWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 		}
 		break;
 	case WM_ACTIVATEAPP:
-		if (wParam != isactive)
+		if ((wParam != FALSE) != (isactive != False))
 		{
 			OXTOpenStacksSetActive(wParam != FALSE);
 			pms -> hidebackdrop(wParam == FALSE);

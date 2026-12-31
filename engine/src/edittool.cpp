@@ -115,6 +115,7 @@ bool OXTGradientEditTool::mdown(int2 x, int2 y, uint2 which)
 		m_old_primary = gradient->primary;
 		m_old_secondary = gradient->secondary;
 		// (the rest is as for the two other handles)
+		[[fallthrough]];
 	case 0:
 	case 2:
 		xoffset = x - (rects[m_gradient_edit_point].x + OXTsizewidth / 2);

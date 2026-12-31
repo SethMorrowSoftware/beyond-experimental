@@ -34,7 +34,7 @@ struct OXTNotificationQueue::Notification
 static void Call(OXTNotificationQueue::Function p_function, void *p_context, bool p_always, int p_dropped)
 {
 	if (p_always)
-		reinterpret_cast<void (*)(void *, int)>(p_function)(p_context, p_dropped);
+		reinterpret_cast<void (*)(void *, int)>(reinterpret_cast<void (*)(void)>(p_function))(p_context, p_dropped);
 	else if (!p_dropped)
 		p_function(p_context);
 }

@@ -373,7 +373,6 @@ Exec_stat OXTHandleMakePurchase(void *context, OXTParameter *p_parameters)
     OXTAutoStringRef t_prod_id;
     OXTAutoStringRef t_quantity;
     OXTAutoStringRef t_payload;
-    OXTPurchase *t_purchase = nil;
     uint32_t t_id;
     
     if (t_success)
@@ -398,7 +397,6 @@ Exec_stat OXTHandleConfirmPurchase(void *context, OXTParameter *p_parameters)
     bool t_success = true;
     
     OXTAutoStringRef t_prod_id;
-    OXTPurchase *t_purchase = nil;
     
     if (t_success)
         t_success = OXTParseParameters(p_parameters, "x", &(&t_prod_id));
@@ -1358,7 +1356,6 @@ Exec_stat OXTHandleGetLocationHistory(void *p_context, OXTParameter *p_parameter
 
 Exec_stat OXTHandlePickContact(void *context, OXTParameter *p_parameters) // ABPeoplePickerNavigationController
 {
-    int32_t r_result;
     OXTExecContext ctxt(nil, nil, nil);
 
     OXTAddressBookExecPickContact(ctxt);
@@ -1372,7 +1369,6 @@ Exec_stat OXTHandlePickContact(void *context, OXTParameter *p_parameters) // ABP
 Exec_stat OXTHandleShowContact(void *context, OXTParameter *p_parameters) // ABPersonViewController
 {
     int32_t t_contact_id = 0;
-    int32_t r_result;
     OXTExecContext ctxt(nil, nil, nil);
 
     if (p_parameters)
@@ -2103,7 +2099,6 @@ Exec_stat OXTHandleStartBusyIndicator(void *p_context, OXTParameter *p_parameter
     if (t_success && p_parameters)
         t_success = OXTParseParameters(p_parameters, "x", &(&t_label));
     
-    intenum_t t_indicator;
     // PM-2014-11-21: [[ Bug 14068 ]] Nil check to prevent a crash
     if (t_success && p_parameters)
         t_success = OXTBusyIndicatorTypeFromString(*t_indicator_string);
@@ -2171,7 +2166,6 @@ Exec_stat OXTHandleStartActivityIndicator(void *p_context, OXTParameter *p_param
             t_style = OXTActivityIndicatorTypeFromString(*t_style_string);
     }
     
-    bool t_location_param = false;
     integer_t* t_location_x_ptr = nil;
     integer_t* t_location_y_ptr = nil;
     integer_t t_location_x;
@@ -2179,13 +2173,11 @@ Exec_stat OXTHandleStartActivityIndicator(void *p_context, OXTParameter *p_param
     
     if (OXTParseParameters(p_parameters, "i", &t_location_x))
     {
-        t_location_param = true;
         t_location_x_ptr = &t_location_x;
     }
 
     if (OXTParseParameters(p_parameters, "i", &t_location_y))
     {
-        t_location_param = true;
         t_location_y_ptr = &t_location_y;
     }
         
@@ -2868,8 +2860,6 @@ Exec_stat OXTHandleSetKeyboardType (void *context, OXTParameter *p_parameters)
 {
 	OXTExecContext ctxt(nil, nil, nil);
     
-    bool t_success = true;
-    
     OXTAutoStringRef t_keyboard_type_string;
     
     // Without a type there is nothing to set (there was no string to read then)
@@ -2945,8 +2935,6 @@ Exec_stat OXTHandleSetKeyboardDisplay(void *context, OXTParameter *p_parameters)
     {
         return ES_ERROR;
     }
-    
-    bool t_success = true;
     
     intenum_t t_mode = 0;
     for (uint32_t i = 0; s_keyboard_display_names[i] != nil; i++)
@@ -3108,8 +3096,6 @@ Exec_stat OXTHandleExportImageToAlbum(void *context, OXTParameter *p_parameters)
 {
     OXTAutoStringRef r_save_result;
     OXTAutoStringRef t_file_name;
-    
-    bool t_file_extension_ok = false;
     
 	OXTAutoStringRef t_data_or_id;
     bool t_success = true;
@@ -3444,7 +3430,6 @@ Exec_stat OXTHandleIPhonePickMedia(void *context, OXTParameter *p_parameters)
 {
 	bool t_success, t_allow_multipe_items;
 	char *t_option_list;
-    const char *r_return_media_types;
 	OXTMediaType t_media_types;
 	
 	t_success = true;
@@ -3658,10 +3643,6 @@ Exec_stat OXTHandlePickDate(void *context, OXTParameter *p_parameters)
 	bool t_success;
 	t_success = true;
 	
-    bool t_use_current = false;
-    bool t_use_start = false;
-    bool t_use_end = false;
-	
     char *t_type;
     t_type = nil;
     
@@ -3752,10 +3733,6 @@ Exec_stat OXTHandlePickTime(void *context, OXTParameter *p_parameters)
 	t_use_done = false;
 	t_use_cancel = false;
 	
-    bool t_use_current = false;
-    bool t_use_start = false;
-    bool t_use_end = false;
-	
     OXTAutoStringRef t_current, t_start, t_end;
     
 	if (t_success && p_parameters != nil)
@@ -3834,10 +3811,6 @@ Exec_stat OXTHandlePickDateAndTime(void *context, OXTParameter *p_parameters)
 	t_success = true;
 	t_use_done = false;
 	t_use_cancel = false;
-	
-    bool t_use_current = false;
-    bool t_use_start = false;
-    bool t_use_end = false;
 	
     OXTAutoStringRef t_current, t_start, t_end;
     
@@ -4028,8 +4001,6 @@ Exec_stat OXTHandlePickPhoto(void *p_context, OXTParameter *p_parameters)
     }
 	
 	OXTPhotoSourceType t_photo_source;
-	bool t_is_take;
-	t_is_take = false;
 	
 	if (OXTStringIsEqualToCString(*t_source, "library", kOXTCompareCaseless))
 		t_photo_source = kOXTPhotoSourceTypeLibrary;
@@ -4619,8 +4590,8 @@ static const OXTPlatformMessageSpec s_platform_messages[] =
     
     // MM-2012-09-02: Add support for mobile* multi channel sound syntax
     {false, "mobilePlaySoundOnChannel", OXTHandlePlaySoundOnChannel, nil},
-	{false, "mobilePausePlayingOnChannel", OXTHandlePausePlayingOnChannel},
-	{false, "mobileResumePlayingOnChannel", OXTHandleResumePlayingOnChannel},
+	{false, "mobilePausePlayingOnChannel", OXTHandlePausePlayingOnChannel, nil},
+	{false, "mobileResumePlayingOnChannel", OXTHandleResumePlayingOnChannel, nil},
 	{false, "mobileStopPlayingOnChannel", OXTHandleStopPlayingOnChannel, nil},
 	{false, "mobileDeleteSoundChannel", OXTHandleDeleteSoundChannel, nil},
 	{false, "mobileSetSoundChannelVolume", OXTHandleSetSoundChannelVolume, nil},
@@ -4630,8 +4601,8 @@ static const OXTPlatformMessageSpec s_platform_messages[] =
 	{false, "mobileNextSoundOnChannel", OXTHandleNextSoundOnChannel, nil},
 	{false, "mobileSoundChannels", OXTHandleSoundChannels, nil},
 	{false, "iphonePlaySoundOnChannel", OXTHandlePlaySoundOnChannel, nil},
-	{false, "iphonePausePlayingOnChannel", OXTHandlePausePlayingOnChannel},
-	{false, "iphoneResumePlayingOnChannel", OXTHandleResumePlayingOnChannel},
+	{false, "iphonePausePlayingOnChannel", OXTHandlePausePlayingOnChannel, nil},
+	{false, "iphoneResumePlayingOnChannel", OXTHandleResumePlayingOnChannel, nil},
 	{false, "iphoneStopPlayingOnChannel", OXTHandleStopPlayingOnChannel, nil},
 	{false, "iphoneDeleteSoundChannel", OXTHandleDeleteSoundChannel, nil},
 	{false, "iphoneSetSoundChannelVolume", OXTHandleSetSoundChannelVolume, nil},
@@ -4718,7 +4689,7 @@ static const OXTPlatformMessageSpec s_platform_messages[] =
     {false, "mobileSetKeyboardDisplay", OXTHandleSetKeyboardDisplay, nil},
     {false, "mobileGetKeyboardDisplay", OXTHandleGetKeyboardDisplay, nil},
     
-	{false, nil, nil}    
+	{false, nil, nil, nil}    
 };
 
 bool OXTIsPlatformMessage(OXTNameRef handler_name)

@@ -118,16 +118,18 @@ OXTParagraph *OXTCdata::getparagraphs()
 	if (id & COMPACT_PARAGRAPHS)
 	{
 		paragraphs = NULL;
-		char *eptr = (char *)data;
-		// OXT-Beyond: An empty string is read as nil, and strtok(nil) goes on
-		//   from whatever string strtok last had, or from nil (a crash). With
-		//   no string there is no paragraph: the field is empty, as below.
-		//   (data, not eptr: eptr is nil from the second line on, which is
-		//   how strtok is asked for the next line of the same string.)
-		while (data != NULL && (eptr = strtok(eptr, "\n")) != NULL)
+		// OXT-Beyond: An empty string is read as nil. With no string there is no
+		//   paragraph: the field is empty, as below. Lines with nothing in them
+		//   are none either.
+		char *t_next = (char *)data;
+		while (t_next != NULL && *(t_next += strspn(t_next, "\n")) != '\0')
 		{
 			OXTParagraph *tpgptr = new (nothrow) OXTParagraph;
 			tpgptr->appendto(paragraphs);
+			char *eptr = t_next;
+			t_next += strcspn(t_next, "\n");
+			if (*t_next != '\0')
+				*t_next++ = '\0';
 			uint2 l = strlen(eptr) + 1;
 			/* UNCHECKED */ OXTAutoPointer<char_t[]> sptr =
 				new (nothrow) char_t[l];
@@ -136,7 +138,6 @@ OXTParagraph *OXTCdata::getparagraphs()
 			/* UNCHECKED */ OXTStringCreateWithNativeChars(sptr.Get(), l,
 			                                              &t_string);
 			tpgptr->settext(*t_string);
-			eptr = NULL;
 		}
 		OXTMemoryDeallocate(data);
 		data = paragraphs;

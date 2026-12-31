@@ -43,6 +43,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
+#if !defined(_MOBILE) && !defined(__EMSCRIPTEN__)
 static OXTNameRef *s_dialog_types[] = 
 {
 	&OXTN_plain,
@@ -61,6 +62,7 @@ static OXTNameRef *s_dialog_types[] =
 	&OXTN_titled,
 	&OXTN_warning,
 };
+#endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -221,8 +223,7 @@ void OXTDialogExecAnswerFileWithTypes(OXTExecContext &ctxt, bool p_plural, OXTSt
 			if (p_sheet)
 				t_options |= OXTA_OPTION_SHEET;
 
-			int error;
-			error = OXTA_file_with_types(p_title, p_prompt, *t_types, t_types.Count(), p_initial, t_options, &t_value, &t_result);
+			OXTA_file_with_types(p_title, p_prompt, *t_types, t_types.Count(), p_initial, t_options, &t_value, &t_result);
 		}
 		else
 		{
@@ -298,8 +299,7 @@ void OXTDialogExecAnswerFolder(OXTExecContext &ctxt, bool p_plural, OXTStringRef
         if (p_sheet)
             t_options |= OXTA_OPTION_SHEET;
 
-        int t_error;
-        t_error = OXTA_folder(p_title, p_prompt, p_initial, t_options, &t_value, &t_result);
+        OXTA_folder(p_title, p_prompt, p_initial, t_options, &t_value, &t_result);
 	}
 	else
 	{
@@ -614,8 +614,7 @@ void OXTDialogExecAskFileWithFilter(OXTExecContext& ctxt, OXTStringRef p_prompt,
         if (p_as_sheet)
             t_options |= OXTA_OPTION_SHEET;
 
-        int t_error;
-        t_error = OXTA_ask_file(p_title, p_prompt, p_filter, p_initial, t_options, &t_value, &t_result);
+        OXTA_ask_file(p_title, p_prompt, p_filter, p_initial, t_options, &t_value, &t_result);
 
         t_cancelled = *t_value == nil;
     }
@@ -682,9 +681,8 @@ void OXTDialogExecAskFileWithTypes(OXTExecContext& ctxt, OXTStringRef p_prompt, 
         if (p_as_sheet)
             t_options |= OXTA_OPTION_SHEET;
 
-        int t_error;
 		// t_value contains the filename, t_result the chosen type
-        t_error = OXTA_ask_file_with_types(p_title, p_prompt, *t_types, t_types.Count(), p_initial, t_options, &t_value, &t_result);
+        OXTA_ask_file_with_types(p_title, p_prompt, *t_types, t_types.Count(), p_initial, t_options, &t_value, &t_result);
 
 		t_cancelled = *t_value == nil;
 	}

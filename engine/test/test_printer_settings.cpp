@@ -96,7 +96,7 @@ std::string with_head(const std::string& p_entries)
 	}
 
 	std::string t_data;
-	append(t_data, 'QDCT');
+	append(t_data, OXTFourCharCode("QDCT"));
 	append(t_data, (uint32_t)(p_entries . size() + 12));
 	append(t_data, (t_b << 16) | t_a);
 	return t_data + p_entries;
@@ -157,28 +157,28 @@ TEST_F(printer_settings, an_older_engine_reads_the_name)
 {
 	OXTDictionary t_native;
 	set_name(t_native, "OXT check one");
-	EXPECT_EQ(entry(t_native, 'NMEA'), "OXT check one");
-	EXPECT_EQ(entry(t_native, 'NMEU'), "(none)");
+	EXPECT_EQ(entry(t_native, OXTFourCharCode("NMEA")), "OXT check one");
+	EXPECT_EQ(entry(t_native, OXTFourCharCode("NMEU")), "(none)");
 
 	OXTDictionary t_other;
 	set_name(t_other, "Drukarka z\xC5\x82o");
-	EXPECT_EQ(entry(t_other, 'NMEA'), "Drukarka z?o");
-	EXPECT_EQ(entry(t_other, 'NMEU'), "Drukarka z\xC5\x82o");
+	EXPECT_EQ(entry(t_other, OXTFourCharCode("NMEA")), "Drukarka z?o");
+	EXPECT_EQ(entry(t_other, OXTFourCharCode("NMEU")), "Drukarka z\xC5\x82o");
 }
 
 // LiveCode 6 on Windows, and every version on macOS until now
 TEST_F(printer_settings, a_name_that_was_saved_with_a_null)
 {
 	OXTDictionary t_settings;
-	t_settings . Set('NMEA', OXTString("OXT check one", 14));
+	t_settings . Set(OXTFourCharCode("NMEA"), OXTString("OXT check one", 14));
 	EXPECT_EQ(name_in(t_settings), "OXT check one");
 
 	OXTDictionary t_empty;
-	t_empty . Set('NMEA', OXTString("", 1));
+	t_empty . Set(OXTFourCharCode("NMEA"), OXTString("", 1));
 	EXPECT_EQ(name_in(t_empty), "");
 
 	OXTDictionary t_none;
-	t_none . Set('OSXS', OXTString("no name here"));
+	t_none . Set(OXTFourCharCode("OSXS"), OXTString("no name here"));
 	EXPECT_EQ(name_in(t_none), "(none)");
 }
 
@@ -192,21 +192,21 @@ TEST_F(printer_settings, the_same_settings_are_the_same_data)
 
 		OXTDictionary t_settings;
 		set_name(t_settings, "One");
-		t_settings . Set('OSXS', OXTString("12345", 5));
+		t_settings . Set(OXTFourCharCode("OSXS"), OXTString("12345", 5));
 		if (i == 0)
 			t_first = pickled(t_settings);
 		EXPECT_EQ(pickled(t_settings), t_first);
 	}
-	EXPECT_EQ(t_first, with_head(an_entry('OSXS', 5, std::string("12345\0\0\0", 8)) + an_entry('NMEA', 3, std::string("One\0", 4))));
+	EXPECT_EQ(t_first, with_head(an_entry(OXTFourCharCode("OSXS"), 5, std::string("12345\0\0\0", 8)) + an_entry(OXTFourCharCode("NMEA"), 3, std::string("One\0", 4))));
 }
 
 TEST_F(printer_settings, data_that_is_cut_off_is_refused)
 {
 	OXTDictionary t_whole;
-	std::string t_entries = an_entry('NMEA', 5, std::string("Three\0\0\0", 8)) + an_entry('OSXS', 2, std::string("ab\0\0", 4));
+	std::string t_entries = an_entry(OXTFourCharCode("NMEA"), 5, std::string("Three\0\0\0", 8)) + an_entry(OXTFourCharCode("OSXS"), 2, std::string("ab\0\0", 4));
 	ASSERT_TRUE(unpickle(t_whole, with_head(t_entries)));
-	EXPECT_EQ(entry(t_whole, 'NMEA'), "Three");
-	EXPECT_EQ(entry(t_whole, 'OSXS'), "ab");
+	EXPECT_EQ(entry(t_whole, OXTFourCharCode("NMEA")), "Three");
+	EXPECT_EQ(entry(t_whole, OXTFourCharCode("OSXS")), "ab");
 
 	// Cut off anywhere but between two entries, with a head that is right
 	for(size_t t_size = 1; t_size < t_entries . size(); t_size++)
@@ -222,7 +222,7 @@ TEST_F(printer_settings, data_that_is_cut_off_is_refused)
 	for(uint32_t t_length : t_lengths)
 	{
 		OXTDictionary t_settings;
-		EXPECT_FALSE(unpickle(t_settings, with_head(an_entry('NMEA', t_length, "1234")))) << t_length;
+		EXPECT_FALSE(unpickle(t_settings, with_head(an_entry(OXTFourCharCode("NMEA"), t_length, "1234")))) << t_length;
 	}
 
 	// A head that is wrong, or none

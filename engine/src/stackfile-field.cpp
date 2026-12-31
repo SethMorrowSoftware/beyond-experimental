@@ -404,7 +404,7 @@ IO_stat OXTCdata::load(IO_handle stream, OXTObject *parent, uint32_t version)
 	{
 		uint1 set;
 		stat = IO_read_uint1(&set, stream);
-		data = reinterpret_cast<void *>(set ? 1 : 0);
+		data = reinterpret_cast<void *>(uintptr_t(set ? 1 : 0));
 		return checkloadstat(stat);
 	}
 	else

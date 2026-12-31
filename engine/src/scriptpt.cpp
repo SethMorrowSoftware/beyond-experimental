@@ -2103,6 +2103,7 @@ Parse_stat OXTScriptPoint::parseexp(Boolean single, Boolean items,
 				case TT_LPAREN:
 					depth++;
 					litems = True;
+					[[fallthrough]];
 				case TT_UNOP:
 					newfact = OXTN_new_operator(te->which);
 					if ((pstat = newfact->parse(*this, doingthe)) == PS_ERROR)
@@ -2148,6 +2149,7 @@ Parse_stat OXTScriptPoint::parseexp(Boolean single, Boolean items,
 						needfact = True;
 						break;
 					}
+					[[fallthrough]];
 				case TT_BINOP:
 					if (needfact)
 					{

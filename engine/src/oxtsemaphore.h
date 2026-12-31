@@ -47,6 +47,8 @@ class OXTSemaphore
 #endif /* DEBUG_LOCKS */
 	}
 
+	OXTSemaphore& operator=(const OXTSemaphore &p_other) = default;
+
 	~OXTSemaphore() {}
 
 	/* ---------- Reset */

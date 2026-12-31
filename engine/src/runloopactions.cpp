@@ -161,9 +161,11 @@ extern "C" OXT_DLLEXPORT_DEF bool OXTEngineRunloopWait()
 	return true;
 }
 
+#if defined(FEATURE_NOTIFY)
 static void break_no_op(void*)
 {
 }
+#endif
 
 extern "C" OXT_DLLEXPORT_DEF void OXTEngineRunloopBreakWait()
 {

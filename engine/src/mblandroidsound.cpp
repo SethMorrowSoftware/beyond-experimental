@@ -118,10 +118,12 @@ bool OXTSystemPlaySoundOnChannel(OXTStringRef p_channel, OXTStringRef p_file, OX
     
     OXTAutoStringRef t_apk_file;
     if (t_success)
+    {
         if (path_to_apk_path(*t_resolved, &t_apk_file))
             OXTAndroidEngineRemoteCall("playSoundOnChannel", "bxxxibj", &t_success, p_channel, *t_apk_file, p_file, (int32_t) p_type, true, long(t_proxy));
         else
             OXTAndroidEngineRemoteCall("playSoundOnChannel", "bxxxibj", &t_success, p_channel, *t_resolved, p_file, (int32_t) p_type, false, long(t_proxy));
+    }
     
     return t_success;
 }

@@ -98,13 +98,13 @@ static void handle_backtrace()
 				t_symbol = __cxa_demangle(t_info . dli_sname, NULL, NULL, &t_status);
 				if (t_status == 0)
 				{
-					fprintf(stderr, "  in %s @ %u\n", t_symbol, (char *)t_callstack[i] - (char *)t_info . dli_saddr);
+					fprintf(stderr, "  in %s @ %td\n", t_symbol, (char *)t_callstack[i] - (char *)t_info . dli_saddr);
 					t_handled = true;
 				}
 			}
 			
 			if (!t_handled)
-				fprintf(stderr, "  in %s @ %u\n", t_info . dli_sname, (char *)t_callstack[i] - (char *)t_info . dli_saddr);
+				fprintf(stderr, "  in %s @ %td\n", t_info . dli_sname, (char *)t_callstack[i] - (char *)t_info . dli_saddr);
 		}
 		else
 			fprintf(stderr, "  in <unknown> @ %p\n", t_callstack[i]);
@@ -204,12 +204,33 @@ static OXTHookGlobalHandlersDescriptor s_global_handlers_desc =
 };
 
 extern bool OXTNativeControlCreate(OXTNativeControlType type, OXTNativeControl*& r_control);
+
+// The hooks have an integer for each of the control's enumerations
+template<typename Enum, bool (*Lookup)(OXTStringRef, Enum&)>
+static bool LookupNativeControl(OXTStringRef p_name, intenum_t& r_value)
+{
+    Enum t_value;
+    if (!Lookup(p_name, t_value))
+        return false;
+    r_value = t_value;
+    return true;
+}
+
+static bool CreateNativeControl(intenum_t p_type, void*& r_control)
+{
+    OXTNativeControl *t_control;
+    if (!OXTNativeControlCreate((OXTNativeControlType)p_type, t_control))
+        return false;
+    r_control = t_control;
+    return true;
+}
+
 static OXTHookNativeControlsDescriptor s_native_control_desc =
 {
-    (bool(*)(OXTStringRef,intenum_t&))OXTNativeControl::LookupType,
-    (bool(*)(OXTStringRef,intenum_t&))OXTNativeControl::LookupProperty,
-    (bool(*)(OXTStringRef,intenum_t&))OXTNativeControl::LookupAction,
-    (bool(*)(intenum_t,void*&))OXTNativeControlCreate,
+    LookupNativeControl<OXTNativeControlType, OXTNativeControl::LookupType>,
+    LookupNativeControl<Properties, OXTNativeControl::LookupProperty>,
+    LookupNativeControl<OXTNativeControlAction, OXTNativeControl::LookupAction>,
+    CreateNativeControl,
     nil,
 };
 #endif

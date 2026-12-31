@@ -204,7 +204,9 @@ TEST_F(socket_list, numbers)
 		OXTSocket *t_socket = Socket(m_a);
 		t_numbers[i] = t_socket->number;
 		if (i > 0)
+		{
 			EXPECT_GT(t_numbers[i], t_numbers[i - 1]);
+		}
 		ASSERT_TRUE(OXTsockets.Add(t_socket));
 		EXPECT_EQ(t_socket->number, t_numbers[i]);
 	}

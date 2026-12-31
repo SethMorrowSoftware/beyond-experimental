@@ -697,9 +697,6 @@ static bool OXTDeploySignCheckWindowsExecutable(OXTDeployFileRef p_input, uint32
 // This method copies data from the input file to the output BIO.
 static bool OXTDeploySignCopyFileAt(BIO *p_output, OXTDeployFileRef p_input, uint32_t p_offset, uint32_t p_amount)
 {
-	bool t_success;
-	t_success = true;
-
 	if (!OXTDeployFileSeekSet(p_input, p_offset))
 		return OXTDeployThrow(kOXTDeployErrorBadRead);
 
@@ -1107,8 +1104,8 @@ bool OXTDeploySignWindows(const OXTDeploySignParameters& p_params)
 
 	// Next we check the input file, and compute the hash, writing out the new
 	// version of the executable as we go.
-	uint32_t t_pe_offset, t_cert_offset;
-	OXTDeployArchitecture t_arch;
+	uint32_t t_pe_offset = 0, t_cert_offset = 0;
+	OXTDeployArchitecture t_arch = kOXTDeployArchitecture_Unknown;
 	if (t_success)
 		t_success = OXTDeploySignCheckWindowsExecutable(t_input, t_pe_offset, t_cert_offset, t_arch);
 
@@ -1585,7 +1582,7 @@ bool OXTDeploySignLoadPVK(OXTStringRef p_filename, OXTStringRef p_passphrase, EV
 
 	// The first 12 bytes of the key data are (magic, length, exponent) all as 32-bit words.
 	PVK_RSAKEY t_rsa_header;
-	uint8_t *t_rsa_data;
+	uint8_t *t_rsa_data = nil;
 	if (t_success && t_key_length >= 12)
 	{
 		OXTMemoryCopy(&t_rsa_header, t_key_data, 12);

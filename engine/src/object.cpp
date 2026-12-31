@@ -2248,6 +2248,7 @@ Boolean OXTObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
 
 	case DI_TOP:
 		rev = !rev;
+		[[fallthrough]];
 	case DI_BOTTOM:
 	case DI_FORE:
 		if (rev)
@@ -2723,6 +2724,7 @@ void OXTObject::draw3d(OXTDC *dc, const OXTRectangle &drect,
 			dc->fillpolygon(t_points, 6);
 			break;
 		}
+		[[fallthrough]];
 	case LF_MOTIF:
 		// IM-2013-09-03: [[ RefactorGraphics ]] render Motif 3D border using polygons instead of line segments
 		OXTPoint t_points[6];
@@ -3204,9 +3206,6 @@ static OXTRectangle compute_objectshape_rect(OXTObjectShape& p_shape)
 	
 	if (p_shape . type == kOXTObjectShapeMask)
 	{
-		OXTImageBitmap *t_mask;
-		t_mask = p_shape . mask . bits;
-		
 		// IM-2013-10-17: [[ ResIndependence ]] Apply image scale factor when computing rect
 		OXTGFloat t_scale;
 		t_scale = p_shape . mask . scale == 0.0 ? 1.0 : p_shape . mask . scale;

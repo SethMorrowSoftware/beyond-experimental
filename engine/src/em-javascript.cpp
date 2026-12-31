@@ -61,7 +61,6 @@ bool OXTEmscriptenJSEvaluateScript(OXTStringRef p_script, OXTValueRef &r_result)
 extern "C" OXT_DLLEXPORT_DEF
 bool OXTEmscriptenJSWrapHandler(OXTHandlerRef p_handler, OXTJSObjectRef &r_wrapper)
 {
-	bool t_success = true;
 	OXTJSObjectRef t_wrapper;
 	t_wrapper = OXTEmscriptenSystemWrapHandler(p_handler);
 	if (t_wrapper == nil)

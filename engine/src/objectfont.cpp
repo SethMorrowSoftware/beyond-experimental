@@ -507,8 +507,7 @@ bool OXTStack::recomputefonts(OXTFontRef p_parent_font, bool p_force)
 		OXTFontRef t_printer_parent_font;
 		/* UNCHECKED */ OXTFontCreate(t_textfont, t_fontstyle, t_textsize, t_printer_parent_font);
 
-		bool t_changed;
-		t_changed = OXTObject::recomputefonts(t_printer_parent_font, p_force);
+		OXTObject::recomputefonts(t_printer_parent_font, p_force);
 
 		OXTFontRelease(t_printer_parent_font);
 	}

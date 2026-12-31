@@ -220,7 +220,7 @@ bool OXTPSPrinter::DoResetSettings(OXTDataRef p_settings)
 
 	OXTString t_name;
 	if (t_success)
-		t_success = t_dictionary . Get('NMEA', t_name);
+		t_success = t_dictionary . Get(OXTFourCharCode("NMEA"), t_name);
 		
 	// (The NUL at the end of the name is among the settings)
 	OXTAutoStringRef t_printer;
@@ -245,7 +245,7 @@ void OXTPSPrinter::DoFetchSettings(void*& r_buffer, uint4& r_length)
 	
 	OXTAutoMallocPointer<char> t_name;
 	if (OXTStringConvertToUTF8String(PrinterName(), &t_name))
-		t_dictionary . Set('NMEA', OXTString(*t_name, strlen(*t_name) + 1));
+		t_dictionary . Set(OXTFourCharCode("NMEA"), OXTString(*t_name, strlen(*t_name) + 1));
 
 	t_dictionary . Pickle(r_buffer, r_length);
 }

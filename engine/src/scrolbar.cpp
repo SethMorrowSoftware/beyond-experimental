@@ -556,6 +556,7 @@ Boolean OXTScrollbar::mup(uint2 which, bool p_release)
 			// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 			redrawall();
 		}
+		[[fallthrough]];
 	case Button3:
 		if (!p_release && OXTU_point_in_rect(rect, mx, my))
 			message_with_args(OXTM_mouse_up, which);

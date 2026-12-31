@@ -27,6 +27,8 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
+#if defined(FEATURE_PLATFORM_PLAYER)
+
 // Whom the players of the system tell what happens. One that speaks while nobody is there to
 // listen is not heard
 static OXTPlatformPlayerHost *s_player_host = nullptr;
@@ -35,8 +37,6 @@ void OXTPlatformPlayerSetHost(OXTPlatformPlayerHost *p_host)
 {
 	s_player_host = p_host;
 }
-
-#if defined(FEATURE_PLATFORM_PLAYER)
 
 #ifdef TARGET_PLATFORM_WINDOWS
 

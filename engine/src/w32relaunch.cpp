@@ -452,10 +452,11 @@ bool relaunch_startup(OXTStringRef p_stack_name)
 
 			unsigned int t_reply;
 			if (message_send_with_data(&t_message, &t_reply))
-				if (t_reply != NULL)
+				if (t_reply != 0)
 				{
-					if ((HWND)t_reply != HWND_BOTTOM && IsWindowVisible((HWND)t_reply))
-						SetForegroundWindow((HWND)t_reply);
+					HWND t_window = (HWND)(uintptr_t)t_reply;
+					if (t_window != HWND_BOTTOM && IsWindowVisible(t_window))
+						SetForegroundWindow(t_window);
 					t_exit = true;
 					break;
 				}

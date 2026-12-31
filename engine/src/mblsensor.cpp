@@ -388,6 +388,8 @@ public:
 				}
                 break;
             }
+            default:
+                break;
         }
         s_sensor_message_pending[m_sensor] = false;
 	}
