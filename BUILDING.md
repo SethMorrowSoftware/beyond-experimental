@@ -2658,6 +2658,15 @@ look at a few tests again without the rest, start the workflow by hand
 and with the id of an earlier run whose engine will do as `engine_run`:
 nothing is built then.
 
+When the app stops now and then, in one test or another, tick
+`memory_check` there (`run --memory-check`). Android's own C library then
+fills the memory that the app frees and keeps it for a while, so that a use
+of it stops the app each time, and at the place that is wrong, and says it
+when something was written past a block. In December 2026 a stack that was
+used after it was deleted had stopped the app once in some 25 runs, in the
+test after the one that did it; with the check it stopped in each run. The
+check needs an emulator whose adb can be root (an image without Google Play).
+
 An emulator is about fifteen times slower than a computer in the tests that
 make many stacks, and a test is stopped after 60 seconds. A test that goes
 through hundreds of cases therefore asks `TestTakesCase`
