@@ -52,8 +52,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "date.h"
 #include "exec-context.h"
 #include "hndlrlst.h"
-#include "mcerror.h"
-#include "mcstring.h"
+#include "oxterror.h"
+#include "oxtstring.h"
 #include "scriptresult.h"
 #include "variable.h"
 

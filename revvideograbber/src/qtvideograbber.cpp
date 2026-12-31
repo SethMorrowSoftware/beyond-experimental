@@ -280,7 +280,7 @@ CQTVideoGrabber::CQTVideoGrabber(HWND whichwindow)
 #else
 
 // IM-2014-07-24: [[ Bug 12863 ]] Observer class to monitor changes to parent window size
-@interface com_runrev_livecode_MCQTVideoGrabberWindowObserver : NSObject
+@interface OXTQTVideoGrabberWindowObserver : NSObject
 {
 	CQTVideoGrabber *m_video_grabber;
 }
@@ -289,7 +289,7 @@ CQTVideoGrabber::CQTVideoGrabber(HWND whichwindow)
 - (void)windowDidResize:(NSNotification *)notification;
 @end
 
-@implementation com_runrev_livecode_MCQTVideoGrabberWindowObserver
+@implementation OXTQTVideoGrabberWindowObserver
 
 - (id) initWithVideoGrabber:(CQTVideoGrabber *)p_grabber
 {
@@ -309,7 +309,6 @@ CQTVideoGrabber::CQTVideoGrabber(HWND whichwindow)
 
 @end
 
-@compatibility_alias OXTQTVideoGrabberWindowObserver com_runrev_livecode_MCQTVideoGrabberWindowObserver;
 
 CQTVideoGrabber::CQTVideoGrabber(WindowPtr whichwindow)
 {

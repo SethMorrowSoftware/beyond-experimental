@@ -24,7 +24,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef	VIDEOCLIP_H
 #define	VIDEOCLIP_H
 
-#include "mccontrol.h"
+#include "oxtcontrol.h"
 
 typedef OXTObjectProxy<OXTVideoClip>::Handle OXTVideoClipHandle;
 

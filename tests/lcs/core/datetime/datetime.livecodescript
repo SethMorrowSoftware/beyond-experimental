@@ -37,7 +37,7 @@ on Test2038Problem
    put 2147483648 into tDate
    convert tDate to dateItems
    -- OXT-Beyond: every engine converts them, 32-bit Linux too since its
-   -- dates went to 64 bits (engine/src/mctime64.h); the web engine's time_t
+   -- dates went to 64 bits (engine/src/oxttime64.h); the web engine's time_t
    -- has 64 bits
    TestAssert "Convert dates over long max seconds", item 1 of tDate is 2038
 end Test2038Problem

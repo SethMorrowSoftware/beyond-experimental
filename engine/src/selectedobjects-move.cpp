@@ -28,7 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "controldrag.h"
 #include "globals.h"
 #include "graphics_util.h"
-#include "mccontrol.h"
+#include "oxtcontrol.h"
 #include "selectedobjects.h"
 #include "sellst.h"
 #include "undolst.h"

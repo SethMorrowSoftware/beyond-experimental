@@ -28,7 +28,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "group.h"
 #include "inputstate.h"
 #include "lockmessages.h"
-#include "mctheme.h"
+#include "oxttheme.h"
 #include "scriptresult.h"
 #include "sellst.h"
 #include "toolstate.h"

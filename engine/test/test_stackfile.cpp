@@ -22,7 +22,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
-#include "mcio.h"
+#include "oxtio.h"
 
 #include "objectstream.h"
 #include "objectpropsets.h"
@@ -30,7 +30,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include <cstring>
 #include <string>
 
-// The readers of stack files (mcio.cpp, objectstream.cpp,
+// The readers of stack files (oxtio.cpp, objectstream.cpp,
 // stackfile-object.cpp), given damaged ones: those that a mutation fuzzer
 // made of small stacks crashed the engine (tests/lcs-input-files/
 // damaged-stacks, whose test, tests/lcs/core/files/damaged-stacks, opens
@@ -38,7 +38,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // file the engine writes is read as before
 // (tests/lcs/core/files/stack-formats).
 
-// What the readers of values read, as mcio.cpp numbers them
+// What the readers of values read, as oxtio.cpp numbers them
 enum
 {
 	kValueTrue = 2,

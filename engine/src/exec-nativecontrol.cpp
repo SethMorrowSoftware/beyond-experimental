@@ -24,10 +24,10 @@
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
-#include "mcio.h"
+#include "oxtio.h"
 #include "util.h"
 
-#include "mcerror.h"
+#include "oxterror.h"
 #include "scriptcontexts.h"
 
 #include "printer.h"

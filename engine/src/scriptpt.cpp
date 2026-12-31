@@ -34,7 +34,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "operatorchain.h"
 #include "literal.h"
 #include "newobj.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "util.h"
 #include "variable.h"
 
@@ -2585,7 +2585,7 @@ void OXTNewSyntaxRetry::Finish(Parse_stat p_stat)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// An error at the place that is being read. (It is here because the other errors, mcerror.cpp,
+// An error at the place that is being read. (It is here because the other errors, oxterror.cpp,
 // can come from code that knows no scripts)
 void OXTError::add(uint2 id, OXTScriptPoint &sp)
 {

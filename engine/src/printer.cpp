@@ -33,7 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "interface-settings.h"
 
 #include "stack.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "util.h"
 
 #include "variable.h"

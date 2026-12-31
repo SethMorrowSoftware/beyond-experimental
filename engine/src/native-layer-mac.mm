@@ -27,7 +27,7 @@
 
 
 #include "util.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "sellst.h"
 #include "stack.h"
 #include "card.h"
@@ -262,13 +262,12 @@ OXTNativeLayer* OXTNativeLayer::CreateNativeLayer(OXTObject *p_object, void *p_v
 
 //////////
 
-@interface com_runrev_livecode_MCContainerView: NSView
+@interface OXTContainerView: NSView
 
 @end
 
-@compatibility_alias OXTContainerView com_runrev_livecode_MCContainerView;
 
-@implementation com_runrev_livecode_MCContainerView
+@implementation OXTContainerView
 
 @end
 

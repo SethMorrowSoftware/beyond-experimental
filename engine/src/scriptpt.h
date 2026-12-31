@@ -25,7 +25,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef	SCRIPTPOINT_H
 #define	SCRIPTPOINT_H
 
-#include "mcerror.h"
+#include "oxterror.h"
 #include "callstack.h"
 
 typedef struct

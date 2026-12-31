@@ -29,7 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "startup.h"
 #include "diagnostics.h"
 #include "exec-context.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "object.h"
 #include "uncaughterror.h"
 #include "uidc.h"

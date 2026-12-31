@@ -32,7 +32,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "group.h"
 #include "lockmessages.h"
-#include "mccontrol.h"
+#include "oxtcontrol.h"
 #include "objptr.h"
 #include "stack.h"
 #include "templateobjects.h"

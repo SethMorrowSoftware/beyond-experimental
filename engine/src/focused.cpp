@@ -29,7 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "card.h"
 #include "group.h"
 #include "inputstate.h"
-#include "mccontrol.h"
+#include "oxtcontrol.h"
 #include "objptr.h"
 #include "stack.h"
 

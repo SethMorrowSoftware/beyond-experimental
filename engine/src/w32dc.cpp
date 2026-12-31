@@ -41,7 +41,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "w32compat.h"
 
-#include "mctheme.h"
+#include "oxttheme.h"
 
 #include "graphicscontext.h"
 #include "graphics_util.h"

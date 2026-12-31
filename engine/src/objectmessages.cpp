@@ -33,7 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "handler.h"
 #include "hndlrlst.h"
 #include "lockmessages.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "messagepath.h"
 #include "object.h"
 #include "osspec.h"

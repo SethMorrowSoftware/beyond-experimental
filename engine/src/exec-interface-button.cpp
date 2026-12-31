@@ -24,7 +24,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
-#include "mcio.h"
+#include "oxtio.h"
 #include "sysdefs.h"
 
 #include "globals.h"
@@ -42,7 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "group.h"
 #include "image.h"
-#include "mctheme.h"
+#include "oxttheme.h"
 #include "menuparse.h"
 #include "menukeys.h"
 #include "menustate.h"

@@ -3726,21 +3726,21 @@ OXT_DLLEXPORT void *OXTObjcObjectGetRetainedId(OXTObjcObjectRef obj);
  * an ObjcObject. The id is autoreleased before being returned. */
 OXT_DLLEXPORT void *OXTObjcObjectGetAutoreleasedId(OXTObjcObjectRef obj);
 
-/* Create an ObjcObject containing an instance of the com_livecode_MCObjcFormalDelegate class,
+/* Create an ObjcObject containing an instance of the OXTObjcFormalDelegate class,
  * mapping protocol methods to OXTHandlerRefs, with
  * a context parameter. */
 OXT_DLLEXPORT bool OXTObjcCreateDelegateWithContext(OXTStringRef p_protocol_name, OXTArrayRef p_handler_mapping, OXTValueRef p_context, OXTObjcObjectRef& r_object);
 
-/* Create an ObjcObject containing an instance of  the com_livecode_MCObjcFormalDelegate class,
+/* Create an ObjcObject containing an instance of  the OXTObjcFormalDelegate class,
  * mapping protocol methods to OXTHandlerRefs. */
 OXT_DLLEXPORT bool OXTObjcCreateDelegate(OXTStringRef p_protocol_name, OXTArrayRef p_handler_mapping, OXTObjcObjectRef& r_object);
 
-/* Create an ObjcObject containing an instance of  the com_livecode_MCObjcInformalDelegate class,
+/* Create an ObjcObject containing an instance of  the OXTObjcInformalDelegate class,
  * mapping informal protocol methods specified as a list of foreign handler to OXTHandlerRefs, with
  * a context parameter. */
 OXT_DLLEXPORT bool OXTObjcCreateInformalDelegateWithContext(OXTProperListRef p_foreign_handlers, OXTArrayRef p_handler_mapping, OXTValueRef p_context, OXTObjcObjectRef& r_object);
     
-/* Create an ObjcObject containing an instance of  the com_livecode_MCObjcInformalDelegate class,
+/* Create an ObjcObject containing an instance of  the OXTObjcInformalDelegate class,
  * mapping informal protocol methods specified as a list of foreign handler to OXTHandlerRefs. */
 OXT_DLLEXPORT bool OXTObjcCreateInformalDelegate(OXTProperListRef p_foreign_handlers, OXTArrayRef p_handler_mapping, OXTObjcObjectRef& r_object);
     

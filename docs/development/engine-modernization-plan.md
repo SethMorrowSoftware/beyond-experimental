@@ -710,7 +710,7 @@ an engine, for certificates and for the players of Linux ([#39](https://github.c
 | --- | --- | --- |
 | The start of an engine on Windows | `mode_development_w32.cpp`, `mode_standalone_w32.cpp`, `mode_installer_w32.cpp` | Moved out of `mode_development.cpp`, `mode_standalone.cpp` and `mode_installer.cpp`. What was in all three is there once: `dskw32main.cpp` takes the console that a program was started from, and `w32-window.cpp` finds the window of a stack. |
 | The program comes to the front | `OXTUIDC::bringprogramtofront` | Asked of the class of the screen, by the IDE when it starts and when it starts again after an update. |
-| The certificates that a system trusts | `w32-certificates.cpp`, `mac-certificates.cpp`, `mblandroidcertificates.cpp` | Moved out of `mcssl.cpp`. |
+| The certificates that a system trusts | `w32-certificates.cpp`, `mac-certificates.cpp`, `mblandroidcertificates.cpp` | Moved out of `oxtssl.cpp`. |
 | Movies on Linux | `lnx-player.cpp` | Moved out of `player-legacy.cpp`: the player that has mplayer or GStreamer play, and the controller that the engine draws. |
 | What nothing used | | Three hooks of the modes, and conversions of text for macOS and Windows. |
 
@@ -813,7 +813,7 @@ windows.
 | Errors that no script caught | `uncaughterror.cpp` | `object.cpp`, `card.cpp` and `control.cpp` each decided who is told of one. It is one place now, and it forgets what was told, so that nothing of it is in the next error. |
 | What the engine writes to the terminal | `diagnostics.cpp` | Written once, for the engine that cannot start, the script that does not compile and the line that failed. It was a `printf` in each place, in three encodings. |
 | Why the engine cannot start | `X_get_startup_error` in `dskmain.cpp` | Each platform guessed it from the result; it is asked for now. |
-| Whose script failed | `OXTError` in `mcerror.cpp` | It knew the line only. It has the object that the line is in. |
+| Whose script failed | `OXTError` in `oxterror.cpp` | It knew the line only. It has the object that the line is in. |
 | The debugger's messages | `debug.cpp` | What has failed is told once, and is not run again. |
 
 **The tests** came first: how an engine starts and ends
@@ -930,11 +930,11 @@ repository:
 | The field that is selected, clicked and found | `fieldsinuse.cpp` | Three variables that only the fields set. |
 | The template objects | `templateobjects.cpp` | Twelve variables that 27 files read. |
 | The recent cards, and those that `push card` puts aside | `cardlst.cpp` | Three variables. |
-| The look, the system's colors and the patterns | `mctheme.cpp`, `interface-settings.h`, `imagelist.cpp` | Ten variables. The screens and the themes say what the system's colors are. |
+| The look, the system's colors and the patterns | `oxttheme.cpp`, `interface-settings.h`, `imagelist.cpp` | Ten variables. The screens and the themes say what the system's colors are. |
 | What the engine is told as it starts, and what is taken from scripts | `startup.cpp`, `securemode.cpp` | Eight variables: the engine's path, the stacks on the command line, whether there are windows, and the `secureMode`. |
 | Links, the `windowBoundingRect` and hidden images | `exec-interface2.cpp`, `interface-settings.h` | Three settings of scripts. |
 | The locks of the screen, and how many waits go on | `screenlock.cpp`, `uidc.cpp` | Three variables, with whether the application is in front. |
-| What is known while a stack is saved or read | `mcio.cpp`, `group.cpp` | Three variables: whose characters a file has, how far its groups are scrolled, and the ungrouped groups. |
+| What is known while a stack is saved or read | `oxtio.cpp`, `group.cpp` | Three variables: whose characters a file has, how far its groups are scrolled, and the ungrouped groups. |
 | What the last URL gave, and what is to be done after a statement | `urlresult.cpp`, `actions.cpp` | Two variables. |
 | How the engine ends | `engine-stop.cpp` | Two variables: that it is to end, and with which status. One function ends what runs, which six places wrote out. |
 | The clip that plays, and the players | `aclip.cpp`, `player.cpp` | Two variables, and the stack that hears of a clip's end. Three files had a copy of the list of the players. |
@@ -996,7 +996,7 @@ repository. `globals.h` has no variable any more:
 | The screen, and the list of the stacks in memory | `uidc.cpp`, `dispatch.cpp` | `OXTscreen` and `OXTdispatcher`, which 162 and 74 files use, keep their names. They cannot be changed any more but by their owners. |
 | The object that a message was sent to | `messagepath.cpp` | Kept with the path that the message takes. |
 | The tooltip | `tooltip.cpp` | It knows its object by a weak reference, and forgets it when its card closes. |
-| Which order the bytes of numbers have in files | `mcutility.h`, `foundation-inline.h` | Gone: a constant of each platform. |
+| Which order the bytes of numbers have in files | `oxtutility.h`, `foundation-inline.h` | Gone: a constant of each platform. |
 | Languages for comparing and sorting | `exec-strings.cpp` | Two variables. One was a second copy of what libfoundation has; the computer's own language is kept where the only functions are that go by it. |
 | Signals, the timer that looks for Control-period, and what `shell()` waits for | `usersignals.cpp`, `alarm.cpp`, `dskunxwait.cpp` | Four variables that the handlers of signals and other threads changed, as plain numbers. |
 
@@ -1050,9 +1050,9 @@ And then what the script language shares (oxt-beyond/beyond-experimental-dev#39)
 | What | Where | What was done |
 | --- | --- | --- |
 | Whether everything ends now, and the open `try` | `scriptflow.h`, `exec-keywords.cpp` | Two numbers that 24 files read and wrote. A `try` is open for as long as its object is there. |
-| `lock error dialogs`, and who gets `errorDialog` | `mcerror.cpp`, `uncaughterror.cpp` | Two variables, and two places that locked and unlocked by hand. |
-| The object whose script has the error | `mcerror.cpp` | One variable of eleven files. |
-| Who wants no errors written down | `mcerror.h` | A count that 72 places raised and lowered by hand. Now an object raises it for as long as it is there, so no way out can forget it. One way out had: after `mobileExportImageToAlbum` with an image of the stack, no later error of that script was told. |
+| `lock error dialogs`, and who gets `errorDialog` | `oxterror.cpp`, `uncaughterror.cpp` | Two variables, and two places that locked and unlocked by hand. |
+| The object whose script has the error | `oxterror.cpp` | One variable of eleven files. |
+| Who wants no errors written down | `oxterror.h` | A count that 72 places raised and lowered by hand. Now an object raises it for as long as it is there, so no way out can forget it. One way out had: after `mobileExportImageToAlbum` with an image of the stack, no later error of that script was told. |
 
 `test_errors.cpp` and `test_script_language.cpp` hold the counts: whatever way a script leaves
 a `try`, or what it only tried, the next error is told.
@@ -1073,7 +1073,7 @@ check holds that each name in it is still where it says.
 | --- | --- | --- |
 | `exec.h` | `exec-context.h`, `exec-value.h`, `exec-math.h` and thirty more | It had 4,600 lines, and nearly every file included it. Now there is one header for each thing that it declared, and it includes them all. Every compiled file was the same before and after. |
 | The result of a script | `scriptresult.cpp` | A global variable and a mark beside it that 60 files changed. |
-| What failed, `try` and `exit to top` | `mcerror.h`, `uncaughterror.h`, `exec-keywords.h` | The lists of errors belong to what fills them. A parser tells the script point what is wrong, and no longer writes into the compiler's list by itself. |
+| What failed, `try` and `exit to top` | `oxterror.h`, `uncaughterror.h`, `exec-keywords.h` | The lists of errors belong to what fills them. A parser tells the script point what is wrong, and no longer writes into the compiler's list by itself. |
 | Which handlers wait, and who has called | `scriptcontexts.cpp` | An array of a hundred with its count, and an object that stood for the caller. |
 | The global variables of scripts, `msg` and `each` | `variable.cpp` | They are where variables are. |
 | The dynamic path | `messagepath.cpp` | It is where the message's path is. |

@@ -34,7 +34,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "newobj.h"
 #include "chunk.h"
 #include "param.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "property.h"
 #include "object.h"
 #include "button.h"

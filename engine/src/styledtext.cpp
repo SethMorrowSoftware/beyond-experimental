@@ -24,7 +24,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 #include "parsedef.h"
 #include "objdefs.h"
-#include "mcio.h"
+#include "oxtio.h"
 
 #include "stack.h"
 #include "OXTBlock.h"

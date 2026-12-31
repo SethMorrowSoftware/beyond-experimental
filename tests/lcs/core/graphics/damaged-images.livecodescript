@@ -544,6 +544,9 @@ on TestXWDNameWithNoEndIsThatName
    TestAssert "and its image has that name", tOutcome is "Terminal"
 end TestXWDNameWithNoEndIsThatName
 
+-- What 60 pictures may leave behind, in KB
+constant kLeftBehind = 5000
+
 -- The resident memory of this engine, in KB, as Linux tells it
 private function _Resident
    local tStatus
@@ -556,23 +559,29 @@ private function _Resident
    return word 2 of tStatus
 end _Resident
 
--- What reading pData many times leaves behind, in KB
+-- What reading pData 60 times leaves behind, in KB, once the engine has what
+-- it keeps: memory lost is lost each time. An engine built with ASan holds on
+-- to the last 256 MB that it freed, so what it has in use grows until then.
 private function _LeftBehind pData, @rOutcome
-   local tBefore, tPixels
-   repeat with tTime = 1 to 80
-      if tTime is 21 then put _Resident() into tBefore
-      create image "leaves"
-      set the text of image "leaves" to pData
-      try
-         put the imageData of image "leaves" into tPixels
-         put "read" into rOutcome
-      catch tError
-         put "refused" into rOutcome
-      end try
-      put empty into tPixels
-      delete image "leaves"
+   local tBefore, tPixels, tLeft
+   repeat 20 times
+      put _Resident() into tBefore
+      repeat 60 times
+         create image "leaves"
+         set the text of image "leaves" to pData
+         try
+            put the imageData of image "leaves" into tPixels
+            put "read" into rOutcome
+         catch tError
+            put "refused" into rOutcome
+         end try
+         put empty into tPixels
+         delete image "leaves"
+      end repeat
+      put _Resident() - tBefore into tLeft
+      if tLeft < kLeftBehind then exit repeat
    end repeat
-   return _Resident() - tBefore
+   return tLeft
 end _LeftBehind
 
 -- A picture cut short in its pixels is refused when most of them have been read:
@@ -600,9 +609,9 @@ on TestPictureCutShortLeavesNoMemoryBehind
    put _LeftBehind(byte 1 to -1000 of tPNG, tOutcome) into tLeft
    TestAssertIs "the PNG cut short", tOutcome, "refused"
    TestDiagnostic "PNG:" && tLeft && "KB"
-   TestAssert "the PNG cut short leaves no memory behind", tLeft < 5000
+   TestAssert "the PNG cut short leaves no memory behind", tLeft < kLeftBehind
    put _LeftBehind(byte 1 to -1000 of tJPEG, tOutcome) into tLeft
    TestAssertIs "the JPEG cut short", tOutcome, "refused"
    TestDiagnostic "JPEG:" && tLeft && "KB"
-   TestAssert "the JPEG cut short leaves no memory behind", tLeft < 5000
+   TestAssert "the JPEG cut short leaves no memory behind", tLeft < kLeftBehind
 end TestPictureCutShortLeavesNoMemoryBehind

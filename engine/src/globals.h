@@ -25,7 +25,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "foundation.h"
 #include "foundation-auto.h"
-#include "mcstring.h"
+#include "oxtstring.h"
 #include "imagelist.h"
 #include "parsedef.h"
 #include "sysdefs.h"

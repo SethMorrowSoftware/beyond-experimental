@@ -33,7 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "image.h"
 #include "uidc.h"
 
-#include "mcio.h"
+#include "oxtio.h"
 
 #include "globals.h"
 #include "scriptresult.h"

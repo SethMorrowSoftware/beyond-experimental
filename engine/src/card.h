@@ -22,7 +22,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define	CARD_H
 
 #include "object.h"
-#include "mccontrol.h"
+#include "oxtcontrol.h"
 
 #include <vector>
 

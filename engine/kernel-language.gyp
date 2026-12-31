@@ -68,7 +68,7 @@
 				'../libfoundation/libfoundation.gyp:libFoundation',
 				'../prebuilt/thirdparty.gyp:thirdparty_prebuilt_pcre2',
 
-				# (It writes the header with the engine's version, which mcstring.cpp has a name for)
+				# (It writes the header with the engine's version, which oxtstring.cpp has a name for)
 				'engine-common.gyp:encode_version',
 			],
 

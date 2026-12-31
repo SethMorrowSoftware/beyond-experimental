@@ -31,7 +31,7 @@
 
 #include "exec.h"
 #include "scriptpt.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "globals.h"
 #include "currentstacks.h"
 #include "inputstate.h"

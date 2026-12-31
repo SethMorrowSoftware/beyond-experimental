@@ -49,7 +49,7 @@ static NSWindow *s_pseudo_modal_for = nil;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-@implementation com_runrev_livecode_MCApplication
+@implementation OXTApplication
 
 - (void)sendEvent:(NSEvent *)p_event
 {
@@ -59,6 +59,14 @@ static NSWindow *s_pseudo_modal_for = nil;
     }
 }
 
+@end
+
+// The Info.plist of an application says which class it is (NSPrincipalClass). One from before
+// has the class's name from then, and finds it still.
+@interface com_runrev_livecode_MCApplication: OXTApplication // an old name, kept
+@end
+
+@implementation com_runrev_livecode_MCApplication // an old name, kept
 @end
 
 bool OXTMacPlatformApplicationSendEvent(NSEvent *p_event)
@@ -104,7 +112,7 @@ bool OXTMacPlatformApplicationSendEvent(NSEvent *p_event)
 	{
 		NSResponder *t_view;
 		t_view = [[NSApp keyWindow] firstResponder];
-		if ([t_view isKindOfClass: [com_runrev_livecode_MCWindowView class]])
+		if ([t_view isKindOfClass: [OXTWindowView class]])
 		{
 			[t_view keyUp: p_event];
 			return true;
@@ -161,7 +169,7 @@ NSWindow *OXTMacPlatformApplicationPseudoModalFor(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-@implementation com_runrev_livecode_MCPendingAppleEvent
+@implementation OXTPendingAppleEvent
 
 - (id)initWithEvent: (const AppleEvent *)event andReply: (AppleEvent *)reply
 {
@@ -196,7 +204,7 @@ NSWindow *OXTMacPlatformApplicationPseudoModalFor(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-@implementation com_runrev_livecode_MCApplicationDelegate
+@implementation OXTApplicationDelegate
 
 //////////
 
@@ -530,7 +538,7 @@ static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_repl
     {
         NSWindow *t_window;
         t_window = [NSApp windowWithWindowNumber: [t_window_id longValue]];
-        if (![t_window isKindOfClass: [com_runrev_livecode_MCPanel class]])
+        if (![t_window isKindOfClass: [OXTPanel class]])
         {
             continue;
         }
@@ -557,7 +565,7 @@ static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_repl
     {
         NSWindow *t_window;
         t_window = [NSApp windowWithWindowNumber: [t_window_id longValue]];
-        if (![t_window isKindOfClass: [com_runrev_livecode_MCPanel class]])
+        if (![t_window isKindOfClass: [OXTPanel class]])
         {
             t_above_window_id = [t_window_id longValue];
             continue;
@@ -842,7 +850,7 @@ void OXTMacPlatformEndModalSession(OXTMacPlatformWindow *p_window)
 
 typedef void (*OXTPlatformDeathGripFreeCallback)(void *);
 
-@interface com_runrev_livecode_MCPlatformDeathGrip: NSObject
+@interface OXTPlatformDeathGrip: NSObject
 {
 	void *m_pointer;
 	OXTPlatformDeathGripFreeCallback m_free;
@@ -853,7 +861,7 @@ typedef void (*OXTPlatformDeathGripFreeCallback)(void *);
 
 @end
 
-@implementation com_runrev_livecode_MCPlatformDeathGrip
+@implementation OXTPlatformDeathGrip
 
 - (id)initWithPointer: (void *)pointer freeWith: (OXTPlatformDeathGripFreeCallback)free
 {
@@ -887,7 +895,7 @@ void OXTPlatformWindowDeathGrip(OXTPlatformWindowRef p_window)
 	
 	// Now push an autorelease object onto the stack that will release the object
 	// after event dispatch.
-	[[[com_runrev_livecode_MCPlatformDeathGrip alloc] initWithPointer: p_window freeWith: (OXTPlatformDeathGripFreeCallback)OXTPlatformReleaseWindow] autorelease];
+	[[[OXTPlatformDeathGrip alloc] initWithPointer: p_window freeWith: (OXTPlatformDeathGripFreeCallback)OXTPlatformReleaseWindow] autorelease];
 }
 
 ////////////////////////////////////////////////////////////////////////////////

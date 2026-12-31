@@ -30,11 +30,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "button.h"
 #include "graphic.h"
 #include "group.h"
-#include "mcio.h"
+#include "oxtio.h"
 #include "field.h"
 #include "styledtext.h"
 #include "font.h"
-#include "mcstring.h"
+#include "oxtstring.h"
 
 #include "stackfileformat.h"
 

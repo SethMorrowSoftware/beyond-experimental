@@ -28,7 +28,7 @@
 
 #include "util.h"
 #include "saveprops.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "sellst.h"
 #include "stack.h"
 #include "card.h"
@@ -44,7 +44,7 @@
 #include "font.h"
 #include "chunk.h"
 #include "graphicscontext.h"
-#include "mcio.h"
+#include "oxtio.h"
 #include "system.h"
 #include "globals.h"
 #include "currentstacks.h"

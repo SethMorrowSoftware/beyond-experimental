@@ -24,7 +24,7 @@
    - The stack's name: after its id, a string whose length is a uint2or4
      and whose text is UTF-8 from format 7.0, or a NUL-terminated native
      string with a uint2 length before it (object.cpp, MCObject::load;
-     mcio.cpp).
+     oxtio.cpp).
    - The widgets: each one saves its kind as a length-prefixed name
      (widget.cpp). A kind OXT-Beyond does not ship still opens: the engine
      draws the widget as a stippled placeholder and saves its state back
@@ -33,7 +33,7 @@
      cRevStandaloneSettings, read as the engine reads a property set
      (objectpropsets.cpp; before format 7.0 its array is laid out as
      array-legacy.cpp's MCArrayLoadFromHandleLegacy reads it, and from
-     7.0 as mcio.cpp's IO_read_valueref_new does), for the targets that are
+     7.0 as oxtio.cpp's IO_read_valueref_new does), for the targets that are
      ticked. On 2026-11-22 this gave the 0.2.8-dp.1 engine's answer for
      each of the 26 stacks in OXT-Beyond's repository whose files name the
      set (formats 2.7, 5.5, 7.0 and 8.1); tests/run.js keeps four of them.
@@ -389,14 +389,14 @@
     return Object.keys(seen).slice(0, 12);
   }
 
-  // A length as IO_read_uint2or4 reads it (mcio.cpp)
+  // A length as IO_read_uint2or4 reads it (oxtio.cpp)
   function len2or4(b, p) {
     var n = u16(b, p);
     if (n & 0x8000) return { n: (n & 0x7fff) + u16(b, p + 2) * 32768, at: p + 4 };
     return { n: n, at: p + 2 };
   }
 
-  // One value as IO_read_valueref_new reads it (mcio.cpp, from format
+  // One value as IO_read_valueref_new reads it (oxtio.cpp, from format
   // 7.0): a tag, then what it holds. Returns where the next thing starts
   // and, for a boolean or a short name or string, its text. Throws at
   // anything it cannot read.

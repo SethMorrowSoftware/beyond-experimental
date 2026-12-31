@@ -36,7 +36,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "templateobjects.h"
 #include "interface-settings.h"
-#include "mctheme.h"
+#include "oxttheme.h"
 #include "font.h"
 #include "exec.h"
 

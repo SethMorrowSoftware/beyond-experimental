@@ -41,12 +41,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "field.h"
 #include "stacklst.h"
 #include "undolst.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "param.h"
 
 #include "globals.h"
 #include "inputstate.h"
-#include "mctheme.h"
+#include "oxttheme.h"
 
 #include "context.h"
 #include "graphics_util.h"

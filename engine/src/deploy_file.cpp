@@ -38,7 +38,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "capsule.h"
 
-#include "mcio.h"
+#include "oxtio.h"
 
 #ifdef _WINDOWS_DESKTOP
 #include <io.h>

@@ -36,7 +36,7 @@
 #include "parsedef.h"
 #include "filedefs.h"
 #include "objdefs.h"
-#include "mcio.h"
+#include "oxtio.h"
 #include "system.h"
 
 
@@ -48,9 +48,9 @@
 #include "clock.h"
 #include "system.h"
 #include "osspec.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "util.h"
-#include "mcio.h"
+#include "oxtio.h"
 #include "stack.h"
 #include "handler.h"
 #include "dispatch.h"
@@ -117,6 +117,24 @@ extern bool OXTStringsSplit(OXTStringRef p_string, codepoint_t p_separator, OXTS
 // The program itself, as Windows knows it: its windows and their classes are made with it.
 // The main function sets it (dskw32main.cpp)
 HINSTANCE OXThInst;
+
+// (the name of the program is left out)
+static OXTStringRef s_command_line;
+
+OXTStringRef OXTWindowsGetCommandLine(void)
+{
+	return s_command_line;
+}
+
+void OXTWindowsSetCommandLine(LPCWSTR p_command_line)
+{
+	/* UNCHECKED */ OXTStringCreateWithWString(p_command_line, s_command_line);
+}
+
+void OXTWindowsForgetCommandLine(void)
+{
+	OXTValueRelease(s_command_line);
+}
 #endif
 
 static Boolean wsainited = False;

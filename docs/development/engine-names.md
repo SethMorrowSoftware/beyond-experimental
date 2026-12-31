@@ -9,6 +9,8 @@ engine this was in the 1990s:
 | `MCStack`, `MCStringRef`, `MCStringCopy()` | `OXTStack`, `OXTStringRef`, `OXTStringCopy()` |
 | `kMCTrue`, `__MCString`, `MC_DLLEXPORT` | `kOXTTrue`, `__OXTString`, `OXT_DLLEXPORT` |
 | `MCscreen`, `MCS_open()`, `MCU_strtol()` | `OXTscreen`, `OXTS_open()`, `OXTU_strtol()` |
+| the files `mcstring.h`, `mcio.cpp`, `MCBlock.h`, `revbuild.h` | `oxtstring.h`, `oxtio.cpp`, `OXTBlock.h`, `oxtbuild.h` |
+| the Mac's Objective-C classes `com_runrev_livecode_MCWindow`, `com_livecode_MCObjcDelegate` | `OXTWindow`, `OXTObjcDelegate` |
 
 The rule has no exceptions but those below, so a name in an old bug
 report, a crash report or LiveCode Community's source is found by reading
@@ -42,14 +44,41 @@ Other people's work knows some of the names, and it goes on working.
   libraries.
 - **Three types in `libexternal/include/revolution/external.h`**, which
   has both names of them.
-- **The Mac's Objective-C classes** `com_runrev_livecode_MC...`: an
-  application's Info.plist names one.
+- **The Mac's class of an application**, `com_runrev_livecode_MCApplication`,
+  beside the new `OXTApplication`: the Info.plist of an application that was
+  built before names it.
+- **`com_runrev_livecode_nativeViewId`** and the three methods like it, by
+  which an external's view and the window that it is in know each other on a
+  Mac (`engine/src/mac-window.mm`, `revbrowser/src/osxbrowser.mm`).
 - **Text that something outside the engine sees**: the names of the
   windows' classes on Windows, `MCPATH` and `MCNOFILES` in the
   environment, and what scripts can read.
 
 A line with the words "an old name, kept" in a comment is left alone by
 the script below.
+
+## Words of the script language
+
+The engine's own properties that begin with `rev` have a second word that
+begins with `oxt`: `the oxtAvailableHandlers` is `the
+revAvailableHandlers`. Both are in `engine/src/lextable.cpp`, with the
+same number, and the old one stays for good. The Dictionary has the entry
+under the new word, and the old one is its synonym.
+
+- A script that is to run in an older version or another xTalk engine too
+  has to use the old word. There the new one gives empty (`the
+  oxtAvailableHandlers of me`), or the script does not compile (`the
+  oxtLicenseInfo`).
+- A widget has such a property as a custom one, or not at all, and it goes
+  on having it by its old name (`lookup_name_for_prop` in
+  `exec-interface-widget.cpp`).
+- `mcEncrypt`, `revRelicense` and `revRuntimeBehaviour` do nothing any more
+  and have no new word. `exit to metacard` has one from long ago, `exit to
+  top`. The `mci` of `mciSendString` is Windows' Media Control Interface.
+- A new word of the engine takes its name from scripts: they cannot declare
+  a variable by it. So it begins with `oxt`, and `tests/lcs/core/engine/oxt-words`
+  fails if a word for a command or a function begins like that, which would
+  take the name of a handler.
 
 ## Merging source that has the old names
 

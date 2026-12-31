@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <Carbon/Carbon.h>
 #include <Cocoa/Cocoa.h>
 #include <QTKit/QTKit.h>
@@ -48,7 +52,7 @@ static NSString *s_capture_session_state_strings[] =
 	@"error"
 };
 
-@interface com_runrev_rrecapture_CaptureSession : NSObject
+@interface OXTCaptureSession : NSObject
 {
 	// Mutex for thread-interactions
 	NSLock *m_lock;
@@ -150,7 +154,7 @@ static NSString *s_capture_session_state_strings[] =
 
 @end
 
-@compatibility_alias CaptureSession com_runrev_rrecapture_CaptureSession;
+@compatibility_alias CaptureSession OXTCaptureSession;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -184,7 +188,7 @@ static void QTCaptureFileOutputSetCompressionForType(QTCaptureFileOutput *self, 
 	}
 }
 
-@implementation com_runrev_rrecapture_CaptureSession
+@implementation OXTCaptureSession
 
 - (id)init
 {

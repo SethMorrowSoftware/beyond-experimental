@@ -317,7 +317,7 @@ class CheckTarget(unittest.TestCase):
                         guards.append(line)
                     elif re.match(r'\s*#\s*endif', line):
                         guards.pop()
-                    elif re.match(r'\s*#\s*include\s*(<(unistd\.h|sys/|pthread\.h|dlfcn\.h)|"mctime64\.h")', line):
+                    elif re.match(r'\s*#\s*include\s*(<(unistd\.h|sys/|pthread\.h|dlfcn\.h)|"oxttime64\.h")', line):
                         self.assertTrue(any(guard.match(g) for g in guards),
                                         '%s/%s:%d: %s' % (folder, name, number, line))
 

@@ -32,7 +32,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "field.h"
 #include "globals.h"
 #include "inputstate.h"
-#include "mctheme.h"
+#include "oxttheme.h"
 #include "stack.h"
 #include "templateobjects.h"
 #include "util.h"

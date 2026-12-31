@@ -30,7 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "text.h"
 #include "osspec.h"
 
-#include "mcstring.h"
+#include "oxtstring.h"
 #include "uidc.h"
 
 ////////////////////////////////////////////////////////////////////////////////

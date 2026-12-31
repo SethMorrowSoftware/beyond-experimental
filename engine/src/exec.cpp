@@ -27,7 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 
-#include "mcerror.h"
+#include "oxterror.h"
 #include "scriptcontexts.h"
 #include "scriptflow.h"
 #include "scriptobject.h"

@@ -36,7 +36,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "aclip.h"
 #include "image.h"
 #include "field.h"
-#include "mcerror.h"
+#include "oxterror.h"
 
 #include "menuparse.h"
 

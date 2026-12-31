@@ -262,8 +262,8 @@ void OXTPlatformGetWindowAtPoint(OXTPoint p_loc, OXTPlatformWindowRef& r_window)
 	NSWindow *t_window;
 	t_window = [NSApp windowWithWindowNumber: t_number];
 	NSRect t_content_rect;
-    if (t_window != nil && [t_window conformsToProtocol:NSProtocolFromString(@"com_runrev_livecode_MCMovingFrame")])
-        t_content_rect = [(NSWindow <com_runrev_livecode_MCMovingFrame>*)t_window movingFrame];
+    if (t_window != nil && [t_window conformsToProtocol:NSProtocolFromString(@"OXTMovingFrame")])
+        t_content_rect = [(NSWindow <OXTMovingFrame>*)t_window movingFrame];
     else
         t_content_rect = [t_window frame];
     
@@ -736,7 +736,7 @@ void OXTMacPlatformSyncMouseAfterModal(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-@implementation com_runrev_livecode_MCWindowView (Mouse)
+@implementation OXTWindowView (Mouse)
 
 - (void)mouseDown: (NSEvent *)event
 {

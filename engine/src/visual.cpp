@@ -28,7 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "scriptpt.h"
 #include "visual.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "util.h"
 #include "exec.h"
 #include "exec-interface.h"

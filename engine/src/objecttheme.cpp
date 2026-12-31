@@ -27,7 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "card.h"
 #include "inputstate.h"
-#include "mctheme.h"
+#include "oxttheme.h"
 #include "object.h"
 #include "platform.h"
 #include "stack.h"

@@ -24,7 +24,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // What becomes of an error that no script caught.
 //
 // The engine writes down what is wrong in two lists: OXTeerror, what failed while
-// a script ran, and OXTperror, what does not compile (mcerror.h). OXTErrorsGetObject
+// a script ran, and OXTperror, what does not compile (oxterror.h). OXTErrorsGetObject
 // is the object that has the script. When a message is over, and its error is still
 // there, somebody is told of it:
 //

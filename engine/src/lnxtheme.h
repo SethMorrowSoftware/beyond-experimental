@@ -22,7 +22,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define __OXT_LINUX_THEME__
 
 #ifndef __OXT_THEME__
-#include "mctheme.h"
+#include "oxttheme.h"
 #endif
 
 #include "lnx-theme-pictures.h"

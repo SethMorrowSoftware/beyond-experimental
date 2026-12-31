@@ -24,12 +24,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
-#include "mcio.h"
+#include "oxtio.h"
 
 #include "object.h"
 #include "stack.h"
 #include "card.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "exec.h"
 
 
@@ -53,7 +53,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <openssl/ssl.h>
 #include <openssl/x509v3.h>
 
-#include "mcssl.h"
+#include "oxtssl.h"
 
 static long post_connection_check(SSL *ssl, char *host, bool p_is_client = false);
 static int verify_callback(int ok, X509_STORE_CTX *store);

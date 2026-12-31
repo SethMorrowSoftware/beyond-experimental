@@ -15,8 +15,8 @@
 #include "exec-context.h"
 #include "handler.h"
 #include "hndlrlst.h"
-#include "mcerror.h"
-#include "mcstring.h"
+#include "oxterror.h"
+#include "oxtstring.h"
 #include "newobj.h"
 #include "param.h"
 #include "scriptcalls.h"
@@ -29,7 +29,7 @@
 #include "statemnt.h"
 #include "variable.h"
 
-// (mcstring.cpp has these; globals.h, which says so, is the whole engine's)
+// (oxtstring.cpp has these; globals.h, which says so, is the whole engine's)
 void X_initialize_names(void);
 void OXTU_finalize_names(void);
 

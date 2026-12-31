@@ -25,10 +25,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 #include "filedefs.h"
 #include "objdefs.h"
-#include "mcio.h"
+#include "oxtio.h"
 
 
-#include "mcerror.h"
+#include "oxterror.h"
 #include "ans.h"
 #include "stack.h"
 #include "stacklst.h"

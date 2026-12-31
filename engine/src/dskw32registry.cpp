@@ -27,14 +27,14 @@
 #include "parsedef.h"
 #include "filedefs.h"
 #include "objdefs.h"
-#include "mcio.h"
+#include "oxtio.h"
 #include "system.h"
 
 #include "exec.h"
 #include "globals.h"
 #include "scriptresult.h"
 #include "osspec.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "util.h"
 #include "variable.h"
 

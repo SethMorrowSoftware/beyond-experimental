@@ -30,7 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "context.h"
 #include "dispatch.h"
 #include "graphic.h"
-#include "mctheme.h"
+#include "oxttheme.h"
 #include "platform.h"
 #include "uidc.h"
 #include "util.h"

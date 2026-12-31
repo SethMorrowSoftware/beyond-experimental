@@ -18,10 +18,14 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef __DSKW32_H__
 #define __DSKW32_H__
 
-// What the program was started with, after its name (dskw32main.cpp)
+// What the program was started with, after its name
 OXTStringRef OXTWindowsGetCommandLine(void);
 
 // Sets what OXTOSVersionGetCurrent() gives (w32osversion.cpp). The system calls it when it starts
 void OXTWindowsFindOSVersion(void);
+
+// For the main function alone (dskw32main.cpp): when it begins, and at its end
+void OXTWindowsSetCommandLine(LPCWSTR p_command_line);
+void OXTWindowsForgetCommandLine(void);
 
 #endif

@@ -26,7 +26,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "graphics.h"
 #include "context.h"
-#include "mctheme.h"
+#include "oxttheme.h"
 #include "osxtheme.h"
 
 #include <algorithm>

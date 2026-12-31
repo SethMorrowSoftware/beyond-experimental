@@ -26,7 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define __GRAPHIC_H
 
 #ifndef __CONTROL_H
-#include "mccontrol.h"
+#include "oxtcontrol.h"
 #endif
 
 #include "gradient.h"

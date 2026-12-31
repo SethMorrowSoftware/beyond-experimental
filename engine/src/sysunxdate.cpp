@@ -51,11 +51,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // OXT-Beyond: 32-bit x86 Linux, whose glibc (2.31, the i386 build's floor)
 // has a 32-bit time_t: dates before 13 December 1901 and from 19 January
 // 2038 failed to convert, and from 2038 the clock itself overflows. The
-// conversions go through mctime64.h in 64 bits instead, which leaves every
+// conversions go through oxttime64.h in 64 bits instead, which leaves every
 // date inside that range to the C library as before, and the clock is read
 // in 64 bits (OXTS_unixnow). The 64-bit builds use the branch below.
 #include <time.h>
-#include "mctime64.h"
+#include "oxttime64.h"
 #define sys_time_t int64_t
 #define kSysTime64Min ((int64_t)INT32_MIN)
 #define kSysTime64Max ((int64_t)INT32_MAX)
@@ -65,7 +65,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // gives in the hour that comes twice, or not at all, when the clocks are
 // changed depends on the dates that were converted before.
 #include <time.h>
-#include "mctime64.h"
+#include "oxttime64.h"
 #define sys_time_t time_t
 #define kSysTime64Min INT64_MIN
 #define kSysTime64Max INT64_MAX

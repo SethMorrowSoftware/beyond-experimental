@@ -34,7 +34,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stacklst.h"
 #include "util.h"
 
-#include "mcerror.h"
+#include "oxterror.h"
 #include "globals.h"
 #include "currentstacks.h"
 #include "interface-settings.h"

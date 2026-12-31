@@ -97,6 +97,24 @@ on TestWidgetUrl
    delete stack "WidgetUrlTest"
 end TestWidgetUrl
 
+-- A property of other objects that has two words, one of them from "rev" and the
+-- newer one from "oxt". Of a widget it is a custom one, and keeps its first name
+on TestWidgetPropertyOfTwoWords
+   create stack "WidgetTwoWordsTest"
+   set the defaultStack to "WidgetTwoWordsTest"
+
+   create widget "Custom" as "com.livecode.lcs_tests.core.notloaded"
+   set the revBehaviorUses of widget "Custom" to "old"
+   TestAssertIs "set with the old word", the customKeys of widget "Custom", "revbehavioruses"
+   TestAssertIs "read with the old word", the revBehaviorUses of widget "Custom", "old"
+   TestAssertIs "read with the new word", the oxtBehaviorUses of widget "Custom", "old"
+   set the oxtBehaviorUses of widget "Custom" to "new"
+   TestAssertIs "set with the new word", the revBehaviorUses of widget "Custom", "new"
+   TestAssertIs "is the same property", the customKeys of widget "Custom", "revbehavioruses"
+
+   delete stack "WidgetTwoWordsTest"
+end TestWidgetPropertyOfTwoWords
+
 on TestWidgetThrowInOnCreate
    create stack "WidgetThrowOnSaveTest"
    set the defaultStack to "WidgetThrowOnSaveTest"

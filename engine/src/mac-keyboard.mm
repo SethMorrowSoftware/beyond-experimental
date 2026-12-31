@@ -468,7 +468,7 @@ bool OXTMacMapSelectorToTextInputAction(SEL p_selector, OXTPlatformTextInputActi
 
 ////////////////////////////////////////////////////////////////////////////////
 
-@implementation com_runrev_livecode_MCWindowView (Keyboard)
+@implementation OXTWindowView (Keyboard)
 
 - (void)flagsChanged: (NSEvent *)event
 {

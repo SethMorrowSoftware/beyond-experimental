@@ -22,7 +22,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define EXEC_INTERFACE_H
 
 #include "exec-context.h"
-#include "mctristate.h"
+#include "oxttristate.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 

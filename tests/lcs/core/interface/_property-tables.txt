@@ -302,6 +302,11 @@ opaque	stack,card,group,button,field,graphic,image,scrollbar,player,eps,audioCli
 orientation	scrollbar	
 outerglow	group,button,field,graphic,image,scrollbar,player,eps,widget	group,button,field,graphic,image,scrollbar,player,eps,widget
 outerglow[]	group,button,field,graphic,image,scrollbar,player,eps,widget	group,button,field,graphic,image,scrollbar,player,eps,widget
+oxtavailablehandlers	stack,card,group,button,field,graphic,image,scrollbar,player,eps,audioClip,videoClip,widget	
+oxtavailablevariables	stack,card,group,button,field,graphic,image,scrollbar,player,eps,audioClip,videoClip,widget	
+oxtavailablevariables[]	stack,card,group,button,field,graphic,image,scrollbar,player,eps,audioClip,videoClip,widget	
+oxtbehavioruses	stack,card,group,button,field,graphic,image,scrollbar,player,eps,audioClip,videoClip	
+oxtscriptdescription	stack,card,group,button,field,graphic,image,scrollbar,player,eps,audioClip,videoClip	
 padding	char,line	char,line
 pageheights	field	
 pageinc	scrollbar	scrollbar

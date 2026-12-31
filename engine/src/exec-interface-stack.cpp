@@ -24,7 +24,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
-#include "mcio.h"
+#include "oxtio.h"
 #include "sysdefs.h"
 
 #include "globals.h"
@@ -54,7 +54,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec-interface.h"
 #include "osspec.h"
 #include "stackfileformat.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "interface-settings.h"
 
 ////////////////////////////////////////////////////////////////////////////////

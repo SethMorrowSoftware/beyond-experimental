@@ -19,7 +19,7 @@ cannot go on naming what has moved.
 | 4 | Run | a handler and its parameters | how it ended | `handler.cpp`, `exec-keywords.cpp` |
 | 5 | Work out | an expression | a value | `express.h`, `operator.cpp`, `exec.cpp` |
 | 6 | Call | the name of a handler and parameters | station 2 again, one level deeper | `keywords.cpp`, `exec-keywords.cpp`, `scriptcalls.cpp` |
-| 7 | Result | `return`, or an error | `the result`, `it`, or a list of errors | `exec.cpp`, `mcerror.cpp`, `uncaughterror.cpp` |
+| 7 | Result | `return`, or an error | `the result`, `it`, or a list of errors | `exec.cpp`, `oxterror.cpp`, `uncaughterror.cpp` |
 
 One thread runs all scripts. A script that waits (`wait`, `answer`, `go` with a
 visual effect) runs the event loop from where it stands, so that new messages, and
@@ -110,7 +110,7 @@ compiled when the first message comes to the object, `OXTObjectScript::Compile`
   such a word as a name goes on doing what it did.
 - Whoever finds that something is wrong tells the script point,
   `OXTScriptPoint::adderror` (`scriptpt.h`), which knows the line and the column. It
-  writes them into the list of errors, `OXTperror` (`mcerror.h`): first the cause, then
+  writes them into the list of errors, `OXTperror` (`oxterror.h`): first the cause, then
   what it was a part of.
 
 `do`, `value()` and a merge template compile a text while a script runs, inside the
@@ -210,7 +210,7 @@ it gets:
 The built-in commands set it too, with `OXTExecContext::SetTheResultToValue`
 (`scriptresult.cpp`) and those beside it.
 
-**Errors** are a list, `OXTeerror`, of class `OXTError` (`mcerror.h`).
+**Errors** are a list, `OXTeerror`, of class `OXTError` (`oxterror.h`).
 The first line is the cause, and everyone who leaves because of it adds where they
 were, up to 1,025 lines. A line has the number of the error, the line and the column
 in the script, and a name where there is one:
@@ -243,10 +243,10 @@ another uses the same ones, so whoever starts one saves some of them, and puts t
 
 | Name | What it is |
 | --- | --- |
-| `OXTeerror`, `OXTperror` (`mcerror.h`) | what failed while a script ran, and what does not compile |
-| `OXTErrorsGetObject` (`mcerror.h`) | the object whose script had the error |
-| `OXTErrorsLocked` (`mcerror.h`) | who wants no errors written down, for as long as there is one: a property that is only tried |
-| `OXTErrorDialogsAreLocked`, `OXTErrorDialogsGetReceiver` (`mcerror.h`) | `the lockErrorDialogs`, and who set it |
+| `OXTeerror`, `OXTperror` (`oxterror.h`) | what failed while a script ran, and what does not compile |
+| `OXTErrorsGetObject` (`oxterror.h`) | the object whose script had the error |
+| `OXTErrorsLocked` (`oxterror.h`) | who wants no errors written down, for as long as there is one: a property that is only tried |
+| `OXTErrorDialogsAreLocked`, `OXTErrorDialogsGetReceiver` (`oxterror.h`) | `the lockErrorDialogs`, and who set it |
 | `OXTOpenTry` (`scriptflow.h`) | the `try` that are open, in all messages together |
 | `OXTExitToTop` (`scriptflow.h`) | everything ends now |
 | `OXTScriptContexts` (`scriptcontexts.h`) | the handlers that wait, and the one that the debugger looks at |

@@ -24,7 +24,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 #include "filedefs.h"
 #include "objdefs.h"
-#include "mcutility.h"
+#include "oxtutility.h"
 
 #include "stack.h"
 #include "card.h"
@@ -33,7 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "hndlrlst.h"
 
 #include "scriptpt.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "util.h"
 #include "globals.h"
 #include "objectstream.h"

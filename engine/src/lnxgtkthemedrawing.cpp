@@ -54,7 +54,7 @@
 
 #include "util.h"
 
-#include "mctheme.h"
+#include "oxttheme.h"
 #include "lnxdc.h"
 #include "lnxgtkthemedrawing.h"
 

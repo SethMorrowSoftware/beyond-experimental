@@ -26,8 +26,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 #include "filedefs.h"
 
-#include "mcstring.h"
-#include "mctheme.h"
+#include "oxtstring.h"
+#include "oxttheme.h"
 #include "util.h"
 #include "globals.h"
 #include "interface-settings.h"

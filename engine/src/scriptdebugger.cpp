@@ -26,7 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 
 #include "actions.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "scriptflow.h"
 #include "statemnt.h"
 

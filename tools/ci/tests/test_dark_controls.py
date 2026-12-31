@@ -197,7 +197,7 @@ class TheScrollbars(unittest.TestCase):
 
     def test_the_arrows_point_their_way(self):
         # The direction is the part's place after BUTTON_UP: up, down, left, right
-        header = read('engine', 'src', 'mctheme.h')
+        header = read('engine', 'src', 'oxttheme.h')
         order = re.findall(r'WTHEME_TYPE_SCROLLBAR_BUTTON_(UP|DOWN|LEFT|RIGHT),', header)
         self.assertEqual(order, ['UP', 'DOWN', 'LEFT', 'RIGHT'])
         directions = re.search(r'enum OXTWin32ThemeDirection\n\{(.*?)\};', self.dark, re.S).group(1)

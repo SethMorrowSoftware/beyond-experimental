@@ -32,7 +32,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "group.h"
 #include "image.h"
 #include "magnify.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "native-layer.h"
 #include "object-host.h"
 #include "player.h"

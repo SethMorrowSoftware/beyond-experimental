@@ -61,7 +61,7 @@ nothing that stands above it.
 | 7 | Groups, buttons, cards | and menus, which are buttons with a stack | `card.cpp`, `group.cpp`, `button.cpp` |
 | 6 | Images, graphics, players, clips | and the paint tools | `image.cpp`, `graphic.cpp` |
 | 5 | Fields | paragraphs, lines and blocks of text, HTML and RTF, the clipboard | `field.cpp`, `paragraf.cpp` |
-| 4 | What all controls share | `OXTControl` (`mccontrol.h`): place, layer, dragging, resizing; scrollbars | `control.cpp`, `scrolbar.cpp` |
+| 4 | What all controls share | `OXTControl` (`oxtcontrol.h`): place, layer, dragging, resizing; scrollbars | `control.cpp`, `scrolbar.cpp` |
 | 3 | What all objects derive from | `OXTObject` (`object.h`): name, id, script, colors, properties, owner | `object.cpp`, `exec-interface-object.cpp` |
 | 2 | Services | files, programs, sockets, sound, the clock, the screen, fonts, drawing, the pixels of pictures, messages on their way | `uidc.h`, `system.h`, `graphicscontext.cpp`, `objectmessages.cpp` |
 | 1 | The script language | text into statements and expressions, variables, numbers, dates, errors, and what these stand on; most of it is a library, `kernel-language` | `handler.cpp`, `scriptpt.cpp`, `variable.cpp` |
@@ -104,14 +104,9 @@ The other nineteen have six files or fewer. Most of these groups come from what 
 things are: a card holds groups, a group holds buttons, and each of them asks the one
 that it is in. They may get smaller, but none is in the way of the layers.
 
-That is Linux, and the web is nearly the same. The other two are not as far:
-
-* **On the Mac and on Windows the largest group is larger,** 85 and 69 files. The
-  system's own files are in one group with the script language there.
-* **On Windows a ring is left at the top.** 52 files of layers 10 to 13 need each other:
-  the dispatcher, the chunks, stack files, commands, printing and the start. As far as the
-  source shows, it is because of one function: `w32relaunch.cpp` calls
-  `OXTWindowsGetCommandLine` (`dskw32main.cpp`), which stands in one file with `WinMain`.
+That is Linux, and the web is nearly the same. On the Mac and on Windows the largest group
+is larger, 85 and 69 files: the system's own files are in one group with the script
+language there.
 
 ### What the picture does not show
 
@@ -146,7 +141,7 @@ it has limits you should know:
 | a property of a control, card or stack | the table `kProperties` in `exec-interface-field.cpp` for a field, `exec-interface-stack.cpp` for a stack, and so on; what all have is in `exec-interface-object.cpp` |
 | a property of the engine, such as `the itemDelimiter` | `property.cpp`, and the function that the entry there names |
 | how a control reacts to the mouse and the keys | `mdown`, `mup`, `mfocus` and `kdown` of its class: `button.cpp`, `field.cpp`, `group.cpp`, ... |
-| how a control looks | its `draw`: `buttondraw.cpp`, `graphic.cpp`, `scrollbardraw.cpp`; for the look of the system, `mctheme.h` and the files with `theme` in their names |
+| how a control looks | its `draw`: `buttondraw.cpp`, `graphic.cpp`, `scrollbardraw.cpp`; for the look of the system, `oxttheme.h` and the files with `theme` in their names |
 | how text is laid out and drawn in a field | `fieldtext-layout.cpp`, `fieldtext-painting.cpp`, `paragraf.cpp`, `line.cpp`, `block.cpp` |
 | HTML, RTF, Markdown, styled text | `fieldhtml.cpp`, `fieldrtf.cpp`, `fieldmarkdown.cpp`, `fieldstyledtext.cpp` |
 | what is in a stack file | `stackfile.cpp`, `stackfileformat.h`, and one file for each kind of object: `stackfile-button.cpp`, `stackfile-field.cpp`, ... |
@@ -267,7 +262,7 @@ are so on purpose: a screen has to know the class `OXTDispatch`, and needs none 
 Nothing is drawn at the moment when it changes. It is noted, and drawn a little later:
 
 1. A control says that its place has to be drawn again, `OXTControl::layer_redrawrect`
-   (`mccontrol.h`), and the stack adds that to what is not up to date:
+   (`oxtcontrol.h`), and the stack adds that to what is not up to date:
    `OXTStack::dirtyrect` (`stackredraw.cpp`).
 2. After the statement, `OXTActionsRunAfterStatement` (`actions.h`) does what the statement has
    made necessary. Drawing is one such thing. While `lock screen` holds, it waits
@@ -443,7 +438,7 @@ of this kind. There are three tools for it:
   when a function goes on with an object after it has sent a message. The object may be deleted
   by then, and `OXTObject::isdeleted` (`object.h`) says so. It is on no card and gets no messages,
   but its memory is still there.
-* `OXTKeptControl` (`mccontrol.h`) is the same for one call:
+* `OXTKeptControl` (`oxtcontrol.h`) is the same for one call:
   `OXTKeptControl(t_control)->mup(which, false)`.
 
 A deleted object is freed later, after the statement, and only when nothing uses it any more

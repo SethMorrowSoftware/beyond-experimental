@@ -26,7 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 
 #include "param.h"
-#include "mcerror.h"
+#include "oxterror.h"
 
 #include "exec.h"
 #include "network-settings.h"
@@ -44,7 +44,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "srvoutput.h"
 #include "urlresult.h"
 
-#include "mcssl.h"
+#include "oxtssl.h"
 
 #include <signal.h>
 

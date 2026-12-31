@@ -28,7 +28,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "cardlst.h"
 #include "dispatch.h"
 #include "globals.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "osspec.h"
 #include "stack.h"
 #include "system.h"

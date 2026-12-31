@@ -466,7 +466,7 @@ jobs:
           # The IDE, the engine's macOS code (its windows, menus, fonts,
           # text, themes and the platform layer under them), the drawing
           # library, the tour and this file
-          MAC_IDE_PATHS: '^(ide/|ide-support/|libgraphics/|engine/src/(mac|osx|coretext|mctheme|desktop|platform|native-layer-mac)|engine/src/[^/]*\.mm$|tools/ci/(ui_tour|ui-tour|print_images)|\.github/workflows/build-macos\.yml$)'
+          MAC_IDE_PATHS: '^(ide/|ide-support/|libgraphics/|engine/src/(mac|osx|coretext|oxttheme|desktop|platform|native-layer-mac)|engine/src/[^/]*\.mm$|tools/ci/(ui_tour|ui-tour|print_images)|\.github/workflows/build-macos\.yml$)'
         run: |
           screenshots=true
           if [ "$EVENT_NAME" = pull_request ]; then

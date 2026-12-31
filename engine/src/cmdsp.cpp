@@ -29,7 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "cmds.h"
 #include "chunk.h"
-#include "mcerror.h"
+#include "oxterror.h"
 #include "object.h"
 #include "stack.h"
 #include "card.h"
