@@ -9,7 +9,7 @@
           <a class="cta primary" href="#try"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Try it in five minutes</a>
           <a class="cta ghost" href="#compare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Where everything stands</a>
         </div>
-        <p class="note">Every fact here names its release, as of 26 December 2026. Where something hasn&rsquo;t been tested, it says so.</p>
+        <p class="note">Every fact here names its release, as of 31 December 2026. Where something hasn&rsquo;t been tested, it says so.</p>
       </div>
       <div class="scene">
         <div class="orbit" aria-hidden="true"></div>
@@ -239,8 +239,14 @@
             <p>In OXT-Beyond Experimental, which installs beside OXT-Beyond. Newer, and less tested: keep copies of your stacks.</p>
           </div>
           <ul>
-            <li><strong>A compiled tier</strong><span>Makes arithmetic in a script faster. Off until a script asks for it, since Experimental 6.</span></li>
-            <li><strong>Newer build tools</strong><span>An engine built with current compilers, and a second download for Linux systems without GTK 2, in <a href="https://github.com/SethMorrowSoftware/beyond-experimental/releases/tag/v0.2.10-experimental.1">0.2.10-experimental.1</a>.</span></li>
+            <li><strong>An engine sorted into parts <a class="rel" href="https://github.com/SethMorrowSoftware/beyond-experimental/releases/tag/v0.2.10-experimental.4">0.2.10-experimental.4</a></strong><span>Its source files no longer all need each other, so each part can be tested by itself. Nothing a stack does is meant to change.</span></li>
+            <li><strong>Old faults repaired <a class="rel" href="https://github.com/SethMorrowSoftware/beyond-experimental/releases/tag/v0.2.10-experimental.2">0.2.10-experimental.2</a></strong><span>Hundreds of them, most in LiveCode 9.6.3 too, such as handlers that ended the program by deleting what it was busy with.</span></li>
+            <li><strong>Android 17 <a class="rel" href="https://github.com/SethMorrowSoftware/beyond-experimental/releases/tag/v0.2.10-experimental.2">0.2.10-experimental.2</a></strong><span>API 37 is there to choose. The target stays API 36 until you do.</span></li>
+            <li><strong>Printing on Linux <a class="rel" href="https://github.com/SethMorrowSoftware/beyond-experimental/releases/tag/v0.2.10-experimental.1">0.2.10-experimental.1</a></strong><span><code>print</code> reaches the printer, which it had not done since LiveCode 8.0.2.</span></li>
+            <li><strong>Emoji on Linux and Android <a class="rel" href="https://github.com/SethMorrowSoftware/beyond-experimental/releases/tag/v0.2.10-experimental.1">0.2.10-experimental.1</a></strong><span>In colour on Linux, and no longer missing in Android apps.</span></li>
+            <li><strong>Linux without GTK 2 <a class="rel" href="https://github.com/SethMorrowSoftware/beyond-experimental/releases/tag/v0.2.10-experimental.1">0.2.10-experimental.1</a></strong><span>A second Linux download, whose engine uses GTK 3.</span></li>
+            <li><strong>Private back ends <a class="rel" href="https://github.com/SethMorrowSoftware/beyond-experimental/releases/tag/v0.2.10-experimental.1">0.2.10-experimental.1</a></strong><span>File &gt; Deploy to Server makes the server half of a program, for a server of your own. Still taking shape.</span></li>
+            <li><strong>A compiled tier <a class="rel" href="https://github.com/SethMorrowSoftware/beyond-experimental/releases/tag/v0.2.8-experimental.5">0.2.8-experimental.5</a></strong><span>Makes arithmetic in a script faster. Off unless the environment variable <code>OXT_COMPILE</code> is 1 when OXT-Beyond starts.</span></li>
           </ul>
         </article>
         <article class="lane exp reveal" data-status="exp" aria-labelledby="lane-exp">
@@ -283,7 +289,7 @@
           </ul>
         </article>
       </div>
-      <p class="board-note reveal">Checked on 26 December 2026 against the changelog and the release notes of <a href="{{GH}}/releases/tag/v0.2.7">0.2.7</a>, <a href="{{GH}}/releases/tag/v0.2.8">0.2.8</a>, <a href="{{GH}}/releases/tag/v0.2.9">0.2.9</a> and <a href="{{GH}}/releases/tag/v0.2.10">0.2.10</a>. No rankings: just what is where.</p>
+      <p class="board-note reveal">Checked on 31 December 2026 against the changelog and the release notes of <a href="{{GH}}/releases/tag/v0.2.7">0.2.7</a>, <a href="{{GH}}/releases/tag/v0.2.8">0.2.8</a>, <a href="{{GH}}/releases/tag/v0.2.9">0.2.9</a>, <a href="{{GH}}/releases/tag/v0.2.10">0.2.10</a> and <a href="https://github.com/SethMorrowSoftware/beyond-experimental/releases/tag/v0.2.10-experimental.4">0.2.10-experimental.4</a>. No rankings: just what is where.</p>
     </div>
   </section>
 
