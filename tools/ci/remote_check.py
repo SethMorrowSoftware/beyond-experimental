@@ -1136,7 +1136,9 @@ def check_accounts(engine, work, results, repo):
         for name, before, after, script, extra in (
                 ('a.lc', stderr, '', app, ''),
                 ('three.lc', stderr, '', app, 'remoteSetOption "signInTries", "3/600"'),
-                ('quick.lc', stderr, '', app, 'remoteSetOption "signInTries", "2/4"'),
+                ('quick-4.lc', stderr, '', app, 'remoteSetOption "signInTries", "2/4"'),
+                ('quick-15.lc', stderr, '', app, 'remoteSetOption "signInTries", "2/15"'),
+                ('quick-60.lc', stderr, '', app, 'remoteSetOption "signInTries", "2/60"'),
                 ('none.lc', stderr, '', app, 'remoteSetOption "signInTries", "0"'),
                 ('badtries.lc', stderr, '', app, 'remoteSetOption "signInTries", "many"'),
                 ('slow.lc', stderr, '', app, 'remoteSetOption "passwordRounds", 600000\n'
@@ -1414,15 +1416,23 @@ def check_accounts(engine, work, results, repo):
         results.add('tries: the counts are under names that say no user',
                     names and not any(w in n for n in names for w in ('tess', 'nobody', 'tries')), str(names))
 
-        # the count starts again when its time is over
-        value(call('signUp', 'una', 'una-password-1'))
-        time.sleep(4 - time.time() % 4 + 0.05)
-        codes = [call('signIn', 'una', 'wrong', page='/quick.lc').code for _ in range(2)]
-        codes.append(call('signIn', 'una', 'una-password-1', page='/quick.lc').code)
-        time.sleep(4 - time.time() % 4 + 0.2)
+        # the count starts again when its time is over. The three tries
+        # have to be answered within it: a slow machine gets more time
+        for seconds in (4, 15, 60):
+            una, page = 'una-%d' % seconds, '/quick-%d.lc' % seconds
+            value(call('signUp', una, 'una-password-1'))
+            time.sleep(seconds - time.time() % seconds + 0.05)
+            began = time.time()
+            codes = [call('signIn', una, 'wrong', page=page).code for _ in range(2)]
+            codes.append(call('signIn', una, 'una-password-1', page=page).code)
+            took = time.time() - began
+            if (began + took) // seconds == began // seconds:
+                break
+        time.sleep(seconds - time.time() % seconds + 0.2)
         results.add('tries: when the time is over the right password signs in again',
                     codes == ['sign_in_failed', 'too_many_tries', 'too_many_tries']
-                    and sign_in('una', 'una-password-1', page='/quick.lc') is not None, str(codes))
+                    and sign_in(una, 'una-password-1', page=page) is not None,
+                    '%s, of %d seconds, the last answer after %.1f' % (codes, seconds, took))
 
         # until a page says otherwise: twenty in fifteen minutes
         value(call('signUp', 'vic', 'vic-password-1'))

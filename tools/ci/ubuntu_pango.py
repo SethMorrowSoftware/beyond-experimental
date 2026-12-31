@@ -90,6 +90,9 @@ SOURCES = (
     ('Launchpad', lambda path: 'https://launchpad.net/ubuntu/+archive/primary/+files/' + path.rsplit('/', 1)[-1]),
 )
 
+# Ubuntu's archive answers 403 to the name that Python's urllib gives itself
+USER_AGENT = 'ci-fetch/1.0'
+
 # The answers worth asking again for: the server is busy or failed for the
 # moment (tools/oxt/fetch_assets.py holds the same list)
 TRANSIENT_HTTP = (408, 425, 429)
@@ -115,7 +118,8 @@ def _download(path):
         for name, url_of in SOURCES:
             url = url_of(path)
             try:
-                with urllib.request.urlopen(url, timeout=120) as response:
+                request = urllib.request.Request(url, headers={'User-Agent': USER_AGENT})
+                with urllib.request.urlopen(request, timeout=120) as response:
                     data = response.read()
             except (urllib.error.URLError, OSError, http.client.HTTPException) as e:
                 last = e

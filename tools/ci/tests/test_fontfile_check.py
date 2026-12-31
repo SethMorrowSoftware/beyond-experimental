@@ -445,8 +445,8 @@ class UbuntuPango(unittest.TestCase):
         answers = list(answers)
         asked = []
 
-        def urlopen(url, timeout=None):
-            asked.append(url)
+        def urlopen(request, timeout=None):
+            asked.append(request.full_url)
             answer = answers.pop(0)
             if isinstance(answer, BaseException):
                 raise answer
