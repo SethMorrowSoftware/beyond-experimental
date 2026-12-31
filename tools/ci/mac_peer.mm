@@ -787,6 +787,15 @@ static void SetScreens(NSArray<NSString *> *p_screens)
 	}
 	if (t_count != p_screens.count)
 		Fail([NSString stringWithFormat:@"having %lu screens: there are %u", (unsigned long)p_screens.count, t_count]);
+	// (and what sizes it can have, a moment after that)
+	for (CGVirtualDisplay *t_other in s_others)
+		for (int i = 0; i < 200; i++)
+		{
+			NSArray *t_modes = CFBridgingRelease(CGDisplayCopyAllDisplayModes(t_other.displayID, NULL));
+			if (t_modes.count != 0)
+				break;
+			usleep(50000);
+		}
 
 	NSMutableArray<NSValue *> *t_wanted = [NSMutableArray array];
 	CGDisplayConfigRef t_change;

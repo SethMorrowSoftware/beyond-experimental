@@ -15,7 +15,7 @@
 # You should have received a copy of the GNU General Public License
 # along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
 
-"""Build the data behind the OXT-Beyond codebase map (map-data.json) and
+"""Build the data behind the codebase map (map-data.json) and
 the page itself (index.html for any web host, codebase-map.html for a
 claude.ai Artifact), both from template.html. The GitHub Pages workflow
 (.github/workflows/pages.yml) runs it and puts index.html at <site>/map/.
@@ -23,13 +23,21 @@ claude.ai Artifact), both from template.html. The GitHub Pages workflow
   python3 tools/codebase-map/build_map.py --beyond . --suite xtalk-suite \
       --dumps DUMPDIR --d3 package/dist/d3.min.js --out OUTDIR
 
+  [--links engine-links.json --links-commit SHA]
+
 DUMPDIR holds text dumps of the binary IDE stacks, one per stack, made by
 make_dumps.sh with a released engine (tools/oxt/ide-stack-dump.livecodescript).
 Without it the binary stacks' scripts are left out and the page says so.
 With it, OUTDIR also gets stack-scripts/ and stack-scripts.zip: every
 object script of those stacks as a file of its own (export_scripts).
 
-Everything here is read-only and lexical: it reads files and git history
+--links is what the engine's source files need of each other, measured in a
+build of the engine (tools/ci/engine_links.py report --json; the Linux build
+uploads it as the artifact engine-links), and --links-commit the commit of that
+build. engine_layers.py makes the engine's layers of it. Without it the page
+has the engine's files, but not its layers, and says so.
+
+Everything else here is read-only and lexical: it reads files and git history
 and never builds or runs the code it maps. Where a number is an
 approximation the page says how it was counted.
 """
@@ -48,6 +56,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import engine_layers  # noqa: E402
 import lcs  # noqa: E402
 sys.path.insert(0, os.path.join(HERE, os.pardir, 'oxt'))
 import stack_scripts  # noqa: E402
@@ -69,7 +78,7 @@ AREAS = [
     ('libgraphics', 'libgraphics', 'libs', '2D graphics over Skia.'),
     ('libscript', 'libscript (LCB VM)', 'libs', 'The LiveCode Builder virtual machine and its standard library modules.'),
     ('libcore', 'libcore / libexternal', 'libs', 'Support code for externals (the revdb, revxml, revzip ... plugins).'),
-    ('libbrowser', 'libbrowser (CEF)', 'libs', 'The browser widget\'s native layer (Chromium Embedded Framework).'),
+    ('libbrowser', 'libbrowser', 'libs', 'The browser widget\'s native layer: Chromium (CEF) on Windows and x86-64 Linux, WebKitGTK on Linux, the system\'s web view on macOS and Android, a frame of the page on the web.'),
     ('toolchain', 'Toolchain (lc-compile)', 'build', 'lc-compile, lc-run, lcidlc: build tools that compile LCB and external interfaces.'),
     ('externals', 'Externals', 'libs', 'revdb (+ database drivers), revxml, revzip, revbrowser, revpdfprinter, revspeech, revvideograbber, mergJSON, revmobile.'),
     ('thirdparty', 'Third-party & prebuilt', 'libs', 'thirdparty/ (vendored) and prebuilt/ (fetched): ICU, Skia, OpenSSL, CEF, SQLite, libxml ...'),
@@ -194,37 +203,13 @@ def gyp_graph(root, files):
 # ---------------------------------------------------------------------------
 # Engine C++: subsystems, header fan-in, globals, messages
 
-ENGINE_SUBSYS = [
-    ('platform-win', r'^(w32|dskw32|sysw32|native-layer-win32|windows-theme)'),
-    ('platform-mac', r'^(mac|osx|dskmac|sysosx|syscf|cgimage|tilecachecg|build_macarm)|\.mm$'),
-    ('platform-linux', r'^(lnx|dsklnx|syslnx|linux-theme|native-layer-x11)'),
-    ('platform-mobile', r'^(mbl|native-layer-android|java)'),
-    ('platform-web', r'^em-'),
-    ('server', r'^(srv|mode_server|native-layer-srv|player-srv)'),
-    ('modes', r'^(mode_|dskmain|main\.|dummystartup|internal|license|securemode|test\.)'),
-    ('deploy', r'^(deploy|bsdiff|capsule|minizip)'),
-    ('stackfile', r'^(stackfileformat|objectstream|stack3|stacke|pickle|dump_stack|stacksecurity|stackcache|ide\.|hc)'),
-    ('interpreter', r'^(exec|cmds|funcs|handler|hndlrlst|express|operator|property|variable|scriptpt|keywords|lextable|statemnt|literal|chunk|param|parentscript|debug|mcerror|combiners|newobj|dispatch|fiber|eventqueue)'),
-    ('lcb-bridge', r'^(module-|widget|legacy_spec|foundation-legacy|jsobject|external)'),
-    ('text-fields', r'^(field|paragra|block|text|styledtext|rtf|segment|line\.|font|fonttable|customfont|freetype|skiatypeface|unicode)'),
-    ('objects', r'^(object|button|card|stack|group|control|image|graphic|player|scrol|aclip|vclip|eps|magnify|tooltip|cardlst|stacklst|cdata|undolst|sellst|edittool|imagelist|objptr|cpalette|stackview|stacktile|respring|notify|visual|menuparse|platform-player|player)'),
-    ('graphics', r'^(context|graphics|metacontext|redraw|tilecache|surface|region|path|gradient|bitmapeffect|color|rgb|idraw|i[a-z]+\.cpp|image_rep|imagebitmap|imageloader|iquant|itransform|iutil|glcontext|resolution|uidc|platform)'),
-    ('os-services', r'^(sys|socket|opensslsocket|mcssl|mcio|filepath|clipboard|raw-clipboard|desktop|printer|customprinter|ports|prefix|date|util|mcutility|md5|sha|uuid|mcmessagedigest|regex|patternmatcher|mcstring|globals|mctheme|quicktime|dllst)'),
-]
-ENGINE_SUBSYS = [(n, re.compile(p)) for n, p in ENGINE_SUBSYS]
-
-
-def engine_subsys(name):
-    for n, r in ENGINE_SUBSYS:
-        if r.search(name):
-            return n
-    return 'misc'
+engine_subsys = engine_layers.subject
 
 
 INCLUDE_RE = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
 
 
-def engine_analysis(root):
+def engine_analysis(root, links=None, links_commit=''):
     src = os.path.join(root, 'engine', 'src')
     files = sorted(f for f in os.listdir(src) if f.endswith(('.cpp', '.mm', '.h', '.c')))
     texts = {}
@@ -287,17 +272,19 @@ def engine_analysis(root):
     # development-mode-only properties (the IDE relies on them)
     # IDE-facing properties: the rev* and _* properties of the lexer table
     # (revAvailableHandlers, _ideOverride, ...), which exist for the IDE.
-    lex = open(os.path.join(src, 'lextable.cpp'), encoding='utf-8', errors='replace').read()
-    devprop_names = re.findall(r'\{\s*"((?:rev|_)[a-z_]+)"\s*,\s*TT_PROPERTY', lex)
+    devprop_names = re.findall(r'\{\s*"((?:rev|_)[a-z_]+)"\s*,\s*TT_PROPERTY', texts['lextable.cpp'])
     top_headers = sorted(headers, key=lambda h: (-reach[h], h))[:40]
+    titles = dict((i, t) for i, t, _ in engine_layers.SUBJECTS)
     return dict(
         files=len(sources), headers=len(headers),
         lines=sum(texts[f].count('\n') for f in files),
-        subsystems=[dict(id=s, files=sub_files[s], lines=sub_lines[s]) for s in sorted(sub_files, key=lambda s: (-sub_lines[s], s))],
+        subsystems=[dict(id=s, title=titles.get(s, 'Other'), files=sub_files[s], lines=sub_lines[s]) for s in sorted(sub_files, key=lambda s: (-sub_lines[s], s))],
         subsystem_edges=[dict(src=a, dst=b, n=n) for (a, b), n in sorted(sub_edges.items(), key=lambda e: (-e[1], e[0]))],
         headers_top=[dict(name=h, direct=include_fanin[h], reach=reach[h], subsystem=engine_subsys(h)) for h in top_headers],
         globals_top=gl[:60], globals_count=len(gl),
         messages=messages, devprops=sorted(set(devprop_names)),
+        docs=[dict(path=p, title=t, what=w) for p, t, w in ENGINE_DOCS if os.path.exists(os.path.join(root, p))],
+        map=engine_layers.analyse(root, texts, includes, reach, links, links_commit),
     )
 
 
@@ -592,13 +579,34 @@ def lineage(root):
     return rows
 
 
+def product(root):
+    """Which product this source is of, by its version: its name, and the
+    repository that people see it in."""
+    with open(os.path.join(root, 'ide', '.version'), encoding='utf-8') as f:
+        version = f.read().strip()
+    if 'experimental' in version:
+        return dict(name='OXT-Beyond Experimental', version=version,
+                    url='https://github.com/SethMorrowSoftware/beyond-experimental')
+    return dict(name='OXT-Beyond', version=version, url='https://github.com/SethMorrowSoftware/OpenXTalk-Beyond')
+
+
+STABLE = re.compile(r'v\d+(\.\d+)+$')
+# What to read about the engine, as far as this source has it
+ENGINE_DOCS = [
+    ('docs/development/engine-guide.md', 'Guide to the untangled engine', 'what stands where and why, for people who are new to it'),
+    ('docs/development/script-pipeline.md', 'How a script runs', 'from the text of a script to its result, and what the language asks of the engine'),
+    ('docs/development/engine-modernization-plan.md', 'The modernization plan', 'what was done, in which order, and what is next'),
+    ('docs/development/testing.md', 'Testing', 'how the tests of the engine are written and run'),
+]
+
+
 def releases(repo):
     out = git(repo, 'tag', '--sort=creatordate', '--format=%(refname:short) %(creatordate:short)')
     rel = []
     for line in out.splitlines():
         name, _, d = line.partition(' ')
         if name.startswith('v'):
-            rel.append(dict(tag=name, d=d, rc='-rc' in name))
+            rel.append(dict(tag=name, d=d, rc=not STABLE.match(name)))  # rc: any test build
     return rel
 
 
@@ -617,6 +625,9 @@ def main():
                     'default: the LICENSE of the npm package that holds --d3')
     ap.add_argument('--engine-label', default='',
                     help='the release whose engine made the --dumps (shown on the page)')
+    ap.add_argument('--links', help='what the engine\'s files need of each other: the JSON of '
+                    '"engine_links.py report --json" for a Linux build')
+    ap.add_argument('--links-commit', default='', help='the commit that the build of --links was of')
     ap.add_argument('--template', default=os.path.join(HERE, 'template.html'))
     a = ap.parse_args()
     root = a.beyond
@@ -636,7 +647,7 @@ def main():
         inv[ar]['ext'][os.path.splitext(rel)[1].lower() or '(none)'] += 1
 
     targets, gedges = gyp_graph(root, files)
-    eng = engine_analysis(root)
+    eng = engine_analysis(root, a.links, a.links_commit)
     lcb = lcb_analysis(root, files)
     units, missing = script_units(root, files, a.dumps)
     exports = {}
@@ -817,7 +828,7 @@ def main():
                 area_edges[(m['area'], da, 'lcb')] += 1
     # hand-known edges that no scanner sees (each with its evidence)
     KNOWN = [
-        ('engine', 'ide-boot', 'boot', 'In development mode the engine opens home.livecodescript (engine/src/mode_development.cpp, revInternal__ handlers in home).'),
+        ('engine', 'ide-boot', 'boot', 'The development engine has a start-up stack built in, whose script opens home.livecodescript (engine/src/environment/stackbehavior.livecodescript, made part of the engine by mode_development.cpp).'),
         ('ide-boot', 'ide-lib', 'boot', 'home loads every library in a fixed order (revInternal__InitialiseLibraries).'),
         ('ide-lib', 'engine', 'boundary', 'The IDE reads development-only engine properties (revAvailableHandlers, ideOverride, ...) and handles engine messages in its front/back scripts.'),
         ('ide-lib', 'docs', 'build', 'The dictionary is built from docs/ at start-up (revInternal__BuildDictionary, revdocsparser).'),
@@ -925,7 +936,7 @@ def main():
 
     data = dict(
         generated=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC'),
-        head=head, files=len(files),
+        head=head, files=len(files), product=product(root),
         areas=areas,
         area_edges=[dict(s=s, d=d, k=k, n=n) for (s, d, k), n in area_edges.items()],
         known_edges=[dict(s=s, d=d, k=k, why=why) for s, d, k, why in KNOWN],
@@ -947,7 +958,7 @@ def main():
     with open(os.path.join(a.out, 'map-data.json'), 'w') as f:
         f.write(js)
     if os.path.exists(a.template):
-        tpl = open(a.template, encoding='utf-8').read()
+        tpl = open(a.template, encoding='utf-8').read().replace('@PRODUCT@', data['product']['name'])
         page = tpl.replace('/*MAP_DATA*/null', js.replace('</', '<\\/'))
         with open(os.path.join(a.out, 'codebase-map.html'), 'w', encoding='utf-8') as f:
             f.write(page)
@@ -958,7 +969,7 @@ def main():
             guess = os.path.join(os.path.dirname(os.path.abspath(a.d3)), os.pardir, 'LICENSE')
             lic = guess if os.path.exists(guess) else None
         with open(os.path.join(a.out, 'index.html'), 'w', encoding='utf-8') as f:
-            f.write(standalone(page, data['head'], a.d3, lic))
+            f.write(standalone(page, data['head'], a.d3, lic, data['product'], bool(eng['map']['layers'])))
         print('index.html: d3 %s' % ('inlined from %s%s' % (a.d3, ' with its LICENSE' if lic else ', NO LICENSE found')
                                     if a.d3 else 'from cdnjs'))
     print('units', len(U), 'edges', len(E), 'handlers', len(H), 'dups', len(dups),
@@ -974,11 +985,12 @@ FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox
 D3_CDN = '<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>'
 
 
-def standalone(page, head, d3_path=None, d3_license=None):
+def standalone(page, head, d3_path=None, d3_license=None, product=None, layers=False):
     """Wrap the artifact body in a full HTML document for static hosting.
     With d3_path (d3 7.9.0's dist/d3.min.js), d3 is inlined so the page
     needs no other host at all; ISC asks for its copyright and permission
     notice with every copy, so d3_license (its LICENSE) goes above it."""
+    product = product or dict(name='OXT-Beyond', url='https://github.com/SethMorrowSoftware/OpenXTalk-Beyond')
     if d3_path:
         d3 = open(d3_path, encoding='utf-8').read().replace('</script', '<\\/script')
         notice = ''
@@ -991,8 +1003,9 @@ def standalone(page, head, d3_path=None, d3_license=None):
     style_end = rest.index('</style>') + len('</style>')
     styles, body = rest[:style_end], rest[style_end:]
     top = top.replace('<meta charset="utf-8">\n', '')
-    desc = ('Interactive map of the OXT-Beyond codebase: components, dependencies, the IDE message path, '
-            'the engine-IDE boundary, CI coverage and risk hot spots. Built from main @ %s.' % head.split(' ')[0])
+    desc = ('Interactive map of the %s codebase: %sthe parts and what they need of each other, the IDE message path, '
+            'the engine-IDE boundary, CI coverage and risk hot spots. Built from main @ %s.'
+            % (product['name'], 'the engine in its layers, file by file, ' if layers else '', head.split(' ')[0]))
     extra_css = """
 <style>
 :root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -1015,17 +1028,20 @@ footer.site a{color:var(--accent)}
   btn.addEventListener('click',function(){var n=current()==='dark'?'light':'dark';root.setAttribute('data-theme',n);try{localStorage.setItem(KEY,n)}catch(e){}label()});
   label();var top=document.querySelector('header.top .wrap');if(top){var box=document.createElement('div');box.style.cssText='display:flex;gap:14px;align-items:center;flex-wrap:wrap';var st=document.getElementById('stamp');top.appendChild(box);if(st)box.appendChild(st);box.appendChild(btn)}
   var f=document.createElement('footer');f.className='site';
-  f.innerHTML='<div class="wrap"><span>Generated from the OXT-Beyond and xTalk Suite repositories. Links are found by reading the code as text; see How it was made.</span>'+
-    '<a href="https://github.com/SethMorrowSoftware/OpenXTalk-Beyond" rel="noopener">OXT-Beyond on GitHub</a></div>';
+  f.innerHTML='<div class="wrap"><span>Generated from the @PRODUCT@ and xTalk Suite repositories. @LINKS@ See How it was made.</span>'+
+    '<a href="@URL@" rel="noopener">@PRODUCT@ on GitHub</a></div>';
   document.body.appendChild(f);
 })();
 </script>"""
+    theme_js = theme_js.replace('@PRODUCT@', product['name']).replace('@URL@', product['url']).replace(
+        '@LINKS@', 'What the source files of the engine need of each other was measured in a build; the other links are found by reading '
+        'the code as text.' if layers else 'Links are found by reading the code as text.')
     return ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
             '<meta name="description" content="%s">\n'
-            '<meta property="og:title" content="OXT-Beyond Codebase Map">\n'
+            '<meta property="og:title" content="%s Codebase Map">\n'
             '<meta property="og:description" content="%s">\n'
-            '<link rel="icon" href="%s">\n' % (desc, desc, FAVICON)
+            '<link rel="icon" href="%s">\n' % (desc, product['name'], desc, FAVICON)
             + top + '\n' + styles + extra_css + '\n</head>\n<body>\n' + body + theme_js + '\n</body>\n</html>\n')
 
 
