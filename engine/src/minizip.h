@@ -47,8 +47,6 @@ enum OXTMiniZipError
 
 bool OXTMiniZipThrow(OXTMiniZipError status);
 
-const char *OXTMiniZipErrorToString(OXTMiniZipError p_error);
-
 ////////////////////////////////////////////////////////////////////////////////
 
 typedef struct OXTMiniZip *OXTMiniZipRef;

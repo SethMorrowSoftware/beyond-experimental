@@ -1399,6 +1399,7 @@
 			'test/test_clipboard_formats.cpp',
 			'test/test_windows_paths.cpp',
 			'test/test_mac_files.cpp',
+			'test/test_minizip.cpp',
 			'test/test_dateformat.cpp',
 			'test/test_unix_date.cpp',
 			'test/test_unix_date_locale.cpp',
