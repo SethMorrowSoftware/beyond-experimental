@@ -75,7 +75,7 @@ class ShowBorderDoc(unittest.TestCase):
         # its look is the one compiled in
         self.assertIn('On Android and iOS, whose lookAndFeel is "Motif", a field takes its '
                       "owner's color with a border too.", entry)
-        self.assertRegex(read(os.path.join(SRC, 'mblmain.cpp')),
+        self.assertRegex(read(os.path.join(SRC, 'mbltheme.cpp')),
                          r'OXTTheme \*OXTThemeCreateNative\(void\)\s*\{\s*return nil;\s*\}')
         self.assertIn('void OXTThemeClear(void)\n{\n\ts_current . look = LF_MOTIF;\n', read(os.path.join(SRC, 'oxttheme.cpp')))
         self.assertIn('\tOXTThemeClear();\n', read(os.path.join(SRC, 'globals.cpp')))

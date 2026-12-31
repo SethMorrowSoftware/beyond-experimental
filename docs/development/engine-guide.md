@@ -52,9 +52,9 @@ nothing that stands above it.
 
 | | Layer | What is in it | Start reading at |
 | --- | --- | --- | --- |
-| 13 | The rest of the commands, and the start | commands and functions, the event queue, printing, externals, `main` | `cmds.cpp`, `funcs.cpp`, `globals.cpp`, `dskmain.cpp` |
+| 13 | The rest of the commands, and the start | commands and functions, printing, externals, `main` | `cmds.cpp`, `funcs.cpp`, `globals.cpp`, `dskmain.cpp` |
 | 12 | Chunks | find what a script names (`word 2 of field "x"`), and the commands that work on what they find | `chunk.cpp`, `exec-interface.cpp` |
-| 11 | Stack files | reads and writes them, and makes the main stack of a standalone | `stackfile.cpp` |
+| 11 | Stack files | reads and writes them, makes the main stack of a standalone, and hands out what waits in the event queue | `stackfile.cpp`, `eventdispatch.cpp` |
 | 10 | The dispatcher | passes on to the stacks what the system tells of their windows | `dispatch.cpp` |
 | 9 | Widgets | controls written in xTalk Builder | `widget.cpp`, `widget-events.cpp` |
 | 8 | Stacks | the stack, its window, how it is redrawn, visual effects, tooltips | `stack.cpp`, `stack2.cpp`, `stackview.cpp` |
@@ -63,7 +63,7 @@ nothing that stands above it.
 | 5 | Fields | paragraphs, lines and blocks of text, HTML and RTF, the clipboard | `field.cpp`, `paragraf.cpp` |
 | 4 | What all controls share | `OXTControl` (`oxtcontrol.h`): place, layer, dragging, resizing; scrollbars | `control.cpp`, `scrolbar.cpp` |
 | 3 | What all objects derive from | `OXTObject` (`object.h`): name, id, script, colors, properties, owner | `object.cpp`, `exec-interface-object.cpp` |
-| 2 | Services | files, programs, sockets, sound, the clock, the screen, fonts, drawing, the pixels of pictures, messages on their way | `uidc.h`, `system.h`, `graphicscontext.cpp`, `objectmessages.cpp` |
+| 2 | Services | files, programs, sockets, sound, the clock, the screen, the event queue, fonts, drawing, the pixels of pictures, messages on their way | `uidc.h`, `system.h`, `graphicscontext.cpp`, `objectmessages.cpp` |
 | 1 | The script language | text into statements and expressions, variables, numbers, dates, errors, and what these stand on; most of it is a library, `kernel-language` | `handler.cpp`, `scriptpt.cpp`, `variable.cpp` |
 
 So a scrollbar may use a font, and does not know what a field is. A card knows its
@@ -80,8 +80,8 @@ one, is with the fields because it needs them, and the clipboard is there for th
 reason.
 
 **The numbers,** in December 2026, for the Linux engine that standalones use (built for
-GTK 2): 452 source files, 406 of them on the ground. From layer 1 to layer 13 they are 60, 235,
-11, 8, 25, 21, 15, 24, 7, 2, 6, 3 and 35. When this was first counted, 64 were free. The
+GTK 2): 453 source files, 407 of them on the ground. From layer 1 to layer 13 they are 60, 236,
+11, 8, 25, 21, 15, 24, 7, 2, 9, 3 and 32. When this was first counted, 64 were free. The
 [map](https://sethmorrowsoftware.github.io/beyond-experimental/map/#engine) and
 `engine_links.py report` have the numbers of today.
 
