@@ -133,6 +133,12 @@ MCRectangle MCStack::recttoroot(const MCRectangle& p_rect)
 	return MCRectangleGetTransformedBounds(p_rect, getroottransform());
 }
 
+// (util.h)
+MCRectangle MCU_recttoroot(MCStack *sptr, const MCRectangle &orect)
+{
+	return sptr -> recttoroot(orect);
+}
+
 void MCStack::translatecoords(MCStack *dest, int2 &x, int2 &y)
 {
 	// WEBREV
@@ -255,6 +261,28 @@ void MCStack::dirtyall(void)
     //   in card coordinates. Where the scroll is 0 (every other platform,
     //   and a Mac stack without the hack) the two are the same rect.
     dirtyrect(getvisiblerect());
+}
+
+MCRectangle MCStack::getcardrect() const
+{
+	MCRectangle t_stackrect;
+	t_stackrect = MCRectangleMake(0, 0, rect.width, rect.height);
+	
+	MCRectangle t_cardrect;
+	t_cardrect = MCRectangleGetTransformedBounds(t_stackrect, MCGAffineTransformInvert(gettransform()));
+	
+	t_cardrect.x = t_cardrect.y = 0;
+	t_cardrect.height += getscroll();
+	
+	return t_cardrect;
+}
+
+void MCStack::dirtywindowname(void)
+{
+	state |= CS_TITLE_CHANGED;
+	MCValueAssign(titlestring, kMCEmptyString);
+
+	MCRedrawScheduleUpdateForStack(this);
 }
 
 void MCCard::layer_dirtyrect(const MCRectangle& p_dirty_rect)

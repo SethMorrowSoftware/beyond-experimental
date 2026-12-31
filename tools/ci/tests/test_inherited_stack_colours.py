@@ -99,7 +99,7 @@ class TheEngine(unittest.TestCase):
         self.assertNotIn('gettype() != CT_STACK)', self.drawing)
 
     def test_a_menu_has_the_colours_it_is_given(self):
-        source = read('engine', 'src', 'stack3.cpp')
+        source = read('engine', 'src', 'stackmenus.cpp')
         start = source.index('\nvoid MCStack::createmenu(')
         menu = source[start:source.index('\n}\n', start)]
         self.assertIn('setsprop(P_BACK_COLOR,  MCSTR("61,61,61"));', menu)

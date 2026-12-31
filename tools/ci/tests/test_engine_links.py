@@ -234,6 +234,17 @@ class TheKnot(unittest.TestCase):
         uses = engine_links.links(files(a='b', b='c', c='a d', d='', e='f', f='e', g='a e'))
         self.assertEqual(engine_links.knots(uses), [['a', 'b', 'c'], ['e', 'f'], ['d'], ['g']])
 
+    def test_the_knot_is_the_one_with_the_stacks(self):
+        # The language is a larger group than what is left of the knot
+        uses = engine_links.links(files(**{'src/stack.cpp': 'w', 'w': 'src/stack.cpp x',
+                                           'x': 'y', 'y': 'z', 'z': 'x', 'u': 'w'}))
+        self.assertEqual(engine_links.knots(uses)[0], ['x', 'y', 'z'])
+        self.assertEqual(engine_links.the_knot(uses), ['src/stack.cpp', 'w'])
+        self.assertEqual(engine_links.on_the_ground(uses, engine_links.the_knot(uses)), ['x', 'y', 'z'])
+        # Once the stacks need no file that needs them, there is none
+        alone = engine_links.links(files(**{'src/stack.cpp': 'x', 'x': 'y', 'y': 'x'}))
+        self.assertEqual(engine_links.the_knot(alone), [])
+
     def test_a_long_chain_is_no_deep_recursion(self):
         chain = dict(('f%05d' % n, 'f%05d' % (n + 1)) for n in range(5000))
         chain['f05000'] = 'f00000'

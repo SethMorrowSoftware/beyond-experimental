@@ -374,9 +374,6 @@ public:
 	Bool macfindmenu(bool p_just_for_accel);
 	void macopenmenu(void);
 	void macfreemenu(void);
-    static void getmacmenuitemtextfromaccelerator(MCPlatformMenuRef menu, KeySym key, uint1 mods, MCStringRef &r_string, bool issubmenu);
-    
-    bool macmenuisopen();
 #endif
 
 	MCCdata *getcdata(void) {return bdata;}

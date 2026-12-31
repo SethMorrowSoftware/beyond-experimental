@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "filedefs.h"
@@ -39,20 +43,6 @@ void MCStackSecurityInit(void)
 bool MCStackSecurityEncryptString(MCStringRef p_string, MCStringRef &r_enc)
 {
 	return false;
-}
-
-///////////
-
-bool MCStackSecurityCreateStack(MCStack *&r_stack)
-{
-	r_stack = new (nothrow) MCStack();
-	return r_stack != nil;
-}
-
-bool MCStackSecurityCopyStack(const MCStack *p_stack, MCStack *&r_copy)
-{
-	r_copy = new (nothrow) MCStack(*p_stack);
-	return r_copy != nil;
 }
 
 ///////////

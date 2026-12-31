@@ -24,9 +24,10 @@ those that it takes from elsewhere.
   python3 tools/ci/engine_links.py update --build DIR
 
 engine_map.py says what a file includes; this says what it uses. Most of the
-engine is one knot: files that each need all the others, by way of others, so
+engine was one knot: files that each need all the others, by way of others, so
 that none of them can be built, tested or changed alone. The rest stands on the
-ground: it needs nothing of the knot.
+ground: it needs nothing of the knot. The stacks are in the knot. Files on the
+ground can be a group of their own too, as those of the script language are.
 
 report    the knot, what stands on the ground, what each part of the engine
           uses of the others, and which files are closest to the ground, with
@@ -74,7 +75,9 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 BASELINE = os.path.join(HERE, 'engine-links-baseline.json')
-TARGETS = ('kernel', 'kernel-standalone', 'standalone')
+TARGETS = ('kernel', 'kernel-standalone', 'standalone', 'security-community')
+# The knot is the group of files that this one is in
+STACKS = 'src/stack.cpp'
 # What the compiler takes from the C library, which one of the engine's own
 # files has as well (dsklnx.cpp, for old Linux systems)
 COMPILER = frozenset(['__stack_chk_fail'])
@@ -315,11 +318,20 @@ def on_the_ground(uses, knot):
     return sorted(set(uses) - held)
 
 
+def the_knot(uses):
+    """The group that the stacks are in: all the others leaned on it, and the
+    files of the script language need each other as well, but no stack. The
+    largest group, of files that no stacks are among."""
+    groups = [g for g in knots(uses) if len(g) > 1]
+    if STACKS in uses:
+        groups = [g for g in groups if STACKS in g]
+    return groups[0] if groups else []
+
+
 def make(files):
     """All of it, as plain data."""
     uses = links(files)
-    groups = knots(uses)
-    knot = groups[0] if groups and len(groups[0]) > 1 else []
+    knot = the_knot(uses)
     ground = on_the_ground(uses, knot)
     standing = set(ground)
     waiting = []

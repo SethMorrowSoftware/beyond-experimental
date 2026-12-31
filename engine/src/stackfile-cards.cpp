@@ -41,7 +41,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "eps.h"
 #include "magnify.h"
 #include "cpalette.h"
-#include "widget.h"
+#include "object-host.h"
 #include "objectstream.h"
 #include "globals.h"
 #include "stackfileformat.h"
@@ -145,7 +145,7 @@ IO_stat MCCard::loadobjects(IO_handle stream, uint32_t version)
 				t_control = new (nothrow) MCEPS;
 			break;
             case OT_WIDGET:
-                t_control = new (nothrow) MCWidget;
+                t_control = static_cast<MCControl *>(MCObjectGetHost()->CreateObject(OT_WIDGET));
                 break;
 			case OT_MAGNIFY:
 				t_control = new (nothrow) MCMagnify;
@@ -586,7 +586,7 @@ IO_stat MCGroup::load(IO_handle stream, uint32_t version)
         break;
         case OT_WIDGET:
         {
-            MCWidget *neweps = new (nothrow) MCWidget;
+            MCControl *neweps = static_cast<MCControl *>(MCObjectGetHost()->CreateObject(OT_WIDGET));
             neweps->setparent(this);
             if ((stat = neweps->load(stream, version)) != IO_NORMAL)
             {
